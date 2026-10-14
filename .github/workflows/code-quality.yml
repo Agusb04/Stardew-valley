@@ -27,7 +27,7 @@ jobs:
 
     - name: Ejecutar cppcheck
       run: |
-        cppcheck --enable=all --suppress=missingIncludeSystem --error-exitcode=1 .
+        cppcheck --enable=all --suppress=missingInclude --suppress=missingIncludeSystem -I . --error-exitcode=1 .
 
     - name: Ejecutar cpplint
       run: |
