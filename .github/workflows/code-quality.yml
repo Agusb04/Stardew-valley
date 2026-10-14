@@ -1,0 +1,35 @@
+name: Code Quality & Formatting
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+    branches: [ "**" ]
+
+jobs:
+  lint-and-format:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout del código
+      uses: actions/checkout@v4
+
+    - name: Instalar herramientas
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang-format cppcheck python3-pip
+        pip3 install cpplint
+
+    - name: Verificar formateo con clang-format
+      run: |
+        # Verifica que todo el código C/C++ cumpla con el formato definido en .clang-format
+        find . -regex '.*\.\(cpp\|hpp\|cc\|c\|h\)' -exec clang-format --dry-run --Werror {} +
+
+    - name: Ejecutar cppcheck
+      run: |
+        cppcheck --enable=all --suppress=missingIncludeSystem --error-exitcode=1 .
+
+    - name: Ejecutar cpplint
+      run: |
+        cpplint --recursive --filter=-legal/copyright .
+        
