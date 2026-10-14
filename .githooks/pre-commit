@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# Obtener archivos C/C++ modificados y agregados al staging area (git add)
+FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(cpp|hpp|cc|c|h)$')
+
+if [ -n "$FILES" ]; then
+    echo "=================================================="
+    echo "🎨 Ejecutando clang-format en archivos a commitear..."
+    echo "=================================================="
+    for FILE in $FILES; do
+        if [ -f "$FILE" ]; then
+            clang-format -i "$FILE"
+            git add "$FILE"
+            echo "   [OK] Formateado: $FILE"
+        fi
+    done
+fi
