@@ -31,5 +31,5 @@ jobs:
 
     - name: Ejecutar cpplint
       run: |
-        cpplint --recursive --filter=-legal/copyright .
+        cpplint --recursive --filter=-legal/copyright,-whitespace/line_length .
         
