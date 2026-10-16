@@ -1,6 +1,6 @@
 #include "command_factory.h"
 
-#include "move_command.h"
+#include "movement/move_command.h"
 
 CommandFactory::CommandFactory() {
     // Se agregan las funciones creadoras para cada operación, se agrega por cada comando del juego.
