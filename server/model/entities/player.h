@@ -40,8 +40,6 @@ public:
     Player(uint16_t id, std::string name, float starting_pos_x, float starting_pos_y,
            uint32_t starting_golden_coins);
 
-    void move(float dx, float dy, float delta_time);
-
     // Movimiento
     void move(float dx, float dy, float delta_time);
     float get_speed_multiplier() const;
