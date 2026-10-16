@@ -26,4 +26,4 @@ enum class Operation : uint8_t {
     END_DAY_OK      = 0xA1,
     DAY_ENDED       = 0xA2
 
-}
+};
