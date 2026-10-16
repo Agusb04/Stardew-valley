@@ -13,17 +13,17 @@ enum class Operation : uint8_t {
     INTERACT_WITH_OBJECT = 0x07,
 
     // Operaciones de comercio y chat
-    CHAT_COMMAND    = 0x20, 
-    CHAT_BROADCAST  = 0x21,
-    CHAT_PRIVATE    = 0x22,
-    GIVE_GIFT       = 0x23,
+    CHAT_COMMAND = 0x20,
+    CHAT_BROADCAST = 0x21,
+    CHAT_PRIVATE = 0x22,
+    GIVE_GIFT = 0x23,
 
 
     CHEAT_CODE = 0x90,
 
     // Snapshots de renderizado
     GAME_STATE_SNAP = 0xA0,
-    END_DAY_OK      = 0xA1,
-    DAY_ENDED       = 0xA2
+    END_DAY_OK = 0xA1,
+    DAY_ENDED = 0xA2
 
 };
