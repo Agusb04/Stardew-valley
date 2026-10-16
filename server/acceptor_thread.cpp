@@ -1,7 +1,7 @@
-#include "AcceptorThread.h"
-
 #include <iostream>
 #include <utility>
+
+#include "AcceptorThread.h"
 
 AcceptorThread::AcceptorThread(const std::string& service,
                                ClientConnectionCreator create_client_connection):
@@ -35,8 +35,7 @@ void AcceptorThread::stop() {
 }
 
 void AcceptorThread::reap_dead_connections() {
-    connections.remove_if(
-            [](const std::unique_ptr<ClientConnection>& c) { return c->is_dead(); });
+    connections.remove_if([](const std::unique_ptr<ClientConnection>& c) { return c->is_dead(); });
 }
 
 void AcceptorThread::kill_all_connections() {

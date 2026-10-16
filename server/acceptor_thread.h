@@ -10,13 +10,11 @@
 #include "Socket.h"
 #include "Thread.h"
 
-class AcceptorThread final : public Thread {
+class AcceptorThread final: public Thread {
 public:
-    using ClientConnectionCreator =
-            std::function<std::unique_ptr<ClientConnection>(Socket&&)>;
+    using ClientConnectionCreator = std::function<std::unique_ptr<ClientConnection>(Socket&&)>;
 
-    AcceptorThread(const std::string& service,
-                   ClientConnectionCreator create_client_connection);
+    AcceptorThread(const std::string& service, ClientConnectionCreator create_client_connection);
 
     void run() override;
     void stop() override;
