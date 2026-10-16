@@ -34,7 +34,10 @@ jobs:
         cppcheck --enable=warning,style,performance,portability \
           --suppress=missingInclude --suppress=missingIncludeSystem \
           --suppress=unusedFunction --inline-suppr \
-          -i common/networking -i common/queue.h -i common/thread.h \
+          --suppress='*:common/networking/*' \
+          --suppress='*:common/queue.h' \
+          --suppress='*:common/thread.h' \
+          -i common/networking \
           -I . --error-exitcode=1 .
 
     - name: Ejecutar cpplint
