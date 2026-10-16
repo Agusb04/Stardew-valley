@@ -1,0 +1,47 @@
+#include "AcceptorThread.h"
+
+#include <iostream>
+#include <utility>
+
+AcceptorThread::AcceptorThread(const std::string& service,
+                               ClientConnectionCreator create_client_connection):
+        acceptor_socket(service.c_str()),
+        create_client_connection(std::move(create_client_connection)) {}
+
+void AcceptorThread::run() {
+    try {
+        while (should_keep_running()) {
+            Socket peer = acceptor_socket.accept();
+            connections.push_back(create_client_connection(std::move(peer)));
+            reap_dead_connections();
+        }
+    } catch (const std::exception& e) {
+        // Cierre normal: stop() cerró el socket aceptador.
+        if (should_keep_running()) {
+            std::cerr << "Acceptor error: " << e.what() << std::endl;
+        }
+    }
+    kill_all_connections();
+}
+
+void AcceptorThread::stop() {
+    Thread::stop();
+    try {
+        acceptor_socket.shutdown(SHUT_RDWR);
+        acceptor_socket.close();
+    } catch (const std::exception&) {
+        // ya estaba cerrado
+    }
+}
+
+void AcceptorThread::reap_dead_connections() {
+    connections.remove_if(
+            [](const std::unique_ptr<ClientConnection>& c) { return c->is_dead(); });
+}
+
+void AcceptorThread::kill_all_connections() {
+    for (auto& c: connections) {
+        c->stop();
+    }
+    connections.clear();  // el destructor de cada ClientConnection hace join
+}
