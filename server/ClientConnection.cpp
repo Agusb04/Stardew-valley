@@ -17,13 +17,19 @@ void ClientConnection::stop() {
     sender.stop();
 
     snapshotsQueue.close();
-    socket.shutdown(SHUT_RDWR);
+    try {
+        socket.shutdown(SHUT_RDWR);
+    } catch (const std::exception& e) {
+        std::cerr << "Error shutting down socket: " << e.what() << std::endl;
+    }
 }
 
 void ClientConnection::join() {
     receiver.join();
     sender.join();
 }
+
+bool ClientConnection::is_alive() const { return receiver.is_alive() || sender.is_alive(); }
 
 ClientConnection::~ClientConnection() {
     stop();

@@ -4,7 +4,7 @@ Sender::Sender(Socket& peer, Queue<Snapshot>& snapshotsQueue):
         peer(peer), SnapshotsQueue(snapshotsQueue) {}
 
 
-Sender::run() {
+void Sender::run() {
     while (should_keep_running()) {
         try {
             send_snapshot();
@@ -18,4 +18,4 @@ Sender::run() {
     }
 }
 
-Sender::stop() { Thread::stop(); }
+void Sender::stop() { Thread::stop(); }

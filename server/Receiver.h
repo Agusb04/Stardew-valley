@@ -15,7 +15,8 @@ private:
     CommandFactory& factory;
 
 public:
-    Receiver(Socket& socket, Queue<Command*>& command_queue, CommandFactory& factory);
+    Receiver(Socket& socket, Queue<std::unique_ptr<Command>>& command_queue,
+             CommandFactory& factory);
     void run() override;
     void stop() override;
 
