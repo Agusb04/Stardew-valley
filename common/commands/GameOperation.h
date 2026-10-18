@@ -1,16 +1,8 @@
-#ifndef OPERATION_H
-#define OPERATION_H
-
+#ifndef GAME_OPERATION_H
+#define GAME_OPERATION_H
 #include <cstdint>
 
-enum class Operation : uint8_t {
-    // Lobby
-    JOIN_GAME = 0x01,
-    CREATE_GAME = 0x02,
-    LIST_GAMES = 0x03,
-    CONVERT_TO_MULTIPLAYER = 0x04,
-    QUIT_GAME = 0x05,
-
+enum class GameOperation : uint8_t {
     // Movimiento e inventario
     MOVE = 0x10,
     SELECT_SLOT = 0x11,
@@ -34,18 +26,12 @@ enum class Operation : uint8_t {
     BUY_ANIMAL = 0x35,
     SELL_ANIMAL = 0x36,
 
-    // Centro comunitario y día
+    // Centro comunitario
     DONATE_BUNDLE_ITEM = 0x40,
     DONATE_MONEY = 0x41,
     ACCEPT_END_DAY = 0x42,
 
     // Cheats
-    CHEAT_CODE = 0x90,
-
-    // Servidor → Cliente
-    GAME_STATE_SNAP = 0xA0,
-    END_DAY_OK = 0xA1,
-    DAY_ENDED = 0xA2
+    CHEAT_CODE = 0x90
 };
-
 #endif
