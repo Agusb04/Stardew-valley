@@ -1,85 +1,148 @@
-
 #include "server/model/entities/player.h"
 
 #include <algorithm>
 
-Player::Player(uint16_t id, std::string name, float starting_pos_x, float starting_pos_y,
-               uint32_t starting_golden_coins):
+Player::Player(uint16_t id, std::string name, float startingPosX, float startingPosY,
+               uint32_t startingGoldenCoins):
         id(id),
         name(std::move(name)),
-        pos_x(starting_pos_x),
-        pos_y(starting_pos_y),
-        golden_coins(starting_golden_coins) {}
-void Player::update_states() {
-    if (current_energy <= 0.0f || current_health <= 0.0f) {
-        current_energy = std::max(0.0f, current_energy);
-        current_health = std::max(0.0f, current_health);
-        is_unconscious = true;
+        posX(startingPosX),
+        posY(startingPosY),
+        goldenCoins(startingGoldenCoins) {
+
+    inventory.addItem({1, "Pico", ItemType::TOOL_PICKAXE, true});
+    inventory.addItem({2, "Regadera", ItemType::TOOL_WATERING_CAN, true});
+    inventory.addItem({3, "Pala", ItemType::TOOL_SHOVEL, true});
+    inventory.addItem({4, "Espada", ItemType::TOOL_SWORD, true});
+}
+
+void Player::updateStates() {
+    // Si la energía o la vida llegan a 0, cae inconsciente
+    if (currentEnergy <= 0.0f || currentHealth <= 0.0f) {
+        currentEnergy = std::max(0.0f, currentEnergy);
+        currentHealth = std::max(0.0f, currentHealth);
+        isUnconscious = true;
     }
 }
 
-float Player::get_speed_multiplier() const {
-    if (is_unconscious)
+float Player::getSpeedMultiplier() const {
+    if (isUnconscious)
         return 0.0f;
 
-    if (current_energy <= max_energy * 0.10f) {
+    // Regla de Enunciado: Energía <= 10% reduce velocidad al 50%
+    if (currentEnergy <= maxEnergy * 0.10f) {
         return 0.5f;
     }
     return 1.0f;
 }
 
-void Player::consume_energy(float amount) {
-    if (is_unconscious)
-        return;
+float Player::getEffectivenessMultiplier() const {
+    if (isUnconscious)
+        return 0.0f;
 
-    current_energy -= amount;
-    update_states();
+    // Regla de Enunciado: Vida <= 20% reduce efectividad de acciones/ataques al 50%
+    if (currentHealth <= maxHealth * 0.20f) {
+        return 0.5f;
+    }
+    return 1.0f;
 }
 
-void Player::take_damage(float amount) {
-    if (is_unconscious)
+void Player::move(float dx, float dy, float deltaTime) {
+    if (isUnconscious)
         return;
 
-    current_health -= amount;
-    update_states();
+    constexpr float BASE_SPEED = 100.0f;
+    float effectiveSpeed = BASE_SPEED * getSpeedMultiplier();
+
+    posX += dx * effectiveSpeed * deltaTime;
+    posY += dy * effectiveSpeed * deltaTime;
+}
+
+void Player::consumeEnergy(float amount) {
+    if (isUnconscious)
+        return;
+
+    currentEnergy -= amount;
+    updateStates();
+}
+
+void Player::takeDamage(float amount) {
+    if (isUnconscious)
+        return;
+
+    currentHealth -= amount;
+    updateStates();
 }
 
 void Player::heal(float amount) {
-    if (is_unconscious)
+    if (isUnconscious)
         return;
 
-    current_health = std::min(max_health, current_health + amount);
+    currentHealth = std::min(maxHealth, currentHealth + amount);
 }
 
-void Player::restore_energy(float amount) {
-    if (is_unconscious)
+void Player::restoreEnergy(float amount) {
+    if (isUnconscious)
         return;
 
-    current_energy = std::min(max_energy, current_energy + amount);
+    currentEnergy = std::min(maxEnergy, currentEnergy + amount);
 }
 
-void Player::start_new_day(bool slept_in_bed) {
-    is_unconscious = false;
-    ready_for_next_day = false;
+void Player::startNewDay(bool sleptInBed) {
+    isUnconscious = false;
+    readyForNextDay = false;
 
-    // Si durmió a tiempo recupera 100%, si cayó inconsciente recupera 50%
-    if (slept_in_bed) {
-        current_health = max_health;
-        current_energy = max_energy;
+    // Regla de Enunciado: Si durmió a tiempo recupera 100%, si no (o cayó inconsciente) recupera
+    // 50%
+    if (sleptInBed) {
+        currentHealth = maxHealth;
+        currentEnergy = maxEnergy;
     } else {
-        current_health = max_health * 0.5f;
-        current_energy = max_energy * 0.5f;
+        currentHealth = maxHealth * 0.5f;
+        currentEnergy = maxEnergy * 0.5f;
     }
 }
 
-void Player::set_ready_for_next_day(bool ready) { ready_for_next_day = ready; }
+void Player::setReadyForNextDay(bool ready) { readyForNextDay = ready; }
 
-bool Player::is_ready_for_next_day() const { return ready_for_next_day || is_unconscious; }
+bool Player::isReadyForNextDay() const { return readyForNextDay || isUnconscious; }
 
-bool Player::deduct_golden_coins(uint32_t amount) {
-    if (golden_coins >= amount) {
-        golden_coins -= amount;
+bool Player::deductGoldenCoins(uint32_t amount) {
+    if (goldenCoins >= amount) {
+        goldenCoins -= amount;
         return true;
     }
     return false;
+}
+
+bool Player::addItem(const Item& item, uint8_t quantity) {
+    return inventory.addItem(item, quantity);
+}
+
+bool Player::removeItem(uint8_t slotIndex, uint8_t quantity) {
+    return inventory.removeItem(slotIndex, quantity);
+}
+
+std::optional<ItemStack> Player::getInventorySlot(uint8_t slotIndex) const {
+    return inventory.getSlot(slotIndex);
+}
+
+bool Player::isHoldingTool(uint8_t slotIndex) const { return inventory.isTool(slotIndex); }
+
+// Soporte para Cheats y Recompensas del Centro Comunitario
+void Player::setHealth(float value) {
+    currentHealth = std::clamp(value, 0.0f, maxHealth);
+    updateStates();
+}
+
+void Player::setEnergy(float value) {
+    currentEnergy = std::clamp(value, 0.0f, maxEnergy);
+    updateStates();
+}
+
+void Player::applyPermanentVitalBuff(float percentage) {
+    maxHealth *= (1.0f + percentage);
+    maxEnergy *= (1.0f + percentage);
+    currentHealth = maxHealth;
+    currentEnergy = maxEnergy;
 }
