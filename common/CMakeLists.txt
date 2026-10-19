@@ -1,14 +1,13 @@
 target_sources(taller_common
     PRIVATE
-    # .cpp files
-    foo.cpp
+    config/config_loader.cpp
     networking/liberror.cpp
     networking/resolver.cpp
     networking/resolvererror.cpp
     networking/socket.cpp
     PUBLIC
-    # .h files
-    foo.h
+    config/config_loader.h
+    config/game_config.h
     networking/liberror.h
     networking/resolver.h
     networking/resolvererror.h
@@ -16,6 +15,4 @@ target_sources(taller_common
     protocolo/protocol.h
     queue.h
     thread.h
-    commands/command.h
-    commands/operation.h
-    )
+)

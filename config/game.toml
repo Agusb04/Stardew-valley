@@ -1,0 +1,118 @@
+# Configuración general del juego.
+# Estos valores se leen al iniciar el programa. Los cambios in-game se aplicarán
+# más adelante desde el GameLoop/cliente según corresponda.
+
+[game]
+# Valores permitidos: "slow", "medium", "fast".
+day_speed = "medium"
+
+# Valor de balance inicial del grupo. El enunciado exige que sea configurable,
+# pero no fija un número concreto.
+max_players = 4
+
+[player]
+# Coinciden con los valores que hoy están hardcodeados en Player.
+initial_health = 100.0
+initial_energy = 100.0
+
+# Valor de balance inicial. El enunciado exige parametrizar el daño del arma,
+# pero no establece cuánto debe ser.
+weapon_damage = 10.0
+
+[audio]
+# Porcentajes de 0 a 100. También podrán modificarse desde settings in-game.
+sound_volume = 100
+music_volume = 100
+
+# Los valores de vida/daño preservan el comportamiento que hoy tiene enemy.cpp.
+[enemies.skeleton]
+health = 40.0
+damage = 10.0
+
+[enemies.orc]
+health = 70.0
+damage = 20.0
+
+[enemies.vampire_male]
+health = 120.0
+damage = 40.0
+
+[enemies.vampire_female]
+health = 100.0
+damage = 25.0
+
+[enemies.skull_blue_flame]
+health = 1.0
+damage = 15.0
+
+[enemies.skull_green_flame]
+health = 1.0
+damage = 30.0
+
+# Parámetros compartidos de minería. Los golpes requeridos preservan los valores
+# que hoy tiene RockNode. Las probabilidades y el nivel mínimo salen del enunciado.
+[materials.coal]
+spawn_frequency = "high"
+required_hits = 2
+break_probability = 0.0
+orc_horde_probability = 0.0
+minimum_dungeon_level = 1
+
+[materials.lapis]
+spawn_frequency = "medium"
+required_hits = 4
+break_probability = 0.15
+orc_horde_probability = 0.0
+minimum_dungeon_level = 1
+
+[materials.silver]
+spawn_frequency = "low"
+required_hits = 6
+break_probability = 0.0
+orc_horde_probability = 0.10
+minimum_dungeon_level = 1
+
+[materials.gold]
+spawn_frequency = "very_low"
+required_hits = 9
+break_probability = 0.0
+orc_horde_probability = 0.0
+minimum_dungeon_level = 5
+
+# Precios conocidos actualmente. Cada producto puede definir compra, venta o ambos.
+# No se inventan precios que el enunciado no especifica.
+[prices.coal]
+sell = 10
+
+[prices.lapis]
+sell = 40
+
+[prices.silver]
+sell = 50
+
+[prices.gold]
+sell = 80
+
+[prices.strawberry]
+sell = 25
+
+[prices.green_onion]
+sell = 12
+
+[prices.potato]
+sell = 18
+
+[prices.pumpkin]
+sell = 50
+
+[prices.cow]
+buy = 80
+
+[prices.chicken]
+buy = 20
+
+[prices.milk]
+sell = 30
+
+[prices.egg]
+sell = 3

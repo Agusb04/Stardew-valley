@@ -1,0 +1,266 @@
+#include "common/config/config_loader.h"
+
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+
+#include <toml++/toml.hpp>
+
+namespace {
+
+const toml::table& require_table(const toml::table& root, std::string_view name) {
+    const toml::table* table = root[name].as_table();
+    if (table == nullptr) {
+        throw std::runtime_error("Missing TOML table [" + std::string(name) + "]");
+    }
+    return *table;
+}
+
+std::int64_t require_integer(const toml::table& table, std::string_view key,
+                             std::string_view context) {
+    const std::optional<std::int64_t> value = table[key].value<std::int64_t>();
+    if (!value.has_value()) {
+        throw std::runtime_error("Missing or invalid integer '" + std::string(key) +
+                                 "' in " + std::string(context));
+    }
+    return *value;
+}
+
+double require_number(const toml::table& table, std::string_view key, std::string_view context) {
+    if (const auto value = table[key].value<double>(); value.has_value()) {
+        return *value;
+    }
+
+    if (const auto integer = table[key].value<std::int64_t>(); integer.has_value()) {
+        return static_cast<double>(*integer);
+    }
+
+    throw std::runtime_error("Missing or invalid number '" + std::string(key) + "' in " +
+                             std::string(context));
+}
+
+std::string require_string(const toml::table& table, std::string_view key,
+                           std::string_view context) {
+    const std::optional<std::string> value = table[key].value<std::string>();
+    if (!value.has_value()) {
+        throw std::runtime_error("Missing or invalid string '" + std::string(key) + "' in " +
+                                 std::string(context));
+    }
+    return *value;
+}
+
+std::uint8_t checked_uint8(std::int64_t value, std::string_view field, std::int64_t minimum = 0,
+                           std::int64_t maximum = std::numeric_limits<std::uint8_t>::max()) {
+    if (value < minimum || value > maximum) {
+        throw std::runtime_error("Value out of range for '" + std::string(field) + "'");
+    }
+    return static_cast<std::uint8_t>(value);
+}
+
+std::uint16_t checked_uint16(std::int64_t value, std::string_view field,
+                             std::int64_t minimum = 0) {
+    if (value < minimum || value > std::numeric_limits<std::uint16_t>::max()) {
+        throw std::runtime_error("Value out of range for '" + std::string(field) + "'");
+    }
+    return static_cast<std::uint16_t>(value);
+}
+
+std::uint32_t checked_uint32(std::int64_t value, std::string_view field) {
+    if (value < 0 || static_cast<std::uint64_t>(value) > std::numeric_limits<std::uint32_t>::max()) {
+        throw std::runtime_error("Value out of range for '" + std::string(field) + "'");
+    }
+    return static_cast<std::uint32_t>(value);
+}
+
+void require_positive(double value, std::string_view field) {
+    if (value <= 0.0) {
+        throw std::runtime_error("'" + std::string(field) + "' must be greater than zero");
+    }
+}
+
+void require_probability(double value, std::string_view field) {
+    if (value < 0.0 || value > 1.0) {
+        throw std::runtime_error("'" + std::string(field) + "' must be between 0 and 1");
+    }
+}
+
+DaySpeed parse_day_speed(const std::string& value) {
+    if (value == "slow") {
+        return DaySpeed::SLOW;
+    }
+    if (value == "medium") {
+        return DaySpeed::MEDIUM;
+    }
+    if (value == "fast") {
+        return DaySpeed::FAST;
+    }
+
+    throw std::runtime_error("game.day_speed must be 'slow', 'medium' or 'fast'");
+}
+
+SpawnFrequency parse_spawn_frequency(const std::string& value, std::string_view field) {
+    if (value == "high") {
+        return SpawnFrequency::HIGH;
+    }
+    if (value == "medium") {
+        return SpawnFrequency::MEDIUM;
+    }
+    if (value == "low") {
+        return SpawnFrequency::LOW;
+    }
+    if (value == "very_low") {
+        return SpawnFrequency::VERY_LOW;
+    }
+
+    throw std::runtime_error("'" + std::string(field) +
+                             "' must be 'high', 'medium', 'low' or 'very_low'");
+}
+
+void load_game_rules(const toml::table& root, GameConfig& config) {
+    const toml::table& game = require_table(root, "game");
+
+    config.game.day_speed = parse_day_speed(require_string(game, "day_speed", "[game]"));
+    config.game.max_players =
+            checked_uint16(require_integer(game, "max_players", "[game]"), "game.max_players", 1);
+}
+
+void load_player(const toml::table& root, GameConfig& config) {
+    const toml::table& player = require_table(root, "player");
+
+    config.player.initial_health = require_number(player, "initial_health", "[player]");
+    config.player.initial_energy = require_number(player, "initial_energy", "[player]");
+    config.player.weapon_damage = require_number(player, "weapon_damage", "[player]");
+
+    require_positive(config.player.initial_health, "player.initial_health");
+    require_positive(config.player.initial_energy, "player.initial_energy");
+    require_positive(config.player.weapon_damage, "player.weapon_damage");
+}
+
+void load_audio(const toml::table& root, GameConfig& config) {
+    const toml::table& audio = require_table(root, "audio");
+
+    config.audio.sound_volume = checked_uint8(
+            require_integer(audio, "sound_volume", "[audio]"), "audio.sound_volume", 0, 100);
+    config.audio.music_volume = checked_uint8(
+            require_integer(audio, "music_volume", "[audio]"), "audio.music_volume", 0, 100);
+}
+
+void load_enemies(const toml::table& root, GameConfig& config) {
+    const toml::table& enemies = require_table(root, "enemies");
+
+    for (const auto& [name, node]: enemies) {
+        const toml::table* enemy = node.as_table();
+        if (enemy == nullptr) {
+            throw std::runtime_error("Every entry in [enemies] must be a table");
+        }
+
+        const std::string enemy_name{name.str()};
+        const std::string context = "[enemies." + enemy_name + "]";
+        EnemyStatsConfig stats{
+                require_number(*enemy, "health", context),
+                require_number(*enemy, "damage", context),
+        };
+
+        require_positive(stats.health, context + ".health");
+        if (stats.damage < 0.0) {
+            throw std::runtime_error(context + ".damage cannot be negative");
+        }
+
+        config.enemies.emplace(enemy_name, stats);
+    }
+
+    if (config.enemies.empty()) {
+        throw std::runtime_error("[enemies] must contain at least one enemy");
+    }
+}
+
+void load_materials(const toml::table& root, GameConfig& config) {
+    const toml::table& materials = require_table(root, "materials");
+
+    for (const auto& [name, node]: materials) {
+        const toml::table* material = node.as_table();
+        if (material == nullptr) {
+            throw std::runtime_error("Every entry in [materials] must be a table");
+        }
+
+        const std::string material_name{name.str()};
+        const std::string context = "[materials." + material_name + "]";
+
+        MaterialConfig values;
+        values.spawn_frequency = parse_spawn_frequency(
+                require_string(*material, "spawn_frequency", context),
+                context + ".spawn_frequency");
+        values.required_hits = checked_uint8(require_integer(*material, "required_hits", context),
+                                             context + ".required_hits", 1);
+        values.break_probability =
+                require_number(*material, "break_probability", context);
+        values.orc_horde_probability =
+                require_number(*material, "orc_horde_probability", context);
+        values.minimum_dungeon_level = checked_uint8(
+                require_integer(*material, "minimum_dungeon_level", context),
+                context + ".minimum_dungeon_level", 1);
+
+        require_probability(values.break_probability, context + ".break_probability");
+        require_probability(values.orc_horde_probability, context + ".orc_horde_probability");
+
+        config.materials.emplace(material_name, values);
+    }
+
+    if (config.materials.empty()) {
+        throw std::runtime_error("[materials] must contain at least one material");
+    }
+}
+
+void load_prices(const toml::table& root, GameConfig& config) {
+    const toml::table& prices = require_table(root, "prices");
+
+    for (const auto& [name, node]: prices) {
+        const toml::table* price_table = node.as_table();
+        if (price_table == nullptr) {
+            throw std::runtime_error("Every entry in [prices] must be a table");
+        }
+
+        PriceConfig price;
+        if (const auto buy = (*price_table)["buy"].value<std::int64_t>(); buy.has_value()) {
+            price.buy_price = checked_uint32(*buy, "prices." + std::string(name.str()) + ".buy");
+        }
+        if (const auto sell = (*price_table)["sell"].value<std::int64_t>(); sell.has_value()) {
+            price.sell_price =
+                    checked_uint32(*sell, "prices." + std::string(name.str()) + ".sell");
+        }
+
+        if (!price.buy_price.has_value() && !price.sell_price.has_value()) {
+            throw std::runtime_error("[prices." + std::string(name.str()) +
+                                     "] must define buy and/or sell");
+        }
+
+        config.prices.emplace(std::string(name.str()), price);
+    }
+
+    if (config.prices.empty()) {
+        throw std::runtime_error("[prices] must contain at least one product");
+    }
+}
+
+}  // namespace
+
+GameConfig ConfigLoader::load(const std::filesystem::path& path) {
+    try {
+        const toml::table root = toml::parse_file(path.string());
+
+        GameConfig config;
+        load_game_rules(root, config);
+        load_player(root, config);
+        load_audio(root, config);
+        load_enemies(root, config);
+        load_materials(root, config);
+        load_prices(root, config);
+        return config;
+    } catch (const toml::parse_error& error) {
+        throw std::runtime_error("Could not parse TOML file '" + path.string() + "': " +
+                                 std::string(error.what()));
+    }
+}
