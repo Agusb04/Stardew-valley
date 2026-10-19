@@ -19,9 +19,33 @@ enum class SpawnFrequency : std::uint8_t {
     VERY_LOW,
 };
 
+struct DayDurationConfig {
+    double slow_seconds{1200.0};
+    double medium_seconds{840.0};
+    double fast_seconds{480.0};
+
+    [[nodiscard]] double seconds_for(DaySpeed speed) const {
+        switch (speed) {
+            case DaySpeed::SLOW:
+                return slow_seconds;
+            case DaySpeed::MEDIUM:
+                return medium_seconds;
+            case DaySpeed::FAST:
+                return fast_seconds;
+        }
+
+        return medium_seconds;
+    }
+};
+
 struct GameRulesConfig {
     DaySpeed day_speed{DaySpeed::MEDIUM};
+    DayDurationConfig day_duration;
     std::uint16_t max_players{4};
+
+    [[nodiscard]] double day_duration_seconds() const {
+        return day_duration.seconds_for(day_speed);
+    }
 };
 
 struct PlayerConfig {

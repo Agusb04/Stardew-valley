@@ -121,10 +121,22 @@ SpawnFrequency parse_spawn_frequency(const std::string& value, std::string_view 
 
 void load_game_rules(const toml::table& root, GameConfig& config) {
     const toml::table& game = require_table(root, "game");
+    const toml::table& day_duration = require_table(game, "day_duration");
 
     config.game.day_speed = parse_day_speed(require_string(game, "day_speed", "[game]"));
     config.game.max_players =
             checked_uint16(require_integer(game, "max_players", "[game]"), "game.max_players", 1);
+
+    config.game.day_duration.slow_seconds =
+            require_number(day_duration, "slow", "[game.day_duration]");
+    config.game.day_duration.medium_seconds =
+            require_number(day_duration, "medium", "[game.day_duration]");
+    config.game.day_duration.fast_seconds =
+            require_number(day_duration, "fast", "[game.day_duration]");
+
+    require_positive(config.game.day_duration.slow_seconds, "game.day_duration.slow");
+    require_positive(config.game.day_duration.medium_seconds, "game.day_duration.medium");
+    require_positive(config.game.day_duration.fast_seconds, "game.day_duration.fast");
 }
 
 void load_player(const toml::table& root, GameConfig& config) {
