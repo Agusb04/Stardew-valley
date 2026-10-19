@@ -3,22 +3,21 @@
 #include <cstdint>
 #include <unordered_map>
 
+#include "common/constants/Position.h"
 #include "server/model/farming/farmTile.h"
 
 class Farm {
 private:
-    std::unordered_map<uint32_t, FarmTile> tiles;
-
-    uint32_t makeKey(uint16_t x, uint16_t y) const { return (static_cast<uint32_t>(x) << 16) | y; }
+    std::unordered_map<Position, FarmTile> tiles;
 
 public:
     Farm() = default;
 
-    FarmTile& getOrCreateTile(uint16_t x, uint16_t y) {
-        uint32_t key = makeKey(x, y);
-        auto it = tiles.find(key);
+    FarmTile& getOrCreateTile(float x, float y) {
+        Position pos{x, y};
+        auto it = tiles.find(pos);
         if (it == tiles.end()) {
-            auto [insertedIt, success] = tiles.emplace(key, FarmTile(x, y));
+            auto [insertedIt, success] = tiles.emplace(pos, FarmTile(x, y));
             return insertedIt->second;
         }
         return it->second;

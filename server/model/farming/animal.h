@@ -25,9 +25,4 @@ public:
     uint16_t getId() const { return id; }
     AnimalType getType() const { return type; }
     bool isProductReady() const { return hasProductReady; }
-
-    // Métodos estáticos auxiliares (Límites y Precios del Enunciado)
-    static uint8_t getMaxLimit(AnimalType type);
-    static uint32_t getBuyPrice(AnimalType type);
-    static uint32_t getProductSellPrice(AnimalType type);
 };

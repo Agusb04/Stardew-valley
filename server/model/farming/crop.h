@@ -43,5 +43,6 @@ public:
     CropSpecies getSpecies() const { return species; }
     CropState getState() const { return state; }
     bool needsWater() const;
-    bool isReadyForHarvest() const { return state == CropState::READY_TO_HARVEST; }
+    bool isReadyForHarvest() const;
+    bool metWaterRequirements() const;
 };
