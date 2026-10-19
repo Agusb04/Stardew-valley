@@ -6,27 +6,27 @@
 
 #include "networking/socket.h"
 
-class Protocolo {
+class Protocol {
 private:
     Socket skt;
 
 public:
-    explicit Protocolo(Socket&& skt);
+    explicit Protocol(Socket&& skt);
 
     // Primitivas de envío
-    void enviar_byte(uint8_t byte);
-    void enviar_u16(uint16_t numero);
-    void enviar_string(const std::string& cadena);
+    void send_byte(uint8_t byte);
+    void send_u16(uint16_t numero);
+    void send_string(const std::string& cadena);
 
     // Primitivas de recepción
-    uint8_t recibir_byte();
-    uint16_t recibir_u16();
-    std::string recibir_string(uint16_t largo);
+    uint8_t receive_byte();
+    uint16_t receive_u16();
+    std::string receive_string(uint16_t largo);
 
     // Primitiva de cierre
-    void cerrar();
+    void close();
 
-    ~Protocolo() = default;
+    ~Protocol() = default;
 };
 
 #endif  // PROTOCOLO_H
