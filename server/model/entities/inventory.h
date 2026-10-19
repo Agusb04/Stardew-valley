@@ -5,17 +5,7 @@
 #include <string>
 #include <vector>
 
-enum class ItemType : uint8_t {
-    TOOL_PICKAXE,
-    TOOL_WATERING_CAN,
-    TOOL_SHOVEL,
-    TOOL_SWORD,
-    SEED,
-    CROP,
-    MINERAL,
-    WOOD,
-    STONE
-};
+#include "common/constants/ItemType.h"
 
 struct Item {
     uint16_t id;

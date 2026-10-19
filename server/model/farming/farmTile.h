@@ -3,9 +3,8 @@
 #include <cstdint>
 #include <optional>
 
+#include "common/constants/SoilState.h"
 #include "server/model/farming/crop.h"
-
-enum class SoilState : uint8_t { UNTILLED, TILLED };
 
 class FarmTile {
 private:

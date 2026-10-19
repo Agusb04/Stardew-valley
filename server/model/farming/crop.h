@@ -2,9 +2,8 @@
 
 #include <cstdint>
 
+#include "common/constants/CropState.h"
 #include "server/model/farming/cropTypes.h"
-
-enum class CropState : uint8_t { SEEDED, GROWING, READY_TO_HARVEST, WITHERED };
 
 class Crop {
 private:

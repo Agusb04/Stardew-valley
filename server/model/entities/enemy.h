@@ -3,14 +3,7 @@
 #include <cstdint>
 #include <string>
 
-enum class EnemyType : uint8_t {
-    SKELETON,
-    ORC,
-    VAMPIRE_MALE,
-    VAMPIRE_FEMALE,
-    SKULL_BLUE_FLAME,
-    SKULL_GREEN_FLAME
-};
+#include "common/constants/EnemyType.h"
 
 class Enemy {
 private:

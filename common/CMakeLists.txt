@@ -16,6 +16,19 @@ target_sources(taller_common
     protocolo/protocol.h
     queue.h
     thread.h
+    constants/AnimalType.h
+    constants/CropSpecies.h
+    constants/CropState.h
+    constants/Direction.h
+    constants/EnemyType.h
+    constants/ItemType.h
+    constants/MapZone.h
+    constants/MineralType.h
+    constants/PlayerState.h
+    constants/PointOfInterest.h
+    constants/QualityLevel.h
+    constants/SoilState.h
+    constants/Tools.h
     commands/command.h
     commands/operation.h
     )
