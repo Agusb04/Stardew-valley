@@ -5,6 +5,7 @@
 #include <string>
 
 #include "common/constants/PlayerState.h"
+#include "common/constants/Position.h"
 #include "server/model/entities/inventory.h"
 
 class Player {
@@ -13,8 +14,7 @@ private:
     std::string name;
 
     // Posición en el mapa
-    float posX{0.0f};
-    float posY{0.0f};
+    Position position{0.0f, 0.0f};
 
     // Atributos vitales
     float maxHealth{100.0f};
@@ -35,8 +35,7 @@ private:
     void updateStates();
 
 public:
-    Player(uint16_t id, std::string name, float startingPosX, float startingPosY,
-           uint32_t startingGoldenCoins);
+    Player(uint16_t id, std::string name, Position startingPosition, uint32_t startingGoldenCoins);
 
     // Movimiento
     void move(float dx, float dy, float deltaTime);
@@ -65,8 +64,7 @@ public:
     // Getters y Setters
     uint16_t getId() const { return id; }
     const std::string& getName() const { return name; }
-    float getPosX() const { return posX; }
-    float getPosY() const { return posY; }
+    Position getPosition() const { return position; }
     float getHealth() const { return currentHealth; }
     float getEnergy() const { return currentEnergy; }
     float getMaxHealth() const { return maxHealth; }

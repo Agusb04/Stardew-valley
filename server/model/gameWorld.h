@@ -24,7 +24,7 @@ public:
     GameWorld();
 
     // Gestión de jugadores (despues tengo que ir agregando el resto de las cosas de model)
-    void addPlayer(uint16_t id, const std::string& name, float startX, float startY,
+    void addPlayer(uint16_t id, const std::string& name, Position startPosition,
                    uint32_t initialGold);
     void removePlayer(uint16_t id);
     Player* getPlayer(uint16_t id);

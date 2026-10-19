@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "common/constants/Position.h"
 #include "server/model/mining/rockTypes.h"
 
 class RockNode {
@@ -9,8 +10,7 @@ private:
     uint16_t id;
     MineralType mineral;
 
-    float posX{0.0f};
-    float posY{0.0f};
+    Position position{0.0f, 0.0f};
 
     uint8_t requiredHits{1};
     uint8_t currentHits{0};
@@ -19,7 +19,7 @@ private:
     void configureNodeAttributes();
 
 public:
-    RockNode(uint16_t id, MineralType mineral, float x, float y);
+    RockNode(uint16_t id, MineralType mineral, Position position);
 
     // Acción de picar con el Pico
     MiningResult hit(float playerEffectiveness);
@@ -27,7 +27,6 @@ public:
     // Getters
     uint16_t getId() const { return id; }
     MineralType getMineralType() const { return mineral; }
-    float getPosX() const { return posX; }
-    float getPosY() const { return posY; }
+    Position getPosition() const { return position; }
     bool getIsMined() const { return isMined; }
 };
