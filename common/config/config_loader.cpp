@@ -181,7 +181,16 @@ void load_enemies(const toml::table& root, GameConfig& config) {
             throw std::runtime_error(context + ".damage cannot be negative");
         }
 
-        config.enemies.emplace(enemy_name, stats);
+        config.enemies.emplace(enemy_name, stats); /// la estructura seria asi-->
+       /* 
+                                                                                    config.enemies = {
+                                                                                        {"orc",      EnemyStatsConfig{70, 20}}, 70 es la vida, 
+                                                                                                                                20 es el daño 
+                                                                                                                                y eso sale del game.toml
+                                                                                        {"skeleton", EnemyStatsConfig{40, 10}},
+                                                                                        {"vampire",  EnemyStatsConfig{100, 30}}
+                                                                                    }
+        */
     }
 
     if (config.enemies.empty()) {
