@@ -11,8 +11,8 @@ enum class MineralType : uint8_t {
 
 struct MiningResult {
     bool success{false};
-    bool destroyed{false};            // True si falló el 15% de Lapislázuli
-    bool triggered_orc_horde{false};  // True si saltó el 10% de Plata
+    bool destroyed{false};          // True si falló el 15% de Lapislázuli
+    bool triggeredOrcHorde{false};  // True si saltó el 10% de Plata
     MineralType mineral;
-    uint32_t sell_price{0};
+    uint32_t sellPrice{0};
 };

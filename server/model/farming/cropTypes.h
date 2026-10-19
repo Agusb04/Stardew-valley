@@ -17,7 +17,7 @@ enum class QualityLevel : uint8_t {
     PERFECT = 4      // Multiplicador 8.0x (Contorno Blanco)
 };
 
-inline float get_quality_multiplier(QualityLevel quality) {
+inline float getQualityMultiplier(QualityLevel quality) {
     switch (quality) {
         case QualityLevel::GOOD:
             return 1.25f;

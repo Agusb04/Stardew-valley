@@ -3,88 +3,88 @@
 #include <cmath>
 #include <random>
 
-Enemy::Enemy(uint16_t id, EnemyType type, float start_x, float start_y, uint16_t partner_id):
-        id(id), type(type), pos_x(start_x), pos_y(start_y), partner_id(partner_id) {
-    configure_stats_by_type();
+Enemy::Enemy(uint16_t id, EnemyType type, float startX, float startY, uint16_t partnerId):
+        id(id), type(type), posX(startX), posY(startY), partnerId(partnerId) {
+    configureStatsByType();
 }
 
-void Enemy::configure_stats_by_type() {
+void Enemy::configureStatsByType() {
     switch (type) {
         case EnemyType::SKELETON:
-            max_health = 40.0f;
-            attack_damage = 10.0f;
-            movement_speed = 30.0f;
+            maxHealth = 40.0f;
+            attackDamage = 10.0f;
+            movementSpeed = 30.0f;
             break;
         case EnemyType::ORC:
-            max_health = 70.0f;
-            attack_damage = 20.0f;
-            movement_speed = 35.0f;
+            maxHealth = 70.0f;
+            attackDamage = 20.0f;
+            movementSpeed = 35.0f;
             break;
         case EnemyType::VAMPIRE_MALE:
-            max_health = 120.0f;
-            attack_damage = 40.0f;
-            movement_speed = 45.0f;  // Golpea más fuerte
+            maxHealth = 120.0f;
+            attackDamage = 40.0f;
+            movementSpeed = 45.0f;  // Golpea más fuerte
             break;
         case EnemyType::VAMPIRE_FEMALE:
-            max_health = 100.0f;
-            attack_damage = 25.0f;
-            movement_speed = 70.0f;  // Más rápida
+            maxHealth = 100.0f;
+            attackDamage = 25.0f;
+            movementSpeed = 70.0f;  // Más rápida
             break;
         case EnemyType::SKULL_BLUE_FLAME:
-            max_health = 1.0f;
-            attack_damage = 15.0f;
-            movement_speed = 25.0f;
-            is_immortal = true;
+            maxHealth = 1.0f;
+            attackDamage = 15.0f;
+            movementSpeed = 25.0f;
+            isImmortal = true;
             break;
         case EnemyType::SKULL_GREEN_FLAME:
-            max_health = 1.0f;
-            attack_damage = 30.0f;
-            movement_speed = 12.5f;  // Doble daño, mitad velocidad
-            is_immortal = true;
+            maxHealth = 1.0f;
+            attackDamage = 30.0f;
+            movementSpeed = 12.5f;  // Doble daño, mitad velocidad
+            isImmortal = true;
             break;
     }
-    current_health = max_health;
+    currentHealth = maxHealth;
 }
 
-void Enemy::take_damage(float damage) {
-    if (is_immortal || is_dead)
+void Enemy::takeDamage(float damage) {
+    if (isImmortal || isDead)
         return;
 
-    current_health -= damage;
-    if (current_health <= 0.0f) {
-        current_health = 0.0f;
-        is_dead = true;
+    currentHealth -= damage;
+    if (currentHealth <= 0.0f) {
+        currentHealth = 0.0f;
+        isDead = true;
 
         if (type == EnemyType::SKELETON) {
-            respawn_timer = 10.0f;  // 10 segundos para revivir
+            respawnTimer = 10.0f;  // 10 segundos para revivir
         }
     }
 }
 
-void Enemy::enter_frenzy() {
-    if (is_in_frenzy || is_dead)
+void Enemy::enterFrenzy() {
+    if (isInFrenzy || isDead)
         return;
 
-    is_in_frenzy = true;
+    isInFrenzy = true;
     if (type == EnemyType::VAMPIRE_MALE) {
-        attack_damage *= 2.0f;  // Duplica su fuerza
+        attackDamage *= 2.0f;  // Duplica su fuerza
     } else if (type == EnemyType::VAMPIRE_FEMALE) {
-        movement_speed *= 2.0f;  // Duplica su velocidad
+        movementSpeed *= 2.0f;  // Duplica su velocidad
     }
 }
 
-void Enemy::update_tick(float delta_time) {
-    if (is_dead && type == EnemyType::SKELETON) {
-        respawn_timer -= delta_time;
-        if (respawn_timer <= 0.0f) {
-            is_dead = false;
-            current_health = max_health;
+void Enemy::updateTick(float deltaTime) {
+    if (isDead && type == EnemyType::SKELETON) {
+        respawnTimer -= deltaTime;
+        if (respawnTimer <= 0.0f) {
+            isDead = false;
+            currentHealth = maxHealth;
         }
     }
 }
 
-bool Enemy::should_drop_silver() const {
-    if (type != EnemyType::ORC || !is_dead)
+bool Enemy::shouldDropSilver() const {
+    if (type != EnemyType::ORC || !isDead)
         return false;
 
     // 20% probabilidad

@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "server/model/dungeon/dungeon_level.h"
+#include "server/model/dungeon/dungeonLevel.h"
 
 class Dungeon {
 private:
@@ -12,9 +12,9 @@ private:
 public:
     Dungeon();
 
-    DungeonLevel& get_level(uint8_t level_number);
+    DungeonLevel& getLevel(uint8_t levelNumber);
 
-    void reset_spawns();
+    void resetSpawns();
 
-    void update_tick(float delta_time);
+    void updateTick(float deltaTime);
 };

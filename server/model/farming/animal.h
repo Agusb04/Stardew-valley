@@ -12,25 +12,25 @@ private:
     uint16_t id;
     AnimalType type;
 
-    uint8_t days_since_last_production{0};
-    bool has_product_ready{false};
+    uint8_t daysSinceLastProduction{0};
+    bool hasProductReady{false};
 
 public:
     FarmAnimal(uint16_t id, AnimalType type);
 
     // Transición de día
-    void advance_day();
+    void advanceDay();
 
     // Recolección de productos
-    bool collect_product();
+    bool collectProduct();
 
     // Getters y Consultas
-    uint16_t get_id() const { return id; }
-    AnimalType get_type() const { return type; }
-    bool is_product_ready() const { return has_product_ready; }
+    uint16_t getId() const { return id; }
+    AnimalType getType() const { return type; }
+    bool isProductReady() const { return hasProductReady; }
 
     // Métodos estáticos auxiliares (Límites y Precios del Enunciado)
-    static uint8_t get_max_limit(AnimalType type);
-    static uint32_t get_buy_price(AnimalType type);
-    static uint32_t get_product_sell_price(AnimalType type);
+    static uint8_t getMaxLimit(AnimalType type);
+    static uint32_t getBuyPrice(AnimalType type);
+    static uint32_t getProductSellPrice(AnimalType type);
 };

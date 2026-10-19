@@ -14,10 +14,10 @@ struct MapPosition {
     float x{0.0f};
     float y{0.0f};
     MapZone zone{MapZone::FARM};
-    uint8_t dungeon_level{1};  // 1 a 10 si zone == DUNGEON
+    uint8_t dungeonLevel{0};  // 0 = Superficie | 1 a 10 = Niveles de la Mazmorra
 
     bool operator==(const MapPosition& other) const {
-        return zone == other.zone && dungeon_level == other.dungeon_level && x == other.x &&
+        return zone == other.zone && dungeonLevel == other.dungeonLevel && x == other.x &&
                y == other.y;
     }
 };

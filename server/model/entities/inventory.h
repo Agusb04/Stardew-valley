@@ -21,7 +21,7 @@ struct Item {
     uint16_t id;
     std::string name;
     ItemType type;
-    bool is_tool{false};  // Las herramientas no se pueden destruir ni vender
+    bool isTool{false};  // Las herramientas no se pueden destruir ni vender
 };
 
 struct ItemStack {
@@ -29,7 +29,7 @@ struct ItemStack {
     uint8_t quantity{1};
     static constexpr uint8_t MAX_STACK = 50;
 
-    bool is_full() const { return quantity >= MAX_STACK; }
+    bool isFull() const { return quantity >= MAX_STACK; }
 };
 
 class Inventory {
@@ -40,11 +40,11 @@ private:
 public:
     explicit Inventory(uint8_t capacity = 9);
 
-    bool add_item(const Item& item, uint8_t quantity = 1);
-    bool remove_item(uint8_t slot_index, uint8_t quantity = 1);
+    bool addItem(const Item& item, uint8_t quantity = 1);
+    bool removeItem(uint8_t slotIndex, uint8_t quantity = 1);
 
-    std::optional<ItemStack> get_slot(uint8_t slot_index) const;
-    bool is_tool(uint8_t slot_index) const;
+    std::optional<ItemStack> getSlot(uint8_t slotIndex) const;
+    bool isTool(uint8_t slotIndex) const;
 
-    uint8_t get_capacity() const { return capacity; }
+    uint8_t getCapacity() const { return capacity; }
 };

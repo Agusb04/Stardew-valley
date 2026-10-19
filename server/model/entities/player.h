@@ -19,73 +19,73 @@ private:
     std::string name;
 
     // Posición en el mapa
-    float pos_x{0.0f};
-    float pos_y{0.0f};
+    float posX{0.0f};
+    float posY{0.0f};
 
     // Atributos vitales
-    float max_health{100.0f};
-    float current_health{100.0f};
+    float maxHealth{100.0f};
+    float currentHealth{100.0f};
 
-    float max_energy{100.0f};
-    float current_energy{100.0f};
+    float maxEnergy{100.0f};
+    float currentEnergy{100.0f};
 
     // Dinero
-    uint32_t golden_coins{0};
+    uint32_t goldenCoins{0};
 
     // Estado del ciclo diario
-    bool is_unconscious{false};
-    bool ready_for_next_day{false};
+    bool isUnconscious{false};
+    bool readyForNextDay{false};
 
     Inventory inventory;
 
-    void update_states();
+    void updateStates();
 
 public:
-    Player(uint16_t id, std::string name, float starting_pos_x, float starting_pos_y,
-           uint32_t starting_golden_coins);
+    Player(uint16_t id, std::string name, float startingPosX, float startingPosY,
+           uint32_t startingGoldenCoins);
 
     // Movimiento
-    void move(float dx, float dy, float delta_time);
-    float get_speed_multiplier() const;
+    void move(float dx, float dy, float deltaTime);
+    float getSpeedMultiplier() const;
 
     // Modificadores de eficacia de combate/herramientas (Enunciado: Vida <= 20% -> 50% efectividad)
-    float get_effectiveness_multiplier() const;
+    float getEffectivenessMultiplier() const;
 
     // Gestión de vida y energía
-    void consume_energy(float amount);
-    void take_damage(float amount);
+    void consumeEnergy(float amount);
+    void takeDamage(float amount);
     void heal(float amount);
-    void restore_energy(float amount);
+    void restoreEnergy(float amount);
 
     // Transición de día
-    void start_new_day(bool slept_in_bed);
-    void set_ready_for_next_day(bool ready);
-    bool is_ready_for_next_day() const;
+    void startNewDay(bool sleptInBed);
+    void setReadyForNextDay(bool ready);
+    bool isReadyForNextDay() const;
 
     // Delegación de gestión de Inventario
-    bool add_item(const Item& item, uint8_t quantity = 1);
-    bool remove_item(uint8_t slot_index, uint8_t quantity = 1);
-    std::optional<ItemStack> get_inventory_slot(uint8_t slot_index) const;
-    bool is_holding_tool(uint8_t slot_index) const;
+    bool addItem(const Item& item, uint8_t quantity = 1);
+    bool removeItem(uint8_t slotIndex, uint8_t quantity = 1);
+    std::optional<ItemStack> getInventorySlot(uint8_t slotIndex) const;
+    bool isHoldingTool(uint8_t slotIndex) const;
 
     // Getters y Setters
-    uint16_t get_id() const { return id; }
-    const std::string& get_name() const { return name; }
-    float get_pos_x() const { return pos_x; }
-    float get_pos_y() const { return pos_y; }
-    float get_health() const { return current_health; }
-    float get_energy() const { return current_energy; }
-    float get_max_health() const { return max_health; }
-    float get_max_energy() const { return max_energy; }
-    uint32_t get_golden_coins() const { return golden_coins; }
-    bool get_is_unconscious() const { return is_unconscious; }
+    uint16_t getId() const { return id; }
+    const std::string& getName() const { return name; }
+    float getPosX() const { return posX; }
+    float getPosY() const { return posY; }
+    float getHealth() const { return currentHealth; }
+    float getEnergy() const { return currentEnergy; }
+    float getMaxHealth() const { return maxHealth; }
+    float getMaxEnergy() const { return maxEnergy; }
+    uint32_t getGoldenCoins() const { return goldenCoins; }
+    bool getIsUnconscious() const { return isUnconscious; }
 
     // Economía
-    void add_golden_coins(uint32_t amount) { golden_coins += amount; }
-    bool deduct_golden_coins(uint32_t amount);
+    void addGoldenCoins(uint32_t amount) { goldenCoins += amount; }
+    bool deductGoldenCoins(uint32_t amount);
 
     // Cheats
-    void set_health(float value);
-    void set_energy(float value);
-    void apply_permanent_vital_buff(float percentage);  // Recompensa del Set de Pelea (+25%)
+    void setHealth(float value);
+    void setEnergy(float value);
+    void applyPermanentVitalBuff(float percentage);  // Recompensa del Set de Pelea (+25%)
 };

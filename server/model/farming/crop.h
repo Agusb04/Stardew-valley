@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "server/model/farming/crop_types.h"
+#include "server/model/farming/cropTypes.h"
 
 enum class CropState : uint8_t { SEEDED, GROWING, READY_TO_HARVEST, WITHERED };
 
@@ -12,37 +12,37 @@ private:
     CropSpecies species;
     CropState state{CropState::SEEDED};
 
-    uint8_t required_water_per_day;
-    uint8_t required_growth_days;
-    uint32_t base_price;
-    bool is_multi_harvest{false};
+    uint8_t requiredWaterPerDay;
+    uint8_t requiredGrowthDays;
+    uint32_t basePrice;
+    bool isMultiHarvest{false};
 
     // Estado dinámico diario
-    uint8_t current_water_today{0};
-    uint8_t current_growth_days{0};
-    uint16_t hours_waiting_for_water{0};
-    uint16_t hours_waiting_for_harvest{0};
+    uint8_t currentWaterToday{0};
+    uint8_t currentGrowthDays{0};
+    uint16_t hoursWaitingForWater{0};
+    uint16_t hoursWaitingForHarvest{0};
 
-    QualityLevel final_quality{QualityLevel::BASE};
+    QualityLevel finalQuality{QualityLevel::BASE};
 
-    void configure_species_attributes();
-    QualityLevel calculate_final_quality(float luck_factor);
+    void configureSpeciesAttributes();
+    QualityLevel calculateFinalQuality(float luckFactor);
 
 public:
     Crop(uint16_t id, CropSpecies species);
 
     // Acciones del jugador
     bool water();  // Retorna true si sumó un riego válido
-    bool harvest(uint32_t& out_sell_price, QualityLevel& out_quality, float luck_factor);
+    bool harvest(uint32_t& outSellPrice, QualityLevel& outQuality, float luckFactor);
 
     // Avance del tiempo (Game Loop)
-    void update_hourly_tick();  // Para acumular métricas de velocidad
-    void advance_day();         // Ejecutado al cambio de jornada
+    void updateHourlyTick();  // Para acumular métricas de velocidad
+    void advanceDay();        // Ejecutado al cambio de jornada
 
     // Consultas
-    uint16_t get_id() const { return id; }
-    CropSpecies get_species() const { return species; }
-    CropState get_state() const { return state; }
-    bool needs_water() const;
-    bool is_ready_for_harvest() const { return state == CropState::READY_TO_HARVEST; }
+    uint16_t getId() const { return id; }
+    CropSpecies getSpecies() const { return species; }
+    CropState getState() const { return state; }
+    bool needsWater() const;
+    bool isReadyForHarvest() const { return state == CropState::READY_TO_HARVEST; }
 };

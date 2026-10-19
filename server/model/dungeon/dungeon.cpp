@@ -9,21 +9,21 @@ Dungeon::Dungeon() {
     }
 }
 
-DungeonLevel& Dungeon::get_level(uint8_t level_number) {
-    if (level_number < 1 || level_number > 10) {
+DungeonLevel& Dungeon::getLevel(uint8_t levelNumber) {
+    if (levelNumber < 1 || levelNumber > 10) {
         throw std::out_of_range("Nivel de mazmorra inválido. Debe estar entre 1 y 10.");
     }
-    return levels[level_number - 1];
+    return levels[levelNumber - 1];
 }
 
-void Dungeon::reset_spawns() {
+void Dungeon::resetSpawns() {
     for (auto& level: levels) {
-        level.populate_spawns();
+        level.populateSpawns();
     }
 }
 
-void Dungeon::update_tick(float delta_time) {
+void Dungeon::updateTick(float deltaTime) {
     for (auto& level: levels) {
-        level.update_tick(delta_time);
+        level.updateTick(deltaTime);
     }
 }
