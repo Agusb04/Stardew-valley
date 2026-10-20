@@ -1,9 +1,10 @@
 #ifndef LOBBY_COMMAND_H
 #define LOBBY_COMMAND_H
+#include "LobbyResponses.h"
 class Lobby;
 class LobbyCommand {
 public:
-    virtual void execute(Lobby& lobby) = 0;
+    virtual LobbyCommandResponse execute(Lobby& lobby) = 0;
     virtual ~LobbyCommand() = default;
 };
 #endif
