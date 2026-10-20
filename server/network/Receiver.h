@@ -18,7 +18,7 @@ public:
     Receiver(Socket& socket, Queue<std::unique_ptr<Command>>& command_queue,
              CommandFactory& factory);
     void run() override;
-    void stop() override;
+    void stop();
 
     ~Receiver();
 };
