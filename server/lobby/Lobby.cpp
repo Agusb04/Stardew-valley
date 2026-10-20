@@ -51,12 +51,3 @@ std::vector<GameInfo> Lobby::getListGames() const {
     }
     return list;
 }
-
-GameWorld* Lobby::getGame(uint16_t gameId) {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-
-    auto it = games.find(gameId);
-    if (it == games.end())
-        return nullptr;
-    return &it->second;
-}

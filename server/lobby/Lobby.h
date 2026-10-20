@@ -29,6 +29,5 @@ public:
     ErrorCode joinGame(uint16_t gameId, uint16_t playerId, const std::string& playerName);
 
     std::vector<GameInfo> getListGames() const;
-    GameWorld* getGame(uint16_t gameId);
 };
 #endif
