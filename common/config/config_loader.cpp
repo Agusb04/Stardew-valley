@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 
 #include <toml++/toml.hpp>
 
@@ -119,6 +120,38 @@ SpawnFrequency parse_spawn_frequency(const std::string& value, std::string_view 
                              "' must be 'high', 'medium', 'low' or 'very_low'");
 }
 
+EnemyType parse_enemy_type(std::string_view value) {
+    static const std::unordered_map<std::string_view, EnemyType> enemy_types{
+            {"skeleton", EnemyType::SKELETON},
+            {"orc", EnemyType::ORC},
+            {"vampire_male", EnemyType::VAMPIRE_MALE},
+            {"vampire_female", EnemyType::VAMPIRE_FEMALE},
+            {"skull_blue_flame", EnemyType::SKULL_BLUE_FLAME},
+            {"skull_green_flame", EnemyType::SKULL_GREEN_FLAME},
+    };
+
+    const auto enemy = enemy_types.find(value);
+    if (enemy == enemy_types.end()) {
+        throw std::runtime_error("Unknown enemy type '[enemies." + std::string(value) + "]'");
+    }
+    return enemy->second;
+}
+
+MineralType parse_mineral_type(std::string_view value) {
+    static const std::unordered_map<std::string_view, MineralType> mineral_types{
+            {"coal", MineralType::COAL},
+            {"lapis", MineralType::LAPIS},
+            {"silver", MineralType::SILVER},
+            {"gold", MineralType::GOLD},
+    };
+
+    const auto mineral = mineral_types.find(value);
+    if (mineral == mineral_types.end()) {
+        throw std::runtime_error("Unknown material type '[materials." + std::string(value) + "]'");
+    }
+    return mineral->second;
+}
+
 void load_game_rules(const toml::table& root, GameConfig& config) {
     const toml::table& game = require_table(root, "game");
     const toml::table& day_duration = require_table(game, "day_duration");
@@ -171,6 +204,7 @@ void load_enemies(const toml::table& root, GameConfig& config) {
 
         const std::string enemy_name{name.str()};
         const std::string context = "[enemies." + enemy_name + "]";
+        const EnemyType enemy_type = parse_enemy_type(enemy_name);
         EnemyStatsConfig stats{
                 require_number(*enemy, "health", context),
                 require_number(*enemy, "damage", context),
@@ -181,16 +215,7 @@ void load_enemies(const toml::table& root, GameConfig& config) {
             throw std::runtime_error(context + ".damage cannot be negative");
         }
 
-        config.enemies.emplace(enemy_name, stats); /// la estructura seria asi-->
-       /* 
-                                                                                    config.enemies = {
-                                                                                        {"orc",      EnemyStatsConfig{70, 20}}, 70 es la vida, 
-                                                                                                                                20 es el daño 
-                                                                                                                                y eso sale del game.toml
-                                                                                        {"skeleton", EnemyStatsConfig{40, 10}},
-                                                                                        {"vampire",  EnemyStatsConfig{100, 30}}
-                                                                                    }
-        */
+        config.enemies.emplace(enemy_type, stats);
     }
 
     if (config.enemies.empty()) {
@@ -209,6 +234,7 @@ void load_materials(const toml::table& root, GameConfig& config) {
 
         const std::string material_name{name.str()};
         const std::string context = "[materials." + material_name + "]";
+        const MineralType mineral_type = parse_mineral_type(material_name);
 
         MaterialConfig values;
         values.spawn_frequency = parse_spawn_frequency(
@@ -227,7 +253,7 @@ void load_materials(const toml::table& root, GameConfig& config) {
         require_probability(values.break_probability, context + ".break_probability");
         require_probability(values.orc_horde_probability, context + ".orc_horde_probability");
 
-        config.materials.emplace(material_name, values);
+        config.materials.emplace(mineral_type, values);
     }
 
     if (config.materials.empty()) {

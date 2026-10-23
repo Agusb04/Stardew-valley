@@ -6,6 +6,9 @@
 #include <string>
 #include <unordered_map>
 
+#include "common/constants/EnemyType.h"
+#include "common/constants/MineralType.h"
+
 enum class DaySpeed : std::uint8_t {
     SLOW,
     MEDIUM,
@@ -82,8 +85,8 @@ struct GameConfig {
     PlayerConfig player;
     AudioConfig audio;
 
-    std::unordered_map<std::string, EnemyStatsConfig> enemies;
-    std::unordered_map<std::string, MaterialConfig> materials;
+    std::unordered_map<EnemyType, EnemyStatsConfig> enemies;
+    std::unordered_map<MineralType, MaterialConfig> materials;
     std::unordered_map<std::string, PriceConfig> prices;
 };
 
