@@ -1,10 +1,12 @@
 #include "ClientConnection.h"
 
-ClientConnection::ClientConnection(Socket&& socket, Queue<std::unique_ptr<Command>>& command_queue,
-                                   CommandFactory& factory):
+#include <iostream>
+
+ClientConnection::ClientConnection(Socket&& socket, Queue<std::unique_ptr<GameCommand>>& command_queue,
+                                   const GameCommandFactory& factory, uint16_t client_id):
         socket(std::move(socket)),
         snapshotsQueue(),
-        receiver(this->socket, command_queue, factory),
+        receiver(this->socket, command_queue, factory, client_id),
         sender(this->socket, snapshotsQueue) {}
 
 void ClientConnection::start() {
@@ -13,12 +15,16 @@ void ClientConnection::start() {
 }
 
 void ClientConnection::stop() {
+    // Idempotente: Queue::close() tira excepción si se cierra dos veces.
+    if (stopped.exchange(true)) {
+        return;
+    }
     receiver.stop();
     sender.stop();
 
-    snapshotsQueue.close();
+    snapshotsQueue.close();  // despierta al Sender bloqueado en pop()
     try {
-        socket.shutdown(SHUT_RDWR);
+        socket.shutdown(SHUT_RDWR);  // despierta al Receiver bloqueado en recv()
     } catch (const std::exception& e) {
         std::cerr << "Error shutting down socket: " << e.what() << std::endl;
     }
@@ -29,7 +35,9 @@ void ClientConnection::join() {
     sender.join();
 }
 
-bool ClientConnection::is_alive() const { return receiver.is_alive() || sender.is_alive(); }
+// Si cualquiera de los dos hilos murió, la conexión se considera muerta:
+// el destructor (stop + join) destraba y junta al otro.
+bool ClientConnection::is_alive() const { return receiver.is_alive() && sender.is_alive(); }
 
 ClientConnection::~ClientConnection() {
     stop();

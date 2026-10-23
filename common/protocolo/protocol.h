@@ -7,7 +7,7 @@
 #include "../networking/socket.h"
 
 class Protocol {
-private:
+protected:
     Socket skt;
 
 public:
@@ -23,6 +23,7 @@ public:
     uint16_t receive_u16();
     std::string receive_string(uint16_t largo);
 
+    void shutdown();
     // Primitiva de cierre
     void close();
 

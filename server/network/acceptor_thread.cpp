@@ -37,13 +37,15 @@ void AcceptorThread::stop() {
 }
 
 void AcceptorThread::reap_dead_connections() {
-    connections.remove_if(
-            [](const std::unique_ptr<ClientConnection>& c) { return !c->is_alive(); });
+    // El destructor de ClientConnection hace stop() + join().
+    connections.remove_if([](const std::unique_ptr<ClientConnection>& connection) {
+        return !connection->is_alive();
+    });
 }
 
 void AcceptorThread::kill_all_connections() {
     for (auto& c: connections) {
         c->stop();
     }
-    connections.clear();  // el destructor de cada ClientConnection hace join
+    connections.clear();  
 }
