@@ -5,15 +5,17 @@
 #include "common/queue.h"
 #include "common/thread.h"
 #include "common/snapshots/Snapshot.h"
+#include "server/network/SenderMessages/OutgoingMessage.h"
 
 class Sender: public Thread {
 private:
-    Socket& peer;
-    Queue<Snapshot>& snapshotsQueue;
-    void send_snapshot();
+    ServerProtocol& protocol;
+    OutgoingQueue outgoingQueue;
+    void send_message();
 
 public:
-    Sender(Socket& peer, Queue<Snapshot>& snapshotsQueue);
+    Sender(ServerProtocol& protocol, OutgoingQueue outgoingQueue):
+            protocol(protocol), outgoingQueue(std::move(outgoingQueue)) {};
 
     void run() override;
 };

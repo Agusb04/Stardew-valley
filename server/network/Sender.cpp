@@ -2,23 +2,23 @@
 
 #include <iostream>
 
-Sender::Sender(Socket& peer, Queue<Snapshot>& snapshotsQueue):
-        peer(peer), snapshotsQueue(snapshotsQueue) {}
+Sender::Sender(ServerProtocol& protocol, OutgoingQueue& outgoingQueue):
+        protocol(protocol), outgoingQueue(outgoingQueue) {}
 
-void Sender::send_snapshot() {
-    Snapshot snapshot = snapshotsQueue.pop();  // bloquea; lanza ClosedQueue al cerrarse
-    // TODO: serializar y enviar `snapshot` por `peer`
+void Sender::send_message() {
+    std::unique_ptr<OutgoingMessage> message = outgoingQueue.pop();  // bloquea; ClosedQueue al cerrar
+    message->send(protocol);
 }
 
 void Sender::run() {
     while (should_keep_running()) {
         try {
-            send_snapshot();
+            send_message();
         } catch (const ClosedQueue& e) {
-            std::cerr << "Snapshots queue is closed. Stopping sender." << std::endl;
+            std::cerr << "Outgoing queue is closed. Stopping sender." << std::endl;
             break;
         } catch (const std::exception& e) {
-            std::cerr << "Error sending snapshot: " << e.what() << std::endl;
+            std::cerr << "Error sending message: " << e.what() << std::endl;
             break;
         }
     }
