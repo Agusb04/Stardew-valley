@@ -1,24 +1,17 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
+#include <random>
 
-enum class EnemyType : uint8_t {
-    SKELETON,
-    ORC,
-    VAMPIRE_MALE,
-    VAMPIRE_FEMALE,
-    SKULL_BLUE_FLAME,
-    SKULL_GREEN_FLAME
-};
+#include "common/constants/EnemyType.h"
+#include "common/constants/Position.h"
 
 class Enemy {
-private:
+protected:
     uint16_t id;
     EnemyType type;
 
-    float posX{0.0f};
-    float posY{0.0f};
+    Position position{0.0f, 0.0f};
 
     float maxHealth{50.0f};
     float currentHealth{50.0f};
@@ -28,37 +21,29 @@ private:
     bool isDead{false};
     bool isImmortal{false};
 
-    // Mecánicas de reaparición / Frenesí
-    float respawnTimer{0.0f};  // Para Esqueletos y Vampiros
-    bool isInFrenzy{false};    // Para Vampiros
-    uint16_t partnerId{0};     // Vinculo entre la parejita de Vampiros
-
-    void configureStatsByType();
-
 public:
-    Enemy(uint16_t id, EnemyType type, float startX, float startY, uint16_t partnerId = 0);
+    Enemy(uint16_t id, EnemyType type, Position startPosition);
+    virtual ~Enemy() = default;
 
-    // Actualización de estado (Llamado en cada tick)
-    void updateTick(float deltaTime);
+    // Métodos polimórficos
+    virtual void updateTick(float deltaTime) {}
+    virtual void takeDamage(float damage);
+    virtual void onDeath() {}
 
-    void takeDamage(float damage);
-    void enterFrenzy();         // Activa el buff x2 para Vampiro/Vampira
-    bool tryReviveFromBlood();  // Trigger si un jugador es herido/muere cerca
+    // Loot y mecánicas específicas
+    virtual uint32_t calculateGoldDrop() const;
+    virtual bool shouldDropSilver() const { return false; }  // Sobreescrito por Orc[cite: 8]
 
     // Movimiento
-    void moveTowards(float targetX, float targetY, float deltaTime);
-
-    // Loot / Recompensas al morir
-    uint32_t calculateGoldDrop() const;
-    bool shouldDropSilver() const;  // 20% para Orcos
+    void moveTowards(Position target, float deltaTime);
 
     // Getters
     uint16_t getId() const { return id; }
     EnemyType getType() const { return type; }
-    float getPosX() const { return posX; }
-    float getPosY() const { return posY; }
+    Position getPosition() const { return position; }
     float getAttackDamage() const { return attackDamage; }
+    float getCurrentHealth() const { return currentHealth; }
+    float getMaxHealth() const { return maxHealth; }
     bool getIsDead() const { return isDead; }
     bool getIsImmortal() const { return isImmortal; }
-    uint16_t getPartnerId() const { return partnerId; }
 };

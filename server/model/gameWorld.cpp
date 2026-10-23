@@ -2,9 +2,9 @@
 
 GameWorld::GameWorld() = default;
 
-void GameWorld::addPlayer(uint16_t id, const std::string& name, float startX, float startY,
+void GameWorld::addPlayer(uint16_t id, const std::string& name, Position startPosition,
                           uint32_t initialGold) {
-    players.emplace(id, Player(id, name, startX, startY, initialGold));
+    players.emplace(id, Player(id, name, startPosition, initialGold));
 }
 
 void GameWorld::removePlayer(uint16_t id) { players.erase(id); }

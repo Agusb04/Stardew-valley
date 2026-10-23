@@ -2,8 +2,8 @@
 
 #include <random>
 
-RockNode::RockNode(uint16_t id, MineralType mineral, float x, float y):
-        id(id), mineral(mineral), posX(x), posY(y) {
+RockNode::RockNode(uint16_t id, MineralType mineral, Position position):
+        id(id), mineral(mineral), position(position) {
     configureNodeAttributes();
 }
 

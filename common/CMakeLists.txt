@@ -1,6 +1,11 @@
 target_sources(taller_common
     PRIVATE
     config/config_loader.cpp
+    commands/GameCommandFactory.cpp
+    commands/LobbyCommandFactory.cpp
+    commands/lobby/CreateGameCommand.cpp
+    commands/lobby/JoinGameCommand.cpp
+    commands/lobby/ListGamesCommand.cpp
     networking/liberror.cpp
     networking/resolver.cpp
     networking/resolvererror.cpp
@@ -8,6 +13,36 @@ target_sources(taller_common
     PUBLIC
     config/config_loader.h
     config/game_config.h
+    commands/CommandFactoryBase.h
+    commands/GameCommand.h
+    commands/GameCommandFactory.h
+    commands/GameOperation.h
+    commands/LobbyCommand.h
+    commands/LobbyCommandFactory.h
+    commands/LobbyOperation.h
+    commands/LobbyResponses.h
+    commands/action/AttackCommand.h
+    commands/lobby/CreateGameCommand.h
+    commands/lobby/JoinGameCommand.h
+    commands/lobby/ListGamesCommand.h
+    commands/movement/MoveCommand.h
+    constants/AnimalType.h
+    constants/CropSpecies.h
+    constants/CropState.h
+    constants/Direction.h
+    constants/EnemyType.h
+    constants/ErrorCode.h
+    constants/ErrorMessages.h
+    constants/ItemType.h
+    constants/MapZone.h
+    constants/MineralType.h
+    constants/PlayerState.h
+    constants/PointOfInterest.h
+    constants/Position.h
+    constants/QualityLevel.h
+    constants/SoilState.h
+    constants/Tools.h
+    lobby/GameInfo.h
     networking/liberror.h
     networking/resolver.h
     networking/resolvererror.h

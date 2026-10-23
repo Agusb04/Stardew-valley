@@ -8,14 +8,14 @@
 class Sender: public Thread {
 private:
     Socket& peer;
-    Queue<Snapshot>& SnapshotsQueue;
+    Queue<Snapshot> SnapshotsQueue;
     void send_snapshot();
 
 public:
-    Sender(Socket& peer, Queue<Snapshot>& snapshotsQueue);
+    Sender(Socket& peer, Queue<Snapshot> snapshotsQueue);
 
     void run() override;
-    void stop() override;
+    void stop();
 
     ~Sender();
 };

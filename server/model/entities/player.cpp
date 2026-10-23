@@ -2,12 +2,11 @@
 
 #include <algorithm>
 
-Player::Player(uint16_t id, std::string name, float startingPosX, float startingPosY,
+Player::Player(uint16_t id, std::string name, Position startingPosition,
                uint32_t startingGoldenCoins):
         id(id),
         name(std::move(name)),
-        posX(startingPosX),
-        posY(startingPosY),
+        position(startingPosition),
         goldenCoins(startingGoldenCoins) {
 
     inventory.addItem({1, "Pico", ItemType::TOOL_PICKAXE, true});
@@ -54,8 +53,8 @@ void Player::move(float dx, float dy, float deltaTime) {
     constexpr float BASE_SPEED = 100.0f;
     float effectiveSpeed = BASE_SPEED * getSpeedMultiplier();
 
-    posX += dx * effectiveSpeed * deltaTime;
-    posY += dy * effectiveSpeed * deltaTime;
+    position.x += dx * effectiveSpeed * deltaTime;
+    position.y += dy * effectiveSpeed * deltaTime;
 }
 
 void Player::consumeEnergy(float amount) {

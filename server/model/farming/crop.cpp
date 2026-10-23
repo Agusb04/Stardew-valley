@@ -54,17 +54,24 @@ void Crop::updateHourlyTick() {
     }
 }
 
+bool Crop::isReadyForHarvest() const { return state == CropState::READY_TO_HARVEST; }
+
+bool Crop::metWaterRequirements() const {
+    if (state == CropState::WITHERED) {
+        return false;
+    }
+    if (species == CropSpecies::POTATO) {
+        return currentWaterToday >= 1;
+    }
+    return currentWaterToday >= requiredWaterPerDay;
+}
+
+
 void Crop::advanceDay() {
     if (state == CropState::WITHERED)
         return;
 
-    bool metWaterRequirements = (currentWaterToday >= requiredWaterPerDay);
-
-    if (!metWaterRequirements && species == CropSpecies::POTATO && currentWaterToday >= 1) {
-        metWaterRequirements = true;
-    }
-
-    if (metWaterRequirements) {
+    if (metWaterRequirements()) {
         if (state == CropState::SEEDED || state == CropState::GROWING) {
             currentGrowthDays++;
             if (currentGrowthDays >= requiredGrowthDays) {
@@ -103,13 +110,12 @@ QualityLevel Crop::calculateFinalQuality(float luckFactor) {
 }
 
 bool Crop::harvest(uint32_t& outSellPrice, QualityLevel& outQuality, float luckFactor) {
-    if (state != CropState::READY_TO_HARVEST) {
+    if (!isReadyForHarvest()) {
         return false;
     }
 
     outQuality = calculateFinalQuality(luckFactor);
     outSellPrice = static_cast<uint32_t>(basePrice * getQualityMultiplier(outQuality));
-
     if (isMultiHarvest) {
         state = CropState::GROWING;
         currentGrowthDays = requiredGrowthDays - 2;
