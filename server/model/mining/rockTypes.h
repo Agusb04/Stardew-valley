@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "common/constants/MineralType.h"
+#include "common/constants/model/MineralType.h"
 
 struct MiningResult {
     bool success{false};

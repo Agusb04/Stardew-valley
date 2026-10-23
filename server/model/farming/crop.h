@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "common/constants/CropState.h"
+#include "common/constants/model/CropState.h"
 #include "server/model/farming/cropTypes.h"
 
 class Crop {

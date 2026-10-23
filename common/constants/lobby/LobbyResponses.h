@@ -6,13 +6,12 @@
 #include <string>
 #include <vector>
 
-#include "../constants/ErrorCode.h"
-#include "../constants/ErrorMessages.h"
-#include "../lobby/GameInfo.h"
+#include "GameInfo.h"
+#include "GameResultCode.h"
 
 struct LobbyCommandResponse {
     bool success;
-    ErrorCode errorCode;
+    GameResultCode code;
     std::string message;
     std::optional<uint16_t> gameId;
     std::optional<std::vector<GameInfo>> games;

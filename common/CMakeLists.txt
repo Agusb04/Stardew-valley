@@ -19,30 +19,32 @@ target_sources(taller_common
     commands/GameOperation.h
     commands/LobbyCommand.h
     commands/LobbyCommandFactory.h
-    commands/LobbyOperation.h
-    commands/LobbyResponses.h
     commands/action/AttackCommand.h
     commands/lobby/CreateGameCommand.h
     commands/lobby/JoinGameCommand.h
     commands/lobby/ListGamesCommand.h
     commands/movement/MoveCommand.h
-    constants/AnimalType.h
-    constants/CropSpecies.h
-    constants/CropState.h
-    constants/Direction.h
-    constants/EnemyType.h
-    constants/ErrorCode.h
-    constants/ErrorMessages.h
-    constants/ItemType.h
-    constants/MapZone.h
-    constants/MineralType.h
-    constants/PlayerState.h
-    constants/PointOfInterest.h
-    constants/Position.h
-    constants/QualityLevel.h
-    constants/SoilState.h
-    constants/Tools.h
-    lobby/GameInfo.h
+    constants/lobby/CreateGameResult.h
+    constants/lobby/GameInfo.h
+    constants/lobby/GameResultCode.h
+    constants/lobby/LobbyOperation.h
+    constants/lobby/LobbyResponses.h
+    constants/lobby/LobbyTexts.h
+    constants/model/AnimalType.h
+    constants/model/CropSpecies.h
+    constants/model/CropState.h
+    constants/model/Direction.h
+    constants/model/EnemyType.h
+    constants/model/ItemType.h
+    constants/model/MapZone.h
+    constants/model/MineralType.h
+    constants/model/PlayerState.h
+    constants/model/PointOfInterest.h
+    constants/model/Position.h
+    constants/model/QualityLevel.h
+    constants/model/SoilState.h
+    constants/model/Tools.h
+    GameOperation.h
     networking/liberror.h
     networking/resolver.h
     networking/resolvererror.h

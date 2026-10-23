@@ -19,28 +19,28 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     // if (!games[id].addPlayer(playerId, playerName)) {
     //     games.erase(id);
     //     gamesInfo.erase(id);
-    //     return ErrorCode::GAME_CREATION_FAILED;
+    //     return GameResultCode::GAME_CREATION_FAILED;
     // }
-    return CreateGameResult{ErrorCode::OK, id};
+    return CreateGameResult{GameResultCode::OK, id};
 }
 
-ErrorCode Lobby::joinGame(uint16_t gameId, uint16_t playerId, const std::string& playerName) {
+GameResultCode Lobby::joinGame(uint16_t gameId, uint16_t playerId, const std::string& playerName) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
 
     auto it = games.find(gameId);
     if (it == games.end())
-        return ErrorCode::GAME_NOT_FOUND;
+        return GameResultCode::GAME_NOT_FOUND;
 
     GameInfo& info = gamesInfo[gameId];
     if (info.currentPlayers >= info.maxPlayers)
-        return ErrorCode::GAME_FULL;
+        return GameResultCode::GAME_FULL;
 
     info.currentPlayers++;
     info.isMultiplayer = (info.currentPlayers > 1);
     // it->second.addPlayer(playerId, playerName); Corregir metodo addPlayer del lado de GameWorld
     // para que solo reciba id y name por parametro.
 
-    return ErrorCode::OK;
+    return GameResultCode::OK;
 }
 std::vector<GameInfo> Lobby::getListGames() const {
     std::lock_guard<std::mutex> lock(lobbyMtx);

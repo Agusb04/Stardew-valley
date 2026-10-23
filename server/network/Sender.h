@@ -15,7 +15,6 @@ public:
     Sender(Socket& peer, Queue<Snapshot> snapshotsQueue);
 
     void run() override;
-    void stop();
 
     ~Sender();
 };

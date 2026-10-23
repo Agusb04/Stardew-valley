@@ -18,5 +18,3 @@ Receiver::run() {
         }
     }
 }
-
-Receiver::stop() { Thread::stop(); }

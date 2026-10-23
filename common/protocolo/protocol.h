@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string>
 
-#include "networking/socket.h"
+#include "../networking/socket.h"
 
 class Protocol {
 private:

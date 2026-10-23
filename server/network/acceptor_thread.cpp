@@ -1,7 +1,7 @@
+#include "acceptor_thread.h"
+
 #include <iostream>
 #include <utility>
-
-#include "AcceptorThread.h"
 
 AcceptorThread::AcceptorThread(const std::string& service,
                                ClientConnectionCreator create_client_connection):
@@ -12,7 +12,9 @@ void AcceptorThread::run() {
     try {
         while (should_keep_running()) {
             Socket peer = acceptor_socket.accept();
-            connections.push_back(create_client_connection(std::move(peer)));
+            auto connection = create_client_connection(std::move(peer));
+            connection->start();
+            connections.push_back(std::move(connection));
             reap_dead_connections();
         }
     } catch (const std::exception& e) {
@@ -35,7 +37,8 @@ void AcceptorThread::stop() {
 }
 
 void AcceptorThread::reap_dead_connections() {
-    connections.remove_if([](const std::unique_ptr<ClientConnection>& c) { return c->is_dead(); });
+    connections.remove_if(
+            [](const std::unique_ptr<ClientConnection>& c) { return !c->is_alive(); });
 }
 
 void AcceptorThread::kill_all_connections() {

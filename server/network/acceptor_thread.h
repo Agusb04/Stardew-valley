@@ -6,9 +6,12 @@
 #include <memory>
 #include <string>
 
+#include <sys/socket.h>
+
+#include "common/networking/socket.h"
+#include "common/thread.h"
+
 #include "ClientConnection.h"
-#include "Socket.h"
-#include "Thread.h"
 
 class AcceptorThread final: public Thread {
 public:

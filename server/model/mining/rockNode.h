@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "common/constants/Position.h"
+#include "common/constants/model/Position.h"
 #include "server/model/mining/rockTypes.h"
 
 class RockNode {

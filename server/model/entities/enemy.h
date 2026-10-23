@@ -3,8 +3,8 @@
 #include <cstdint>
 #include <random>
 
-#include "common/constants/EnemyType.h"
-#include "common/constants/Position.h"
+#include "common/constants/model/EnemyType.h"
+#include "common/constants/model/Position.h"
 
 class Enemy {
 protected:

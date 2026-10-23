@@ -1,12 +1,14 @@
 #include "CreateGameCommand.h"
 
+#include "../../constants/lobby/LobbyTexts.h"
 #include "server/lobby/Lobby.h"
+
 LobbyCommandResponse CreateGameCommand::execute(Lobby& lobby) {
     auto result = lobby.createGame(clientId, playerName, gameName, maxPlayers);
-    if (result.code != ErrorCode::OK) {
-        return LobbyCommandResponse{false, result.code, ErrorMessages::GAME_CREATION_FAILED,
+    if (result.code != GameResultCode::OK) {
+        return LobbyCommandResponse{false, result.code, LobbyTexts::GAME_CREATION_FAILED,
                                     std::nullopt, std::nullopt};
     }
-    return LobbyCommandResponse{true, ErrorCode::OK, ErrorMessages::OK, result.gameId,
+    return LobbyCommandResponse{true, GameResultCode::OK, LobbyTexts::OK, result.gameId,
                                 std::nullopt};
 }

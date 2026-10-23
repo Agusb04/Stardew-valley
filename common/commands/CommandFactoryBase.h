@@ -9,12 +9,12 @@
 template <typename TCommand, typename TOperation>
 class CommandFactoryBase {
 protected:
-    using CreatorFunc = std::function<std::unique_ptr<TCommand>(uint16_t, Protocolo&)>;
+    using CreatorFunc = std::function<std::unique_ptr<TCommand>(uint16_t, Protocol&)>;
     std::unordered_map<TOperation, CreatorFunc> commands;
 
 public:
-    std::unique_ptr<TCommand> getCommand(uint16_t clientId, Protocolo& protocol) const {
-        uint8_t op_byte = protocol.recibir_byte();
+    std::unique_ptr<TCommand> getCommand(uint16_t clientId, Protocol& protocol) const {
+        uint8_t op_byte = protocol.receive_byte();
         TOperation op = static_cast<TOperation>(op_byte);
         auto it = commands.find(op);
         if (it != commands.end()) {

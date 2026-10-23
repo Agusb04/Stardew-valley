@@ -3,7 +3,7 @@
 
 #include <string>
 
-namespace ErrorMessages {
+namespace LobbyTexts {
 // Lobby
 inline constexpr const char* GAME_NOT_FOUND = "Partida no encontrada";
 inline constexpr const char* GAME_FULL = "La partida está llena";
@@ -19,6 +19,6 @@ inline constexpr const char* PLAYER_ALREADY_EXISTS = "El jugador ya está en la 
 inline constexpr const char* OK = "OK";
 inline constexpr const char* INVALID_OPERATION = "Operación inválida";
 
-}  // namespace ErrorMessages
+}  // namespace LobbyTexts
 
 #endif

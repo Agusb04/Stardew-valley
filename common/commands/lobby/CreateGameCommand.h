@@ -4,8 +4,8 @@
 #include <cstdint>
 #include <string>
 
+#include "../../constants/lobby/LobbyResponses.h"
 #include "../LobbyCommand.h"
-#include "../LobbyResponses.h"
 
 class CreateGameCommand: public LobbyCommand {
 protected:

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "common/constants/ItemType.h"
+#include "common/constants/model/ItemType.h"
 
 struct Item {
     uint16_t id;

@@ -120,6 +120,8 @@ void replace_once(std::string& text, const std::string& from, const std::string&
     text.replace(position, from.size(), to);
 }
 
+}  // namespace
+
 TEST(ConfigLoaderTest, LoadsValidConfigurationWithTypedKeys) {
     const TemporaryToml file("tpg_config_loader_valid.toml", valid_toml());
 
@@ -174,5 +176,3 @@ TEST(ConfigLoaderTest, RejectsUnknownEnemyType) {
 
     EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
 }
-
-}  // namespace

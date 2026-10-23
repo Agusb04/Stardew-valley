@@ -1,7 +1,8 @@
-#ifndef ERROR_CODE_H
-#define ERROR_CODE_H
+#ifndef GAME_RESULT_CODE_H
+#define GAME_RESULT_CODE_H
 #include <cstdint>
-enum class ErrorCode : uint8_t {
+
+enum class GameResultCode : uint8_t {
     OK = 0x00,
     GAME_NOT_FOUND = 0x01,
     GAME_FULL = 0x02,

@@ -1,8 +1,7 @@
 #ifndef ATTACK_COMMAND_H
 #define ATTACK_COMMAND_H
-#include "../../constants/Tools.h"
-
-#include "GameCommand.h"
+#include "../../constants/model/Tools.h"
+#include "../GameCommand.h"
 // ejemplo dummy, revisar bien como implementar
 
 class AttackCommand: public GameCommand {

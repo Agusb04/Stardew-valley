@@ -3,8 +3,8 @@
 
 #include "common/networking/socket.h"
 #include "common/queue.h"
-#include "network/Receiver.h"
 
+#include "Receiver.h"
 #include "Sender.h"
 
 class ClientConnection {

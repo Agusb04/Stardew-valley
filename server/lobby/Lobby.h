@@ -1,16 +1,17 @@
 #ifndef LOBBY_H
 #define LOBBY_H
+#include <cstdint>
 #include <mutex>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "../../common/constants/ErrorCode.h"
-#include "../../common/lobby/GameInfo.h"
+#include "../../common/constants/lobby/CreateGameResult.h"
+#include "../../common/constants/lobby/GameInfo.h"
+#include "../../common/constants/lobby/GameResultCode.h"
 #include "../model/gameWorld.h"
-struct CreateGameResult {
-    ErrorCode code;
-    uint16_t gameId{0};
-};
+
+
 class Lobby {
 private:
     mutable std::mutex lobbyMtx;
@@ -26,7 +27,7 @@ public:
     CreateGameResult createGame(uint16_t playerId, const std::string& playerName,
                                 const std::string& gameName, uint8_t maxPlayers);
 
-    ErrorCode joinGame(uint16_t gameId, uint16_t playerId, const std::string& playerName);
+    GameResultCode joinGame(uint16_t gameId, uint16_t playerId, const std::string& playerName);
 
     std::vector<GameInfo> getListGames() const;
 };

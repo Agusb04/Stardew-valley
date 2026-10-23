@@ -6,8 +6,8 @@
 #include <string>
 #include <unordered_map>
 
-#include "common/constants/EnemyType.h"
-#include "common/constants/MineralType.h"
+#include "common/constants/model/EnemyType.h"
+#include "common/constants/model/MineralType.h"
 
 enum class DaySpeed : std::uint8_t {
     SLOW,

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "common/constants/AnimalType.h"
+#include "common/constants/model/AnimalType.h"
 
 class FarmAnimal {
 private:

@@ -4,8 +4,8 @@
 #include <optional>
 #include <string>
 
-#include "common/constants/PlayerState.h"
-#include "common/constants/Position.h"
+#include "common/constants/model/PlayerState.h"
+#include "common/constants/model/Position.h"
 #include "server/model/entities/inventory.h"
 
 class Player {

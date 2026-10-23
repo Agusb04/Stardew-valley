@@ -3,9 +3,9 @@
 #include <cstdint>
 #include <string>
 
-#include "common/constants/MapZone.h"
-#include "common/constants/PointOfInterest.h"
-#include "common/constants/Position.h"
+#include "common/constants/model/MapZone.h"
+#include "common/constants/model/PointOfInterest.h"
+#include "common/constants/model/Position.h"
 
 struct MapPosition {
     Position position{0.0f, 0.0f};

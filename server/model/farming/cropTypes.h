@@ -2,8 +2,8 @@
 
 #include <cstdint>
 
-#include "common/constants/CropSpecies.h"
-#include "common/constants/QualityLevel.h"
+#include "common/constants/model/CropSpecies.h"
+#include "common/constants/model/QualityLevel.h"
 
 inline float getQualityMultiplier(QualityLevel quality) {
     switch (quality) {

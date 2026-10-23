@@ -24,8 +24,8 @@ std::int64_t require_integer(const toml::table& table, std::string_view key,
                              std::string_view context) {
     const std::optional<std::int64_t> value = table[key].value<std::int64_t>();
     if (!value.has_value()) {
-        throw std::runtime_error("Missing or invalid integer '" + std::string(key) +
-                                 "' in " + std::string(context));
+        throw std::runtime_error("Missing or invalid integer '" + std::string(key) + "' in " +
+                                 std::string(context));
     }
     return *value;
 }
@@ -61,8 +61,7 @@ std::uint8_t checked_uint8(std::int64_t value, std::string_view field, std::int6
     return static_cast<std::uint8_t>(value);
 }
 
-std::uint16_t checked_uint16(std::int64_t value, std::string_view field,
-                             std::int64_t minimum = 0) {
+std::uint16_t checked_uint16(std::int64_t value, std::string_view field, std::int64_t minimum = 0) {
     if (value < minimum || value > std::numeric_limits<std::uint16_t>::max()) {
         throw std::runtime_error("Value out of range for '" + std::string(field) + "'");
     }
@@ -70,7 +69,8 @@ std::uint16_t checked_uint16(std::int64_t value, std::string_view field,
 }
 
 std::uint32_t checked_uint32(std::int64_t value, std::string_view field) {
-    if (value < 0 || static_cast<std::uint64_t>(value) > std::numeric_limits<std::uint32_t>::max()) {
+    if (value < 0 ||
+        static_cast<std::uint64_t>(value) > std::numeric_limits<std::uint32_t>::max()) {
         throw std::runtime_error("Value out of range for '" + std::string(field) + "'");
     }
     return static_cast<std::uint32_t>(value);
@@ -187,10 +187,10 @@ void load_player(const toml::table& root, GameConfig& config) {
 void load_audio(const toml::table& root, GameConfig& config) {
     const toml::table& audio = require_table(root, "audio");
 
-    config.audio.sound_volume = checked_uint8(
-            require_integer(audio, "sound_volume", "[audio]"), "audio.sound_volume", 0, 100);
-    config.audio.music_volume = checked_uint8(
-            require_integer(audio, "music_volume", "[audio]"), "audio.music_volume", 0, 100);
+    config.audio.sound_volume = checked_uint8(require_integer(audio, "sound_volume", "[audio]"),
+                                              "audio.sound_volume", 0, 100);
+    config.audio.music_volume = checked_uint8(require_integer(audio, "music_volume", "[audio]"),
+                                              "audio.music_volume", 0, 100);
 }
 
 void load_enemies(const toml::table& root, GameConfig& config) {
@@ -237,18 +237,16 @@ void load_materials(const toml::table& root, GameConfig& config) {
         const MineralType mineral_type = parse_mineral_type(material_name);
 
         MaterialConfig values;
-        values.spawn_frequency = parse_spawn_frequency(
-                require_string(*material, "spawn_frequency", context),
-                context + ".spawn_frequency");
+        values.spawn_frequency =
+                parse_spawn_frequency(require_string(*material, "spawn_frequency", context),
+                                      context + ".spawn_frequency");
         values.required_hits = checked_uint8(require_integer(*material, "required_hits", context),
                                              context + ".required_hits", 1);
-        values.break_probability =
-                require_number(*material, "break_probability", context);
-        values.orc_horde_probability =
-                require_number(*material, "orc_horde_probability", context);
-        values.minimum_dungeon_level = checked_uint8(
-                require_integer(*material, "minimum_dungeon_level", context),
-                context + ".minimum_dungeon_level", 1);
+        values.break_probability = require_number(*material, "break_probability", context);
+        values.orc_horde_probability = require_number(*material, "orc_horde_probability", context);
+        values.minimum_dungeon_level =
+                checked_uint8(require_integer(*material, "minimum_dungeon_level", context),
+                              context + ".minimum_dungeon_level", 1);
 
         require_probability(values.break_probability, context + ".break_probability");
         require_probability(values.orc_horde_probability, context + ".orc_horde_probability");
@@ -275,8 +273,7 @@ void load_prices(const toml::table& root, GameConfig& config) {
             price.buy_price = checked_uint32(*buy, "prices." + std::string(name.str()) + ".buy");
         }
         if (const auto sell = (*price_table)["sell"].value<std::int64_t>(); sell.has_value()) {
-            price.sell_price =
-                    checked_uint32(*sell, "prices." + std::string(name.str()) + ".sell");
+            price.sell_price = checked_uint32(*sell, "prices." + std::string(name.str()) + ".sell");
         }
 
         if (!price.buy_price.has_value() && !price.sell_price.has_value()) {
@@ -307,7 +304,7 @@ GameConfig ConfigLoader::load(const std::filesystem::path& path) {
         load_prices(root, config);
         return config;
     } catch (const toml::parse_error& error) {
-        throw std::runtime_error("Could not parse TOML file '" + path.string() + "': " +
-                                 std::string(error.what()));
+        throw std::runtime_error("Could not parse TOML file '" + path.string() +
+                                 "': " + std::string(error.what()));
     }
 }

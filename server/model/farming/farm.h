@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <unordered_map>
 
-#include "common/constants/Position.h"
+#include "common/constants/model/Position.h"
 #include "server/model/farming/farmTile.h"
 
 class Farm {
