@@ -1,0 +1,178 @@
+#include "common/config/config_loader.h"
+
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <system_error>
+
+#include "gtest/gtest.h"
+
+namespace {
+
+class TemporaryToml {
+public:
+    TemporaryToml(const std::string& name, const std::string& contents):
+            path(std::filesystem::temp_directory_path() / name) {
+        std::ofstream file(path);
+        if (!file.is_open()) {
+            throw std::runtime_error("Could not create temporary TOML file");
+        }
+        file << contents;
+    }
+
+    ~TemporaryToml() {
+        std::error_code error;
+        std::filesystem::remove(path, error);
+    }
+
+    const std::filesystem::path& get_path() const { return path; }
+
+private:
+    std::filesystem::path path;
+};
+
+std::string valid_toml() {
+    return R"toml(
+[game]
+day_speed = "medium"
+max_players = 4
+
+[game.day_duration]
+slow = 1200
+medium = 840
+fast = 480
+
+[player]
+initial_health = 100.0
+initial_energy = 100.0
+weapon_damage = 10.0
+
+[audio]
+sound_volume = 80
+music_volume = 60
+
+[enemies.skeleton]
+health = 40.0
+damage = 10.0
+
+[enemies.orc]
+health = 70.0
+damage = 20.0
+
+[enemies.vampire_male]
+health = 120.0
+damage = 40.0
+
+[enemies.vampire_female]
+health = 100.0
+damage = 25.0
+
+[enemies.skull_blue_flame]
+health = 1.0
+damage = 15.0
+
+[enemies.skull_green_flame]
+health = 1.0
+damage = 30.0
+
+[materials.coal]
+spawn_frequency = "high"
+required_hits = 2
+break_probability = 0.0
+orc_horde_probability = 0.0
+minimum_dungeon_level = 1
+
+[materials.lapis]
+spawn_frequency = "medium"
+required_hits = 4
+break_probability = 0.15
+orc_horde_probability = 0.0
+minimum_dungeon_level = 1
+
+[materials.silver]
+spawn_frequency = "low"
+required_hits = 6
+break_probability = 0.0
+orc_horde_probability = 0.10
+minimum_dungeon_level = 1
+
+[materials.gold]
+spawn_frequency = "very_low"
+required_hits = 9
+break_probability = 0.0
+orc_horde_probability = 0.0
+minimum_dungeon_level = 5
+
+[prices.gold]
+sell = 80
+
+[prices.cow]
+buy = 80
+)toml";
+}
+
+void replace_once(std::string& text, const std::string& from, const std::string& to) {
+    const std::size_t position = text.find(from);
+    if (position == std::string::npos) {
+        throw std::runtime_error("Expected text was not found in TOML fixture");
+    }
+    text.replace(position, from.size(), to);
+}
+
+TEST(ConfigLoaderTest, LoadsValidConfigurationWithTypedKeys) {
+    const TemporaryToml file("tpg_config_loader_valid.toml", valid_toml());
+
+    const GameConfig config = ConfigLoader::load(file.get_path());
+
+    EXPECT_EQ(config.game.day_speed, DaySpeed::MEDIUM);
+    EXPECT_DOUBLE_EQ(config.game.day_duration_seconds(), 840.0);
+    EXPECT_EQ(config.game.max_players, 4);
+    EXPECT_DOUBLE_EQ(config.player.initial_health, 100.0);
+    EXPECT_EQ(config.audio.sound_volume, 80);
+
+    const EnemyStatsConfig& orc = config.enemies.at(EnemyType::ORC);
+    EXPECT_DOUBLE_EQ(orc.health, 70.0);
+    EXPECT_DOUBLE_EQ(orc.damage, 20.0);
+
+    const MaterialConfig& gold = config.materials.at(MineralType::GOLD);
+    EXPECT_EQ(gold.required_hits, 9);
+    EXPECT_EQ(gold.minimum_dungeon_level, 5);
+
+    ASSERT_TRUE(config.prices.at("gold").sell_price.has_value());
+    EXPECT_EQ(*config.prices.at("gold").sell_price, 80u);
+}
+
+TEST(ConfigLoaderTest, RejectsUnknownDaySpeed) {
+    std::string contents = valid_toml();
+    replace_once(contents, "day_speed = \"medium\"", "day_speed = \"turbo\"");
+    const TemporaryToml file("tpg_config_loader_bad_speed.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+TEST(ConfigLoaderTest, RejectsNonPositiveEnemyHealth) {
+    std::string contents = valid_toml();
+    replace_once(contents, "health = 70.0", "health = -1.0");
+    const TemporaryToml file("tpg_config_loader_bad_health.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+TEST(ConfigLoaderTest, RejectsProbabilityGreaterThanOne) {
+    std::string contents = valid_toml();
+    replace_once(contents, "break_probability = 0.15", "break_probability = 1.5");
+    const TemporaryToml file("tpg_config_loader_bad_probability.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+TEST(ConfigLoaderTest, RejectsUnknownEnemyType) {
+    std::string contents = valid_toml();
+    replace_once(contents, "[enemies.orc]", "[enemies.dragon]");
+    const TemporaryToml file("tpg_config_loader_unknown_enemy.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+}  // namespace

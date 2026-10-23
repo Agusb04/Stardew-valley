@@ -1,6 +1,9 @@
 #include "server/model/gameWorld.h"
 
-GameWorld::GameWorld() = default;
+GameWorld::GameWorld(): GameWorld(GameRulesConfig{}) {}
+
+GameWorld::GameWorld(const GameRulesConfig& config):
+        dayDurationSeconds(static_cast<float>(config.day_duration_seconds())) {}
 
 void GameWorld::addPlayer(uint16_t id, const std::string& name, Position startPosition,
                           uint32_t initialGold) {
@@ -46,8 +49,8 @@ void GameWorld::updateTick(float deltaTime) {
 
     currentDayTimeSeconds += deltaTime;
 
-    // Verificar si se alcanzo el limite de 14 minutos (2:00 am) o si todos están listos
-    if (currentDayTimeSeconds >= DAY_DURATION_SECONDS || checkAllPlayersReady()) {
+    // Verificar si se alcanzo el limite configurado del dia o si todos estan listos.
+    if (currentDayTimeSeconds >= dayDurationSeconds || checkAllPlayersReady()) {
         advanceToNextDay();
     }
 }
