@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <memory>
+#include <random>
 #include <string>
 #include <unordered_map>
 
@@ -10,9 +10,13 @@
 
 class GameWorld {
 private:
-    std::unordered_map<uint16_t, Player> players;
+    // La config vive fuera del mundo (en el main del servidor) y debe sobrevivirlo.
+    const GameConfig& config;
 
-    // Reloj del juego. La duracion del dia se obtiene de GameRulesConfig.
+    std::unordered_map<uint16_t, Player> players;
+    std::mt19937 rng{std::random_device{}()};
+
+    // Reloj del juego. La duracion del dia sale de GameRulesConfig.
     float dayDurationSeconds;
     float currentDayTimeSeconds{0.0f};
     uint32_t currentDay{1};
@@ -21,14 +25,11 @@ private:
     void advanceToNextDay();
 
 public:
-    // Se mantiene por compatibilidad con el codigo actual del Lobby.
-    // Usa los valores por defecto de GameRulesConfig (MEDIUM = 840 segundos).
-    GameWorld();
-    explicit GameWorld(const GameRulesConfig& config);
+    explicit GameWorld(const GameConfig& config);
 
-    // Gestion de jugadores (despues tengo que ir agregando el resto de las cosas de model)
-    void addPlayer(uint16_t id, const std::string& name, Position startPosition,
-                   uint32_t initialGold);
+    // Crea al jugador con la config, el spawn de la granja y el oro inicial aleatorio.
+    // Devuelve false si la partida esta llena (game.max_players) o el id ya existe.
+    bool addPlayer(uint16_t id, const std::string& name);
     void removePlayer(uint16_t id);
     Player* getPlayer(uint16_t id);
 

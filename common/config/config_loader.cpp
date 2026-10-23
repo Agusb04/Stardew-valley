@@ -1,5 +1,6 @@
 #include "common/config/config_loader.h"
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -30,13 +31,22 @@ std::int64_t require_integer(const toml::table& table, std::string_view key,
     return *value;
 }
 
-double require_number(const toml::table& table, std::string_view key, std::string_view context) {
+float checked_float(double value, std::string_view key, std::string_view context) {
+    if (!std::isfinite(value) ||
+        std::fabs(value) > static_cast<double>(std::numeric_limits<float>::max())) {
+        throw std::runtime_error("Value out of range for '" + std::string(key) + "' in " +
+                                 std::string(context));
+    }
+    return static_cast<float>(value);
+}
+
+float require_number(const toml::table& table, std::string_view key, std::string_view context) {
     if (const auto value = table[key].value<double>(); value.has_value()) {
-        return *value;
+        return checked_float(*value, key, context);
     }
 
     if (const auto integer = table[key].value<std::int64_t>(); integer.has_value()) {
-        return static_cast<double>(*integer);
+        return checked_float(static_cast<double>(*integer), key, context);
     }
 
     throw std::runtime_error("Missing or invalid number '" + std::string(key) + "' in " +
@@ -76,14 +86,14 @@ std::uint32_t checked_uint32(std::int64_t value, std::string_view field) {
     return static_cast<std::uint32_t>(value);
 }
 
-void require_positive(double value, std::string_view field) {
-    if (value <= 0.0) {
+void require_positive(float value, std::string_view field) {
+    if (value <= 0.0F) {
         throw std::runtime_error("'" + std::string(field) + "' must be greater than zero");
     }
 }
 
-void require_probability(double value, std::string_view field) {
-    if (value < 0.0 || value > 1.0) {
+void require_probability(float value, std::string_view field) {
+    if (value < 0.0F || value > 1.0F) {
         throw std::runtime_error("'" + std::string(field) + "' must be between 0 and 1");
     }
 }
@@ -178,10 +188,19 @@ void load_player(const toml::table& root, GameConfig& config) {
     config.player.initial_health = require_number(player, "initial_health", "[player]");
     config.player.initial_energy = require_number(player, "initial_energy", "[player]");
     config.player.weapon_damage = require_number(player, "weapon_damage", "[player]");
+    config.player.movement_speed = require_number(player, "movement_speed", "[player]");
+    config.player.initial_gold_min = checked_uint32(
+            require_integer(player, "initial_gold_min", "[player]"), "player.initial_gold_min");
+    config.player.initial_gold_max = checked_uint32(
+            require_integer(player, "initial_gold_max", "[player]"), "player.initial_gold_max");
 
     require_positive(config.player.initial_health, "player.initial_health");
     require_positive(config.player.initial_energy, "player.initial_energy");
     require_positive(config.player.weapon_damage, "player.weapon_damage");
+    require_positive(config.player.movement_speed, "player.movement_speed");
+    if (config.player.initial_gold_min > config.player.initial_gold_max) {
+        throw std::runtime_error("player.initial_gold_min cannot be greater than initial_gold_max");
+    }
 }
 
 void load_audio(const toml::table& root, GameConfig& config) {
@@ -205,14 +224,23 @@ void load_enemies(const toml::table& root, GameConfig& config) {
         const std::string enemy_name{name.str()};
         const std::string context = "[enemies." + enemy_name + "]";
         const EnemyType enemy_type = parse_enemy_type(enemy_name);
-        EnemyStatsConfig stats{
-                require_number(*enemy, "health", context),
-                require_number(*enemy, "damage", context),
-        };
+
+        EnemyStatsConfig stats;
+        stats.health = require_number(*enemy, "health", context);
+        stats.damage = require_number(*enemy, "damage", context);
+        stats.speed = require_number(*enemy, "speed", context);
+        stats.gold_min =
+                checked_uint32(require_integer(*enemy, "gold_min", context), context + ".gold_min");
+        stats.gold_max =
+                checked_uint32(require_integer(*enemy, "gold_max", context), context + ".gold_max");
 
         require_positive(stats.health, context + ".health");
-        if (stats.damage < 0.0) {
+        require_positive(stats.speed, context + ".speed");
+        if (stats.damage < 0.0F) {
             throw std::runtime_error(context + ".damage cannot be negative");
+        }
+        if (stats.gold_min > stats.gold_max) {
+            throw std::runtime_error(context + ".gold_min cannot be greater than gold_max");
         }
 
         config.enemies.emplace(enemy_type, stats);

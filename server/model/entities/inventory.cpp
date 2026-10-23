@@ -5,15 +5,15 @@
 Inventory::Inventory(uint8_t capacity): capacity(capacity) { slots.resize(capacity, std::nullopt); }
 
 bool Inventory::addItem(const Item& item, uint8_t quantity) {
-    // 1. Intentar apilar en slots existentes del mismo item (si no es herramienta)
     if (!item.isTool) {
         for (auto& slot: slots) {
-            if (slot.has_value() && slot->item.id == item.id && !slot->isFull()) {
-                uint8_t spaceLeft = ItemStack::MAX_STACK - slot->quantity;
-                uint8_t toAdd = std::min(quantity, spaceLeft);
+            if (slot.has_value() && slot->item.id == item.id &&
+                slot->item.quality == item.quality && !slot->isFull()) {
+                const auto spaceLeft = static_cast<uint8_t>(ItemStack::MAX_STACK - slot->quantity);
+                const uint8_t toAdd = std::min(quantity, spaceLeft);
 
-                slot->quantity += toAdd;
-                quantity -= toAdd;
+                slot->quantity = static_cast<uint8_t>(slot->quantity + toAdd);
+                quantity = static_cast<uint8_t>(quantity - toAdd);
 
                 if (quantity == 0)
                     return true;
@@ -21,12 +21,13 @@ bool Inventory::addItem(const Item& item, uint8_t quantity) {
         }
     }
 
+    //  Ocupar slots vacíos con lo que quede
     for (auto& slot: slots) {
         if (!slot.has_value()) {
-            uint8_t toAdd = std::min(quantity,
-                                     static_cast<uint8_t>(item.isTool ? 1 : ItemStack::MAX_STACK));
+            const uint8_t toAdd = std::min(
+                    quantity, static_cast<uint8_t>(item.isTool ? 1 : ItemStack::MAX_STACK));
             slot = ItemStack{item, toAdd};
-            quantity -= toAdd;
+            quantity = static_cast<uint8_t>(quantity - toAdd);
 
             if (quantity == 0)
                 return true;
@@ -50,7 +51,7 @@ bool Inventory::removeItem(uint8_t slotIndex, uint8_t quantity) {
     if (slot->quantity <= quantity) {
         slot = std::nullopt;
     } else {
-        slot->quantity -= quantity;
+        slot->quantity = static_cast<uint8_t>(slot->quantity - quantity);
     }
 
     return true;

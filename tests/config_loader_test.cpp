@@ -55,26 +55,32 @@ music_volume = 60
 [enemies.skeleton]
 health = 40.0
 damage = 10.0
+speed = 30.0
 
 [enemies.orc]
 health = 70.0
 damage = 20.0
+speed = 35.0
 
 [enemies.vampire_male]
 health = 120.0
 damage = 40.0
+speed = 45.0
 
 [enemies.vampire_female]
 health = 100.0
 damage = 25.0
+speed = 70.0
 
 [enemies.skull_blue_flame]
 health = 1.0
 damage = 15.0
+speed = 25.0
 
 [enemies.skull_green_flame]
 health = 1.0
 damage = 30.0
+speed = 12.5
 
 [materials.coal]
 spawn_frequency = "high"
@@ -128,14 +134,18 @@ TEST(ConfigLoaderTest, LoadsValidConfigurationWithTypedKeys) {
     const GameConfig config = ConfigLoader::load(file.get_path());
 
     EXPECT_EQ(config.game.day_speed, DaySpeed::MEDIUM);
-    EXPECT_DOUBLE_EQ(config.game.day_duration_seconds(), 840.0);
+    EXPECT_FLOAT_EQ(config.game.day_duration_seconds(), 840.0F);
     EXPECT_EQ(config.game.max_players, 4);
-    EXPECT_DOUBLE_EQ(config.player.initial_health, 100.0);
+    EXPECT_FLOAT_EQ(config.player.initial_health, 100.0F);
     EXPECT_EQ(config.audio.sound_volume, 80);
 
     const EnemyStatsConfig& orc = config.enemies.at(EnemyType::ORC);
-    EXPECT_DOUBLE_EQ(orc.health, 70.0);
-    EXPECT_DOUBLE_EQ(orc.damage, 20.0);
+    EXPECT_FLOAT_EQ(orc.health, 70.0F);
+    EXPECT_FLOAT_EQ(orc.damage, 20.0F);
+    EXPECT_FLOAT_EQ(orc.speed, 35.0F);
+
+    const EnemyStatsConfig& green_skull = config.enemies.at(EnemyType::SKULL_GREEN_FLAME);
+    EXPECT_FLOAT_EQ(green_skull.speed, 12.5F);
 
     const MaterialConfig& gold = config.materials.at(MineralType::GOLD);
     EXPECT_EQ(gold.required_hits, 9);
@@ -157,6 +167,22 @@ TEST(ConfigLoaderTest, RejectsNonPositiveEnemyHealth) {
     std::string contents = valid_toml();
     replace_once(contents, "health = 70.0", "health = -1.0");
     const TemporaryToml file("tpg_config_loader_bad_health.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+TEST(ConfigLoaderTest, RejectsMissingEnemySpeed) {
+    std::string contents = valid_toml();
+    replace_once(contents, "speed = 35.0\n", "");
+    const TemporaryToml file("tpg_config_loader_missing_enemy_speed.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+TEST(ConfigLoaderTest, RejectsNonPositiveEnemySpeed) {
+    std::string contents = valid_toml();
+    replace_once(contents, "speed = 35.0", "speed = -5.0");
+    const TemporaryToml file("tpg_config_loader_bad_enemy_speed.toml", contents);
 
     EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
 }

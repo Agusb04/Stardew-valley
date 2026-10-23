@@ -1,9 +1,7 @@
 #include "server/model/entities/enemy.h"
 
 #include <cmath>
-
-Enemy::Enemy(uint16_t id, EnemyType type, Position startPosition):
-        id(id), type(type), position(startPosition) {}
+#include <random>
 
 void Enemy::takeDamage(float damage) {
     if (isImmortal || isDead)
@@ -35,8 +33,8 @@ uint32_t Enemy::calculateGoldDrop() const {
     if (!isDead)
         return 0;
 
-    // Drop aleatorio de oro según el tipo[cite: 8]
-    static std::mt19937 gen(1337 + id);
-    std::uniform_int_distribution<uint32_t> dis(5, 25);
+    // Drop aleatorio de oro, determinista por id de enemigo
+    std::mt19937 gen(1337u + id);
+    std::uniform_int_distribution<uint32_t> dis(goldMin, goldMax);
     return dis(gen);
 }

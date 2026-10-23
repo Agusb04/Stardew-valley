@@ -6,12 +6,8 @@
 
 class Orc: public Enemy {
 public:
-    Orc(uint16_t id, Position startPosition): Enemy(id, EnemyType::ORC, startPosition) {
-        maxHealth = 70.0f;
-        currentHealth = maxHealth;
-        attackDamage = 20.0f;
-        movementSpeed = 35.0f;
-    }
+    Orc(uint16_t id, Position startPosition, const EnemyStatsConfig& statsConfig):
+            Enemy(id, EnemyType::ORC, startPosition, statsConfig) {}
 
     bool shouldDropSilver() const override {
         if (!isDead)
