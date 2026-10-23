@@ -1,13 +1,25 @@
 #include "server/model/gameWorld.h"
 
-GameWorld::GameWorld(): GameWorld(GameRulesConfig{}) {}
+namespace {
 
-GameWorld::GameWorld(const GameRulesConfig& config):
-        dayDurationSeconds(static_cast<float>(config.day_duration_seconds())) {}
+// Reemplazar por el spawn de la granja cuando GameWorld integre GameMap.
+constexpr Position FARM_SPAWN_POSITION{0.0f, 0.0f};
 
-void GameWorld::addPlayer(uint16_t id, const std::string& name, Position startPosition,
-                          uint32_t initialGold) {
-    players.emplace(id, Player(id, name, startPosition, initialGold));
+}  // namespace
+
+GameWorld::GameWorld(const GameConfig& config):
+        config(config), dayDurationSeconds(config.game.day_duration_seconds()) {}
+
+bool GameWorld::addPlayer(uint16_t id, const std::string& name) {
+    if (players.size() >= config.game.max_players)
+        return false;
+
+    std::uniform_int_distribution<uint32_t> goldDist(config.player.initial_gold_min,
+                                                     config.player.initial_gold_max);
+    const uint32_t initialGold = goldDist(rng);
+
+    return players.try_emplace(id, id, name, FARM_SPAWN_POSITION, initialGold, config.player)
+            .second;
 }
 
 void GameWorld::removePlayer(uint16_t id) { players.erase(id); }

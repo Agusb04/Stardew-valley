@@ -22,12 +22,20 @@ enum class SpawnFrequency : std::uint8_t {
     VERY_LOW,
 };
 
-struct DayDurationConfig {
-    double slow_seconds{1200.0};
-    double medium_seconds{840.0};
-    double fast_seconds{480.0};
+struct EnemyStatsConfig {
+    float health{0.0F};
+    float damage{0.0F};
+    float speed{0.0F};
+    std::uint32_t gold_min{0};
+    std::uint32_t gold_max{0};
+};
 
-    [[nodiscard]] double seconds_for(DaySpeed speed) const {
+struct DayDurationConfig {
+    float slow_seconds{1200.0F};
+    float medium_seconds{840.0F};
+    float fast_seconds{480.0F};
+
+    [[nodiscard]] float seconds_for(DaySpeed speed) const {
         switch (speed) {
             case DaySpeed::SLOW:
                 return slow_seconds;
@@ -46,15 +54,16 @@ struct GameRulesConfig {
     DayDurationConfig day_duration;
     std::uint16_t max_players{4};
 
-    [[nodiscard]] double day_duration_seconds() const {
-        return day_duration.seconds_for(day_speed);
-    }
+    [[nodiscard]] float day_duration_seconds() const { return day_duration.seconds_for(day_speed); }
 };
 
 struct PlayerConfig {
-    double initial_health{100.0};
-    double initial_energy{100.0};
-    double weapon_damage{10.0};
+    float initial_health{100.0F};
+    float initial_energy{100.0F};
+    float weapon_damage{10.0F};
+    float movement_speed{100.0F};
+    std::uint32_t initial_gold_min{0};
+    std::uint32_t initial_gold_max{100};
 };
 
 struct AudioConfig {
@@ -62,16 +71,12 @@ struct AudioConfig {
     std::uint8_t music_volume{100};
 };
 
-struct EnemyStatsConfig {
-    double health{0.0};
-    double damage{0.0};
-};
 
 struct MaterialConfig {
     SpawnFrequency spawn_frequency{SpawnFrequency::HIGH};
     std::uint8_t required_hits{1};
-    double break_probability{0.0};
-    double orc_horde_probability{0.0};
+    float break_probability{0.0F};
+    float orc_horde_probability{0.0F};
     std::uint8_t minimum_dungeon_level{1};
 };
 

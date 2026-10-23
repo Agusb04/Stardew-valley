@@ -6,21 +6,16 @@ class Vampire: public Enemy {
 private:
     uint16_t partnerId{0};
     bool isInFrenzy{false};
+    float baseAttackDamage;
+    float baseMovementSpeed;
 
 public:
-    Vampire(uint16_t id, EnemyType type, Position startPosition, uint16_t partnerId):
-            Enemy(id, type, startPosition), partnerId(partnerId) {
-        if (type == EnemyType::VAMPIRE_MALE) {
-            maxHealth = 120.0f;
-            attackDamage = 40.0f;
-            movementSpeed = 45.0f;
-        } else {  // VAMPIRE_FEMALE
-            maxHealth = 100.0f;
-            attackDamage = 25.0f;
-            movementSpeed = 70.0f;
-        }
-        currentHealth = maxHealth;
-    }
+    Vampire(uint16_t id, EnemyType type, Position startPosition, uint16_t partnerId,
+            const EnemyStatsConfig& statsConfig):
+            Enemy(id, type, startPosition, statsConfig),
+            partnerId(partnerId),
+            baseAttackDamage(statsConfig.damage),
+            baseMovementSpeed(statsConfig.speed) {}
 
     void enterFrenzy() {
         if (isInFrenzy || isDead)
@@ -37,8 +32,14 @@ public:
     bool tryReviveFromBlood() {
         if (!isDead)
             return false;
+
         isDead = false;
         currentHealth = maxHealth;
+
+        // Al revivir se sale del frenesí y vuelven los valores de la config
+        isInFrenzy = false;
+        attackDamage = baseAttackDamage;
+        movementSpeed = baseMovementSpeed;
         return true;
     }
 

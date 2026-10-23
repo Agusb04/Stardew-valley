@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 
+#include "common/config/game_config.h"
 #include "common/constants/model/PlayerState.h"
 #include "common/constants/model/Position.h"
 #include "server/model/entities/inventory.h"
@@ -17,11 +18,16 @@ private:
     Position position{0.0f, 0.0f};
 
     // Atributos vitales
-    float maxHealth{100.0f};
-    float currentHealth{100.0f};
+    float maxHealth;
+    float currentHealth;
 
-    float maxEnergy{100.0f};
-    float currentEnergy{100.0f};
+    float maxEnergy;
+    float currentEnergy;
+
+    float weaponDamage;
+    float movementSpeed;
+
+    uint32_t goldenCoins{0};
 
     // Dinero
     uint32_t goldenCoins{0};
@@ -35,7 +41,8 @@ private:
     void updateStates();
 
 public:
-    Player(uint16_t id, std::string name, Position startingPosition, uint32_t startingGoldenCoins);
+    Player(uint16_t id, std::string name, Position startingPosition, uint32_t startingGoldenCoins,
+           const PlayerConfig& config);
 
     // Movimiento
     void move(float dx, float dy, float deltaTime);
@@ -71,6 +78,7 @@ public:
     float getMaxEnergy() const { return maxEnergy; }
     uint32_t getGoldenCoins() const { return goldenCoins; }
     bool getIsUnconscious() const { return isUnconscious; }
+    float getWeaponDamage() const { return weaponDamage; }
 
     // Economía
     void addGoldenCoins(uint32_t amount) { goldenCoins += amount; }
