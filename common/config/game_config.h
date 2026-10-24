@@ -6,6 +6,7 @@
 #include <string>
 #include <unordered_map>
 
+#include "common/constants/model/AnimalType.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/MineralType.h"
 
@@ -85,6 +86,15 @@ struct PriceConfig {
     std::optional<std::uint32_t> sell_price;
 };
 
+struct AnimalConfig {
+    std::uint8_t max_per_farm{1};
+    std::uint8_t production_interval_days{1};
+    std::uint8_t product_quantity{1};
+    // true: el producto cae al suelo al producirse (gallina).
+    // false: queda en el animal hasta recolectarlo (vaca).
+    bool drops_on_ground{false};
+};
+
 struct GameConfig {
     GameRulesConfig game;
     PlayerConfig player;
@@ -92,7 +102,9 @@ struct GameConfig {
 
     std::unordered_map<EnemyType, EnemyStatsConfig> enemies;
     std::unordered_map<MineralType, MaterialConfig> materials;
+    std::unordered_map<AnimalType, AnimalConfig> animals;
     std::unordered_map<std::string, PriceConfig> prices;
 };
+
 
 #endif  // COMMON_CONFIG_GAME_CONFIG_H

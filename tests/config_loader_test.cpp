@@ -82,6 +82,16 @@ health = 1.0
 damage = 30.0
 speed = 12.5
 
+[animals.cow]
+max_per_farm = 5
+production_interval_days = 2
+product_quantity = 1
+
+[animals.chicken]
+max_per_farm = 10
+production_interval_days = 1
+product_quantity = 2
+
 [materials.coal]
 spawn_frequency = "high"
 required_hits = 2
@@ -153,6 +163,18 @@ TEST(ConfigLoaderTest, LoadsValidConfigurationWithTypedKeys) {
 
     ASSERT_TRUE(config.prices.at("gold").sell_price.has_value());
     EXPECT_EQ(*config.prices.at("gold").sell_price, 80u);
+
+    const AnimalConfig& cow = config.animals.at(AnimalType::COW);
+    const AnimalConfig& chicken = config.animals.at(AnimalType::CHICKEN);
+
+    EXPECT_EQ(cow.max_per_farm, 5);
+    EXPECT_EQ(cow.production_interval_days, 2);
+    EXPECT_EQ(cow.product_quantity, 1);
+    EXPECT_FALSE(cow.drops_on_ground);
+
+    EXPECT_EQ(chicken.production_interval_days, 1);
+    EXPECT_EQ(chicken.product_quantity, 2);
+    EXPECT_TRUE(chicken.drops_on_ground);
 }
 
 TEST(ConfigLoaderTest, RejectsUnknownDaySpeed) {
@@ -199,6 +221,22 @@ TEST(ConfigLoaderTest, RejectsUnknownEnemyType) {
     std::string contents = valid_toml();
     replace_once(contents, "[enemies.orc]", "[enemies.dragon]");
     const TemporaryToml file("tpg_config_loader_unknown_enemy.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+TEST(ConfigLoaderTest, RejectsMissingAnimalDropsOnGround) {
+    std::string contents = valid_toml();
+    replace_once(contents, "drops_on_ground = false\n", "");
+    const TemporaryToml file("tpg_config_loader_missing_drops_on_ground.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+TEST(ConfigLoaderTest, RejectsNonBooleanAnimalDropsOnGround) {
+    std::string contents = valid_toml();
+    replace_once(contents, "drops_on_ground = false", "drops_on_ground = \"si\"");
+    const TemporaryToml file("tpg_config_loader_bad_drops_on_ground.toml", contents);
 
     EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
 }

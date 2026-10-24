@@ -9,6 +9,7 @@
 #include <string_view>
 #include <unordered_map>
 
+#include <AnimalType.h>
 #include <toml++/toml.hpp>
 
 namespace {
@@ -58,6 +59,15 @@ std::string require_string(const toml::table& table, std::string_view key,
     const std::optional<std::string> value = table[key].value<std::string>();
     if (!value.has_value()) {
         throw std::runtime_error("Missing or invalid string '" + std::string(key) + "' in " +
+                                 std::string(context));
+    }
+    return *value;
+}
+
+bool require_bool(const toml::table& table, std::string_view key, std::string_view context) {
+    const std::optional<bool> value = table[key].value<bool>();
+    if (!value.has_value()) {
+        throw std::runtime_error("Missing or invalid boolean '" + std::string(key) + "' in " +
                                  std::string(context));
     }
     return *value;
@@ -145,6 +155,18 @@ EnemyType parse_enemy_type(std::string_view value) {
         throw std::runtime_error("Unknown enemy type '[enemies." + std::string(value) + "]'");
     }
     return enemy->second;
+}
+AnimalType parse_animal_type(std::string_view value) {
+    static const std::unordered_map<std::string_view, AnimalType> animal_types{
+            {"cow", AnimalType::COW},
+            {"chicken", AnimalType::CHICKEN},
+    };
+
+    const auto animal = animal_types.find(value);
+    if (animal == animal_types.end()) {
+        throw std::runtime_error("Unknown animal type '[animals." + std::string(value) + "]'");
+    }
+    return animal->second;
 }
 
 MineralType parse_mineral_type(std::string_view value) {
@@ -251,6 +273,38 @@ void load_enemies(const toml::table& root, GameConfig& config) {
     }
 }
 
+void load_animals(const toml::table& root, GameConfig& config) {
+    const toml::table& animals = require_table(root, "animals");
+
+    for (const auto& [name, node]: animals) {
+        const toml::table* animal = node.as_table();
+        if (animal == nullptr) {
+            throw std::runtime_error("Every entry in [animals] must be a table");
+        }
+
+        const std::string animal_name{name.str()};
+        const std::string context = "[animals." + animal_name + "]";
+        const AnimalType animal_type = parse_animal_type(animal_name);
+
+        AnimalConfig values;
+        values.max_per_farm = checked_uint8(require_integer(*animal, "max_per_farm", context),
+                                            context + ".max_per_farm", 1);
+        values.production_interval_days =
+                checked_uint8(require_integer(*animal, "production_interval_days", context),
+                              context + ".production_interval_days", 1);
+        values.product_quantity =
+                checked_uint8(require_integer(*animal, "product_quantity", context),
+                              context + ".product_quantity", 1);
+        values.drops_on_ground = require_bool(*animal, "drops_on_ground", context);
+
+        config.animals.emplace(animal_type, values);
+    }
+
+    if (config.animals.empty()) {
+        throw std::runtime_error("[animals] must contain at least one animal");
+    }
+}
+
 void load_materials(const toml::table& root, GameConfig& config) {
     const toml::table& materials = require_table(root, "materials");
 
@@ -330,6 +384,7 @@ GameConfig ConfigLoader::load(const std::filesystem::path& path) {
         load_enemies(root, config);
         load_materials(root, config);
         load_prices(root, config);
+        load_animals(root, config);
         return config;
     } catch (const toml::parse_error& error) {
         throw std::runtime_error("Could not parse TOML file '" + path.string() +
