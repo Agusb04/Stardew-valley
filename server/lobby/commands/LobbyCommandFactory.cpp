@@ -1,8 +1,9 @@
 #include "LobbyCommandFactory.h"
 
-#include "lobby/CreateGameCommand.h"
-#include "lobby/JoinGameCommand.h"
-#include "lobby/ListGamesCommand.h"
+#include "constants/lobby/LobbyOperation.h"
+#include "createGame/CreateGameCommand.h"
+#include "joinGame/JoinGameCommand.h"
+#include "listGames/ListGamesCommand.h"
 
 #include "LobbyCommand.h"
 LobbyCommandFactory::LobbyCommandFactory() {
@@ -12,19 +13,19 @@ LobbyCommandFactory::LobbyCommandFactory() {
 }
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createJoinGameCommand(uint16_t clientId,
                                                                          Protocol& protocol) {
-    uint16_t gameId = protocol.receive_u16();
-    uint16_t nameLength = protocol.receive_u16();
-    std::string playerName = protocol.receive_string(nameLength);
+    uint16_t gameId = protocol.receiveU16();
+    uint16_t nameLength = protocol.receiveU16();
+    std::string playerName = protocol.receiveString(nameLength);
     return std::make_unique<JoinGameCommand>(clientId, gameId, playerName);
 }
 
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createCreateGameCommand(uint16_t clientId,
                                                                            Protocol& protocol) {
-    uint16_t gameNameLength = protocol.receive_u16();
-    std::string gameName = protocol.receive_string(gameNameLength);
-    uint16_t playerNameLength = protocol.receive_u16();
-    std::string playerName = protocol.receive_string(playerNameLength);
-    uint8_t maxPlayers = protocol.receive_byte();
+    uint16_t gameNameLength = protocol.receiveU16();
+    std::string gameName = protocol.receiveString(gameNameLength);
+    uint16_t playerNameLength = protocol.receiveU16();
+    std::string playerName = protocol.receiveString(playerNameLength);
+    uint8_t maxPlayers = protocol.receiveByte();
     return std::make_unique<CreateGameCommand>(clientId, gameName, playerName, maxPlayers);
 }
 

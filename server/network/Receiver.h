@@ -10,17 +10,18 @@
 #include "common/protocolo/protocol.h"
 #include "common/queue.h"
 #include "common/thread.h"
+#include "server/protocol/ServerProtocol.h"
 
 class Receiver: public Thread {
 private:
-    Queue<std::unique_ptr<GameCommand>>& command_queue;
+    Queue<std::unique_ptr<GameCommand>>& commandQueue;
     const GameCommandFactory& factory;
-    uint16_t client_id;
+    uint16_t clientId;
     ServerProtocol protocol;
 
 public:
-    Receiver(Socket& socket, Queue<std::unique_ptr<GameCommand>>& command_queue,
-             const GameCommandFactory& factory, uint16_t client_id);
+    Receiver(Socket& socket, Queue<std::unique_ptr<GameCommand>>& commandQueue,
+             const GameCommandFactory& factory, uint16_t clientId);
     void run() override;
 };
 

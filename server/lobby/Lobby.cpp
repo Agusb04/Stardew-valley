@@ -1,12 +1,14 @@
 #include "Lobby.h"
 
+Lobby::Lobby(const GameConfig& config): config(config) {}
+
 CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerName,
                                    const std::string& gameName, uint8_t maxPlayers) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
 
     uint16_t id = nextId++;
 
-    games.emplace(id, GameWorld());
+    games.try_emplace(id, config);
 
     gamesInfo[id] = GameInfo{.id = id,
                              .gameName = gameName,
@@ -37,8 +39,7 @@ GameResultCode Lobby::joinGame(uint16_t gameId, uint16_t playerId, const std::st
 
     info.currentPlayers++;
     info.isMultiplayer = (info.currentPlayers > 1);
-    // it->second.addPlayer(playerId, playerName); Corregir metodo addPlayer del lado de GameWorld
-    // para que solo reciba id y name por parametro.
+    it->second.addPlayer(playerId, playerName);
 
     return GameResultCode::OK;
 }

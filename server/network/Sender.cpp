@@ -5,15 +5,16 @@
 Sender::Sender(ServerProtocol& protocol, OutgoingQueue& outgoingQueue):
         protocol(protocol), outgoingQueue(outgoingQueue) {}
 
-void Sender::send_message() {
-    std::unique_ptr<OutgoingMessage> message = outgoingQueue.pop();  // bloquea; ClosedQueue al cerrar
+void Sender::sendMessage() {
+    std::unique_ptr<OutGoingMessage> message =
+            outgoingQueue.pop();  // bloquea; ClosedQueue al cerrar
     message->send(protocol);
 }
 
 void Sender::run() {
     while (should_keep_running()) {
         try {
-            send_message();
+            sendMessage();
         } catch (const ClosedQueue& e) {
             std::cerr << "Outgoing queue is closed. Stopping sender." << std::endl;
             break;

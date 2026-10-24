@@ -2,10 +2,10 @@
 #define SERVER_PROTOCOL_H
 #include <vector>
 
-#include "../../common/constants/lobby/GameInfo.h"
-#include "../../common/constants/lobby/GameResultCode.h"
-#include "../../common/protocolo/protocol.h"
-#include "../../common/snapshots/Snapshot.h"
+#include "common/constants/lobby/GameInfo.h"
+#include "common/constants/lobby/GameResultCode.h"
+#include "common/protocolo/protocol.h"
+#include "common/snapshots/Snapshot.h"
 
 #include "ServerOperation.h"
 class ServerProtocol: public Protocol {

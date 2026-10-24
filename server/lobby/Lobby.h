@@ -6,10 +6,10 @@
 #include <unordered_map>
 #include <vector>
 
-#include "../../common/constants/lobby/CreateGameResult.h"
-#include "../../common/constants/lobby/GameInfo.h"
-#include "../../common/constants/lobby/GameResultCode.h"
-#include "../model/gameWorld.h"
+#include "common/constants/lobby/CreateGameResult.h"
+#include "common/constants/lobby/GameInfo.h"
+#include "common/constants/lobby/GameResultCode.h"
+#include "model/gameWorld.h"
 
 
 class Lobby {
@@ -18,9 +18,10 @@ private:
     std::unordered_map<uint16_t, GameWorld> games;
     std::unordered_map<uint16_t, GameInfo> gamesInfo;
     uint16_t nextId{1};
+    const GameConfig& config;
 
 public:
-    Lobby() = default;
+    explicit Lobby(const GameConfig& config);
     Lobby(const Lobby&) = delete;
     Lobby& operator=(const Lobby&) = delete;
 

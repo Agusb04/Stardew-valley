@@ -1,8 +1,5 @@
 #include "JoinGameCommand.h"
 
-#include "../../constants/lobby/LobbyTexts.h"
-#include "server/lobby/Lobby.h"
-
 LobbyCommandResponse JoinGameCommand::execute(Lobby& lobby) {
     GameResultCode result = lobby.joinGame(gameId, clientId, playerName);
     if (result != GameResultCode::OK) {

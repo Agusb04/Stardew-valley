@@ -1,20 +1,17 @@
 #ifndef OUTGOING_MESSAGES_H
 #define OUTGOING_MESSAGES_H
 
-#ifndef OUTGOING_MESSAGE_H
-#define OUTGOING_MESSAGE_H
-
 #include <memory>
 
-#include "common/protocolo/ServerProtocol.h"  
 #include "common/queue.h"
+#include "server/protocol/ServerProtocol.h"
 
-class OutgoingMessage {
+class OutGoingMessage {
 public:
     virtual void send(ServerProtocol& protocol) const = 0;
-    virtual ~OutgoingMessage() = default;
+    virtual ~OutGoingMessage() = default;
 };
 
-using OutgoingQueue = Queue<std::unique_ptr<OutgoingMessage>>;
+using OutgoingQueue = Queue<std::unique_ptr<OutGoingMessage>>;
 
 #endif

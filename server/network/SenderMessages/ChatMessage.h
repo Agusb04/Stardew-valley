@@ -5,23 +5,23 @@
 #include <string>
 #include <utility>
 
-#include "common/constants/ServerMessageType.h"
+#include "common/constants/ServerMessages/ServerMessageType.h"
 
-#include "OutgoingMessage.h"
+#include "OutGoingMessages.h"
 
-class ChatMessage final: public OutgoingMessage {
+class ChatMessage final: public OutGoingMessage {
 private:
-    std::string sender_name;
+    std::string senderName;
     std::string text;
 
 public:
-    ChatMessage(std::string sender_name, std::string text):
-            sender_name(std::move(sender_name)), text(std::move(text)) {}
+    ChatMessage(std::string _senderName, std::string text):
+            senderName(std::move(_senderName)), text(std::move(text)) {}
 
     void send(ServerProtocol& protocol) const override {
-        protocol.send_byte(static_cast<uint8_t>(ServerMessageType::CHAT));
-        protocol.send_string(sender_name);
-        protocol.send_string(text);
+        protocol.sendByte(static_cast<uint8_t>(ServerMessageType::CHAT));
+        protocol.sendString(senderName);
+        protocol.sendString(text);
     }
 };
 

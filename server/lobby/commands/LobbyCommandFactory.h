@@ -1,8 +1,7 @@
 #ifndef LOBBY_COMMAND_FACTORY_H
 #define LOBBY_COMMAND_FACTORY_H
-#include "../constants/lobby/LobbyOperation.h"
+#include "common/commands/CommandFactoryBase.h"
 
-#include "CommandFactoryBase.h"
 #include "LobbyCommand.h"
 
 class LobbyCommandFactory: public CommandFactoryBase<LobbyCommand, LobbyOperation> {
