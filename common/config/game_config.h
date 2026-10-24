@@ -7,6 +7,7 @@
 #include <unordered_map>
 
 #include "common/constants/model/AnimalType.h"
+#include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/MineralType.h"
 
@@ -95,6 +96,24 @@ struct AnimalConfig {
     bool drops_on_ground{false};
 };
 
+struct CropConfig {
+    std::uint8_t required_water_per_day{1};
+    std::uint8_t min_water_per_day{1};
+    std::uint8_t growth_days{1};
+    // Días hasta la siguiente cosecha sin volver a plantar. Sin valor = una sola cosecha.
+    std::optional<std::uint8_t> regrowth_days;
+};
+
+struct QualityConfig {
+    float water_penalty_per_hour{1.5F};
+    float harvest_penalty_per_hour{2.0F};
+    float good_min_score{50.0F};
+    float excellent_min_score{65.0F};
+    float incredible_min_score{80.0F};
+    float perfect_min_score{95.0F};
+    float max_luck_bonus{10.0F};
+};
+
 struct GameConfig {
     GameRulesConfig game;
     PlayerConfig player;
@@ -104,6 +123,8 @@ struct GameConfig {
     std::unordered_map<MineralType, MaterialConfig> materials;
     std::unordered_map<AnimalType, AnimalConfig> animals;
     std::unordered_map<std::string, PriceConfig> prices;
+    std::unordered_map<CropSpecies, CropConfig> crops;
+    QualityConfig quality;
 };
 
 

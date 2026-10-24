@@ -90,6 +90,39 @@ production_interval_days = 1
 product_quantity = 2
 drops_on_ground = true
 
+[crops.strawberry]
+required_water_per_day = 2
+min_water_per_day = 2
+growth_days = 4
+regrowth_days = 2
+
+[crops.green_onion]
+required_water_per_day = 3
+min_water_per_day = 3
+growth_days = 2
+
+[crops.potato]
+required_water_per_day = 2
+min_water_per_day = 1
+growth_days = 3
+
+[crops.pumpkin]
+required_water_per_day = 1
+min_water_per_day = 1
+growth_days = 7
+
+# Calidad de las cosechas. El puntaje arranca en 100; cada hora de espera (sin regar o sin
+# cosechar) resta puntos, y el factor de suerte suma. El puntaje final define el nivel.
+[quality]
+water_penalty_per_hour = 1.5
+harvest_penalty_per_hour = 2.0
+good_min_score = 50.0
+excellent_min_score = 65.0
+incredible_min_score = 80.0
+perfect_min_score = 95.0
+# Bonus máximo de "suerte": cada cosecha suma un valor al azar entre 0 y este número
+max_luck_bonus = 10.0
+
 # Parámetros compartidos de minería. Los golpes requeridos preservan los valores
 # que hoy tiene RockNode.
 [materials.coal]
@@ -156,3 +189,4 @@ sell = 30
 
 [prices.egg]
 sell = 3
+

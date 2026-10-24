@@ -1,37 +1,12 @@
 #include "server/model/farming/crop.h"
 
-#include <algorithm>
-#include <cmath>
-
-Crop::Crop(uint16_t id, CropSpecies species): id(id), species(species) {
-    configureSpeciesAttributes();
-}
-
-void Crop::configureSpeciesAttributes() {
-    switch (species) {
-        case CropSpecies::STRAWBERRY:
-            requiredWaterPerDay = 2;
-            requiredGrowthDays = 4;
-            basePrice = 25;
-            isMultiHarvest = true;
-            break;
-        case CropSpecies::GREEN_ONION:
-            requiredWaterPerDay = 3;
-            requiredGrowthDays = 2;
-            basePrice = 12;
-            break;
-        case CropSpecies::POTATO:
-            requiredWaterPerDay = 2;
-            requiredGrowthDays = 3;
-            basePrice = 18;
-            break;
-        case CropSpecies::PUMPKIN:
-            requiredWaterPerDay = 1;
-            requiredGrowthDays = 7;
-            basePrice = 50;
-            break;
-    }
-}
+Crop::Crop(uint16_t id, CropSpecies species, const CropConfig& config):
+        id(id),
+        species(species),
+        requiredWaterPerDay(config.required_water_per_day),
+        minWaterPerDay(config.min_water_per_day),
+        requiredGrowthDays(config.growth_days),
+        regrowthDays(config.regrowth_days) {}
 
 bool Crop::needsWater() const {
     return (state == CropState::SEEDED || state == CropState::GROWING) &&
@@ -60,69 +35,59 @@ bool Crop::metWaterRequirements() const {
     if (state == CropState::WITHERED) {
         return false;
     }
-    if (species == CropSpecies::POTATO) {
-        return currentWaterToday >= 1;
-    }
-    return currentWaterToday >= requiredWaterPerDay;
+    return currentWaterToday >= minWaterPerDay;
 }
 
-
 void Crop::advanceDay() {
-    if (state == CropState::WITHERED)
-        return;
-
-    if (metWaterRequirements()) {
-        if (state == CropState::SEEDED || state == CropState::GROWING) {
+    if (state == CropState::SEEDED || state == CropState::GROWING) {
+        if (metWaterRequirements()) {
             currentGrowthDays++;
-            if (currentGrowthDays >= requiredGrowthDays) {
-                state = CropState::READY_TO_HARVEST;
-            } else {
-                state = CropState::GROWING;
-            }
+            state = (currentGrowthDays >= requiredGrowthDays) ? CropState::READY_TO_HARVEST :
+                                                                CropState::GROWING;
+        } else {
+            state = CropState::WITHERED;
         }
-    } else {
-        // Si no cumplió los riegos mínimos del día, se marchita
-        state = CropState::WITHERED;
     }
 
     currentWaterToday = 0;
 }
 
-QualityLevel Crop::calculateFinalQuality(float luckFactor) {
-    // Puntaje base de 100 puntos
+QualityLevel Crop::calculateFinalQuality(float luckFactor, const QualityConfig& quality) const {
     float score = 100.0f;
 
-    // Penalización por lentitud en riego y cosecha
-    score -= (hoursWaitingForWater * 1.5f);
-    score -= (hoursWaitingForHarvest * 2.0f);
+    score -= static_cast<float>(hoursWaitingForWater) * quality.water_penalty_per_hour;
+    score -= static_cast<float>(hoursWaitingForHarvest) * quality.harvest_penalty_per_hour;
 
     score += luckFactor;
 
-    if (score >= 95.0f)
+    if (score >= quality.perfect_min_score)
         return QualityLevel::PERFECT;
-    if (score >= 80.0f)
+    if (score >= quality.incredible_min_score)
         return QualityLevel::INCREDIBLE;
-    if (score >= 65.0f)
+    if (score >= quality.excellent_min_score)
         return QualityLevel::EXCELLENT;
-    if (score >= 50.0f)
+    if (score >= quality.good_min_score)
         return QualityLevel::GOOD;
     return QualityLevel::BASE;
 }
 
-bool Crop::harvest(uint32_t& outSellPrice, QualityLevel& outQuality, float luckFactor) {
+std::optional<QualityLevel> Crop::harvest(float luckFactor, const QualityConfig& quality) {
     if (!isReadyForHarvest()) {
-        return false;
+        return std::nullopt;
     }
 
-    outQuality = calculateFinalQuality(luckFactor);
-    outSellPrice = static_cast<uint32_t>(basePrice * getQualityMultiplier(outQuality));
-    if (isMultiHarvest) {
+    const QualityLevel level = calculateFinalQuality(luckFactor, quality);
+
+    hoursWaitingForWater = 0;
+    hoursWaitingForHarvest = 0;
+
+    if (regrowthDays.has_value()) {
+        // Multicosecha: vuelve a crecer y solo le faltan regrowthDays días
         state = CropState::GROWING;
-        currentGrowthDays = requiredGrowthDays - 2;
-        hoursWaitingForHarvest = 0;
+        currentGrowthDays = static_cast<uint8_t>(requiredGrowthDays - *regrowthDays);
     } else {
         state = CropState::WITHERED;
     }
 
-    return true;
+    return level;
 }
