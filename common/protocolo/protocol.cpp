@@ -1,51 +1,51 @@
 #include "protocol.h"
 
-#include <arpa/inet.h>
-#include <sys/socket.h>
-
 #include <stdexcept>
 #include <utility>
 
+#include <arpa/inet.h>
+#include <sys/socket.h>
+
 Protocol::Protocol(Socket&& socket): skt(std::move(socket)) {}
 
-void Protocol::send_byte(uint8_t valor) {
-    int ret = skt.sendall(&valor, sizeof(valor));
+void Protocol::sendByte(uint8_t value) {
+    int ret = skt.sendall(&value, sizeof(value));
     if (ret == 0) {
         throw std::runtime_error("Conexión cerrada al enviar uint8_t");
     }
 }
 
-void Protocol::send_u16(uint16_t valor) {
-    uint16_t valorEndian = htons(valor);
-    int ret = skt.sendall(&valorEndian, sizeof(valorEndian));
+void Protocol::sendU16(uint16_t value) {
+    uint16_t endianValue = htons(value);
+    int ret = skt.sendall(&endianValue, sizeof(endianValue));
     if (ret == 0) {
         throw std::runtime_error("Conexión cerrada al enviar uint16_t");
     }
 }
 
-uint8_t Protocol::receive_byte() {
-    uint8_t valor;
-    int ret = skt.recvall(&valor, sizeof(valor));
+uint8_t Protocol::receiveByte() {
+    uint8_t value;
+    int ret = skt.recvall(&value, sizeof(value));
     if (ret == 0) {
         throw std::runtime_error("Conexión cerrada por el peer");
     }
-    return valor;
+    return value;
 }
 
-uint16_t Protocol::receive_u16() {
-    uint16_t valor;
-    int ret = skt.recvall(&valor, sizeof(valor));
+uint16_t Protocol::receiveU16() {
+    uint16_t value;
+    int ret = skt.recvall(&value, sizeof(value));
     if (ret == 0) {
         throw std::runtime_error("Conexión cerrada por el peer");
     }
-    return ntohs(valor);
+    return ntohs(value);
 }
 
-void Protocol::send_string(const std::string& str) {
+void Protocol::sendString(const std::string& str) {
     uint16_t length = static_cast<uint16_t>(str.size());
-    send_u16(length);
+    sendU16(length);
     if (length == 0) {
-        return;  
+        return;
     }
     int ret = skt.sendall(str.data(), length);
     if (ret == 0) {
@@ -53,12 +53,12 @@ void Protocol::send_string(const std::string& str) {
     }
 }
 
-std::string Protocol::receive_string(uint16_t largo) {
-    std::string str(largo, '\0');
-    if (largo == 0) {
+std::string Protocol::receiveString(uint16_t size) {
+    std::string str(size, '\0');
+    if (size == 0) {
         return str;
     }
-    int ret = skt.recvall(str.data(), largo);
+    int ret = skt.recvall(str.data(), size);
     if (ret == 0) {
         throw std::runtime_error("Conexión cerrada por el peer");
     }

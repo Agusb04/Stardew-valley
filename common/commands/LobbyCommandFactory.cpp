@@ -29,6 +29,6 @@ std::unique_ptr<LobbyCommand> LobbyCommandFactory::createCreateGameCommand(uint1
 }
 
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createListGamesCommand(uint16_t clientId,
-                                                                          Protocol& protocol) {
+                                                                          Protocol&) {
     return std::make_unique<ListGamesCommand>(clientId);
 }
