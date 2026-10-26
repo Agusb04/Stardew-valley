@@ -27,6 +27,8 @@ jobs:
           -not -path './common/networking/*' \
           -not -path './common/queue.h' \
           -not -path './common/thread.h' \
+          -not -path './build/*' \
+          -not -path './.venv/*' \
           -exec clang-format --dry-run --Werror {} +
 
     - name: Ejecutar cppcheck
@@ -38,6 +40,7 @@ jobs:
           --suppress='*:common/queue.h' \
           --suppress='*:common/thread.h' \
           -i common/networking \
+          -i build -i .venv \
           -I . --error-exitcode=1 .
 
     - name: Ejecutar cpplint
@@ -46,4 +49,6 @@ jobs:
           --exclude=common/networking \
           --exclude=common/queue.h \
           --exclude=common/thread.h \
+          --exclude=build \
+          --exclude=.venv \
           --filter=-legal/copyright,-whitespace/line_length .
