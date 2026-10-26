@@ -38,8 +38,7 @@ int main(int argc, char* argv[]) {
 
         std::uint16_t nextClientId = 1;
         AcceptorThread acceptor(
-                argv[1],
-                [&commandQueue, &commandFactory, &nextClientId](Socket&& peer) {
+                argv[1], [&commandQueue, &commandFactory, &nextClientId](Socket&& peer) {
                     return std::make_unique<ClientConnection>(std::move(peer), commandQueue,
                                                               commandFactory, nextClientId++);
                 });
