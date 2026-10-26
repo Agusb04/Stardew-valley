@@ -6,10 +6,11 @@
 #include <unordered_map>
 #include <vector>
 
+#include "common/config/game_config.h"
 #include "common/constants/lobby/CreateGameResult.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
-#include "model/gameWorld.h"
+#include "server/model/gameWorld.h"
 
 
 class Lobby {

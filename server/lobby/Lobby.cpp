@@ -1,5 +1,9 @@
 #include "Lobby.h"
 
+#include <string>
+#include <utility>
+#include <vector>
+
 Lobby::Lobby(const GameConfig& config): config(config) {}
 
 CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerName,
@@ -8,7 +12,12 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
 
     uint16_t id = nextId++;
 
-    games.try_emplace(id, config);
+    GameWorld newGame(config);
+    if (!newGame.addPlayer(playerId, playerName)) {
+        return CreateGameResult{GameResultCode::GAME_CREATION_FAILED, id};
+    }
+
+    games.try_emplace(id, std::move(newGame));
 
     gamesInfo[id] = GameInfo{.id = id,
                              .gameName = gameName,
@@ -17,12 +26,6 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
                              .maxPlayers = maxPlayers,
                              .currentPlayers = 1};
 
-    // coordinar firma de addPlayer con Marto
-    // if (!games[id].addPlayer(playerId, playerName)) {
-    //     games.erase(id);
-    //     gamesInfo.erase(id);
-    //     return GameResultCode::GAME_CREATION_FAILED;
-    // }
     return CreateGameResult{GameResultCode::OK, id};
 }
 

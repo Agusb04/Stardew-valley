@@ -1,4 +1,8 @@
-#include "ServerProtocol.h"
+#include "server/protocol/ServerProtocol.h"
+
+#include <string>
+#include <vector>
+
 void ServerProtocol::sendGameList(const std::vector<GameInfo>& games) {
     sendByte(static_cast<uint8_t>(GameResultCode::OK));
     sendU16(static_cast<uint16_t>(games.size()));

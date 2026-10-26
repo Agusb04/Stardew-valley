@@ -1,13 +1,14 @@
 #ifndef SERVER_PROTOCOL_H
 #define SERVER_PROTOCOL_H
+#include <string>
+#include <utility>
 #include <vector>
 
+#include "ServerOperation.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
 #include "common/protocolo/protocol.h"
 #include "common/snapshots/Snapshot.h"
-
-#include "ServerOperation.h"
 class ServerProtocol: public Protocol {
 private:
     void sendPlayerDTO(const PlayerDTO& player);

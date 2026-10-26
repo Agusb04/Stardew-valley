@@ -1,28 +1,22 @@
 target_sources(taller_common
     PRIVATE
+    # .cpp files
     config/config_loader.cpp
     commands/GameCommandFactory.cpp
-    commands/LobbyCommandFactory.cpp
-    commands/lobby/CreateGameCommand.cpp
-    commands/lobby/JoinGameCommand.cpp
-    commands/lobby/ListGamesCommand.cpp
+    commands/movement/MoveCommand.cpp
     networking/liberror.cpp
     networking/resolver.cpp
     networking/resolvererror.cpp
     networking/socket.cpp
+    protocolo/protocol.cpp
     PUBLIC
+    # .h files
     config/config_loader.h
     config/game_config.h
     commands/CommandFactoryBase.h
     commands/GameCommand.h
     commands/GameCommandFactory.h
-    commands/GameOperation.h
-    commands/LobbyCommand.h
-    commands/LobbyCommandFactory.h
     commands/action/AttackCommand.h
-    commands/lobby/CreateGameCommand.h
-    commands/lobby/JoinGameCommand.h
-    commands/lobby/ListGamesCommand.h
     commands/movement/MoveCommand.h
     constants/lobby/CreateGameResult.h
     constants/lobby/GameInfo.h
@@ -44,6 +38,8 @@ target_sources(taller_common
     constants/model/QualityLevel.h
     constants/model/SoilState.h
     constants/model/Tools.h
+    constants/model/cropTypes.h
+    constants/ServerMessages/ServerMessageType.h
     GameOperation.h
     networking/liberror.h
     networking/resolver.h
@@ -51,5 +47,9 @@ target_sources(taller_common
     networking/socket.h
     protocolo/protocol.h
     queue.h
+    snapshots/EntityDTO.h
+    snapshots/ItemDTO.h
+    snapshots/PlayerDTO.h
+    snapshots/Snapshot.h
     thread.h
 )

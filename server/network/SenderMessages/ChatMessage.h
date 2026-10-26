@@ -5,9 +5,8 @@
 #include <string>
 #include <utility>
 
-#include "common/constants/ServerMessages/ServerMessageType.h"
-
 #include "OutGoingMessages.h"
+#include "common/constants/ServerMessages/ServerMessageType.h"
 
 class ChatMessage final: public OutGoingMessage {
 private:

@@ -1,11 +1,12 @@
 #include "Receiver.h"
 
 #include <iostream>
+#include <memory>
 #include <utility>
 
-Receiver::Receiver(Socket& socket, Queue<std::unique_ptr<GameCommand>>& _commandQueue,
+Receiver::Receiver(ServerProtocol& _protocol, Queue<std::unique_ptr<GameCommand>>& _commandQueue,
                    const GameCommandFactory& factory, uint16_t _clientId):
-        commandQueue(_commandQueue), factory(factory), clientId(_clientId), protocol(socket) {}
+        commandQueue(_commandQueue), factory(factory), clientId(_clientId), protocol(_protocol) {}
 
 void Receiver::run() {
     while (should_keep_running()) {

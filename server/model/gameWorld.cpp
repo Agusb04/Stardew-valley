@@ -1,5 +1,7 @@
 #include "server/model/gameWorld.h"
 
+#include <string>
+
 namespace {
 
 // Reemplazar por el spawn de la granja cuando GameWorld integre GameMap.

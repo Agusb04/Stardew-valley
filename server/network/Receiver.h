@@ -17,10 +17,10 @@ private:
     Queue<std::unique_ptr<GameCommand>>& commandQueue;
     const GameCommandFactory& factory;
     uint16_t clientId;
-    ServerProtocol protocol;
+    ServerProtocol& protocol;
 
 public:
-    Receiver(Socket& socket, Queue<std::unique_ptr<GameCommand>>& commandQueue,
+    Receiver(ServerProtocol& protocol, Queue<std::unique_ptr<GameCommand>>& commandQueue,
              const GameCommandFactory& factory, uint16_t clientId);
     void run() override;
 };

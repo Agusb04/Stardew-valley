@@ -16,7 +16,6 @@ DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config):
 }
 
 void DungeonLevel::populateSpawns() {
-
     rocks.clear();
     enemies.clear();
 

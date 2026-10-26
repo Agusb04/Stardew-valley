@@ -4,10 +4,9 @@
 #include <cstdint>
 #include <utility>
 
+#include "OutGoingMessages.h"
 #include "common/constants/ServerMessages/ServerMessageType.h"
 #include "common/snapshots/Snapshot.h"
-
-#include "OutGoingMessages.h"
 
 class SnapshotMessage final: public OutGoingMessage {
 private:

@@ -1,6 +1,7 @@
 #include "server/model/entities/player.h"
 
 #include <algorithm>
+#include <string>
 #include <utility>
 
 namespace {
@@ -25,7 +26,6 @@ Player::Player(uint16_t id, std::string name, Position startingPosition,
         weaponDamage(config.weapon_damage),
         movementSpeed(config.movement_speed),
         goldenCoins(startingGoldenCoins) {
-
     inventory.addItem(Item{1, "Pico", ItemType::TOOL_PICKAXE, true, QualityLevel{}});
     inventory.addItem(Item{2, "Regadera", ItemType::TOOL_WATERING_CAN, true, QualityLevel{}});
     inventory.addItem(Item{3, "Pala", ItemType::TOOL_SHOVEL, true, QualityLevel{}});

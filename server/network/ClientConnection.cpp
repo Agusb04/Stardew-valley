@@ -1,13 +1,15 @@
 #include "ClientConnection.h"
 
 #include <iostream>
+#include <utility>
 
-ClientConnection::ClientConnection(Socket&& socket, Queue<std::unique_ptr<GameCommand>>& command_queue,
+ClientConnection::ClientConnection(Socket&& socket,
+                                   Queue<std::unique_ptr<GameCommand>>& command_queue,
                                    const GameCommandFactory& factory, uint16_t client_id):
-        socket(std::move(socket)),
-        snapshotsQueue(),
-        receiver(this->socket, command_queue, factory, client_id),
-        sender(this->socket, snapshotsQueue) {}
+        protocol(std::move(socket)),
+        outgoingQueue(),
+        receiver(protocol, command_queue, factory, client_id),
+        sender(protocol, outgoingQueue) {}
 
 void ClientConnection::start() {
     receiver.start();
@@ -22,9 +24,9 @@ void ClientConnection::stop() {
     receiver.stop();
     sender.stop();
 
-    snapshotsQueue.close();  // despierta al Sender bloqueado en pop()
+    outgoingQueue.close();  // despierta al Sender bloqueado en pop()
     try {
-        socket.shutdown(SHUT_RDWR);  // despierta al Receiver bloqueado en recv()
+        protocol.shutdown();  // despierta al Receiver bloqueado en recv()
     } catch (const std::exception& e) {
         std::cerr << "Error shutting down socket: " << e.what() << std::endl;
     }
@@ -42,5 +44,5 @@ bool ClientConnection::is_alive() const { return receiver.is_alive() && sender.i
 ClientConnection::~ClientConnection() {
     stop();
     join();
-    socket.close();
+    protocol.close();
 }
