@@ -12,14 +12,10 @@ repos:
         name: cppcheck
         entry: >-
           cppcheck
-          --language=c++
-          --std=c++20
           --enable=warning,style,performance,portability
           --suppress=missingInclude
           --suppress=missingIncludeSystem
           --suppress=unusedFunction
-          --suppress=unusedStructMember
-          --suppress=useStlAlgorithm
           --inline-suppr
           --suppress=*:common/networking/*
           --suppress=*:common/queue.h
@@ -29,16 +25,26 @@ repos:
           -i .venv
           -I .
           --error-exitcode=1
+          .
         language: system
         files: \.(c|cc|cpp|h|hpp)$
         exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
+        pass_filenames: false
 
       - id: cpplint
         name: cpplint
-        entry: cpplint
+        entry: >-
+          cpplint
+          --recursive
+          --exclude=common/networking
+          --exclude=common/queue.h
+          --exclude=common/thread.h
+          --exclude=build
+          --exclude=.venv
+          --filter=-legal/copyright,-whitespace/line_length
+          .
         language: python
         additional_dependencies: [cpplint]
-        args:
-          - "--filter=-legal/copyright,-whitespace/line_length"
         types_or: [c, c++]
         exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
+        pass_filenames: false

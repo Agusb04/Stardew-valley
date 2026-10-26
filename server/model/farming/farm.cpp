@@ -89,11 +89,14 @@ bool Farm::addAnimal(AnimalType type, const Position& position) {
 }
 
 void Farm::dropProduct(AnimalType producer, const Position& position, uint32_t quantity) {
-    for (auto& product: droppedProducts) {
-        if (product.producer == producer && product.position == position) {
-            product.quantity += quantity;
-            return;
-        }
+    const auto existing =
+            std::find_if(droppedProducts.begin(), droppedProducts.end(),
+                         [producer, &position](const AnimalProduct& product) {
+                             return product.producer == producer && product.position == position;
+                         });
+    if (existing != droppedProducts.end()) {
+        existing->quantity += quantity;
+        return;
     }
     droppedProducts.push_back(AnimalProduct{producer, position, quantity});
 }
