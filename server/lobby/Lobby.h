@@ -32,5 +32,7 @@ public:
     GameResultCode joinGame(uint16_t gameId, uint16_t playerId, const std::string& playerName);
 
     std::vector<GameInfo> getListGames() const;
+
+    void updateTick(float deltaTime);
 };
 #endif

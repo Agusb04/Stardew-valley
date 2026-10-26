@@ -26,15 +26,14 @@ int main(int argc, char* argv[]) {
     }
 
     try {
-        // La configuracion se carga una sola vez y vive durante toda la ejecucion
-        // del servidor. Lobby y cada GameWorld conservan referencias a este objeto.
+        // La configuracion se carga una sola vez. Lobby y los GameWorld que crea
+        // conservan referencias a este objeto, por lo que debe vivir durante
+        // toda la ejecucion del servidor.
         const GameConfig config = ConfigLoader::load(CONFIG_PATH);
 
         Lobby lobby(config);
-        // Los Receiver de todos los clientes publican sus comandos en esta cola.
-        // El ruteo de esos comandos a la partida correspondiente se integra despues.
         Queue<std::unique_ptr<GameCommand>> commandQueue;
-        GameCommandFactory commandFactory;
+        const GameCommandFactory commandFactory;
         GameLoop gameLoop(lobby);
 
         std::uint16_t nextClientId = 1;
@@ -57,8 +56,8 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        gameLoop.stop();
         acceptor.stop();
+        gameLoop.stop();
         commandQueue.close();
 
         acceptor.join();

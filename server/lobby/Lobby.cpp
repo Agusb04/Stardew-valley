@@ -55,3 +55,11 @@ std::vector<GameInfo> Lobby::getListGames() const {
     }
     return list;
 }
+
+void Lobby::updateTick(float deltaTime) {
+    std::lock_guard<std::mutex> lock(lobbyMtx);
+
+    for (auto& [id, game]: games) {
+        game.updateTick(deltaTime);
+    }
+}
