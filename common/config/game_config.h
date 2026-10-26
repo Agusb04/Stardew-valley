@@ -17,19 +17,14 @@ enum class DaySpeed : std::uint8_t {
     FAST,
 };
 
-enum class SpawnFrequency : std::uint8_t {
-    HIGH,
-    MEDIUM,
-    LOW,
-    VERY_LOW,
-};
-
 struct EnemyStatsConfig {
     float health{0.0F};
     float damage{0.0F};
     float speed{0.0F};
     std::uint32_t gold_min{0};
     std::uint32_t gold_max{0};
+    float spawn_probability{0.0F};
+    std::uint8_t minimum_dungeon_level{0};
 };
 
 struct DayDurationConfig {
@@ -75,7 +70,7 @@ struct AudioConfig {
 
 
 struct MaterialConfig {
-    SpawnFrequency spawn_frequency{SpawnFrequency::HIGH};
+    std::uint16_t spawn_weight{1};
     std::uint8_t required_hits{1};
     float break_probability{0.0F};
     float orc_horde_probability{0.0F};

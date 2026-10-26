@@ -121,24 +121,6 @@ DaySpeed parse_day_speed(const std::string& value) {
     throw std::runtime_error("game.day_speed must be 'slow', 'medium' or 'fast'");
 }
 
-SpawnFrequency parse_spawn_frequency(const std::string& value, std::string_view field) {
-    if (value == "high") {
-        return SpawnFrequency::HIGH;
-    }
-    if (value == "medium") {
-        return SpawnFrequency::MEDIUM;
-    }
-    if (value == "low") {
-        return SpawnFrequency::LOW;
-    }
-    if (value == "very_low") {
-        return SpawnFrequency::VERY_LOW;
-    }
-
-    throw std::runtime_error("'" + std::string(field) +
-                             "' must be 'high', 'medium', 'low' or 'very_low'");
-}
-
 EnemyType parse_enemy_type(std::string_view value) {
     static const std::unordered_map<std::string_view, EnemyType> enemy_types{
             {"skeleton", EnemyType::SKELETON},
@@ -269,6 +251,16 @@ void load_enemies(const toml::table& root, GameConfig& config) {
                 checked_uint32(require_integer(*enemy, "gold_min", context), context + ".gold_min");
         stats.gold_max =
                 checked_uint32(require_integer(*enemy, "gold_max", context), context + ".gold_max");
+
+        if (enemy->contains("spawn_probability")) {
+            stats.spawn_probability = require_number(*enemy, "spawn_probability", context);
+            require_probability(stats.spawn_probability, context + ".spawn_probability");
+        }
+        if (enemy->contains("minimum_dungeon_level")) {
+            stats.minimum_dungeon_level =
+                    checked_uint8(require_integer(*enemy, "minimum_dungeon_level", context),
+                                  context + ".minimum_dungeon_level");
+        }
 
         require_positive(stats.health, context + ".health");
         require_positive(stats.speed, context + ".speed");
@@ -407,9 +399,8 @@ void load_materials(const toml::table& root, GameConfig& config) {
         const MineralType mineral_type = parse_mineral_type(material_name);
 
         MaterialConfig values;
-        values.spawn_frequency =
-                parse_spawn_frequency(require_string(*material, "spawn_frequency", context),
-                                      context + ".spawn_frequency");
+        values.spawn_weight = checked_uint16(require_integer(*material, "spawn_weight", context),
+                                             context + ".spawn_weight", 1);
         values.required_hits = checked_uint8(require_integer(*material, "required_hits", context),
                                              context + ".required_hits", 1);
         values.break_probability = require_number(*material, "break_probability", context);

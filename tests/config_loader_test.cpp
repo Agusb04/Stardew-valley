@@ -140,28 +140,28 @@ perfect_min_score = 95.0
 max_luck_bonus = 10.0
 
 [materials.coal]
-spawn_frequency = "high"
+spawn_weight = 45
 required_hits = 2
 break_probability = 0.0
 orc_horde_probability = 0.0
 minimum_dungeon_level = 1
 
 [materials.lapis]
-spawn_frequency = "medium"
+spawn_weight = 30
 required_hits = 4
 break_probability = 0.15
 orc_horde_probability = 0.0
 minimum_dungeon_level = 1
 
 [materials.silver]
-spawn_frequency = "low"
+spawn_weight = 15
 required_hits = 6
 break_probability = 0.0
 orc_horde_probability = 0.10
 minimum_dungeon_level = 1
 
 [materials.gold]
-spawn_frequency = "very_low"
+spawn_weight = 10
 required_hits = 9
 break_probability = 0.0
 orc_horde_probability = 0.0
@@ -204,7 +204,10 @@ TEST(ConfigLoaderTest, LoadsValidConfigurationWithTypedKeys) {
     const EnemyStatsConfig& green_skull = config.enemies.at(EnemyType::SKULL_GREEN_FLAME);
     EXPECT_FLOAT_EQ(green_skull.speed, 12.5F);
 
+    EXPECT_EQ(config.materials.at(MineralType::COAL).spawn_weight, 45);
+
     const MaterialConfig& gold = config.materials.at(MineralType::GOLD);
+    EXPECT_EQ(gold.spawn_weight, 10);
     EXPECT_EQ(gold.required_hits, 9);
     EXPECT_EQ(gold.minimum_dungeon_level, 5);
 
@@ -277,6 +280,22 @@ TEST(ConfigLoaderTest, RejectsProbabilityGreaterThanOne) {
     std::string contents = valid_toml();
     replace_once(contents, "break_probability = 0.15", "break_probability = 1.5");
     const TemporaryToml file("tpg_config_loader_bad_probability.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+TEST(ConfigLoaderTest, RejectsZeroSpawnWeight) {
+    std::string contents = valid_toml();
+    replace_once(contents, "spawn_weight = 45", "spawn_weight = 0");
+    const TemporaryToml file("tpg_config_loader_zero_spawn_weight.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}
+
+TEST(ConfigLoaderTest, RejectsMissingSpawnWeight) {
+    std::string contents = valid_toml();
+    replace_once(contents, "spawn_weight = 45\n", "");
+    const TemporaryToml file("tpg_config_loader_missing_spawn_weight.toml", contents);
 
     EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
 }
