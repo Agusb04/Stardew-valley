@@ -63,6 +63,15 @@ std::string require_string(const toml::table& table, std::string_view key,
     return *value;
 }
 
+bool require_bool(const toml::table& table, std::string_view key, std::string_view context) {
+    const std::optional<bool> value = table[key].value<bool>();
+    if (!value.has_value()) {
+        throw std::runtime_error("Missing or invalid boolean '" + std::string(key) + "' in " +
+                                 std::string(context));
+    }
+    return *value;
+}
+
 std::uint8_t checked_uint8(std::int64_t value, std::string_view field, std::int64_t minimum = 0,
                            std::int64_t maximum = std::numeric_limits<std::uint8_t>::max()) {
     if (value < minimum || value > maximum) {
@@ -112,24 +121,6 @@ DaySpeed parse_day_speed(const std::string& value) {
     throw std::runtime_error("game.day_speed must be 'slow', 'medium' or 'fast'");
 }
 
-SpawnFrequency parse_spawn_frequency(const std::string& value, std::string_view field) {
-    if (value == "high") {
-        return SpawnFrequency::HIGH;
-    }
-    if (value == "medium") {
-        return SpawnFrequency::MEDIUM;
-    }
-    if (value == "low") {
-        return SpawnFrequency::LOW;
-    }
-    if (value == "very_low") {
-        return SpawnFrequency::VERY_LOW;
-    }
-
-    throw std::runtime_error("'" + std::string(field) +
-                             "' must be 'high', 'medium', 'low' or 'very_low'");
-}
-
 EnemyType parse_enemy_type(std::string_view value) {
     static const std::unordered_map<std::string_view, EnemyType> enemy_types{
             {"skeleton", EnemyType::SKELETON},
@@ -145,6 +136,33 @@ EnemyType parse_enemy_type(std::string_view value) {
         throw std::runtime_error("Unknown enemy type '[enemies." + std::string(value) + "]'");
     }
     return enemy->second;
+}
+AnimalType parse_animal_type(std::string_view value) {
+    static const std::unordered_map<std::string_view, AnimalType> animal_types{
+            {"cow", AnimalType::COW},
+            {"chicken", AnimalType::CHICKEN},
+    };
+
+    const auto animal = animal_types.find(value);
+    if (animal == animal_types.end()) {
+        throw std::runtime_error("Unknown animal type '[animals." + std::string(value) + "]'");
+    }
+    return animal->second;
+}
+
+CropSpecies parse_crop_species(std::string_view value) {
+    static const std::unordered_map<std::string_view, CropSpecies> crop_species{
+            {"strawberry", CropSpecies::STRAWBERRY},
+            {"green_onion", CropSpecies::GREEN_ONION},
+            {"potato", CropSpecies::POTATO},
+            {"pumpkin", CropSpecies::PUMPKIN},
+    };
+
+    const auto crop = crop_species.find(value);
+    if (crop == crop_species.end()) {
+        throw std::runtime_error("Unknown crop species '[crops." + std::string(value) + "]'");
+    }
+    return crop->second;
 }
 
 MineralType parse_mineral_type(std::string_view value) {
@@ -234,6 +252,16 @@ void load_enemies(const toml::table& root, GameConfig& config) {
         stats.gold_max =
                 checked_uint32(require_integer(*enemy, "gold_max", context), context + ".gold_max");
 
+        if (enemy->contains("spawn_probability")) {
+            stats.spawn_probability = require_number(*enemy, "spawn_probability", context);
+            require_probability(stats.spawn_probability, context + ".spawn_probability");
+        }
+        if (enemy->contains("minimum_dungeon_level")) {
+            stats.minimum_dungeon_level =
+                    checked_uint8(require_integer(*enemy, "minimum_dungeon_level", context),
+                                  context + ".minimum_dungeon_level");
+        }
+
         require_positive(stats.health, context + ".health");
         require_positive(stats.speed, context + ".speed");
         if (stats.damage < 0.0F) {
@@ -251,6 +279,112 @@ void load_enemies(const toml::table& root, GameConfig& config) {
     }
 }
 
+void load_animals(const toml::table& root, GameConfig& config) {
+    const toml::table& animals = require_table(root, "animals");
+
+    for (const auto& [name, node]: animals) {
+        const toml::table* animal = node.as_table();
+        if (animal == nullptr) {
+            throw std::runtime_error("Every entry in [animals] must be a table");
+        }
+
+        const std::string animal_name{name.str()};
+        const std::string context = "[animals." + animal_name + "]";
+        const AnimalType animal_type = parse_animal_type(animal_name);
+
+        AnimalConfig values;
+        values.max_per_farm = checked_uint8(require_integer(*animal, "max_per_farm", context),
+                                            context + ".max_per_farm", 1);
+        values.production_interval_days =
+                checked_uint8(require_integer(*animal, "production_interval_days", context),
+                              context + ".production_interval_days", 1);
+        values.product_quantity =
+                checked_uint8(require_integer(*animal, "product_quantity", context),
+                              context + ".product_quantity", 1);
+        values.drops_on_ground = require_bool(*animal, "drops_on_ground", context);
+
+        config.animals.emplace(animal_type, values);
+    }
+
+    if (config.animals.empty()) {
+        throw std::runtime_error("[animals] must contain at least one animal");
+    }
+}
+
+void load_crops(const toml::table& root, GameConfig& config) {
+    const toml::table& crops = require_table(root, "crops");
+
+    for (const auto& [name, node]: crops) {
+        const toml::table* crop = node.as_table();
+        if (crop == nullptr) {
+            throw std::runtime_error("Every entry in [crops] must be a table");
+        }
+
+        const std::string crop_name{name.str()};
+        const std::string context = "[crops." + crop_name + "]";
+        const CropSpecies species = parse_crop_species(crop_name);
+
+        CropConfig values;
+        values.required_water_per_day =
+                checked_uint8(require_integer(*crop, "required_water_per_day", context),
+                              context + ".required_water_per_day", 1);
+        values.min_water_per_day =
+                checked_uint8(require_integer(*crop, "min_water_per_day", context),
+                              context + ".min_water_per_day", 1);
+        values.growth_days = checked_uint8(require_integer(*crop, "growth_days", context),
+                                           context + ".growth_days", 1);
+
+        if (values.min_water_per_day > values.required_water_per_day) {
+            throw std::runtime_error(context + ".min_water_per_day cannot be greater than "
+                                               "required_water_per_day");
+        }
+
+        // Opcional: solo los cultivos de multicosecha lo definen
+        if (crop->contains("regrowth_days")) {
+            const std::uint8_t regrowth =
+                    checked_uint8(require_integer(*crop, "regrowth_days", context),
+                                  context + ".regrowth_days", 1);
+            if (regrowth > values.growth_days) {
+                throw std::runtime_error(context +
+                                         ".regrowth_days cannot be greater than growth_days");
+            }
+            values.regrowth_days = regrowth;
+        }
+
+        config.crops.emplace(species, values);
+    }
+
+    if (config.crops.empty()) {
+        throw std::runtime_error("[crops] must contain at least one crop");
+    }
+}
+
+void load_quality(const toml::table& root, GameConfig& config) {
+    const toml::table& quality = require_table(root, "quality");
+
+    QualityConfig& values = config.quality;
+    values.water_penalty_per_hour = require_number(quality, "water_penalty_per_hour", "[quality]");
+    values.harvest_penalty_per_hour =
+            require_number(quality, "harvest_penalty_per_hour", "[quality]");
+    values.good_min_score = require_number(quality, "good_min_score", "[quality]");
+    values.excellent_min_score = require_number(quality, "excellent_min_score", "[quality]");
+    values.incredible_min_score = require_number(quality, "incredible_min_score", "[quality]");
+    values.perfect_min_score = require_number(quality, "perfect_min_score", "[quality]");
+    values.max_luck_bonus = require_number(quality, "max_luck_bonus", "[quality]");
+
+    if (values.water_penalty_per_hour < 0.0F || values.harvest_penalty_per_hour < 0.0F ||
+        values.max_luck_bonus < 0.0F) {
+        throw std::runtime_error("[quality] penalties and max_luck_bonus cannot be negative");
+    }
+
+    // Cada nivel tiene que exigir más puntaje que el anterior
+    if (!(values.good_min_score < values.excellent_min_score &&
+          values.excellent_min_score < values.incredible_min_score &&
+          values.incredible_min_score < values.perfect_min_score)) {
+        throw std::runtime_error("[quality] score thresholds must be strictly increasing");
+    }
+}
+
 void load_materials(const toml::table& root, GameConfig& config) {
     const toml::table& materials = require_table(root, "materials");
 
@@ -265,9 +399,8 @@ void load_materials(const toml::table& root, GameConfig& config) {
         const MineralType mineral_type = parse_mineral_type(material_name);
 
         MaterialConfig values;
-        values.spawn_frequency =
-                parse_spawn_frequency(require_string(*material, "spawn_frequency", context),
-                                      context + ".spawn_frequency");
+        values.spawn_weight = checked_uint16(require_integer(*material, "spawn_weight", context),
+                                             context + ".spawn_weight", 1);
         values.required_hits = checked_uint8(require_integer(*material, "required_hits", context),
                                              context + ".required_hits", 1);
         values.break_probability = require_number(*material, "break_probability", context);
@@ -330,6 +463,9 @@ GameConfig ConfigLoader::load(const std::filesystem::path& path) {
         load_enemies(root, config);
         load_materials(root, config);
         load_prices(root, config);
+        load_animals(root, config);
+        load_crops(root, config);
+        load_quality(root, config);
         return config;
     } catch (const toml::parse_error& error) {
         throw std::runtime_error("Could not parse TOML file '" + path.string() +

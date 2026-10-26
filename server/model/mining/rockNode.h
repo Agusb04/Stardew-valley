@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <random>
 
+#include "common/config/game_config.h"
 #include "common/constants/model/Position.h"
 #include "server/model/mining/rockTypes.h"
 
@@ -12,19 +14,19 @@ private:
 
     Position position{0.0f, 0.0f};
 
-    uint8_t requiredHits{1};
-    uint8_t currentHits{0};
+    float requiredHits;
+    float breakProbability;
+    float orcHordeProbability;
+
+    float currentHits{0.0f};
     bool isMined{false};
 
-    void configureNodeAttributes();
-
 public:
-    RockNode(uint16_t id, MineralType mineral, Position position);
+    RockNode(uint16_t id, MineralType mineral, Position position, const MaterialConfig& config);
 
-    // Acción de picar con el Pico
-    MiningResult hit(float playerEffectiveness);
 
-    // Getters
+    MiningResult hit(float playerEffectiveness, std::mt19937& rng);
+
     uint16_t getId() const { return id; }
     MineralType getMineralType() const { return mineral; }
     Position getPosition() const { return position; }

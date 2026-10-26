@@ -10,12 +10,11 @@ bool FarmTile::till() {
     return false;
 }
 
-bool FarmTile::plantCrop(uint16_t cropId, CropSpecies species) {
-    // Regla de enunciado: Suelo no tratado no puede ser cultivado
+bool FarmTile::plantCrop(uint16_t cropId, CropSpecies species, const CropConfig& config) {
     if (soilState != SoilState::TILLED || hasCrop()) {
         return false;
     }
-    currentCrop.emplace(cropId, species);
+    currentCrop.emplace(cropId, species, config);
     return true;
 }
 
@@ -24,6 +23,30 @@ bool FarmTile::water() {
         return currentCrop->water();
     }
     return false;
+}
+
+std::optional<HarvestResult> FarmTile::harvest(float luckFactor, const QualityConfig& quality) {
+    if (!hasCrop()) {
+        return std::nullopt;
+    }
+
+    const CropSpecies species = currentCrop->getSpecies();
+    const std::optional<QualityLevel> level = currentCrop->harvest(luckFactor, quality);
+    if (!level.has_value()) {
+        return std::nullopt;
+    }
+
+    if (currentCrop->getState() == CropState::WITHERED) {
+        currentCrop.reset();
+    }
+
+    return HarvestResult{species, *level};
+}
+
+void FarmTile::updateHourlyTick() {
+    if (hasCrop()) {
+        currentCrop->updateHourlyTick();
+    }
 }
 
 void FarmTile::advanceDay() {
@@ -35,6 +58,7 @@ void FarmTile::advanceDay() {
     }
 }
 
+const Crop* FarmTile::getCrop() const { return hasCrop() ? &(*currentCrop) : nullptr; }
 
 bool FarmTile::needsWater() const {
     if (hasCrop()) {

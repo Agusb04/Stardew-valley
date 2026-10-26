@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
+#include "common/config/game_config.h"
 #include "common/constants/model/CropState.h"
 #include "server/model/farming/cropTypes.h"
 
@@ -12,33 +14,31 @@ private:
     CropState state{CropState::SEEDED};
 
     uint8_t requiredWaterPerDay;
+    uint8_t minWaterPerDay;
     uint8_t requiredGrowthDays;
-    uint32_t basePrice;
-    bool isMultiHarvest{false};
+    std::optional<uint8_t> regrowthDays;  // Sin valor = una sola cosecha
 
-    // Estado dinámico diario
     uint8_t currentWaterToday{0};
     uint8_t currentGrowthDays{0};
     uint16_t hoursWaitingForWater{0};
     uint16_t hoursWaitingForHarvest{0};
 
-    QualityLevel finalQuality{QualityLevel::BASE};
-
-    void configureSpeciesAttributes();
-    QualityLevel calculateFinalQuality(float luckFactor);
+    QualityLevel calculateFinalQuality(float luckFactor, const QualityConfig& quality) const;
 
 public:
-    Crop(uint16_t id, CropSpecies species);
+    Crop(uint16_t id, CropSpecies species, const CropConfig& config);
 
-    // Acciones del jugador
-    bool water();  // Retorna true si sumó un riego válido
-    bool harvest(uint32_t& outSellPrice, QualityLevel& outQuality, float luckFactor);
 
-    // Avance del tiempo (Game Loop)
-    void updateHourlyTick();  // Para acumular métricas de velocidad
-    void advanceDay();        // Ejecutado al cambio de jornada
+    bool water();
 
-    // Consultas
+    // Devuelve la calidad de la cosecha, o nullopt si todavía no está lista.
+    // El precio lo calcula quien vende: precio base (prices) * getQualityMultiplier(calidad).
+    std::optional<QualityLevel> harvest(float luckFactor, const QualityConfig& quality);
+
+    void updateHourlyTick();
+    void advanceDay();
+
+
     uint16_t getId() const { return id; }
     CropSpecies getSpecies() const { return species; }
     CropState getState() const { return state; }

@@ -3,9 +3,17 @@
 #include <cstdint>
 #include <optional>
 
+#include "common/config/game_config.h"
 #include "common/constants/model/Position.h"
 #include "common/constants/model/SoilState.h"
 #include "server/model/farming/crop.h"
+
+// Resultado de cosechar. Con esto quien vende calcula el precio:
+// prices.<cultivo>.sell * getQualityMultiplier(quality)
+struct HarvestResult {
+    CropSpecies species;
+    QualityLevel quality;
+};
 
 class FarmTile {
 private:
@@ -17,15 +25,14 @@ private:
 public:
     FarmTile(float x, float y);
 
-    // Acciones de la tierra
-    bool till();                                           // Acción de la Pala
-    bool plantCrop(uint16_t cropId, CropSpecies species);  // Acción de sembrar
-    bool water();                                          // Acción de la Regadera
+    bool till();
+    bool plantCrop(uint16_t cropId, CropSpecies species, const CropConfig& config);
+    bool water();
+    std::optional<HarvestResult> harvest(float luckFactor, const QualityConfig& quality);
 
-    // Transición de día
+    void updateHourlyTick();
     void advanceDay();
 
-    // Consultas
     SoilState getSoilState() const { return soilState; }
     bool hasCrop() const { return currentCrop.has_value(); }
 

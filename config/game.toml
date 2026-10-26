@@ -42,6 +42,8 @@ damage = 10.0
 speed = 30.0
 gold_min = 5
 gold_max = 25
+spawn_probability = 0.60
+minimum_dungeon_level = 1
 
 [enemies.orc]
 health = 70.0
@@ -49,6 +51,8 @@ damage = 20.0
 speed = 35.0
 gold_min = 5
 gold_max = 25
+spawn_probability = 0.50
+minimum_dungeon_level = 2
 
 [enemies.vampire_male]
 health = 120.0
@@ -56,6 +60,8 @@ damage = 40.0
 speed = 45.0
 gold_min = 5
 gold_max = 25
+spawn_probability = 0.30
+minimum_dungeon_level = 6
 
 [enemies.vampire_female]
 health = 100.0
@@ -63,6 +69,8 @@ damage = 25.0
 speed = 70.0
 gold_min = 5
 gold_max = 25
+spawn_probability = 0.30
+minimum_dungeon_level = 6
 
 [enemies.skull_blue_flame]
 health = 1.0
@@ -70,6 +78,8 @@ damage = 15.0
 speed = 25.0
 gold_min = 5
 gold_max = 25
+spawn_probability = 0.20
+minimum_dungeon_level = 1
 
 [enemies.skull_green_flame]
 health = 1.0
@@ -77,32 +87,79 @@ damage = 30.0
 speed = 12.5
 gold_min = 5
 gold_max = 25
+spawn_probability = 0.20
+minimum_dungeon_level = 1
+
+[animals.cow]
+max_per_farm = 5
+production_interval_days = 2
+product_quantity = 1
+drops_on_ground = false
+
+[animals.chicken]
+max_per_farm = 10
+production_interval_days = 1
+product_quantity = 2
+drops_on_ground = true
+
+[crops.strawberry]
+required_water_per_day = 2
+min_water_per_day = 2
+growth_days = 4
+regrowth_days = 2
+
+[crops.green_onion]
+required_water_per_day = 3
+min_water_per_day = 3
+growth_days = 2
+
+[crops.potato]
+required_water_per_day = 2
+min_water_per_day = 1
+growth_days = 3
+
+[crops.pumpkin]
+required_water_per_day = 1
+min_water_per_day = 1
+growth_days = 7
+
+# Calidad de las cosechas. El puntaje arranca en 100; cada hora de espera (sin regar o sin
+# cosechar) resta puntos, y el factor de suerte suma. El puntaje final define el nivel.
+[quality]
+water_penalty_per_hour = 1.5
+harvest_penalty_per_hour = 2.0
+good_min_score = 50.0
+excellent_min_score = 65.0
+incredible_min_score = 80.0
+perfect_min_score = 95.0
+# Bonus máximo de "suerte": cada cosecha suma un valor al azar entre 0 y este número
+max_luck_bonus = 10.0
 
 # Parámetros compartidos de minería. Los golpes requeridos preservan los valores
 # que hoy tiene RockNode.
 [materials.coal]
-spawn_frequency = "high"
+spawn_weight = 45
 required_hits = 2
 break_probability = 0.0
 orc_horde_probability = 0.0
 minimum_dungeon_level = 1
 
 [materials.lapis]
-spawn_frequency = "medium"
+spawn_weight = 30
 required_hits = 4
 break_probability = 0.15
 orc_horde_probability = 0.0
 minimum_dungeon_level = 1
 
 [materials.silver]
-spawn_frequency = "low"
+spawn_weight = 15
 required_hits = 6
 break_probability = 0.0
 orc_horde_probability = 0.10
 minimum_dungeon_level = 1
 
 [materials.gold]
-spawn_frequency = "very_low"
+spawn_weight = 10
 required_hits = 9
 break_probability = 0.0
 orc_horde_probability = 0.0
@@ -144,3 +201,4 @@ sell = 30
 
 [prices.egg]
 sell = 3
+

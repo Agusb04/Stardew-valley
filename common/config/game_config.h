@@ -6,6 +6,8 @@
 #include <string>
 #include <unordered_map>
 
+#include "common/constants/model/AnimalType.h"
+#include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/MineralType.h"
 
@@ -15,19 +17,14 @@ enum class DaySpeed : std::uint8_t {
     FAST,
 };
 
-enum class SpawnFrequency : std::uint8_t {
-    HIGH,
-    MEDIUM,
-    LOW,
-    VERY_LOW,
-};
-
 struct EnemyStatsConfig {
     float health{0.0F};
     float damage{0.0F};
     float speed{0.0F};
     std::uint32_t gold_min{0};
     std::uint32_t gold_max{0};
+    float spawn_probability{0.0F};
+    std::uint8_t minimum_dungeon_level{0};
 };
 
 struct DayDurationConfig {
@@ -73,7 +70,7 @@ struct AudioConfig {
 
 
 struct MaterialConfig {
-    SpawnFrequency spawn_frequency{SpawnFrequency::HIGH};
+    std::uint16_t spawn_weight{1};
     std::uint8_t required_hits{1};
     float break_probability{0.0F};
     float orc_horde_probability{0.0F};
@@ -85,6 +82,33 @@ struct PriceConfig {
     std::optional<std::uint32_t> sell_price;
 };
 
+struct AnimalConfig {
+    std::uint8_t max_per_farm{1};
+    std::uint8_t production_interval_days{1};
+    std::uint8_t product_quantity{1};
+    // true: el producto cae al suelo al producirse (gallina).
+    // false: queda en el animal hasta recolectarlo (vaca).
+    bool drops_on_ground{false};
+};
+
+struct CropConfig {
+    std::uint8_t required_water_per_day{1};
+    std::uint8_t min_water_per_day{1};
+    std::uint8_t growth_days{1};
+    // Días hasta la siguiente cosecha sin volver a plantar. Sin valor = una sola cosecha.
+    std::optional<std::uint8_t> regrowth_days;
+};
+
+struct QualityConfig {
+    float water_penalty_per_hour{1.5F};
+    float harvest_penalty_per_hour{2.0F};
+    float good_min_score{50.0F};
+    float excellent_min_score{65.0F};
+    float incredible_min_score{80.0F};
+    float perfect_min_score{95.0F};
+    float max_luck_bonus{10.0F};
+};
+
 struct GameConfig {
     GameRulesConfig game;
     PlayerConfig player;
@@ -92,7 +116,11 @@ struct GameConfig {
 
     std::unordered_map<EnemyType, EnemyStatsConfig> enemies;
     std::unordered_map<MineralType, MaterialConfig> materials;
+    std::unordered_map<AnimalType, AnimalConfig> animals;
     std::unordered_map<std::string, PriceConfig> prices;
+    std::unordered_map<CropSpecies, CropConfig> crops;
+    QualityConfig quality;
 };
+
 
 #endif  // COMMON_CONFIG_GAME_CONFIG_H

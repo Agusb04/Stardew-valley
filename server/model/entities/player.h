@@ -27,8 +27,6 @@ private:
     float weaponDamage;
     float movementSpeed;
 
-    uint32_t goldenCoins{0};
-
     // Dinero
     uint32_t goldenCoins{0};
 

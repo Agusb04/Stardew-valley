@@ -8,10 +8,10 @@
 class Dungeon {
 private:
     std::vector<DungeonLevel> levels;
+    const GameConfig& config;
 
 public:
-    Dungeon();
-
+    explicit Dungeon(const GameConfig& config);
     DungeonLevel& getLevel(uint8_t levelNumber);
 
     void resetSpawns();
