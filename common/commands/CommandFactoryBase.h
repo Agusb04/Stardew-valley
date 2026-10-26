@@ -4,7 +4,7 @@
 #include <memory>
 #include <unordered_map>
 
-#include "../protocolo/protocol.h"
+#include "common/protocolo/protocol.h"
 
 template <typename TCommand, typename TOperation>
 class CommandFactoryBase {
@@ -14,7 +14,7 @@ protected:
 
 public:
     std::unique_ptr<TCommand> getCommand(uint16_t clientId, Protocol& protocol) const {
-        uint8_t op_byte = protocol.receive_byte();
+        uint8_t op_byte = protocol.receiveByte();
         TOperation op = static_cast<TOperation>(op_byte);
         auto it = commands.find(op);
         if (it != commands.end()) {

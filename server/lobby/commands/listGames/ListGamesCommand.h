@@ -2,8 +2,7 @@
 #define LIST_GAMES_COMMAND_H
 #include <string>
 
-#include "../../constants/lobby/LobbyResponses.h"
-#include "../LobbyCommand.h"
+#include "LobbyCommand.h"
 class ListGamesCommand: public LobbyCommand {
 protected:
     uint16_t clientId;

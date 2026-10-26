@@ -1,7 +1,5 @@
 #include "CreateGameCommand.h"
 
-#include "../../constants/lobby/LobbyTexts.h"
-#include "server/lobby/Lobby.h"
 
 LobbyCommandResponse CreateGameCommand::execute(Lobby& lobby) {
     auto result = lobby.createGame(clientId, playerName, gameName, maxPlayers);
