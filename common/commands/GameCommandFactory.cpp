@@ -1,5 +1,7 @@
 #include "GameCommandFactory.h"
 
+#include <memory>
+
 #include "movement/MoveCommand.h"
 
 GameCommandFactory::GameCommandFactory() {

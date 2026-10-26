@@ -5,22 +5,21 @@
 #include <cstdint>
 #include <memory>
 
-#include "common/networking/socket.h"
-#include "common/queue.h"
-#include "sys/socket.h"
 #include "Receiver.h"
 #include "Sender.h"
 #include "common/commands/GameCommand.h"
 #include "common/commands/GameCommandFactory.h"
+#include "common/networking/socket.h"
+#include "common/queue.h"
+#include "sys/socket.h"
 
 class ClientConnection {
 private:
-    Socket socket;
-    Queue<Snapshot> snapshotsQueue;
+    ServerProtocol protocol;
+    OutgoingQueue outgoingQueue;
 
     Receiver receiver;
     Sender sender;
-
     std::atomic<bool> stopped{false};
 
 public:
@@ -34,7 +33,7 @@ public:
     void stop();
     void join();
     bool is_alive() const;
-    
+
     ~ClientConnection();
 };
 #endif

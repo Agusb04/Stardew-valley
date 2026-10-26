@@ -1,11 +1,13 @@
 #include "LobbyCommandFactory.h"
 
-#include "constants/lobby/LobbyOperation.h"
+#include <memory>
+#include <string>
+
+#include "LobbyCommand.h"
+#include "common/constants/lobby/LobbyOperation.h"
 #include "createGame/CreateGameCommand.h"
 #include "joinGame/JoinGameCommand.h"
 #include "listGames/ListGamesCommand.h"
-
-#include "LobbyCommand.h"
 LobbyCommandFactory::LobbyCommandFactory() {
     commands[LobbyOperation::JOIN_GAME] = &LobbyCommandFactory::createJoinGameCommand;
     commands[LobbyOperation::CREATE_GAME] = &LobbyCommandFactory::createCreateGameCommand;

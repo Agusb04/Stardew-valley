@@ -1,10 +1,11 @@
-#include "protocol.h"
-
-#include <stdexcept>
-#include <utility>
+#include "common/protocolo/protocol.h"
 
 #include <arpa/inet.h>
 #include <sys/socket.h>
+
+#include <stdexcept>
+#include <string>
+#include <utility>
 
 Protocol::Protocol(Socket&& socket): skt(std::move(socket)) {}
 
@@ -20,6 +21,14 @@ void Protocol::sendU16(uint16_t value) {
     int ret = skt.sendall(&endianValue, sizeof(endianValue));
     if (ret == 0) {
         throw std::runtime_error("Conexión cerrada al enviar uint16_t");
+    }
+}
+
+void Protocol::sendU32(uint32_t value) {
+    uint32_t endianValue = htonl(value);
+    int ret = skt.sendall(&endianValue, sizeof(endianValue));
+    if (ret == 0) {
+        throw std::runtime_error("Conexión cerrada al enviar uint32_t");
     }
 }
 
@@ -39,6 +48,15 @@ uint16_t Protocol::receiveU16() {
         throw std::runtime_error("Conexión cerrada por el peer");
     }
     return ntohs(value);
+}
+
+uint32_t Protocol::receiveU32() {
+    uint32_t value;
+    int ret = skt.recvall(&value, sizeof(value));
+    if (ret == 0) {
+        throw std::runtime_error("Conexión cerrada por el peer");
+    }
+    return ntohl(value);
 }
 
 void Protocol::sendString(const std::string& str) {

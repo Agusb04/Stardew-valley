@@ -27,6 +27,12 @@ private:
 public:
     explicit GameWorld(const GameConfig& config);
 
+    GameWorld(const GameWorld&) = delete;
+    GameWorld& operator=(const GameWorld&) = delete;
+
+    GameWorld(GameWorld&&) = default;
+    GameWorld& operator=(GameWorld&&) = default;
+
     // Crea al jugador con la config, el spawn de la granja y el oro inicial aleatorio.
     // Devuelve false si la partida esta llena (game.max_players) o el id ya existe.
     bool addPlayer(uint16_t id, const std::string& name);

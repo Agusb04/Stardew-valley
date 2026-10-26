@@ -1,6 +1,8 @@
-#include "acceptor_thread.h"
+#include "server/network/acceptor_thread.h"
 
 #include <iostream>
+#include <memory>
+#include <string>
 #include <utility>
 
 AcceptorThread::AcceptorThread(const std::string& service,
@@ -47,5 +49,5 @@ void AcceptorThread::kill_all_connections() {
     for (auto& c: connections) {
         c->stop();
     }
-    connections.clear();  
+    connections.clear();
 }

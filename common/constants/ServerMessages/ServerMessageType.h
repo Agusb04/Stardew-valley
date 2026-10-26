@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-enum class ServerMessageType: uint8_t {
+enum class ServerMessageType : uint8_t {
     SNAPSHOT = 0x01,
     CHAT = 0x02,
 };

@@ -1,17 +1,16 @@
 #ifndef ACCEPTOR_THREAD_H
 #define ACCEPTOR_THREAD_H
 
+#include <sys/socket.h>
+
 #include <functional>
 #include <list>
 #include <memory>
 #include <string>
 
-#include <sys/socket.h>
-
+#include "ClientConnection.h"
 #include "common/networking/socket.h"
 #include "common/thread.h"
-
-#include "ClientConnection.h"
 
 class AcceptorThread final: public Thread {
 public:

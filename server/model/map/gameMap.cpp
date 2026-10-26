@@ -1,5 +1,7 @@
 #include "server/model/map/gameMap.h"
 
+#include <unordered_map>
+
 GameMap::GameMap() { initializeDefaultPois(); }
 // por ahora harcodeadas mas adelante GameMap leera las posiciones directamente desde el archivo de
 // Configuracion/Mapa(.tom o formato editor)

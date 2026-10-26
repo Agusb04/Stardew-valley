@@ -1,6 +1,7 @@
 #include "Sender.h"
 
 #include <iostream>
+#include <memory>
 
 Sender::Sender(ServerProtocol& protocol, OutgoingQueue& outgoingQueue):
         protocol(protocol), outgoingQueue(outgoingQueue) {}
