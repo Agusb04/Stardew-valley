@@ -1,15 +1,22 @@
 #ifndef GAME_LOOP_H
 #define GAME_LOOP_H
 
+#include <memory>
+
+#include "common/commands/GameCommand.h"
+#include "common/queue.h"
 #include "common/thread.h"
 #include "server/lobby/Lobby.h"
 
 class GameLoop final: public Thread {
 private:
     Lobby& lobby;
+    Queue<std::unique_ptr<GameCommand>>& commandQueue;
+
+    bool processPendingCommands();
 
 public:
-    explicit GameLoop(Lobby& lobby);
+    GameLoop(Lobby& lobby, Queue<std::unique_ptr<GameCommand>>& commandQueue);
 
     void run() override;
 };

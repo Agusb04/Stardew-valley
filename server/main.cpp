@@ -34,7 +34,7 @@ int main(int argc, char* argv[]) {
         Lobby lobby(config);
         Queue<std::unique_ptr<GameCommand>> commandQueue;
         const GameCommandFactory commandFactory;
-        GameLoop gameLoop(lobby);
+        GameLoop gameLoop(lobby, commandQueue);
 
         std::uint16_t nextClientId = 1;
         AcceptorThread acceptor(
