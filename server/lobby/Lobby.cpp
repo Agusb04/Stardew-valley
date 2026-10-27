@@ -66,17 +66,6 @@ std::vector<GameInfo> Lobby::getListGames() const {
 
     return list;
 }
-std::vector<GameInfo> Lobby::getListGames() const {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-
-    std::vector<GameInfo> list;
-    list.reserve(gamesInfo.size());
-
-    std::transform(gamesInfo.begin(), gamesInfo.end(), std::back_inserter(list),
-                   [](const auto& entry) { return entry.second; });
-
-    return list;
-}
 
 bool Lobby::executeGameCommand(uint16_t playerId, GameCommand& command) {
     std::lock_guard<std::mutex> lock(lobbyMtx);

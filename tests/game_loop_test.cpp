@@ -1,0 +1,74 @@
+#include <chrono>
+#include <cstdint>
+#include <future>
+#include <memory>
+#include <string>
+
+#include "common/commands/GameCommand.h"
+#include "common/config/game_config.h"
+#include "common/queue.h"
+#include "gtest/gtest.h"
+#include "server/gameLoop.h"
+#include "server/lobby/Lobby.h"
+#include "server/model/gameWorld.h"
+
+namespace {
+
+class RoutingProbeCommand final: public GameCommand {
+private:
+    uint16_t expectedPlayerId;
+    uint16_t unexpectedPlayerId;
+    std::promise<bool>& result;
+
+public:
+    RoutingProbeCommand(uint16_t clientId, uint16_t expectedPlayerId, uint16_t unexpectedPlayerId,
+                        std::promise<bool>& result):
+            GameCommand(clientId),
+            expectedPlayerId(expectedPlayerId),
+            unexpectedPlayerId(unexpectedPlayerId),
+            result(result) {}
+
+    void execute(GameWorld& world) override {
+        const bool routedToExpectedGame = world.getPlayer(expectedPlayerId) != nullptr;
+        const bool routedAwayFromOtherGame = world.getPlayer(unexpectedPlayerId) == nullptr;
+        result.set_value(routedToExpectedGame && routedAwayFromOtherGame);
+    }
+};
+
+}  // namespace
+
+TEST(GameLoopTest, RoutesCommandOnlyToPlayersGame) {
+    constexpr uint16_t FIRST_PLAYER_ID = 10;
+    constexpr uint16_t SECOND_PLAYER_ID = 20;
+
+    GameConfig config;
+    Lobby lobby(config);
+
+    const CreateGameResult firstGame =
+            lobby.createGame(FIRST_PLAYER_ID, "player-one", "game-one", 2);
+    const CreateGameResult secondGame =
+            lobby.createGame(SECOND_PLAYER_ID, "player-two", "game-two", 2);
+
+    ASSERT_EQ(firstGame.code, GameResultCode::OK);
+    ASSERT_EQ(secondGame.code, GameResultCode::OK);
+    ASSERT_NE(firstGame.gameId, secondGame.gameId);
+
+    Queue<std::unique_ptr<GameCommand>> commandQueue;
+    GameLoop gameLoop(lobby, commandQueue);
+
+    std::promise<bool> routingResult;
+    std::future<bool> routingFuture = routingResult.get_future();
+
+    commandQueue.push(std::make_unique<RoutingProbeCommand>(FIRST_PLAYER_ID, FIRST_PLAYER_ID,
+                                                            SECOND_PLAYER_ID, routingResult));
+
+    gameLoop.start();
+
+    const std::future_status status = routingFuture.wait_for(std::chrono::milliseconds(500));
+
+    gameLoop.stop();
+    gameLoop.join();
+
+    ASSERT_EQ(status, std::future_status::ready);
+    EXPECT_TRUE(routingFuture.get());
+}
