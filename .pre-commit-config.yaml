@@ -1,0 +1,50 @@
+repos:
+  - repo: local
+    hooks:
+      - id: clang-format
+        name: clang-format
+        entry: clang-format -i
+        language: system
+        types_or: [c, c++]
+        exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
+
+      - id: cppcheck
+        name: cppcheck
+        entry: >-
+          cppcheck
+          --enable=warning,style,performance,portability
+          --suppress=missingInclude
+          --suppress=missingIncludeSystem
+          --suppress=unusedFunction
+          --inline-suppr
+          --suppress=*:common/networking/*
+          --suppress=*:common/queue.h
+          --suppress=*:common/thread.h
+          -i common/networking
+          -i build
+          -i .venv
+          -I .
+          --error-exitcode=1
+          .
+        language: system
+        files: \.(c|cc|cpp|h|hpp)$
+        exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
+        pass_filenames: false
+
+      - id: cpplint
+        name: cpplint
+        entry: >-
+          cpplint
+          --recursive
+          --exclude=common/networking
+          --exclude=common/queue.h
+          --exclude=common/thread.h
+          --exclude=build
+          --exclude=.venv
+          --filter=-legal/copyright,-whitespace/line_length
+          .
+        language: python
+        additional_dependencies: [cpplint]
+        types_or: [c, c++]
+        exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
+        pass_filenames: false

@@ -1,0 +1,82 @@
+#include "server/protocol/ServerProtocol.h"
+
+#include <string>
+#include <vector>
+
+void ServerProtocol::sendGameList(const std::vector<GameInfo>& games) {
+    sendByte(static_cast<uint8_t>(GameResultCode::OK));
+    sendU16(static_cast<uint16_t>(games.size()));
+    for (const auto& game: games) {
+        sendU16(game.id);
+        sendString(game.gameName);
+        sendString(game.ownerName);
+        sendByte(game.isMultiplayer ? 1 : 0);
+        sendByte(game.maxPlayers);
+        sendByte(game.currentPlayers);
+    }
+}
+void ServerProtocol::sendGameCreated(uint16_t gameId) {
+    sendByte(static_cast<uint8_t>(GameResultCode::OK));
+    sendU16(gameId);
+}
+void ServerProtocol::sendGameJoined() { sendByte(static_cast<uint8_t>(GameResultCode::OK)); }
+void ServerProtocol::sendError(GameResultCode code) { sendByte(static_cast<uint8_t>(code)); }
+std::string ServerProtocol::receiveStringPrefixed() {
+    uint16_t largo = receiveU16();
+    return receiveString(largo);
+}
+
+
+// METODOS SNAPSHOT
+void ServerProtocol::sendSnapshot(const Snapshot& snapshot) {
+    sendByte(static_cast<uint8_t>(ServerOperation::GAME_STATE_SNAP));
+    sendU32(snapshot.tickId);
+    sendU16(snapshot.dayNumber);
+    sendByte(snapshot.hour);
+    sendByte(snapshot.minute);
+    sendByte(snapshot.isDayEnding ? 1 : 0);
+    sendByte(snapshot.isGameWon ? 1 : 0);
+
+    sendByte(static_cast<uint8_t>(snapshot.players.size()));
+    for (const auto& player: snapshot.players) {
+        sendPlayerDTO(player);
+    }
+    sendU16(static_cast<uint16_t>(snapshot.entities.size()));
+    for (const auto& entity: snapshot.entities) {
+        sendEntityDTO(entity);
+    }
+}
+
+void ServerProtocol::sendPlayerDTO(const PlayerDTO& player) {
+    sendU16(player.id);
+    sendString(player.name);
+    sendU16(player.x);
+    sendU16(player.y);
+    sendByte(player.direction);
+    sendByte(player.state);
+    sendU16(player.hp);
+    sendU16(player.maxHp);
+    sendU16(player.energy);
+    sendU16(player.maxEnergy);
+    sendU32(player.gold);
+    sendByte(player.selectedSlot);
+    sendByte(static_cast<uint8_t>(player.inventory.size()));
+    for (const auto& item: player.inventory) {
+        sendItemDTO(item);
+    }
+}
+
+void ServerProtocol::sendEntityDTO(const EntityDTO& entity) {
+    sendU16(entity.id);
+    sendByte(entity.entityType);
+    sendU16(entity.x);
+    sendU16(entity.y);
+    sendByte(entity.subType);
+    sendByte(entity.state);
+}
+
+void ServerProtocol::sendItemDTO(const ItemDTO& item) {
+    sendByte(static_cast<uint8_t>(item.itemId));
+    sendByte(item.count);
+    sendByte(item.quality);
+}

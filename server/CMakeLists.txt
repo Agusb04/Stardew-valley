@@ -2,6 +2,65 @@ target_sources(taller_server
     PRIVATE
     # .cpp files
     main.cpp
+    gameLoop.cpp
+    lobby/Lobby.cpp
+    lobby/commands/LobbyCommandFactory.cpp
+    lobby/commands/createGame/CreateGameCommand.cpp
+    lobby/commands/joinGame/JoinGameCommand.cpp
+    lobby/commands/listGames/ListGamesCommand.cpp
+    model/dungeon/dungeon.cpp
+    model/dungeon/dungeonLevel.cpp
+    model/entities/enemy.cpp
+    model/entities/inventory.cpp
+    model/entities/player.cpp
+    model/farming/animal.cpp
+    model/farming/crop.cpp
+    model/farming/farm.cpp
+    model/farming/farmTile.cpp
+    model/gameWorld.cpp
+    model/map/gameMap.cpp
+    model/mining/rockNode.cpp
+    network/acceptor_thread.cpp
+    network/ClientConnection.cpp
+    network/Receiver.cpp
+    network/Sender.cpp
+    protocol/ServerProtocol.cpp
     PUBLIC
     # .h files
-    )
+    gameLoop.h
+    lobby/Lobby.h
+    lobby/commands/LobbyCommand.h
+    lobby/commands/LobbyCommandFactory.h
+    lobby/commands/createGame/CreateGameCommand.h
+    lobby/commands/joinGame/JoinGameCommand.h
+    lobby/commands/listGames/ListGamesCommand.h
+    model/dungeon/dungeon.h
+    model/dungeon/dungeonLevel.h
+    model/entities/enemy.h
+    model/entities/enemy_factory.h
+    model/entities/inventory.h
+    model/entities/orc.h
+    model/entities/player.h
+    model/entities/skeleton.h
+    model/entities/skull.h
+    model/entities/vampire.h
+    model/farming/animal.h
+    model/farming/crop.h
+    model/farming/cropTypes.h
+    model/farming/farm.h
+    model/farming/farmTile.h
+    model/gameWorld.h
+    model/map/gameMap.h
+    model/map/mapTypes.h
+    model/mining/rockNode.h
+    model/mining/rockTypes.h
+    network/acceptor_thread.h
+    network/ClientConnection.h
+    network/Receiver.h
+    network/Sender.h
+    network/SenderMessages/ChatMessage.h
+    network/SenderMessages/OutGoingMessages.h
+    network/SenderMessages/SnapshotMessage.h
+    protocol/ServerOperation.h
+    protocol/ServerProtocol.h
+)

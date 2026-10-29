@@ -1,8 +1,55 @@
 target_sources(taller_common
     PRIVATE
     # .cpp files
-    foo.cpp
+    config/config_loader.cpp
+    commands/GameCommandFactory.cpp
+    commands/movement/MoveCommand.cpp
+    networking/liberror.cpp
+    networking/resolver.cpp
+    networking/resolvererror.cpp
+    networking/socket.cpp
+    protocolo/protocol.cpp
     PUBLIC
     # .h files
-    foo.h
-    )
+    config/config_loader.h
+    config/game_config.h
+    commands/CommandFactoryBase.h
+    commands/GameCommand.h
+    commands/GameCommandFactory.h
+    commands/action/AttackCommand.h
+    commands/movement/MoveCommand.h
+    constants/lobby/CreateGameResult.h
+    constants/lobby/GameInfo.h
+    constants/lobby/GameResultCode.h
+    constants/lobby/LobbyOperation.h
+    constants/lobby/LobbyResponses.h
+    constants/lobby/LobbyTexts.h
+    constants/model/AnimalType.h
+    constants/model/CropSpecies.h
+    constants/model/CropState.h
+    constants/model/Direction.h
+    constants/model/EnemyType.h
+    constants/model/ItemType.h
+    constants/model/MapZone.h
+    constants/model/MineralType.h
+    constants/model/PlayerState.h
+    constants/model/PointOfInterest.h
+    constants/model/Position.h
+    constants/model/QualityLevel.h
+    constants/model/SoilState.h
+    constants/model/Tools.h
+    constants/model/cropTypes.h
+    constants/ServerMessages/ServerMessageType.h
+    GameOperation.h
+    networking/liberror.h
+    networking/resolver.h
+    networking/resolvererror.h
+    networking/socket.h
+    protocolo/protocol.h
+    queue.h
+    snapshots/EntityDTO.h
+    snapshots/ItemDTO.h
+    snapshots/PlayerDTO.h
+    snapshots/Snapshot.h
+    thread.h
+)

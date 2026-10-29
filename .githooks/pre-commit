@@ -1,7 +1,8 @@
 #!/bin/bash
 
-# Obtener archivos C/C++ modificados y agregados al staging area (git add)
-FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(cpp|hpp|cc|c|h)$')
+FILES=$(git diff --cached --name-only --diff-filter=ACMR \
+  | grep -E '\.(cpp|hpp|cc|c|h)$' \
+  | grep -v -E '^common/(networking/|queue\.h$|thread\.h$)')
 
 if [ -n "$FILES" ]; then
     echo "=================================================="
@@ -15,3 +16,5 @@ if [ -n "$FILES" ]; then
         fi
     done
 fi
+
+exit 0
