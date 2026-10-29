@@ -66,14 +66,18 @@ ForEachMacros:
   - BOOST_FOREACH
 IncludeBlocks: Regroup
 IncludeCategories:
-  - Regex: '^<.*\.h>'
+  - Regex: '^<[^\/.]*>'
     Priority: 1
-  - Regex: '^<.*\.(hpp|hxx|h\+\+)>'
+  - Regex: '^<[^\/]*.h(?:|.{2})>'
     Priority: 3
-  - Regex: '^<.*>'
+  - Regex: '^<.*\.h(?:|.{2})>'
     Priority: 2
-  - Regex: '^".*"'
-    Priority: 3
+  - Regex: '^<.*'
+    Priority: 4
+  - Regex: '^"[^\/]*"'
+    Priority: 6
+  - Regex: '.*'
+    Priority: 5
 IncludeIsMainRegex: '([-_](test|unittest))?$'
 IndentCaseLabels: true
 IndentPPDirectives: None

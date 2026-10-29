@@ -28,30 +28,6 @@ message(CMAKE_CXX_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}")
 # HEY TODO XXX: change the name to something that you like
 add_library(taller_common STATIC)
 
-# TOML configuration parser. Prefer an installed package and fall back to
-# FetchContent so the project remains self-contained on a clean machine.
-find_package(tomlplusplus CONFIG QUIET)
-if(NOT tomlplusplus_FOUND)
-    include(FetchContent)
-    FetchContent_Declare(
-        tomlplusplus
-        GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
-        GIT_TAG v3.4.0
-        GIT_SHALLOW TRUE
-    )
-    FetchContent_MakeAvailable(tomlplusplus)
-endif()
-
-target_link_libraries(taller_common PUBLIC tomlplusplus::tomlplusplus)
-
-# Keep a runtime copy of the editable game configuration next to the build.
-file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/config")
-configure_file(
-    "${CMAKE_SOURCE_DIR}/config/game.toml"
-    "${CMAKE_BINARY_DIR}/config/game.toml"
-    COPYONLY
-)
-
 # add the source files that make the lib
 # HEY!! TODO XXX: add more subfolders here
 add_subdirectory(common/)
@@ -187,8 +163,6 @@ endif()
 # ---------------
 
 if(TALLER_TESTS)
-    enable_testing()
-
     # Let's use google test
     include(FetchContent)
     FetchContent_Declare(
@@ -234,6 +208,4 @@ if(TALLER_TESTS)
         taller_common
         GTest::gtest_main
     )
-
-    gtest_discover_tests(taller_tests)
 endif()
