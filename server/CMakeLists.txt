@@ -2,6 +2,7 @@ target_sources(taller_server
     PRIVATE
     # .cpp files
     main.cpp
+    gameLoop.cpp
     lobby/Lobby.cpp
     lobby/commands/LobbyCommandFactory.cpp
     lobby/commands/createGame/CreateGameCommand.cpp
@@ -26,6 +27,7 @@ target_sources(taller_server
     protocol/ServerProtocol.cpp
     PUBLIC
     # .h files
+    gameLoop.h
     lobby/Lobby.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h

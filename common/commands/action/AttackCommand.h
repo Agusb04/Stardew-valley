@@ -6,11 +6,11 @@
 
 class AttackCommand: public GameCommand {
 protected:
-    uint16_t clientId;
     uint8_t direction;
 
 public:
-    AttackCommand(uint16_t clientId, uint8_t direction): clientId(clientId), direction(direction) {}
+    AttackCommand(uint16_t clientId, uint8_t direction):
+            GameCommand(clientId), direction(direction) {}
 
     void execute(GameWorld& world) override;
 };
