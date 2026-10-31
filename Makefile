@@ -1,4 +1,4 @@
-.PHONY: all test clean editor client common server build
+.PHONY: all test clean editor client common server build install-hooks
 
 compile-debug:
 	mkdir -p build/
@@ -9,6 +9,12 @@ run-tests: compile-debug
 	./build/taller_tests
 
 all: clean run-tests
+
+# Activa el hook .githooks/pre-commit (clang-format + cppcheck + cpplint).
+# No ejecutar "pre-commit install": sobreescribe este hook.
+install-hooks:
+	chmod +x .githooks/pre-commit
+	git config core.hooksPath .githooks
 
 clean:
 	rm -Rf build/

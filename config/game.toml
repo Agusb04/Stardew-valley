@@ -202,3 +202,17 @@ sell = 30
 [prices.egg]
 sell = 3
 
+[prices.strawberry_seed]
+buy = 10
+
+[prices.green_onion_seed]
+buy = 5
+
+[prices.potato_seed]
+buy = 8
+
+[prices.pumpkin_seed]
+buy = 20
+
+[prices.chest]
+buy = 100
