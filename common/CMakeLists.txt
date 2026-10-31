@@ -4,6 +4,7 @@ target_sources(taller_common
     config/config_loader.cpp
     commands/GameCommandFactory.cpp
     commands/movement/MoveCommand.cpp
+    items/ItemCatalog.cpp
     networking/liberror.cpp
     networking/resolver.cpp
     networking/resolvererror.cpp
@@ -41,6 +42,8 @@ target_sources(taller_common
     constants/model/cropTypes.h
     constants/ServerMessages/ServerMessageType.h
     GameOperation.h
+    items/ItemCatalog.h
+    items/ItemDefinition.h
     networking/liberror.h
     networking/resolver.h
     networking/resolvererror.h

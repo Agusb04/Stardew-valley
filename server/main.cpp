@@ -19,6 +19,7 @@ namespace {
 constexpr const char* CONFIG_PATH = "config/game.toml";
 }
 
+// cppcheck-suppress constParameter  // firma estandar de main
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::cerr << "Usage: " << argv[0] << " <port>\n";

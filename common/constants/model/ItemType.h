@@ -11,6 +11,11 @@ enum class ItemType : uint8_t {
     CROP,
     MINERAL,
     WOOD,
-    STONE
+    STONE,
+    ANIMAL,
+    ANIMAL_PRODUCT,
+    DECORATION,
+    CHEST,
+    BED
 };
 #endif

@@ -1,6 +1,8 @@
 repos:
   - repo: local
     hooks:
+      # 1) Formateo. Debe ser el primer hook: deja el codigo listo antes de
+      #    que corran los analisis estaticos.
       - id: clang-format
         name: clang-format
         entry: clang-format -i
@@ -8,6 +10,11 @@ repos:
         types_or: [c, c++]
         exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
 
+      # 2) Analisis estatico. Solo se ejecuta sobre los archivos que se estan
+      #    commiteando (pre-commit agrega los nombres al final del entry).
+      #    Como cppcheck analiza cada archivo por separado, no puede ver usos
+      #    en otras unidades de traduccion: se suprimen unusedFunction y
+      #    unusedStructMember. El CI los sigue validando sobre todo el proyecto.
       - id: cppcheck
         name: cppcheck
         entry: >-
@@ -16,7 +23,9 @@ repos:
           --suppress=missingInclude
           --suppress=missingIncludeSystem
           --suppress=unusedFunction
+          --suppress=unusedStructMember
           --inline-suppr
+          --language=c++
           --suppress=*:common/networking/*
           --suppress=*:common/queue.h
           --suppress=*:common/thread.h
@@ -25,26 +34,15 @@ repos:
           -i .venv
           -I .
           --error-exitcode=1
-          .
         language: system
         files: \.(c|cc|cpp|h|hpp)$
         exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
-        pass_filenames: false
 
+      # 3) Estilo. Tambien solo sobre los archivos del commit.
       - id: cpplint
         name: cpplint
-        entry: >-
-          cpplint
-          --recursive
-          --exclude=common/networking
-          --exclude=common/queue.h
-          --exclude=common/thread.h
-          --exclude=build
-          --exclude=.venv
-          --filter=-legal/copyright,-whitespace/line_length
-          .
+        entry: cpplint --filter=-legal/copyright,-whitespace/line_length
         language: python
         additional_dependencies: [cpplint]
         types_or: [c, c++]
         exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
-        pass_filenames: false
