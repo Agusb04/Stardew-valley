@@ -4,37 +4,45 @@
 
 Inventory::Inventory(uint8_t capacity): capacity(capacity) { slots.resize(capacity, std::nullopt); }
 
-bool Inventory::addItem(const Item& item, uint8_t quantity) {
-    if (!item.isTool) {
+bool Inventory::addItem(const ItemStack& stackToAdd) {
+    if (stackToAdd.item.isTool) {
         for (auto& slot: slots) {
-            if (slot.has_value() && slot->item.id == item.id &&
-                slot->item.quality == item.quality && !slot->isFull()) {
-                const auto spaceLeft = static_cast<uint8_t>(ItemStack::MAX_STACK - slot->quantity);
-                const uint8_t toAdd = std::min(quantity, spaceLeft);
-
-                slot->quantity = static_cast<uint8_t>(slot->quantity + toAdd);
-                quantity = static_cast<uint8_t>(quantity - toAdd);
-
-                if (quantity == 0)
-                    return true;
+            if (!slot.has_value()) {
+                slot = ItemStack{stackToAdd.item, 1};
+                return true;
             }
         }
+        return false;
     }
+    if (!canAdd(stackToAdd))
+        return false;
 
-    //  Ocupar slots vacíos con lo que quede
-    for (auto& slot: slots) {
-        if (!slot.has_value()) {
-            const uint8_t toAdd = std::min(
-                    quantity, static_cast<uint8_t>(item.isTool ? 1 : ItemStack::MAX_STACK));
-            slot = ItemStack{item, toAdd};
-            quantity = static_cast<uint8_t>(quantity - toAdd);
+    uint8_t remaining = stackToAdd.quantity;
 
-            if (quantity == 0)
-                return true;
+    // llenar slots existentes del mismo item y quality
+    for (uint8_t i = 0; i < capacity; i++) {
+        if (remaining == 0)
+            break;
+        if (slotCanAccept(stackToAdd, i)) {
+            uint8_t toAdd = std::min(
+                    remaining, static_cast<uint8_t>(ItemStack::MAX_STACK - slots[i]->quantity));
+            slots[i]->quantity += toAdd;
+            remaining -= toAdd;
         }
     }
 
-    return quantity == 0;
+    // slots vacíos para lo que quede
+    for (uint8_t i = 0; i < capacity; i++) {
+        if (remaining == 0)
+            break;
+        if (!slots[i].has_value()) {
+            uint8_t toAdd = std::min(remaining, ItemStack::MAX_STACK);
+            slots[i] = ItemStack{stackToAdd.item, toAdd};
+            remaining -= toAdd;
+        }
+    }
+
+    return true;
 }
 
 bool Inventory::removeItem(uint8_t slotIndex, uint8_t quantity) {
@@ -44,7 +52,7 @@ bool Inventory::removeItem(uint8_t slotIndex, uint8_t quantity) {
 
     auto& slot = slots[slotIndex];
 
-    if (slot->item.isTool) {
+    if (isTool(slotIndex)) {
         return false;
     }
 
@@ -67,4 +75,51 @@ bool Inventory::isTool(uint8_t slotIndex) const {
     if (slotIndex >= capacity || !slots[slotIndex].has_value())
         return false;
     return slots[slotIndex]->item.isTool;
+}
+bool Inventory::canAdd(const ItemStack& stack) const {
+    uint8_t space = 0;
+    for (uint8_t i = 0; i < capacity; i++) {
+        if (slotCanAccept(stack, i)) {
+            space += ItemStack::MAX_STACK - slots[i]->quantity;
+        } else if (!slots[i].has_value()) {
+            space += ItemStack::MAX_STACK;
+        }
+    }
+    return space >= stack.quantity;
+}
+
+bool Inventory::removeItemById(const ItemStack& stackToRemove) {
+    if (countItem(stackToRemove.item) < stackToRemove.quantity)
+        return false;
+
+    uint8_t remaining = stackToRemove.quantity;
+
+    for (uint8_t i = 0; i < capacity; i++) {
+        if (remaining == 0)
+            break;
+        if (!slots[i].has_value())
+            continue;
+        if (slots[i]->item.id != stackToRemove.item.id ||
+            slots[i]->item.quality != stackToRemove.item.quality)
+            continue;
+        if (slots[i]->quantity <= remaining) {
+            remaining -= slots[i]->quantity;
+            slots[i] = std::nullopt;
+        } else {
+            slots[i]->quantity -= remaining;
+            remaining = 0;
+        }
+    }
+
+    return true;
+}
+
+// metodo privado
+
+bool Inventory::slotCanAccept(const ItemStack& stack, uint8_t indexSlot) const {
+    if (!slots[indexSlot].has_value())
+        return false;
+    const ItemStack& slot = slots[indexSlot].value();
+    return slot.item.id == stack.item.id && slot.item.quality == stack.item.quality &&
+           !slot.isFull();
 }

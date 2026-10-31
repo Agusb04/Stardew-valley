@@ -28,15 +28,19 @@ class Inventory {
 private:
     std::vector<std::optional<ItemStack>> slots;
     uint8_t capacity;
+    bool slotCanAccept(const ItemStack& stack, uint8_t indexSlot) const;
 
 public:
     explicit Inventory(uint8_t capacity = 9);
 
-    bool addItem(const Item& item, uint8_t quantity = 1);
-    bool removeItem(uint8_t slotIndex, uint8_t quantity = 1);
+    bool addItem(const ItemStack& item);
+    bool removeItem(uint8_t slotIndex, uint8_t quantity);
 
     std::optional<ItemStack> getSlot(uint8_t slotIndex) const;
     bool isTool(uint8_t slotIndex) const;
-
     uint8_t getCapacity() const { return capacity; }
+
+    bool canAdd(const ItemStack& item) const;
+    uint8_t countItem(const Item& item);
+    bool removeItemById(const ItemStack& stackToRemove);
 };

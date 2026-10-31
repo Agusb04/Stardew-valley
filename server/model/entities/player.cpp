@@ -26,10 +26,11 @@ Player::Player(uint16_t id, std::string name, Position startingPosition,
         weaponDamage(config.weapon_damage),
         movementSpeed(config.movement_speed),
         goldenCoins(startingGoldenCoins) {
-    inventory.addItem(Item{1, "Pico", ItemType::TOOL_PICKAXE, true, QualityLevel{}});
-    inventory.addItem(Item{2, "Regadera", ItemType::TOOL_WATERING_CAN, true, QualityLevel{}});
-    inventory.addItem(Item{3, "Pala", ItemType::TOOL_SHOVEL, true, QualityLevel{}});
-    inventory.addItem(Item{4, "Espada", ItemType::TOOL_SWORD, true, QualityLevel{}});
+    inventory.addItem(ItemStack{{1, "Pico", ItemType::TOOL_PICKAXE, true, QualityLevel{}}});
+    inventory.addItem(
+            ItemStack{{2, "Regadera", ItemType::TOOL_WATERING_CAN, true, QualityLevel{}}});
+    inventory.addItem(ItemStack{{3, "Pala", ItemType::TOOL_SHOVEL, true, QualityLevel{}}});
+    inventory.addItem(ItemStack{{4, "Espada", ItemType::TOOL_SWORD, true, QualityLevel{}}});
 }
 
 void Player::updateStates() {
@@ -130,9 +131,7 @@ bool Player::deductGoldenCoins(uint32_t amount) {
     return false;
 }
 
-bool Player::addItem(const Item& item, uint8_t quantity) {
-    return inventory.addItem(item, quantity);
-}
+bool Player::addItem(const ItemStack& stack) { return inventory.addItem(stack); }
 
 bool Player::removeItem(uint8_t slotIndex, uint8_t quantity) {
     return inventory.removeItem(slotIndex, quantity);

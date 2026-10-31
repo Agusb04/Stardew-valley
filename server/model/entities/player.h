@@ -62,7 +62,7 @@ public:
     bool isReadyForNextDay() const;
 
     // Delegación de gestión de Inventario
-    bool addItem(const Item& item, uint8_t quantity = 1);
+    bool addItem(const ItemStack& stack);
     bool removeItem(uint8_t slotIndex, uint8_t quantity = 1);
     std::optional<ItemStack> getInventorySlot(uint8_t slotIndex) const;
     bool isHoldingTool(uint8_t slotIndex) const;
