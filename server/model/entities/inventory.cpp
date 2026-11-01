@@ -115,16 +115,14 @@ bool Inventory::removeItemById(const ItemStack& stackToRemove) {
     return true;
 }
 
-uint8_t Inventory::countItem(const Item& item) const {
-    uint32_t total = std::accumulate(slots.begin(), slots.end(), 0u,
-                                     [&item](uint32_t sum, const std::optional<ItemStack>& slot) {
-                                         if (slot.has_value() && slot->item.id == item.id &&
-                                             slot->item.quality == item.quality) {
-                                             return sum + slot->quantity;
-                                         }
-                                         return sum;
-                                     });
-
+uint8_t Inventory::countItem(const Item& item) {
+    uint32_t total = 0;
+    // cppcheck-suppress useStlAlgorithm
+    for (const auto& slot : slots) {
+        if (slot.has_value() && slot->item.id == item.id && slot->item.quality == item.quality) {
+            total += slot->quantity;
+        }
+    }
     return static_cast<uint8_t>(std::min(total, 255u));
 }
 
