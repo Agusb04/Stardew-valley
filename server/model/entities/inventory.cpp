@@ -1,7 +1,7 @@
 #include "server/model/entities/inventory.h"
 
 #include <algorithm>
-
+#include <numeric>
 Inventory::Inventory(uint8_t capacity): capacity(capacity) { slots.resize(capacity, std::nullopt); }
 
 bool Inventory::addItem(const ItemStack& stackToAdd) {
@@ -55,11 +55,13 @@ bool Inventory::removeItem(uint8_t slotIndex, uint8_t quantity) {
     if (isTool(slotIndex)) {
         return false;
     }
-
-    if (slot->quantity <= quantity) {
+    if (slot->quantity < quantity) {
+        return false;
+    }
+    if (slot->quantity == quantity) {
         slot = std::nullopt;
     } else {
-        slot->quantity = static_cast<uint8_t>(slot->quantity - quantity);
+        slot->quantity -= quantity;
     }
 
     return true;
@@ -110,12 +112,20 @@ bool Inventory::removeItemById(const ItemStack& stackToRemove) {
             remaining = 0;
         }
     }
-
     return true;
 }
 
+uint8_t Inventory::countItem(const Item& item) const {
+    return std::accumulate(slots.begin(), slots.end(), uint8_t{0},
+                           [&item](uint8_t total, const std::optional<ItemStack>& slot) {
+                               if (slot.has_value() && slot->item.id == item.id &&
+                                   slot->item.quality == item.quality) {
+                                   return static_cast<uint8_t>(total + slot->quantity);
+                               }
+                               return total;
+                           });
+}
 // metodo privado
-
 bool Inventory::slotCanAccept(const ItemStack& stack, uint8_t indexSlot) const {
     if (!slots[indexSlot].has_value())
         return false;
