@@ -4,6 +4,8 @@
 #include <string>
 #include <utility>
 
+#include "common/items/ItemCatalog.h"
+
 namespace {
 
 // Reglas del enunciado (no son parámetros de balance del TOML)
@@ -136,6 +138,23 @@ bool Player::addItem(const ItemStack& stack) { return inventory.addItem(stack); 
 bool Player::removeItem(uint8_t slotIndex, uint8_t quantity) {
     return inventory.removeItem(slotIndex, quantity);
 }
+
+bool Player::removeItemById(uint16_t itemId, uint8_t quantity) {
+    if (quantity == 0)
+        return true;
+    if (!canDiscardItem(itemId)) {
+        return false;
+    }
+    return inventory.removeItemById(
+            ItemStack{Item{itemId, "", ItemType::CROP, false, QualityLevel{}}, quantity});
+}
+
+bool Player::canDiscardItem(uint16_t itemId) const {
+    const auto* def = ItemCatalog::getInstance().getDefinition(itemId);
+    return def != nullptr && def->isTradable;
+}
+
+bool Player::isItemTradable(uint16_t itemId) const { return canDiscardItem(itemId); }
 
 std::optional<ItemStack> Player::getInventorySlot(uint8_t slotIndex) const {
     return inventory.getSlot(slotIndex);
