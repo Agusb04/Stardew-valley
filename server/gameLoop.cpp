@@ -8,16 +8,16 @@ namespace {
 constexpr auto TICK_DURATION = std::chrono::milliseconds(16);
 }
 
-GameLoop::GameLoop(Lobby& lobby, Queue<std::unique_ptr<GameCommand>>& commandQueue):
-        lobby(lobby), commandQueue(commandQueue) {}
 
+GameLoop::GameLoop(GameWorld& gameWorld, Queue<std::unique_ptr<GameCommand>>& commandQueue):
+        gameWorld(gameWorld), commandQueue(commandQueue) {}
 bool GameLoop::processPendingCommands() {
     std::unique_ptr<GameCommand> command;
 
     try {
         while (commandQueue.try_pop(command)) {
             if (command) {
-                lobby.executeGameCommand(command->getClientId(), *command);
+                gameWorld.executeGameCommand(command->getClientId(), *command);
             }
         }
     } catch (const ClosedQueue&) {
@@ -39,7 +39,7 @@ void GameLoop::run() {
             break;
         }
 
-        lobby.updateTick(elapsed.count());
+        gameWorld.updateTick(elapsed.count());
 
         std::this_thread::sleep_until(tickStart + TICK_DURATION);
     }

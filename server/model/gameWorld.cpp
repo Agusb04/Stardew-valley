@@ -68,3 +68,15 @@ void GameWorld::updateTick(float deltaTime) {
         advanceToNextDay();
     }
 }
+
+
+bool GameWorld::executeGameCommand(uint16_t clientId, GameCommand& command) {
+    auto playerIt = players.find(clientId);
+    if (playerIt == players.end()) {
+        return false;
+    }
+    if (!playerIt->second.isReadyForNextDay()) {
+        return false;
+    }
+    command.execute(*this);
+}

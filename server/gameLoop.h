@@ -6,19 +6,23 @@
 #include "common/commands/GameCommand.h"
 #include "common/queue.h"
 #include "common/thread.h"
-#include "server/lobby/Lobby.h"
+#include "server/model/gameWorld.h"
 
 class GameLoop final: public Thread {
 private:
-    Lobby& lobby;
+    GameWorld& gameWorld;
     Queue<std::unique_ptr<GameCommand>>& commandQueue;
 
     bool processPendingCommands();
 
 public:
-    GameLoop(Lobby& lobby, Queue<std::unique_ptr<GameCommand>>& commandQueue);
+    GameLoop(GameWorld& gameWorld, Queue<std::unique_ptr<GameCommand>>& commandQueue);
 
     void run() override;
+    GameLoop(const GameLoop&) = delete;
+    GameLoop& operator=(const GameLoop&) = delete;
+    GameLoop(GameLoop&&) = delete;
+    GameLoop& operator=(GameLoop&&) = delete;
 };
 
 #endif
