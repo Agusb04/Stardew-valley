@@ -58,6 +58,10 @@ public:
     // Avance de la simulacion (llamado en cada tick del Game Loop)
     void updateTick(float deltaTime);
 
+    // Movimiento y cambio de zona sincronizados con GameMap.
+    bool movePlayer(uint16_t id, float dx, float dy, float deltaTime);
+    bool changePlayerZone(uint16_t id, const MapPosition& destination);
+
     // Getters del estado del mundo
     uint32_t getCurrentDay() const { return currentDay; }
     float getDayTimeSeconds() const { return currentDayTimeSeconds; }

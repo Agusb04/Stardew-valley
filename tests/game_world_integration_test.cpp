@@ -27,3 +27,42 @@ TEST(GameWorldIntegrationTest, RemovePlayerRemovesFromMap) {
     EXPECT_EQ(world.getPlayer(1), nullptr);
     EXPECT_EQ(world.getGameMap().getAllPlayerPositions().count(1), 0u);
 }
+
+TEST(GameWorldIntegrationTest, MovePlayerUpdatesPlayerAndMap) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    const MapPosition before = world.getPlayer(1)->getMapPosition();
+
+    ASSERT_TRUE(world.movePlayer(1, 1.0f, 0.0f, 1.0f));
+
+    const MapPosition after = world.getPlayer(1)->getMapPosition();
+    EXPECT_GT(after.position.x, before.position.x);
+    EXPECT_EQ(after.zone, before.zone);
+    EXPECT_EQ(after.dungeonLevel, before.dungeonLevel);
+    EXPECT_EQ(world.getGameMap().getAllPlayerPositions().at(1), after);
+}
+
+TEST(GameWorldIntegrationTest, MovePlayerRejectsNonWalkablePosition) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    const MapPosition before = world.getPlayer(1)->getMapPosition();
+
+    ASSERT_FALSE(world.movePlayer(1, 1.0f, 0.0f, 1000.0f));
+
+    EXPECT_EQ(world.getPlayer(1)->getMapPosition(), before);
+    EXPECT_EQ(world.getGameMap().getAllPlayerPositions().at(1), before);
+}
+
+TEST(GameWorldIntegrationTest, ChangePlayerZoneUpdatesPlayerAndMap) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    const MapPosition dungeon{{10.0f, 20.0f}, MapZone::DUNGEON, 3};
+
+    ASSERT_TRUE(world.changePlayerZone(1, dungeon));
+
+    EXPECT_EQ(world.getPlayer(1)->getMapPosition(), dungeon);
+    EXPECT_EQ(world.getGameMap().getAllPlayerPositions().at(1), dungeon);
+}

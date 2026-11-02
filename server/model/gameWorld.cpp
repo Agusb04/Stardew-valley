@@ -35,6 +35,37 @@ void GameWorld::removePlayer(uint16_t id) {
     gameMap.removePlayer(id);
 }
 
+bool GameWorld::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
+    Player* player = getPlayer(id);
+    if (player == nullptr || player->getIsUnconscious()) {
+        return false;
+    }
+
+    MapPosition next = player->getMapPosition();
+    const float speed = player->getMovementSpeed() * player->getSpeedMultiplier();
+    next.position.x += dx * speed * deltaTime;
+    next.position.y += dy * speed * deltaTime;
+
+    if (!GameMap::isPositionWalkable(next)) {
+        return false;
+    }
+
+    player->setMapPosition(next);
+    gameMap.updatePlayerPosition(id, next);
+    return true;
+}
+
+bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {
+    Player* player = getPlayer(id);
+    if (player == nullptr || !GameMap::isPositionWalkable(destination)) {
+        return false;
+    }
+
+    player->setMapPosition(destination);
+    gameMap.updatePlayerPosition(id, destination);
+    return true;
+}
+
 Player* GameWorld::getPlayer(uint16_t id) {
     auto it = players.find(id);
     if (it != players.end()) {
