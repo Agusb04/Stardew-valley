@@ -162,12 +162,12 @@ bool Player::removeItemById(uint16_t itemId, uint8_t quantity) {
             ItemStack{Item{itemId, "", ItemType::CROP, false, QualityLevel{}}, quantity});
 }
 
-bool Player::canDiscardItem(uint16_t itemId) const {
+bool Player::canDiscardItem(uint16_t itemId) {
     const auto* def = ItemCatalog::getInstance().getDefinition(itemId);
     return def != nullptr && def->isTradable;
 }
 
-bool Player::isItemTradable(uint16_t itemId) const { return canDiscardItem(itemId); }
+bool Player::isItemTradable(uint16_t itemId) { return canDiscardItem(itemId); }
 
 std::optional<ItemStack> Player::getInventorySlot(uint8_t slotIndex) const {
     return inventory.getSlot(slotIndex);
