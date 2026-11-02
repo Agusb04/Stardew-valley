@@ -32,6 +32,7 @@ private:
 
     uint16_t nextCropId{1};
     uint16_t nextAnimalId{1};
+    float hourAccumulatorSeconds{0.0f};
 
     FarmTile& getOrCreateTile(float x, float y);
     FarmTile* findTile(float x, float y);
@@ -56,6 +57,7 @@ public:
     std::optional<AnimalProduct> collectAnimalProduct(const Position& from, float maxDistance);
 
     // Transición del tiempo
+    void updateTick(float deltaSeconds);
     void updateHourlyTick();
     void advanceDay();
 

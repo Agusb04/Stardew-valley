@@ -2,6 +2,7 @@ target_sources(taller_tests
     PRIVATE
     config_loader_test.cpp
     dungeon_spawns_test.cpp
+    farm_tick_test.cpp
     game_loop_test.cpp
     game_world_integration_test.cpp
     inventory_chest_test.cpp

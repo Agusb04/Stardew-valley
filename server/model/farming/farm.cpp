@@ -144,6 +144,19 @@ std::optional<AnimalProduct> Farm::collectAnimalProduct(const Position& from, fl
     return AnimalProduct{nearest->getType(), nearest->getPosition(), nearest->collectProduct()};
 }
 
+void Farm::updateTick(float deltaSeconds) {
+    const float secondsPerHour = config.game.day_duration_seconds() / GAME_HOURS_PER_DAY;
+    if (secondsPerHour <= 0.0f) {
+        return;
+    }
+
+    hourAccumulatorSeconds += deltaSeconds;
+    while (hourAccumulatorSeconds >= secondsPerHour) {
+        hourAccumulatorSeconds -= secondsPerHour;
+        updateHourlyTick();
+    }
+}
+
 void Farm::updateHourlyTick() {
     for (auto& [key, tile]: tiles) {
         tile.updateHourlyTick();
@@ -151,6 +164,8 @@ void Farm::updateHourlyTick() {
 }
 
 void Farm::advanceDay() {
+    hourAccumulatorSeconds = 0.0f;
+
     for (auto& [key, tile]: tiles) {
         tile.advanceDay();
     }

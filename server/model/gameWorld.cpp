@@ -1,5 +1,7 @@
 #include "server/model/gameWorld.h"
 
+#include <algorithm>
+#include <cmath>
 #include <string>
 
 #include "common/constants/model/PointOfInterest.h"
@@ -103,10 +105,39 @@ void GameWorld::updateTick(float deltaTime) {
 
     currentDayTimeSeconds += deltaTime;
 
+    farm.updateTick(deltaTime);
+    dungeon.updateTick(deltaTime);
+
+    for (const auto& [id, player]: players) {
+        gameMap.updatePlayerPosition(id, player.getMapPosition());
+    }
+
     // Verificar si se alcanzo el limite configurado del dia o si todos estan listos.
     if (currentDayTimeSeconds >= dayDurationSeconds || checkAllPlayersReady()) {
         advanceToNextDay();
     }
+}
+
+uint8_t GameWorld::getHour() const {
+    const float secondsPerHour = getSecondsPerGameHour();
+    if (secondsPerHour <= 0.0f) {
+        return 6;
+    }
+
+    const int elapsedHours = static_cast<int>(currentDayTimeSeconds / secondsPerHour);
+    return static_cast<uint8_t>((6 + elapsedHours) % 24);
+}
+
+uint8_t GameWorld::getMinute() const {
+    const float secondsPerHour = getSecondsPerGameHour();
+    if (secondsPerHour <= 0.0f) {
+        return 0;
+    }
+
+    const float elapsedHours = currentDayTimeSeconds / secondsPerHour;
+    const float fractionalHour = elapsedHours - std::floor(elapsedHours);
+    const int minute = static_cast<int>(fractionalHour * 60.0f);
+    return static_cast<uint8_t>(std::clamp(minute, 0, 59));
 }
 
 

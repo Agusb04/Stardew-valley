@@ -11,6 +11,9 @@
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/MineralType.h"
 
+// El día de juego va de las 6:00 a las 2:00: 20 horas de juego.
+inline constexpr float GAME_HOURS_PER_DAY = 20.0F;
+
 enum class DaySpeed : std::uint8_t {
     SLOW,
     MEDIUM,

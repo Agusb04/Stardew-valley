@@ -66,3 +66,21 @@ TEST(GameWorldIntegrationTest, ChangePlayerZoneUpdatesPlayerAndMap) {
     EXPECT_EQ(world.getPlayer(1)->getMapPosition(), dungeon);
     EXPECT_EQ(world.getGameMap().getAllPlayerPositions().at(1), dungeon);
 }
+
+TEST(GameWorldIntegrationTest, ClockAdvancesInSeconds) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    const float secondsPerHour = config.game.day_duration_seconds() / GAME_HOURS_PER_DAY;
+
+    EXPECT_EQ(world.getHour(), 6);
+    EXPECT_EQ(world.getMinute(), 0);
+
+    world.updateTick(secondsPerHour);
+    EXPECT_EQ(world.getHour(), 7);
+    EXPECT_EQ(world.getMinute(), 0);
+
+    world.updateTick(secondsPerHour / 2.0f);
+    EXPECT_EQ(world.getHour(), 7);
+    EXPECT_EQ(world.getMinute(), 30);
+}

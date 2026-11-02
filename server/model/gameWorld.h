@@ -32,6 +32,7 @@ private:
 
     bool checkAllPlayersReady() const;
     void advanceToNextDay();
+    float getSecondsPerGameHour() const { return dayDurationSeconds / GAME_HOURS_PER_DAY; }
 
 public:
     explicit GameWorld(const GameConfig& config);
@@ -65,6 +66,8 @@ public:
     // Getters del estado del mundo
     uint32_t getCurrentDay() const { return currentDay; }
     float getDayTimeSeconds() const { return currentDayTimeSeconds; }
+    uint8_t getHour() const;
+    uint8_t getMinute() const;
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);
 };
