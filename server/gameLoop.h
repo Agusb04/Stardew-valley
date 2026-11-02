@@ -6,17 +6,22 @@
 #include "common/commands/GameCommand.h"
 #include "common/queue.h"
 #include "common/thread.h"
-#include "server/model/gameWorld.h"
+#include "server/lobby/Lobby.h"
+
+class ClientRegistry;
 
 class GameLoop final: public Thread {
 private:
-    GameWorld& gameWorld;
+    Lobby& lobby;
     Queue<std::unique_ptr<GameCommand>>& commandQueue;
+    ClientRegistry& clientRegistry;
 
     bool processPendingCommands();
+    void sendSnapshots();
 
 public:
-    GameLoop(GameWorld& gameWorld, Queue<std::unique_ptr<GameCommand>>& commandQueue);
+    GameLoop(Lobby& lobby, Queue<std::unique_ptr<GameCommand>>& commandQueue,
+             ClientRegistry& clientRegistry);
 
     void run() override;
     GameLoop(const GameLoop&) = delete;

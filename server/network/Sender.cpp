@@ -2,9 +2,11 @@
 
 #include <iostream>
 #include <memory>
+#include <utility>
 
-Sender::Sender(ServerProtocol& protocol, OutgoingQueue& outgoingQueue):
-        protocol(protocol), outgoingQueue(outgoingQueue) {}
+Sender::Sender(ServerProtocol& protocol, OutgoingQueue& outgoingQueue,
+               std::function<void()> onFinished):
+        protocol(protocol), outgoingQueue(outgoingQueue), onFinished(std::move(onFinished)) {}
 
 void Sender::sendMessage() {
     std::unique_ptr<OutGoingMessage> message =
@@ -23,5 +25,9 @@ void Sender::run() {
             std::cerr << "Error sending message: " << e.what() << std::endl;
             break;
         }
+    }
+
+    if (onFinished) {
+        onFinished();
     }
 }

@@ -12,7 +12,9 @@
 #include "common/queue.h"
 #include "server/gameLoop.h"
 #include "server/lobby/Lobby.h"
+#include "server/lobby/commands/LobbyCommandFactory.h"
 #include "server/network/ClientConnection.h"
+#include "server/network/ClientRegistry.h"
 #include "server/network/acceptor_thread.h"
 
 namespace {
@@ -32,16 +34,20 @@ int main(int argc, const char* argv[]) {
         const GameConfig config = ConfigLoader::load(CONFIG_PATH);
 
         Lobby lobby(config);
-        GameWorld gameWorld(config);
         Queue<std::unique_ptr<GameCommand>> commandQueue;
         const GameCommandFactory commandFactory;
-        GameLoop gameLoop(gameWorld, commandQueue);
+        const LobbyCommandFactory lobbyCommandFactory;
+        ClientRegistry clientRegistry;
+        GameLoop gameLoop(lobby, commandQueue, clientRegistry);
 
         std::uint16_t nextClientId = 1;
         AcceptorThread acceptor(
-                argv[1], [&commandQueue, &commandFactory, &nextClientId](Socket&& peer) {
-                    return std::make_unique<ClientConnection>(std::move(peer), commandQueue,
-                                                              commandFactory, nextClientId++);
+                argv[1], [&lobby, &commandQueue, &commandFactory, &lobbyCommandFactory,
+                          &clientRegistry, &nextClientId](Socket&& peer) {
+                    return std::make_unique<ClientConnection>(
+                            std::move(peer), commandQueue, commandFactory, lobbyCommandFactory,
+                            lobby, clientRegistry, nextClientId++,
+                            [&lobby](uint16_t clientId) { lobby.onPlayerDisconnected(clientId); });
                 });
 
         gameLoop.start();
