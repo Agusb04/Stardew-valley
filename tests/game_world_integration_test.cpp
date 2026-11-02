@@ -84,3 +84,48 @@ TEST(GameWorldIntegrationTest, ClockAdvancesInSeconds) {
     EXPECT_EQ(world.getHour(), 7);
     EXPECT_EQ(world.getMinute(), 30);
 }
+
+namespace {
+
+class NoOpCommand final: public GameCommand {
+public:
+    explicit NoOpCommand(uint16_t clientId): GameCommand(clientId) {}
+    void execute(GameWorld&) override {}
+};
+
+}  // namespace
+
+TEST(GameWorldIntegrationTest, DayChangeAdvancesFarmAndReturnsPlayersToBed) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    ASSERT_TRUE(world.getFarm().till(10.0f, 10.0f));
+    ASSERT_TRUE(world.getFarm().plant(10.0f, 10.0f, CropSpecies::PUMPKIN));
+    ASSERT_TRUE(world.getFarm().water(10.0f, 10.0f));
+    ASSERT_TRUE(world.changePlayerZone(1, {{10.0f, 20.0f}, MapZone::DUNGEON, 3}));
+    world.getPlayer(1)->setReadyForNextDay(true);
+
+    world.updateTick(0.016f);
+
+    EXPECT_EQ(world.getCurrentDay(), 2u);
+    EXPECT_EQ(world.getHour(), 6);
+    const auto& tiles = world.getFarm().getTiles();
+    ASSERT_EQ(tiles.size(), 1u);
+    const FarmTile& tile = tiles.begin()->second;
+    ASSERT_TRUE(tile.hasCrop());
+    EXPECT_EQ(tile.getCrop()->getState(), CropState::GROWING);
+    const MapPosition bed = world.getGameMap().getPoiPosition(PointOfInterest::PLAYER_BED);
+    EXPECT_EQ(world.getPlayer(1)->getMapPosition(), bed);
+    EXPECT_EQ(world.getGameMap().getAllPlayerPositions().at(1), bed);
+}
+
+TEST(GameWorldIntegrationTest, ExecuteGameCommandReturnsTrueForValidPlayer) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    world.getPlayer(1)->setReadyForNextDay(true);
+    NoOpCommand command(1);
+
+    EXPECT_TRUE(world.executeGameCommand(1, command));
+    EXPECT_FALSE(world.executeGameCommand(2, command));
+}

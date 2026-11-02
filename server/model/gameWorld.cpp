@@ -92,10 +92,16 @@ void GameWorld::advanceToNextDay() {
     currentDay++;
     currentDayTimeSeconds = 0.0f;
 
+    farm.advanceDay();
+    dungeon.resetSpawns();
+
+    const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
     for (auto& [id, player]: players) {
         // Si el jugador durmio en la cama (no estaba inconsciente) recupera 100% de stats
         bool sleptInBed = !player.getIsUnconscious();
         player.startNewDay(sleptInBed);
+        player.setMapPosition(bed);
+        gameMap.updatePlayerPosition(id, bed);
     }
 }
 
