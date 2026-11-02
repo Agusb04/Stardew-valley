@@ -44,16 +44,37 @@ rm -rf libSDL2pp
 
 ---
 
-## 3. Configuración del Git Pre-Commit Hook (Formateo Automático)
+## 3. Configuración del Git Pre-Commit Hook (Formateo + Calidad)
 
-Para activar el script local que aplica `clang-format` automáticamente a los archivos modificados antes de cada `git commit`, ejecutá **una sola vez** estos comandos en la raíz de tu repositorio local:
+El hook hace dos cosas, **en este orden**:
+
+1. Aplica `clang-format` a los archivos C/C++ que están por commitearse y los
+   vuelve a agregar al staging area (así el commit ya queda formateado).
+2. Ejecuta los análisis estáticos definidos en `.pre-commit-config.yaml`
+   (`cppcheck` y `cpplint`).
+
+Instalá las herramientas y activá el hook **una sola vez** desde la raíz del
+repositorio:
+
+```bash
+pip3 install pre-commit cpplint
+make install-hooks
+```
+
+`make install-hooks` equivale a:
 
 ```bash
 chmod +x .githooks/pre-commit
 git config core.hooksPath .githooks
 ```
 
-> **Nota:** A partir de este momento, cada vez que hagas `git add` y `git commit`, el código se formateará automáticamente respetando las reglas definidas en `.clang-format`.
+> **Importante:** no ejecutes `pre-commit install`. Con `core.hooksPath=.githooks`
+> ese comando sobreescribiría `.githooks/pre-commit` y se perdería el formateo
+> automático previo a los checks.
+
+> **Nota:** a partir de este momento, cada vez que hagas `git add` y `git commit`
+> el código se formatea automáticamente respetando `.clang-format`, y luego se
+> validan `cppcheck` y `cpplint` sobre los archivos del commit.
 
 ---
 

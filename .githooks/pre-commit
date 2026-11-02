@@ -1,20 +1,46 @@
-#!/bin/bash
+#!/usr/bin/env bash
+#
+# Hook de pre-commit unificado:
+#   1) Formatea con clang-format los archivos C/C++ que estan por commitearse
+#      y los vuelve a agregar al staging area.
+#   2) Ejecuta el resto de los checks definidos en .pre-commit-config.yaml
+#      (cppcheck, cpplint, ...). El hook "clang-format" del framework se
+#      omite porque ya se aplico en el paso 1.
+#
+# Se activa una sola vez con:  make install-hooks
+# (equivalente a: git config core.hooksPath .githooks)
 
-FILES=$(git diff --cached --name-only --diff-filter=ACMR \
-  | grep -E '\.(cpp|hpp|cc|c|h)$' \
-  | grep -v -E '^common/(networking/|queue\.h$|thread\.h$)')
+set -euo pipefail
 
-if [ -n "$FILES" ]; then
-    echo "=================================================="
-    echo "🎨 Ejecutando clang-format en archivos a commitear..."
-    echo "=================================================="
-    for FILE in $FILES; do
-        if [ -f "$FILE" ]; then
-            clang-format -i "$FILE"
-            git add "$FILE"
-            echo "   [OK] Formateado: $FILE"
-        fi
-    done
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+# --- 1) Formateo -----------------------------------------------------------
+mapfile -d '' FILES < <(
+    git diff --cached --name-only --diff-filter=ACMR -z -- \
+        '*.c' '*.cc' '*.cpp' '*.h' '*.hpp' \
+        ':!common/networking/**' ':!common/queue.h' ':!common/thread.h' \
+        ':!build/**' ':!.venv/**'
+)
+
+if ((${#FILES[@]} > 0)); then
+    echo "==> clang-format: formateando ${#FILES[@]} archivo(s)..."
+    printf '%s\0' "${FILES[@]}" | xargs -0 -r clang-format -i
+    printf '%s\0' "${FILES[@]}" | xargs -0 -r git add --
+else
+    echo "==> clang-format: no hay archivos C/C++ para formatear."
 fi
 
-exit 0
+# --- 2) Resto de los checks (pre-commit) -----------------------------------
+if command -v pre-commit >/dev/null 2>&1; then
+    PRECOMMIT=pre-commit
+elif [[ -x "$ROOT/.venv/bin/pre-commit" ]]; then
+    PRECOMMIT="$ROOT/.venv/bin/pre-commit"
+else
+    echo "ERROR: pre-commit no esta instalado (pip install pre-commit)." >&2
+    exit 1
+fi
+
+# clang-format ya se ejecuto arriba, no hace falta repetirlo.
+export SKIP=clang-format
+exec "$PRECOMMIT" run --hook-stage pre-commit --color=always

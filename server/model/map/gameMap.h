@@ -26,7 +26,7 @@ public:
     MapPosition getPoiPosition(PointOfInterest poi) const;
 
     // Validaciones espaciales y colisiones
-    bool isPositionWalkable(const MapPosition& pos) const;
+    static bool isPositionWalkable(const MapPosition& pos);
 
     // Método estático utilitario para comprobar rangos de interacción (ej. interacciones con
     // comerciantes o cofres)

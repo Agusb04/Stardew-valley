@@ -4,6 +4,8 @@
 #include <string>
 #include <utility>
 
+#include "common/items/ItemCatalog.h"
+
 namespace {
 
 // Reglas del enunciado (no son parámetros de balance del TOML)
@@ -26,10 +28,11 @@ Player::Player(uint16_t id, std::string name, Position startingPosition,
         weaponDamage(config.weapon_damage),
         movementSpeed(config.movement_speed),
         goldenCoins(startingGoldenCoins) {
-    inventory.addItem(Item{1, "Pico", ItemType::TOOL_PICKAXE, true, QualityLevel{}});
-    inventory.addItem(Item{2, "Regadera", ItemType::TOOL_WATERING_CAN, true, QualityLevel{}});
-    inventory.addItem(Item{3, "Pala", ItemType::TOOL_SHOVEL, true, QualityLevel{}});
-    inventory.addItem(Item{4, "Espada", ItemType::TOOL_SWORD, true, QualityLevel{}});
+    inventory.addItem(ItemStack{{1, "Pico", ItemType::TOOL_PICKAXE, true, QualityLevel{}}});
+    inventory.addItem(
+            ItemStack{{2, "Regadera", ItemType::TOOL_WATERING_CAN, true, QualityLevel{}}});
+    inventory.addItem(ItemStack{{3, "Pala", ItemType::TOOL_SHOVEL, true, QualityLevel{}}});
+    inventory.addItem(ItemStack{{4, "Espada", ItemType::TOOL_SWORD, true, QualityLevel{}}});
 }
 
 void Player::updateStates() {
@@ -122,6 +125,11 @@ void Player::setReadyForNextDay(bool ready) { readyForNextDay = ready; }
 
 bool Player::isReadyForNextDay() const { return readyForNextDay || isUnconscious; }
 
+void Player::addGoldenCoins(uint32_t amount) {
+    const uint64_t total = static_cast<uint64_t>(goldenCoins) + amount;
+    goldenCoins = total > UINT32_MAX ? UINT32_MAX : static_cast<uint32_t>(total);
+}
+
 bool Player::deductGoldenCoins(uint32_t amount) {
     if (goldenCoins >= amount) {
         goldenCoins -= amount;
@@ -130,13 +138,36 @@ bool Player::deductGoldenCoins(uint32_t amount) {
     return false;
 }
 
-bool Player::addItem(const Item& item, uint8_t quantity) {
-    return inventory.addItem(item, quantity);
+bool Player::canAddItem(const ItemStack& stack) const { return inventory.canAdd(stack); }
+
+bool Player::addItem(const ItemStack& stack) { return inventory.addItem(stack); }
+
+uint32_t Player::countItem(uint16_t itemId) const { return inventory.countItem(itemId); }
+
+bool Player::hasItemQuantity(uint16_t itemId, uint8_t quantity) const {
+    return countItem(itemId) >= quantity;
 }
 
 bool Player::removeItem(uint8_t slotIndex, uint8_t quantity) {
     return inventory.removeItem(slotIndex, quantity);
 }
+
+bool Player::removeItemById(uint16_t itemId, uint8_t quantity) {
+    if (quantity == 0)
+        return true;
+    if (!canDiscardItem(itemId)) {
+        return false;
+    }
+    return inventory.removeItemById(
+            ItemStack{Item{itemId, "", ItemType::CROP, false, QualityLevel{}}, quantity});
+}
+
+bool Player::canDiscardItem(uint16_t itemId) {
+    const auto* def = ItemCatalog::getInstance().getDefinition(itemId);
+    return def != nullptr && def->isTradable;
+}
+
+bool Player::isItemTradable(uint16_t itemId) { return canDiscardItem(itemId); }
 
 std::optional<ItemStack> Player::getInventorySlot(uint8_t slotIndex) const {
     return inventory.getSlot(slotIndex);

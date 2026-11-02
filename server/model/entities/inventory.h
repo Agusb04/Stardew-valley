@@ -1,3 +1,5 @@
+#ifndef INVENTORY_H
+#define INVENTORY_H
 #pragma once
 
 #include <cstdint>
@@ -7,36 +9,27 @@
 
 #include "common/constants/model/ItemType.h"
 #include "common/constants/model/QualityLevel.h"
-
-struct Item {
-    uint16_t id;
-    std::string name;
-    ItemType type;
-    bool isTool{false};      // Las herramientas no se pueden destruir ni vender
-    QualityLevel quality{};  // Mismo id y misma calidad se apilan juntos
-};
-
-struct ItemStack {
-    Item item;
-    uint8_t quantity{1};
-    static constexpr uint8_t MAX_STACK = 50;
-
-    bool isFull() const { return quantity >= MAX_STACK; }
-};
-
+#include "server/model/entities/item.h"
+static constexpr uint8_t INVENTORY_CAPACITY = 9;
 class Inventory {
 private:
     std::vector<std::optional<ItemStack>> slots;
     uint8_t capacity;
+    bool slotCanAccept(const ItemStack& stack, uint8_t indexSlot) const;
 
 public:
-    explicit Inventory(uint8_t capacity = 9);
+    explicit Inventory(uint8_t capacity = INVENTORY_CAPACITY);
 
-    bool addItem(const Item& item, uint8_t quantity = 1);
-    bool removeItem(uint8_t slotIndex, uint8_t quantity = 1);
+    bool addItem(const ItemStack& item);
+    bool removeItem(uint8_t slotIndex, uint8_t quantity);
 
     std::optional<ItemStack> getSlot(uint8_t slotIndex) const;
     bool isTool(uint8_t slotIndex) const;
-
     uint8_t getCapacity() const { return capacity; }
+
+    bool canAdd(const ItemStack& item) const;
+    uint8_t countItem(const Item& item) const;
+    uint32_t countItem(uint16_t itemId) const;
+    bool removeItemById(const ItemStack& stackToRemove);
 };
+#endif
