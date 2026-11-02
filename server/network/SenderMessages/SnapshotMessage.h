@@ -17,6 +17,7 @@ public:
 
     void send(ServerProtocol& protocol) const override {
         protocol.sendByte(static_cast<uint8_t>(ServerMessageType::SNAPSHOT));
+        protocol.sendSnapshot(snapshot);
     }
 };
 

@@ -4,7 +4,9 @@
 #include <random>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
+#include "common/commands/GameCommand.h"
 #include "common/config/game_config.h"
 #include "server/model/entities/player.h"
 
@@ -45,4 +47,6 @@ public:
     // Getters del estado del mundo
     uint32_t getCurrentDay() const { return currentDay; }
     float getDayTimeSeconds() const { return currentDayTimeSeconds; }
+
+    bool executeGameCommand(uint16_t clientId, GameCommand& command);
 };

@@ -19,8 +19,7 @@ namespace {
 constexpr const char* CONFIG_PATH = "config/game.toml";
 }
 
-// cppcheck-suppress constParameter  // firma estandar de main
-int main(int argc, char* argv[]) {
+int main(int argc, const char* argv[]) {
     if (argc != 2) {
         std::cerr << "Usage: " << argv[0] << " <port>\n";
         return EXIT_FAILURE;
@@ -33,9 +32,10 @@ int main(int argc, char* argv[]) {
         const GameConfig config = ConfigLoader::load(CONFIG_PATH);
 
         Lobby lobby(config);
+        GameWorld gameWorld(config);
         Queue<std::unique_ptr<GameCommand>> commandQueue;
         const GameCommandFactory commandFactory;
-        GameLoop gameLoop(lobby, commandQueue);
+        GameLoop gameLoop(gameWorld, commandQueue);
 
         std::uint16_t nextClientId = 1;
         AcceptorThread acceptor(

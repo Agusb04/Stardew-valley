@@ -66,28 +66,3 @@ std::vector<GameInfo> Lobby::getListGames() const {
 
     return list;
 }
-
-bool Lobby::executeGameCommand(uint16_t playerId, GameCommand& command) {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-
-    const auto playerGameIt = playerGames.find(playerId);
-    if (playerGameIt == playerGames.end()) {
-        return false;
-    }
-
-    const auto gameIt = games.find(playerGameIt->second);
-    if (gameIt == games.end()) {
-        return false;
-    }
-
-    command.execute(gameIt->second);
-    return true;
-}
-
-void Lobby::updateTick(float deltaTime) {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-
-    for (auto& entry: games) {
-        entry.second.updateTick(deltaTime);
-    }
-}
