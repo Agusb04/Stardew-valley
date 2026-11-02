@@ -20,7 +20,7 @@ Player::Player(uint16_t id, std::string name, Position startingPosition,
                uint32_t startingGoldenCoins, const PlayerConfig& config):
         id(id),
         name(std::move(name)),
-        position(startingPosition),
+        mapPosition{startingPosition, MapZone::FARM, 0},
         maxHealth(config.initial_health),
         currentHealth(config.initial_health),
         maxEnergy(config.initial_energy),
@@ -72,8 +72,8 @@ void Player::move(float dx, float dy, float deltaTime) {
 
     float effectiveSpeed = movementSpeed * getSpeedMultiplier();
 
-    position.x += dx * effectiveSpeed * deltaTime;
-    position.y += dy * effectiveSpeed * deltaTime;
+    mapPosition.position.x += dx * effectiveSpeed * deltaTime;
+    mapPosition.position.y += dy * effectiveSpeed * deltaTime;
 }
 
 void Player::consumeEnergy(float amount) {

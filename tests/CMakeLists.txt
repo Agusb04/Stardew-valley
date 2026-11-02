@@ -5,6 +5,7 @@ target_sources(taller_tests
     game_loop_test.cpp
     inventory_chest_test.cpp
     player_inventory_test.cpp
+    player_map_position_test.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
     ../server/model/dungeon/dungeon.cpp

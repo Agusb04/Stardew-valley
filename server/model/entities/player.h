@@ -9,14 +9,15 @@
 #include "common/constants/model/PlayerState.h"
 #include "common/constants/model/Position.h"
 #include "server/model/entities/inventory.h"
+#include "server/model/map/mapTypes.h"
 
 class Player {
 private:
     uint16_t id;
     std::string name;
 
-    // Posición en el mapa
-    Position position{0.0f, 0.0f};
+    // Posición en el mapa (zona, nivel de mazmorra y coordenadas)
+    MapPosition mapPosition;
 
     // Atributos vitales
     float maxHealth;
@@ -45,7 +46,12 @@ public:
 
     // Movimiento
     void move(float dx, float dy, float deltaTime);
+    float getMovementSpeed() const { return movementSpeed; }
     float getSpeedMultiplier() const;
+
+    // Posición en el mapa
+    const MapPosition& getMapPosition() const { return mapPosition; }
+    void setMapPosition(const MapPosition& position) { mapPosition = position; }
 
     // Modificadores de eficacia de combate/herramientas (Enunciado: Vida <= 20% -> 50% efectividad)
     float getEffectivenessMultiplier() const;
@@ -76,7 +82,7 @@ public:
     // Getters y Setters
     uint16_t getId() const { return id; }
     const std::string& getName() const { return name; }
-    Position getPosition() const { return position; }
+    Position getPosition() const { return mapPosition.position; }
     float getHealth() const { return currentHealth; }
     float getEnergy() const { return currentEnergy; }
     float getMaxHealth() const { return maxHealth; }
