@@ -1,12 +1,17 @@
 target_sources(taller_tests
     PRIVATE
     config_loader_test.cpp
+    dungeon_spawns_test.cpp
     game_loop_test.cpp
     inventory_chest_test.cpp
     player_inventory_test.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
-    ../server/model/gameWorld.cpp
-    ../server/model/entities/player.cpp
+    ../server/model/dungeon/dungeon.cpp
+    ../server/model/dungeon/dungeonLevel.cpp
+    ../server/model/entities/enemy.cpp
     ../server/model/entities/inventory.cpp
+    ../server/model/entities/player.cpp
+    ../server/model/gameWorld.cpp
+    ../server/model/mining/rockNode.cpp
 )

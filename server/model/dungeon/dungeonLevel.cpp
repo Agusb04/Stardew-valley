@@ -32,64 +32,89 @@ void DungeonLevel::populateSpawns() {
     };
 
     // 1. Generación de nodos minerales según probabilidades del enunciado
-    // Simulamos 6 a 10 puntos de spawn de piedras por sala
-    int rockCount = 6 + (levelNumber % 5);
+    // Simulamos 6 a 10 puntos de spawn de piedras por sala.
+    // Si la configuración no define materiales para este nivel, no se generan rocas.
+    std::uint32_t availableMaterialWeight = 0;
+    for (const auto& [mineral, material]: config.materials) {
+        if (material.minimum_dungeon_level <= levelNumber) {
+            availableMaterialWeight += material.spawn_weight;
+        }
+    }
 
-    for (int i = 0; i < rockCount; ++i) {
-        Position position{static_cast<float>(i * 40 + 50),
-                          static_cast<float>(levelNumber * 30 + 50)};
+    if (availableMaterialWeight > 0) {
+        const int rockCount = 6 + (levelNumber % 5);
 
-        MineralType type = getMineralType();
+        for (int i = 0; i < rockCount; ++i) {
+            Position position{static_cast<float>(i * 40 + 50),
+                              static_cast<float>(levelNumber * 30 + 50)};
 
-        rocks.emplace_back(nextId++, type, position, config.materials.at(type));
+            MineralType type = getMineralType();
+
+            rocks.emplace_back(nextId++, type, position, config.materials.at(type));
+        }
     }
 
     // 2. Spawns de Enemigos
-    const EnemyStatsConfig& skullBlue = config.enemies.at(EnemyType::SKULL_BLUE_FLAME);
-    const EnemyStatsConfig& skullGreen = config.enemies.at(EnemyType::SKULL_GREEN_FLAME);
-    const uint8_t skullMinLevel =
-            std::max(skullBlue.minimum_dungeon_level, skullGreen.minimum_dungeon_level);
-    // La calavera aparece una sola vez; la variante se elige 50/50.
-    const float skullProbability = skullBlue.spawn_probability + skullGreen.spawn_probability;
-    if (levelNumber >= skullMinLevel && rollChance(skullProbability)) {
-        EnemyType skullType =
-                (chance(rng) <= 50) ? EnemyType::SKULL_BLUE_FLAME : EnemyType::SKULL_GREEN_FLAME;
-        enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, {200.0f, 200.0f}));
+    const auto skullBlueIt = config.enemies.find(EnemyType::SKULL_BLUE_FLAME);
+    const auto skullGreenIt = config.enemies.find(EnemyType::SKULL_GREEN_FLAME);
+    if (skullBlueIt != config.enemies.end() && skullGreenIt != config.enemies.end()) {
+        const EnemyStatsConfig& skullBlue = skullBlueIt->second;
+        const EnemyStatsConfig& skullGreen = skullGreenIt->second;
+        const uint8_t skullMinLevel =
+                std::max(skullBlue.minimum_dungeon_level, skullGreen.minimum_dungeon_level);
+        // La calavera aparece una sola vez; la variante se elige 50/50.
+        const float skullProbability = skullBlue.spawn_probability + skullGreen.spawn_probability;
+        if (levelNumber >= skullMinLevel && rollChance(skullProbability)) {
+            EnemyType skullType = (chance(rng) <= 50) ? EnemyType::SKULL_BLUE_FLAME :
+                                                        EnemyType::SKULL_GREEN_FLAME;
+            enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, {200.0f, 200.0f}));
+        }
     }
 
     // Orcos: Spawnean en grupos de 3 a 6
-    const EnemyStatsConfig& orcStats = config.enemies.at(EnemyType::ORC);
-    if (levelNumber >= orcStats.minimum_dungeon_level && rollChance(orcStats.spawn_probability)) {
-        const uint16_t hordeId = nextHordeId++;
-        int groupSize = 3 + (chance(rng) % 4);  // 3 a 6 orcos
-        for (int k = 0; k < groupSize; ++k) {
-            Position position{static_cast<float>(100 + (k * 20)), 150.0f};
-            enemies.push_back(
-                    enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0, hordeId));
+    const auto orcIt = config.enemies.find(EnemyType::ORC);
+    if (orcIt != config.enemies.end()) {
+        const EnemyStatsConfig& orcStats = orcIt->second;
+        if (levelNumber >= orcStats.minimum_dungeon_level &&
+            rollChance(orcStats.spawn_probability)) {
+            const uint16_t hordeId = nextHordeId++;
+            int groupSize = 3 + (chance(rng) % 4);  // 3 a 6 orcos
+            for (int k = 0; k < groupSize; ++k) {
+                Position position{static_cast<float>(100 + (k * 20)), 150.0f};
+                enemies.push_back(
+                        enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0, hordeId));
+            }
         }
     }
 
     // Vampiros: Spawnean en pareja (Vampiro y Vampira)
-    const EnemyStatsConfig& vampireMale = config.enemies.at(EnemyType::VAMPIRE_MALE);
-    const EnemyStatsConfig& vampireFemale = config.enemies.at(EnemyType::VAMPIRE_FEMALE);
-    const uint8_t vampireMinLevel =
-            std::max(vampireMale.minimum_dungeon_level, vampireFemale.minimum_dungeon_level);
-    if (levelNumber >= vampireMinLevel && rollChance(vampireMale.spawn_probability)) {
-        uint16_t maleId = nextId++;
-        uint16_t femaleId = nextId++;
+    const auto vampireMaleIt = config.enemies.find(EnemyType::VAMPIRE_MALE);
+    const auto vampireFemaleIt = config.enemies.find(EnemyType::VAMPIRE_FEMALE);
+    if (vampireMaleIt != config.enemies.end() && vampireFemaleIt != config.enemies.end()) {
+        const EnemyStatsConfig& vampireMale = vampireMaleIt->second;
+        const EnemyStatsConfig& vampireFemale = vampireFemaleIt->second;
+        const uint8_t vampireMinLevel =
+                std::max(vampireMale.minimum_dungeon_level, vampireFemale.minimum_dungeon_level);
+        if (levelNumber >= vampireMinLevel && rollChance(vampireMale.spawn_probability)) {
+            uint16_t maleId = nextId++;
+            uint16_t femaleId = nextId++;
 
-        enemies.push_back(enemyFactory.createEnemy(maleId, EnemyType::VAMPIRE_MALE,
-                                                   {300.0f, 100.0f}, femaleId));
-        enemies.push_back(enemyFactory.createEnemy(femaleId, EnemyType::VAMPIRE_FEMALE,
-                                                   {320.0f, 100.0f}, maleId));
+            enemies.push_back(enemyFactory.createEnemy(maleId, EnemyType::VAMPIRE_MALE,
+                                                       {300.0f, 100.0f}, femaleId));
+            enemies.push_back(enemyFactory.createEnemy(femaleId, EnemyType::VAMPIRE_FEMALE,
+                                                       {320.0f, 100.0f}, maleId));
+        }
     }
 
     // Esqueletos: Spawnean solos
-    const EnemyStatsConfig& skeletonStats = config.enemies.at(EnemyType::SKELETON);
-    if (levelNumber >= skeletonStats.minimum_dungeon_level &&
-        rollChance(skeletonStats.spawn_probability)) {
-        enemies.push_back(
-                enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, {150.0f, 300.0f}));
+    const auto skeletonIt = config.enemies.find(EnemyType::SKELETON);
+    if (skeletonIt != config.enemies.end()) {
+        const EnemyStatsConfig& skeletonStats = skeletonIt->second;
+        if (levelNumber >= skeletonStats.minimum_dungeon_level &&
+            rollChance(skeletonStats.spawn_probability)) {
+            enemies.push_back(
+                    enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, {150.0f, 300.0f}));
+        }
     }
 }
 

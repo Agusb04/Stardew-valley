@@ -9,8 +9,8 @@
 #include "common/queue.h"
 #include "gtest/gtest.h"
 #include "server/gameLoop.h"
-#include "server/lobby/Lobby.h"
 #include "server/model/gameWorld.h"
+#include "tests/test_config.h"
 
 namespace {
 
@@ -41,20 +41,14 @@ TEST(GameLoopTest, RoutesCommandOnlyToPlayersGame) {
     constexpr uint16_t FIRST_PLAYER_ID = 10;
     constexpr uint16_t SECOND_PLAYER_ID = 20;
 
-    GameConfig config;
-    Lobby lobby(config);
-
-    const CreateGameResult firstGame =
-            lobby.createGame(FIRST_PLAYER_ID, "player-one", "game-one", 2);
-    const CreateGameResult secondGame =
-            lobby.createGame(SECOND_PLAYER_ID, "player-two", "game-two", 2);
-
-    ASSERT_EQ(firstGame.code, GameResultCode::OK);
-    ASSERT_EQ(secondGame.code, GameResultCode::OK);
-    ASSERT_NE(firstGame.gameId, secondGame.gameId);
+    const GameConfig config = makeTestConfig();
+    GameWorld gameWorld(config);
+    ASSERT_TRUE(gameWorld.addPlayer(FIRST_PLAYER_ID, "player-one"));
+    ASSERT_NE(gameWorld.getPlayer(FIRST_PLAYER_ID), nullptr);
+    gameWorld.getPlayer(FIRST_PLAYER_ID)->setReadyForNextDay(true);
 
     Queue<std::unique_ptr<GameCommand>> commandQueue;
-    GameLoop gameLoop(lobby, commandQueue);
+    GameLoop gameLoop(gameWorld, commandQueue);
 
     std::promise<bool> routingResult;
     std::future<bool> routingFuture = routingResult.get_future();
