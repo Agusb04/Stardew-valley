@@ -81,6 +81,7 @@ public:
 
     // Getters y Setters
     uint16_t getId() const { return id; }
+    void setId(uint16_t newId) { id = newId; }
     const std::string& getName() const { return name; }
     Position getPosition() const { return mapPosition.position; }
     float getHealth() const { return currentHealth; }

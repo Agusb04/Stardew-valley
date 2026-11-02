@@ -3,13 +3,18 @@
 #include <future>
 #include <memory>
 #include <string>
+#include <thread>
 
 #include "common/commands/GameCommand.h"
 #include "common/config/game_config.h"
+#include "common/constants/lobby/GameResultCode.h"
 #include "common/queue.h"
 #include "gtest/gtest.h"
 #include "server/gameLoop.h"
+#include "server/lobby/Lobby.h"
 #include "server/model/gameWorld.h"
+#include "server/network/ClientRegistry.h"
+#include "server/network/SenderMessages/OutGoingMessages.h"
 #include "tests/test_config.h"
 
 namespace {
@@ -42,13 +47,19 @@ TEST(GameLoopTest, RoutesCommandOnlyToPlayersGame) {
     constexpr uint16_t SECOND_PLAYER_ID = 20;
 
     const GameConfig config = makeTestConfig();
-    GameWorld gameWorld(config);
-    ASSERT_TRUE(gameWorld.addPlayer(FIRST_PLAYER_ID, "player-one"));
-    ASSERT_NE(gameWorld.getPlayer(FIRST_PLAYER_ID), nullptr);
-    gameWorld.getPlayer(FIRST_PLAYER_ID)->setReadyForNextDay(true);
+    Lobby lobby(config);
+    const CreateGameResult created =
+            lobby.createGame(FIRST_PLAYER_ID, "player-one", "test-game", 4);
+    ASSERT_EQ(created.code, GameResultCode::OK);
+
+    GameWorld* gameWorld = lobby.getGame(created.gameId);
+    ASSERT_NE(gameWorld, nullptr);
+    ASSERT_NE(gameWorld->getPlayer(FIRST_PLAYER_ID), nullptr);
+    gameWorld->getPlayer(FIRST_PLAYER_ID)->setReadyForNextDay(true);
 
     Queue<std::unique_ptr<GameCommand>> commandQueue;
-    GameLoop gameLoop(gameWorld, commandQueue);
+    ClientRegistry clientRegistry;
+    GameLoop gameLoop(lobby, commandQueue, clientRegistry);
 
     std::promise<bool> routingResult;
     std::future<bool> routingFuture = routingResult.get_future();
@@ -65,4 +76,38 @@ TEST(GameLoopTest, RoutesCommandOnlyToPlayersGame) {
 
     ASSERT_EQ(status, std::future_status::ready);
     EXPECT_TRUE(routingFuture.get());
+}
+
+TEST(GameLoopTest, SendsSnapshotsToConnectedPlayers) {
+    constexpr uint16_t PLAYER_ID = 30;
+
+    const GameConfig config = makeTestConfig();
+    Lobby lobby(config);
+    const CreateGameResult created = lobby.createGame(PLAYER_ID, "player-one", "test-game", 4);
+    ASSERT_EQ(created.code, GameResultCode::OK);
+
+    Queue<std::unique_ptr<GameCommand>> commandQueue;
+    ClientRegistry clientRegistry;
+    OutgoingQueue outgoingQueue;
+    clientRegistry.add(PLAYER_ID, outgoingQueue);
+
+    GameLoop gameLoop(lobby, commandQueue, clientRegistry);
+    gameLoop.start();
+
+    std::unique_ptr<OutGoingMessage> message;
+    bool received = false;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+    while (!received && std::chrono::steady_clock::now() < deadline) {
+        received = outgoingQueue.try_pop(message);
+        if (!received) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+    }
+
+    gameLoop.stop();
+    commandQueue.close();
+    gameLoop.join();
+
+    EXPECT_TRUE(received);
+    EXPECT_NE(message, nullptr);
 }

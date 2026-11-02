@@ -23,12 +23,15 @@ target_sources(taller_server
     model/mining/rockNode.cpp
     network/acceptor_thread.cpp
     network/ClientConnection.cpp
+    network/ClientRegistry.cpp
     network/Receiver.cpp
     network/Sender.cpp
     protocol/ServerProtocol.cpp
     PUBLIC
     # .h files
     gameLoop.h
+    gameMode.h
+    gameState.h
     lobby/Lobby.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h
@@ -58,9 +61,11 @@ target_sources(taller_server
     model/mining/rockTypes.h
     network/acceptor_thread.h
     network/ClientConnection.h
+    network/ClientRegistry.h
     network/Receiver.h
     network/Sender.h
     network/SenderMessages/ChatMessage.h
+    network/SenderMessages/LobbyResponseMessage.h
     network/SenderMessages/OutGoingMessages.h
     network/SenderMessages/SnapshotMessage.h
     protocol/ServerOperation.h

@@ -3,11 +3,11 @@
 #include <cstdint>
 #include <string>
 struct GameInfo {
-    uint16_t id;
+    uint16_t id{0};
     std::string gameName;
     std::string ownerName;
-    bool isMultiplayer;
-    uint8_t maxPlayers;
-    uint8_t currentPlayers;
+    bool isMultiplayer{false};
+    uint8_t maxPlayers{0};
+    uint8_t currentPlayers{0};
 };
 #endif

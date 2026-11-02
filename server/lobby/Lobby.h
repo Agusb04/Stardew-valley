@@ -4,6 +4,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "common/commands/GameCommand.h"
@@ -18,7 +19,6 @@ class Lobby {
 private:
     mutable std::mutex lobbyMtx;
     std::unordered_map<uint16_t, GameWorld> games;
-    std::unordered_map<uint16_t, GameInfo> gamesInfo;
     std::unordered_map<uint16_t, uint16_t> playerGames;
     uint16_t nextId{1};
     const GameConfig& config;
@@ -34,5 +34,15 @@ public:
     GameResultCode joinGame(uint16_t gameId, uint16_t playerId, const std::string& playerName);
 
     std::vector<GameInfo> getListGames() const;
+
+    std::vector<std::pair<uint16_t, Snapshot>> makeSnapshots() const;
+
+    GameWorld* getGame(uint16_t gameId);
+
+    bool executeGameCommand(uint16_t clientId, GameCommand& command);
+
+    void updateTick(float deltaTime);
+
+    void onPlayerDisconnected(uint16_t clientId);
 };
 #endif

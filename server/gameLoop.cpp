@@ -3,21 +3,28 @@
 #include <chrono>
 #include <memory>
 #include <thread>
+#include <utility>
+#include <vector>
+
+#include "server/network/ClientRegistry.h"
+#include "server/network/SenderMessages/SnapshotMessage.h"
 
 namespace {
 constexpr auto TICK_DURATION = std::chrono::milliseconds(16);
 }
 
 
-GameLoop::GameLoop(GameWorld& gameWorld, Queue<std::unique_ptr<GameCommand>>& commandQueue):
-        gameWorld(gameWorld), commandQueue(commandQueue) {}
+GameLoop::GameLoop(Lobby& lobby, Queue<std::unique_ptr<GameCommand>>& commandQueue,
+                   ClientRegistry& clientRegistry):
+        lobby(lobby), commandQueue(commandQueue), clientRegistry(clientRegistry) {}
+
 bool GameLoop::processPendingCommands() {
     std::unique_ptr<GameCommand> command;
 
     try {
         while (commandQueue.try_pop(command)) {
             if (command) {
-                gameWorld.executeGameCommand(command->getClientId(), *command);
+                lobby.executeGameCommand(command->getClientId(), *command);
             }
         }
     } catch (const ClosedQueue&) {
@@ -25,6 +32,14 @@ bool GameLoop::processPendingCommands() {
     }
 
     return true;
+}
+
+void GameLoop::sendSnapshots() {
+    auto snapshots = lobby.makeSnapshots();
+    for (auto& entry: snapshots) {
+        clientRegistry.send(entry.first,
+                            std::make_unique<SnapshotMessage>(std::move(entry.second)));
+    }
 }
 
 void GameLoop::run() {
@@ -39,7 +54,8 @@ void GameLoop::run() {
             break;
         }
 
-        gameWorld.updateTick(elapsed.count());
+        lobby.updateTick(elapsed.count());
+        sendSnapshots();
 
         std::this_thread::sleep_until(tickStart + TICK_DURATION);
     }
