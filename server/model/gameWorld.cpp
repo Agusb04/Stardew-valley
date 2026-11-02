@@ -2,15 +2,13 @@
 
 #include <string>
 
-namespace {
-
-// Reemplazar por el spawn de la granja cuando GameWorld integre GameMap.
-constexpr Position FARM_SPAWN_POSITION{0.0f, 0.0f};
-
-}  // namespace
+#include "common/constants/model/PointOfInterest.h"
 
 GameWorld::GameWorld(const GameConfig& config):
-        config(config), dayDurationSeconds(config.game.day_duration_seconds()) {}
+        config(config),
+        farm(config),
+        dungeon(config),
+        dayDurationSeconds(config.game.day_duration_seconds()) {}
 
 bool GameWorld::addPlayer(uint16_t id, const std::string& name) {
     if (players.size() >= config.game.max_players)
@@ -20,11 +18,22 @@ bool GameWorld::addPlayer(uint16_t id, const std::string& name) {
                                                      config.player.initial_gold_max);
     const uint32_t initialGold = goldDist(rng);
 
-    return players.try_emplace(id, id, name, FARM_SPAWN_POSITION, initialGold, config.player)
-            .second;
+    const MapPosition spawn = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
+    const auto [playerIt, inserted] =
+            players.try_emplace(id, id, name, spawn.position, initialGold, config.player);
+    if (!inserted) {
+        return false;
+    }
+
+    playerIt->second.setMapPosition(spawn);
+    gameMap.updatePlayerPosition(id, spawn);
+    return true;
 }
 
-void GameWorld::removePlayer(uint16_t id) { players.erase(id); }
+void GameWorld::removePlayer(uint16_t id) {
+    players.erase(id);
+    gameMap.removePlayer(id);
+}
 
 Player* GameWorld::getPlayer(uint16_t id) {
     auto it = players.find(id);
@@ -79,4 +88,5 @@ bool GameWorld::executeGameCommand(uint16_t clientId, GameCommand& command) {
         return false;
     }
     command.execute(*this);
+    return true;
 }

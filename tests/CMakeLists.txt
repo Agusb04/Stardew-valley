@@ -3,6 +3,7 @@ target_sources(taller_tests
     config_loader_test.cpp
     dungeon_spawns_test.cpp
     game_loop_test.cpp
+    game_world_integration_test.cpp
     inventory_chest_test.cpp
     player_inventory_test.cpp
     player_map_position_test.cpp
@@ -13,6 +14,11 @@ target_sources(taller_tests
     ../server/model/entities/enemy.cpp
     ../server/model/entities/inventory.cpp
     ../server/model/entities/player.cpp
+    ../server/model/farming/animal.cpp
+    ../server/model/farming/crop.cpp
+    ../server/model/farming/farm.cpp
+    ../server/model/farming/farmTile.cpp
     ../server/model/gameWorld.cpp
+    ../server/model/map/gameMap.cpp
     ../server/model/mining/rockNode.cpp
 )

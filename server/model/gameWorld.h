@@ -8,12 +8,19 @@
 
 #include "common/commands/GameCommand.h"
 #include "common/config/game_config.h"
+#include "server/model/dungeon/dungeon.h"
 #include "server/model/entities/player.h"
+#include "server/model/farming/farm.h"
+#include "server/model/map/gameMap.h"
 
 class GameWorld {
 private:
     // La config vive fuera del mundo (en el main del servidor) y debe sobrevivirlo.
     const GameConfig& config;
+
+    Farm farm;
+    Dungeon dungeon;
+    GameMap gameMap;
 
     std::unordered_map<uint16_t, Player> players;
     std::mt19937 rng{std::random_device{}()};
@@ -40,6 +47,13 @@ public:
     bool addPlayer(uint16_t id, const std::string& name);
     void removePlayer(uint16_t id);
     Player* getPlayer(uint16_t id);
+
+    Farm& getFarm() { return farm; }
+    const Farm& getFarm() const { return farm; }
+    Dungeon& getDungeon() { return dungeon; }
+    const Dungeon& getDungeon() const { return dungeon; }
+    GameMap& getGameMap() { return gameMap; }
+    const GameMap& getGameMap() const { return gameMap; }
 
     // Avance de la simulacion (llamado en cada tick del Game Loop)
     void updateTick(float deltaTime);
