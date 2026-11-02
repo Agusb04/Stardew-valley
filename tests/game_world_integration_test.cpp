@@ -129,3 +129,67 @@ TEST(GameWorldIntegrationTest, ExecuteGameCommandReturnsTrueForValidPlayer) {
     EXPECT_TRUE(world.executeGameCommand(1, command));
     EXPECT_FALSE(world.executeGameCommand(2, command));
 }
+
+TEST(GameWorldIntegrationTest, MovePlayerRejectsNegativeCoordinates) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    const MapPosition before = world.getPlayer(1)->getMapPosition();
+
+    ASSERT_FALSE(world.movePlayer(1, -1.0f, 0.0f, 1000000.0f));
+
+    EXPECT_EQ(world.getPlayer(1)->getMapPosition(), before);
+    EXPECT_EQ(world.getGameMap().getAllPlayerPositions().at(1), before);
+}
+
+TEST(GameWorldIntegrationTest, ChangePlayerZoneRejectsNegativePosition) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    const MapPosition before = world.getPlayer(1)->getMapPosition();
+
+    EXPECT_FALSE(world.changePlayerZone(1, {{-1.0f, 20.0f}, MapZone::FARM, 0}));
+
+    EXPECT_EQ(world.getPlayer(1)->getMapPosition(), before);
+    EXPECT_EQ(world.getGameMap().getAllPlayerPositions().at(1), before);
+}
+
+TEST(GameWorldIntegrationTest, DayEndsWhenTimeLimitIsReached) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    ASSERT_FALSE(world.getPlayer(1)->isReadyForNextDay());
+
+    world.updateTick(config.game.day_duration_seconds());
+
+    EXPECT_EQ(world.getCurrentDay(), 2u);
+    EXPECT_EQ(world.getHour(), 6);
+    EXPECT_EQ(world.getMinute(), 0);
+    const MapPosition bed = world.getGameMap().getPoiPosition(PointOfInterest::PLAYER_BED);
+    EXPECT_EQ(world.getPlayer(1)->getMapPosition(), bed);
+}
+
+TEST(GameWorldIntegrationTest, DayChangeRecoveryDependsOnSleepingInBed) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "slept-in-bed"));
+    ASSERT_TRUE(world.addPlayer(2, "in-dungeon"));
+    ASSERT_TRUE(world.changePlayerZone(2, {{10.0f, 20.0f}, MapZone::DUNGEON, 3}));
+
+    Player* inBed = world.getPlayer(1);
+    Player* inDungeon = world.getPlayer(2);
+    inBed->takeDamage(90.0f);
+    inBed->consumeEnergy(90.0f);
+    inDungeon->takeDamage(90.0f);
+    inDungeon->consumeEnergy(90.0f);
+    inBed->setReadyForNextDay(true);
+    inDungeon->setReadyForNextDay(true);
+
+    world.updateTick(0.016f);
+
+    EXPECT_EQ(world.getCurrentDay(), 2u);
+    EXPECT_FLOAT_EQ(inBed->getHealth(), inBed->getMaxHealth());
+    EXPECT_FLOAT_EQ(inBed->getEnergy(), inBed->getMaxEnergy());
+    EXPECT_FLOAT_EQ(inDungeon->getHealth(), inDungeon->getMaxHealth() * 0.5f);
+    EXPECT_FLOAT_EQ(inDungeon->getEnergy(), inDungeon->getMaxEnergy() * 0.5f);
+}

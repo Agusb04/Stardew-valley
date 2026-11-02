@@ -6,6 +6,13 @@
 
 #include "common/constants/model/PointOfInterest.h"
 
+namespace {
+
+// Radio alrededor de PLAYER_BED dentro del cual se considera que el jugador durmió en la cama.
+constexpr float BED_INTERACTION_RADIUS = 5.0f;
+
+}  // namespace
+
 GameWorld::GameWorld(const GameConfig& config):
         config(config),
         farm(config),
@@ -97,8 +104,10 @@ void GameWorld::advanceToNextDay() {
 
     const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
     for (auto& [id, player]: players) {
-        // Si el jugador durmio en la cama (no estaba inconsciente) recupera 100% de stats
-        bool sleptInBed = !player.getIsUnconscious();
+        // Solo recupera el 100% si estaba consciente y en la cama antes de terminar el día.
+        const bool sleptInBed =
+                !player.getIsUnconscious() &&
+                GameMap::isInInteractionRange(player.getMapPosition(), bed, BED_INTERACTION_RADIUS);
         player.startNewDay(sleptInBed);
         player.setMapPosition(bed);
         gameMap.updatePlayerPosition(id, bed);
