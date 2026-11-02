@@ -62,11 +62,14 @@ public:
     bool isReadyForNextDay() const;
 
     // Delegación de gestión de Inventario
+    bool canAddItem(const ItemStack& stack) const;
     bool addItem(const ItemStack& stack);
     bool removeItem(uint8_t slotIndex, uint8_t quantity = 1);
     bool removeItemById(uint16_t itemId, uint8_t quantity);
     bool canDiscardItem(uint16_t itemId) const;
     bool isItemTradable(uint16_t itemId) const;
+    uint32_t countItem(uint16_t itemId) const;
+    bool hasItemQuantity(uint16_t itemId, uint8_t quantity) const;
     std::optional<ItemStack> getInventorySlot(uint8_t slotIndex) const;
     bool isHoldingTool(uint8_t slotIndex) const;
 
@@ -83,7 +86,7 @@ public:
     float getWeaponDamage() const { return weaponDamage; }
 
     // Economía
-    void addGoldenCoins(uint32_t amount) { goldenCoins += amount; }
+    void addGoldenCoins(uint32_t amount);
     bool deductGoldenCoins(uint32_t amount);
 
     // Cheats

@@ -79,7 +79,7 @@ bool Inventory::isTool(uint8_t slotIndex) const {
     return slots[slotIndex]->item.isTool;
 }
 bool Inventory::canAdd(const ItemStack& stack) const {
-    uint8_t space = 0;
+    uint32_t space = 0;
     for (uint8_t i = 0; i < capacity; i++) {
         if (slotCanAccept(stack, i)) {
             space += ItemStack::MAX_STACK - slots[i]->quantity;
@@ -115,15 +115,26 @@ bool Inventory::removeItemById(const ItemStack& stackToRemove) {
     return true;
 }
 
-uint8_t Inventory::countItem(const Item& item) {
+uint8_t Inventory::countItem(const Item& item) const {
     uint32_t total = 0;
-    // cppcheck-suppress useStlAlgorithm
-    for (const auto& slot : slots) {
+    for (const auto& slot: slots) {
         if (slot.has_value() && slot->item.id == item.id && slot->item.quality == item.quality) {
+            // cppcheck-suppress useStlAlgorithm
             total += slot->quantity;
         }
     }
     return static_cast<uint8_t>(std::min(total, 255u));
+}
+
+uint32_t Inventory::countItem(uint16_t itemId) const {
+    uint32_t total = 0;
+    for (const auto& slot: slots) {
+        if (slot.has_value() && slot->item.id == itemId) {
+            // cppcheck-suppress useStlAlgorithm
+            total += slot->quantity;
+        }
+    }
+    return total;
 }
 
 // metodo privado

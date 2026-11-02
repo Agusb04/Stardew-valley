@@ -125,6 +125,11 @@ void Player::setReadyForNextDay(bool ready) { readyForNextDay = ready; }
 
 bool Player::isReadyForNextDay() const { return readyForNextDay || isUnconscious; }
 
+void Player::addGoldenCoins(uint32_t amount) {
+    const uint64_t total = static_cast<uint64_t>(goldenCoins) + amount;
+    goldenCoins = total > UINT32_MAX ? UINT32_MAX : static_cast<uint32_t>(total);
+}
+
 bool Player::deductGoldenCoins(uint32_t amount) {
     if (goldenCoins >= amount) {
         goldenCoins -= amount;
@@ -133,7 +138,15 @@ bool Player::deductGoldenCoins(uint32_t amount) {
     return false;
 }
 
+bool Player::canAddItem(const ItemStack& stack) const { return inventory.canAdd(stack); }
+
 bool Player::addItem(const ItemStack& stack) { return inventory.addItem(stack); }
+
+uint32_t Player::countItem(uint16_t itemId) const { return inventory.countItem(itemId); }
+
+bool Player::hasItemQuantity(uint16_t itemId, uint8_t quantity) const {
+    return countItem(itemId) >= quantity;
+}
 
 bool Player::removeItem(uint8_t slotIndex, uint8_t quantity) {
     return inventory.removeItem(slotIndex, quantity);

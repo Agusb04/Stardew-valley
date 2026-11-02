@@ -29,6 +29,7 @@ public:
 
     bool canAdd(const ItemStack& item) const;
     uint8_t countItem(const Item& item) const;
+    uint32_t countItem(uint16_t itemId) const;
     bool removeItemById(const ItemStack& stackToRemove);
 };
 #endif
