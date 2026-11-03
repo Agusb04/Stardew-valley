@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -7,6 +8,7 @@
 
 class Dungeon {
 private:
+    uint16_t nextHordeId{1};
     std::vector<DungeonLevel> levels;
     const GameConfig& config;
 

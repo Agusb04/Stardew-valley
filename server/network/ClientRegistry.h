@@ -11,10 +11,10 @@
 class ClientRegistry {
 private:
     std::mutex registryMtx;
-    std::unordered_map<uint16_t, OutgoingQueue*> outgoingQueues;
+    std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> outgoingQueues;
 
 public:
-    void add(uint16_t clientId, OutgoingQueue& outgoingQueue);
+    void add(uint16_t clientId, std::shared_ptr<OutgoingQueue> outgoingQueue);
     void remove(uint16_t clientId);
     bool send(uint16_t clientId, std::unique_ptr<OutGoingMessage> message);
 };

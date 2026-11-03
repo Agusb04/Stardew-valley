@@ -163,7 +163,7 @@ bool Player::removeItemById(uint16_t itemId, uint8_t quantity) {
 }
 
 bool Player::canDiscardItem(uint16_t itemId) {
-    const auto* def = ItemCatalog::getInstance().getDefinition(itemId);
+    const auto* def = ItemCatalog::getInstance().getDefinition(static_cast<ItemId>(itemId));
     return def != nullptr && def->isTradable;
 }
 

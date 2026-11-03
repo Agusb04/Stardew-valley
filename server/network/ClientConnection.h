@@ -21,7 +21,7 @@ class LobbyCommandFactory;
 class ClientConnection {
 private:
     ServerProtocol protocol;
-    OutgoingQueue outgoingQueue;
+    std::shared_ptr<OutgoingQueue> outgoingQueue;
     ClientRegistry& clientRegistry;
 
     Receiver receiver;

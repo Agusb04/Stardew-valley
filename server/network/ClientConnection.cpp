@@ -18,11 +18,11 @@ ClientConnection::ClientConnection(Socket&& socket,
                                    ClientRegistry& client_registry, uint16_t client_id,
                                    std::function<void(uint16_t)> on_disconnect):
         protocol(std::move(socket)),
-        outgoingQueue(OUTGOING_QUEUE_CAPACITY),
+        outgoingQueue(std::make_shared<OutgoingQueue>(OUTGOING_QUEUE_CAPACITY)),
         clientRegistry(client_registry),
-        receiver(protocol, command_queue, outgoingQueue, game_factory, lobby_command_factory, lobby,
-                 client_id, [this]() { stop(); }),
-        sender(protocol, outgoingQueue, [this]() { stop(); }),
+        receiver(protocol, command_queue, *outgoingQueue, game_factory, lobby_command_factory,
+                 lobby, client_id, [this]() { stop(); }),
+        sender(protocol, *outgoingQueue, [this]() { stop(); }),
         clientId(client_id),
         onDisconnect(std::move(on_disconnect)) {}
 
@@ -41,7 +41,7 @@ void ClientConnection::stop() {
     receiver.stop();
     sender.stop();
 
-    outgoingQueue.close();  // despierta al Sender bloqueado en pop()
+    outgoingQueue->close();  // despierta al Sender bloqueado en pop()
     try {
         protocol.shutdown();  // despierta al Receiver bloqueado en recv()
     } catch (const std::exception& e) {

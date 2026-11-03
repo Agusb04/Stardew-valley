@@ -16,13 +16,13 @@ public:
 
 TEST(ClientRegistryTest, SendsMessageToRegisteredClient) {
     ClientRegistry registry;
-    OutgoingQueue outgoingQueue;
+    auto outgoingQueue = std::make_shared<OutgoingQueue>();
     registry.add(1, outgoingQueue);
 
     EXPECT_TRUE(registry.send(1, std::make_unique<RegistryProbeMessage>()));
 
     std::unique_ptr<OutGoingMessage> message;
-    EXPECT_TRUE(outgoingQueue.try_pop(message));
+    EXPECT_TRUE(outgoingQueue->try_pop(message));
     EXPECT_NE(message, nullptr);
 }
 
@@ -33,7 +33,7 @@ TEST(ClientRegistryTest, RejectsUnknownClient) {
 
 TEST(ClientRegistryTest, RemovedClientIsNoLongerReachable) {
     ClientRegistry registry;
-    OutgoingQueue outgoingQueue;
+    auto outgoingQueue = std::make_shared<OutgoingQueue>();
     registry.add(1, outgoingQueue);
     registry.remove(1);
 
@@ -42,9 +42,9 @@ TEST(ClientRegistryTest, RemovedClientIsNoLongerReachable) {
 
 TEST(ClientRegistryTest, ClosedQueueIsRejectedAndUnregistered) {
     ClientRegistry registry;
-    OutgoingQueue outgoingQueue;
+    auto outgoingQueue = std::make_shared<OutgoingQueue>();
     registry.add(1, outgoingQueue);
-    outgoingQueue.close();
+    outgoingQueue->close();
 
     EXPECT_FALSE(registry.send(1, std::make_unique<RegistryProbeMessage>()));
     EXPECT_FALSE(registry.send(1, std::make_unique<RegistryProbeMessage>()));

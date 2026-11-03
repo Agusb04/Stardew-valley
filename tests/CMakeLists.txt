@@ -10,6 +10,8 @@ target_sources(taller_tests
     lobby_state_test.cpp
     player_inventory_test.cpp
     player_map_position_test.cpp
+    queue_test.cpp
+    thread_test.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
     ../server/model/dungeon/dungeon.cpp

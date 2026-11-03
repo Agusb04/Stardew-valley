@@ -21,7 +21,7 @@ public:
         if (!isDead)
             return false;
 
-        static std::mt19937 gen(1337 + id);
+        std::mt19937 gen(1337u + id);
         std::uniform_int_distribution<int> dis(1, 100);
         return dis(gen) <= 20;
     }

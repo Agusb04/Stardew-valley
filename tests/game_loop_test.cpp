@@ -88,7 +88,7 @@ TEST(GameLoopTest, SendsSnapshotsToConnectedPlayers) {
 
     Queue<std::unique_ptr<GameCommand>> commandQueue;
     ClientRegistry clientRegistry;
-    OutgoingQueue outgoingQueue;
+    auto outgoingQueue = std::make_shared<OutgoingQueue>();
     clientRegistry.add(PLAYER_ID, outgoingQueue);
 
     GameLoop gameLoop(lobby, commandQueue, clientRegistry);
@@ -98,7 +98,7 @@ TEST(GameLoopTest, SendsSnapshotsToConnectedPlayers) {
     bool received = false;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
     while (!received && std::chrono::steady_clock::now() < deadline) {
-        received = outgoingQueue.try_pop(message);
+        received = outgoingQueue->try_pop(message);
         if (!received) {
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }

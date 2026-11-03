@@ -3,9 +3,9 @@
 #include <memory>
 #include <utility>
 
-void ClientRegistry::add(uint16_t clientId, OutgoingQueue& outgoingQueue) {
+void ClientRegistry::add(uint16_t clientId, std::shared_ptr<OutgoingQueue> outgoingQueue) {
     std::lock_guard<std::mutex> lock(registryMtx);
-    outgoingQueues[clientId] = &outgoingQueue;
+    outgoingQueues[clientId] = std::move(outgoingQueue);
 }
 
 void ClientRegistry::remove(uint16_t clientId) {
@@ -14,17 +14,25 @@ void ClientRegistry::remove(uint16_t clientId) {
 }
 
 bool ClientRegistry::send(uint16_t clientId, std::unique_ptr<OutGoingMessage> message) {
-    std::lock_guard<std::mutex> lock(registryMtx);
+    std::shared_ptr<OutgoingQueue> outgoingQueue;
+    {
+        std::lock_guard<std::mutex> lock(registryMtx);
 
-    auto it = outgoingQueues.find(clientId);
-    if (it == outgoingQueues.end()) {
-        return false;
+        auto it = outgoingQueues.find(clientId);
+        if (it == outgoingQueues.end()) {
+            return false;
+        }
+        outgoingQueue = it->second;
     }
 
     try {
-        return it->second->try_push(std::move(message));
+        return outgoingQueue->try_push(std::move(message));
     } catch (const ClosedQueue&) {
-        outgoingQueues.erase(it);
+        std::lock_guard<std::mutex> lock(registryMtx);
+        auto it = outgoingQueues.find(clientId);
+        if (it != outgoingQueues.end() && it->second == outgoingQueue) {
+            outgoingQueues.erase(it);
+        }
         return false;
     }
 }

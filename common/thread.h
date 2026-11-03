@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <iostream>
+#include <stdexcept>
 #include <thread>
 
 class Runnable {
@@ -31,12 +32,25 @@ public:
     Thread(): _keep_running(true), _is_alive(false) {}
 
     void start() override {
+        if (thread.joinable()) {
+            throw std::runtime_error("Thread already started");
+        }
+
         _is_alive = true;
         _keep_running = true;
-        thread = std::thread(&Thread::main, this);
+        try {
+            thread = std::thread(&Thread::main, this);
+        } catch (...) {
+            _is_alive = false;
+            throw;
+        }
     }
 
-    void join() override { thread.join(); }
+    void join() override {
+        if (thread.joinable()) {
+            thread.join();
+        }
+    }
 
     void main() {
         try {
