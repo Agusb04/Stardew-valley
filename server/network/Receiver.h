@@ -1,6 +1,7 @@
 #ifndef RECEIVER_H
 #define RECEIVER_H
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -11,6 +12,7 @@
 #include "common/protocolo/protocol.h"
 #include "common/queue.h"
 #include "common/thread.h"
+#include "server/gameLoop.h"
 #include "server/network/SenderMessages/OutGoingMessages.h"
 #include "server/protocol/ServerProtocol.h"
 
@@ -19,21 +21,21 @@ class LobbyCommandFactory;
 
 class Receiver: public Thread {
 private:
-    Queue<std::unique_ptr<GameCommand>>& commandQueue;
-    OutgoingQueue& outgoingQueue;
+    std::shared_ptr<OutgoingQueue> outgoingQueue;
     const GameCommandFactory& gameFactory;
     const LobbyCommandFactory& lobbyFactory;
     Lobby& lobby;
     uint16_t clientId;
     ServerProtocol& protocol;
     std::function<void()> onFinished;
+    std::atomic<GameLoop*> activeGameLoop{nullptr};
 
 public:
-    Receiver(ServerProtocol& protocol, Queue<std::unique_ptr<GameCommand>>& commandQueue,
-             OutgoingQueue& outgoingQueue, const GameCommandFactory& gameFactory,
-             const LobbyCommandFactory& lobbyFactory, Lobby& lobby, uint16_t clientId,
-             std::function<void()> onFinished);
+    Receiver(ServerProtocol& protocol, std::shared_ptr<OutgoingQueue> outgoingQueue,
+             const GameCommandFactory& gameFactory, const LobbyCommandFactory& lobbyFactory,
+             Lobby& lobby, uint16_t clientId, std::function<void()> onFinished);
 
+    GameLoop* getGameLoop() const { return activeGameLoop.load(); }
     void run() override;
 };
 

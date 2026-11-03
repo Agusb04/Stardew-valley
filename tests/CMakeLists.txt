@@ -1,6 +1,5 @@
 target_sources(taller_tests
     PRIVATE
-    client_registry_test.cpp
     config_loader_test.cpp
     dungeon_spawns_test.cpp
     farm_tick_test.cpp
@@ -26,6 +25,5 @@ target_sources(taller_tests
     ../server/model/gameWorld.cpp
     ../server/model/map/gameMap.cpp
     ../server/model/mining/rockNode.cpp
-    ../server/network/ClientRegistry.cpp
     ../server/protocol/ServerProtocol.cpp
 )

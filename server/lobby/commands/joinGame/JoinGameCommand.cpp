@@ -26,6 +26,5 @@ LobbyCommandResponse JoinGameCommand::execute(Lobby& lobby) {
     if (result != GameResultCode::OK) {
         return LobbyCommandResponse{false, result, messageFor(result), std::nullopt, std::nullopt};
     }
-    return LobbyCommandResponse{true, GameResultCode::OK, LobbyTexts::OK, std::nullopt,
-                                std::nullopt};
+    return LobbyCommandResponse{true, GameResultCode::OK, LobbyTexts::OK, gameId, std::nullopt};
 }

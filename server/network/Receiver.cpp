@@ -10,12 +10,10 @@
 #include "server/lobby/commands/LobbyCommandFactory.h"
 #include "server/network/SenderMessages/LobbyResponseMessage.h"
 
-Receiver::Receiver(ServerProtocol& _protocol, Queue<std::unique_ptr<GameCommand>>& _commandQueue,
-                   OutgoingQueue& _outgoingQueue, const GameCommandFactory& _gameFactory,
-                   const LobbyCommandFactory& _lobbyFactory, Lobby& _lobby, uint16_t _clientId,
-                   std::function<void()> _onFinished):
-        commandQueue(_commandQueue),
-        outgoingQueue(_outgoingQueue),
+Receiver::Receiver(ServerProtocol& _protocol, std::shared_ptr<OutgoingQueue> _outgoingQueue,
+                   const GameCommandFactory& _gameFactory, const LobbyCommandFactory& _lobbyFactory,
+                   Lobby& _lobby, uint16_t _clientId, std::function<void()> _onFinished):
+        outgoingQueue(std::move(_outgoingQueue)),
         gameFactory(_gameFactory),
         lobbyFactory(_lobbyFactory),
         lobby(_lobby),
@@ -32,8 +30,15 @@ void Receiver::run() {
             auto lobbyCommand = lobbyFactory.createCommand(clientId, lobbyOperation, protocol);
             if (lobbyCommand) {
                 LobbyCommandResponse response = lobbyCommand->execute(lobby);
-                outgoingQueue.push(std::make_unique<LobbyResponseMessage>(lobbyOperation,
-                                                                          std::move(response)));
+                if (response.success && response.gameId.has_value()) {
+                    GameLoop* loop = lobby.getGameLoop(*response.gameId);
+                    if (loop) {
+                        loop->addSender(clientId, outgoingQueue);
+                        activeGameLoop.store(loop);
+                    }
+                }
+                outgoingQueue->push(std::make_unique<LobbyResponseMessage>(lobbyOperation,
+                                                                           std::move(response)));
                 continue;
             }
 
@@ -44,7 +49,14 @@ void Receiver::run() {
                           << std::endl;
                 break;
             }
-            commandQueue.push(std::move(gameCommand));
+
+            GameLoop* gameLoop = activeGameLoop.load();
+            if (gameLoop) {
+                gameLoop->pushCommand(std::move(gameCommand));
+            } else {
+                std::cerr << "Could not push command for client " << clientId
+                          << " (not in a game?)." << std::endl;
+            }
         } catch (const ClosedQueue& e) {
             std::cerr << "Command queue is closed. Stopping receiver." << std::endl;
             break;

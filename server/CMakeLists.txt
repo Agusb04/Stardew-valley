@@ -22,7 +22,6 @@ target_sources(taller_server
     model/mining/rockNode.cpp
     network/acceptor_thread.cpp
     network/ClientConnection.cpp
-    network/ClientRegistry.cpp
     network/Receiver.cpp
     network/Sender.cpp
     protocol/ServerProtocol.cpp
@@ -59,7 +58,6 @@ target_sources(taller_server
     model/mining/rockTypes.h
     network/acceptor_thread.h
     network/ClientConnection.h
-    network/ClientRegistry.h
     network/Receiver.h
     network/Sender.h
     network/SenderMessages/ChatMessage.h
