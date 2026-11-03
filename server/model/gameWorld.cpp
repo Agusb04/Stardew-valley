@@ -79,4 +79,5 @@ bool GameWorld::executeGameCommand(uint16_t clientId, GameCommand& command) {
         return false;
     }
     command.execute(*this);
+    return true;
 }

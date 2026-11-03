@@ -33,7 +33,7 @@ jobs:
 
     - name: Ejecutar cppcheck
       run: |
-        cppcheck --enable=warning,style,performance,portability \
+        cppcheck --library=qt --enable=warning,style,performance,portability \
           --suppress=missingInclude --suppress=missingIncludeSystem \
           --suppress=unusedFunction --inline-suppr \
           --suppress='*:common/networking/*' \
