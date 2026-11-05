@@ -7,11 +7,12 @@
 
 #include "server/model/entities/enemy_factory.h"
 
-DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config):
+DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config, uint16_t& hordeIdCounter):
         levelNumber(levelNumber),
         config(config),
         enemyFactory(config),
-        rng(std::random_device{}()) {
+        rng(std::random_device{}()),
+        nextHordeId(hordeIdCounter) {
     populateSpawns();
 }
 

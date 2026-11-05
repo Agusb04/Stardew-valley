@@ -19,7 +19,12 @@ GameInfo makeDefaultGameInfo(const GameConfig& config) {
     return info;
 }
 
-uint16_t toU16(float value) { return static_cast<uint16_t>(std::clamp(value, 0.0f, 65535.0f)); }
+uint16_t toU16(float value) {
+    if (value < 0.0f || value > 65536.0f) {
+        return static_cast<uint16_t>(0);
+    }
+    return static_cast<uint16_t>(value);
+}
 
 PlayerState playerStateOf(const Player& player) {
     if (player.getIsUnconscious()) {

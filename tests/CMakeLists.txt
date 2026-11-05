@@ -1,6 +1,5 @@
 target_sources(taller_tests
     PRIVATE
-    client_registry_test.cpp
     config_loader_test.cpp
     dungeon_spawns_test.cpp
     farm_tick_test.cpp
@@ -11,6 +10,8 @@ target_sources(taller_tests
     lobby_state_test.cpp
     player_inventory_test.cpp
     player_map_position_test.cpp
+    queue_test.cpp
+    thread_test.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
     ../server/model/dungeon/dungeon.cpp
@@ -26,6 +27,5 @@ target_sources(taller_tests
     ../server/model/items/itemFactory.cpp
     ../server/model/map/gameMap.cpp
     ../server/model/mining/rockNode.cpp
-    ../server/network/ClientRegistry.cpp
     ../server/protocol/ServerProtocol.cpp
 )

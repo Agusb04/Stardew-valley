@@ -1,8 +1,8 @@
 #include "gtest/gtest.h"
+#include "server/gameLoop.h"
 #include "server/gameMode.h"
 #include "server/gameState.h"
 #include "server/lobby/Lobby.h"
-#include "server/model/gameWorld.h"
 #include "tests/test_config.h"
 
 namespace {
@@ -20,7 +20,7 @@ TEST(LobbyStateTest, CreateGameStartsActiveAndSinglePlayer) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameWorld* game = lobby.getGame(created.gameId);
+    GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
     EXPECT_EQ(game->getMode(), GameMode::SINGLE_PLAYER);
@@ -36,7 +36,7 @@ TEST(LobbyStateTest, SecondConnectedPlayerSwitchesToMultiplayer) {
 
     ASSERT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::OK);
 
-    GameWorld* game = lobby.getGame(created.gameId);
+    GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     EXPECT_EQ(game->getMode(), GameMode::MULTIPLAYER);
     EXPECT_EQ(game->getConnectedPlayerCount(), 2u);
@@ -50,17 +50,18 @@ TEST(LobbyStateTest, DisconnectedPlayerDoesNotBlockDayAdvance) {
     ASSERT_EQ(created.code, GameResultCode::OK);
     ASSERT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::OK);
 
-    GameWorld* game = lobby.getGame(created.gameId);
+    GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     Player* alice = game->getPlayer(ALICE_ID);
     ASSERT_NE(alice, nullptr);
     alice->setReadyForNextDay(true);
 
     const uint32_t dayBeforeDisconnect = game->getCurrentDay();
-    lobby.onPlayerDisconnected(BOB_ID);
+    game->onPlayerDisconnected(BOB_ID);
+    lobby.removePlayer(BOB_ID);
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
 
-    lobby.updateTick(0.0f);
+    game->updateTick(0.0f);
     EXPECT_EQ(game->getCurrentDay(), dayBeforeDisconnect + 1);
 }
 
@@ -93,11 +94,12 @@ TEST(LobbyStateTest, MakeSnapshotsIncludesOnlyConnectedPlayers) {
     ASSERT_EQ(created.code, GameResultCode::OK);
     ASSERT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::OK);
 
-    GameWorld* game = lobby.getGame(created.gameId);
+    GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
-    lobby.onPlayerDisconnected(BOB_ID);
+    game->onPlayerDisconnected(BOB_ID);
+    lobby.removePlayer(BOB_ID);
 
-    const auto snapshots = lobby.makeSnapshots();
+    const auto snapshots = game->makeSnapshots();
     ASSERT_EQ(snapshots.size(), 1u);
     EXPECT_EQ(snapshots.front().first, ALICE_ID);
     ASSERT_EQ(snapshots.front().second.players.size(), 1u);
@@ -112,9 +114,10 @@ TEST(LobbyStateTest, ReconnectingWithSameClientIdResumesGame) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameWorld* game = lobby.getGame(created.gameId);
+    GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
-    lobby.onPlayerDisconnected(ALICE_ID);
+    game->onPlayerDisconnected(ALICE_ID);
+    lobby.removePlayer(ALICE_ID);
     ASSERT_EQ(game->getState(), GameState::PAUSED);
 
     ASSERT_EQ(lobby.joinGame(created.gameId, ALICE_ID, "alice"), GameResultCode::OK);
@@ -130,7 +133,7 @@ TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameWorld* game = lobby.getGame(created.gameId);
+    GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     Player* alice = game->getPlayer(ALICE_ID);
     ASSERT_NE(alice, nullptr);
@@ -141,17 +144,19 @@ TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
     const float energy = alice->getEnergy();
 
     ASSERT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::OK);
-    lobby.onPlayerDisconnected(BOB_ID);
+    game->onPlayerDisconnected(BOB_ID);
+    lobby.removePlayer(BOB_ID);
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
 
-    lobby.onPlayerDisconnected(ALICE_ID);
+    game->onPlayerDisconnected(ALICE_ID);
+    lobby.removePlayer(ALICE_ID);
     EXPECT_EQ(game->getState(), GameState::PAUSED);
     EXPECT_FALSE(game->hasConnectedPlayers());
     EXPECT_NE(game->getPlayer(ALICE_ID), nullptr);
     ASSERT_TRUE(game->getLastSnapshot().has_value());
 
     const uint32_t pausedDay = game->getCurrentDay();
-    lobby.updateTick(1000000.0f);
+    game->updateTick(1000000.0f);
     EXPECT_EQ(game->getCurrentDay(), pausedDay);
 
     ASSERT_EQ(lobby.joinGame(created.gameId, ALICE_RECONNECTED_ID, "alice"), GameResultCode::OK);
@@ -171,10 +176,10 @@ TEST(LobbyStateTest, PausedGameRejectsUnknownPlayer) {
 
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
-    lobby.onPlayerDisconnected(ALICE_ID);
-
-    GameWorld* game = lobby.getGame(created.gameId);
+    GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
+    game->onPlayerDisconnected(ALICE_ID);
+    lobby.removePlayer(ALICE_ID);
     ASSERT_EQ(game->getState(), GameState::PAUSED);
 
     EXPECT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::INVALID_OPERATION);
@@ -188,10 +193,11 @@ TEST(LobbyStateTest, FinishedGameRejectsReconnection) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameWorld* game = lobby.getGame(created.gameId);
+    GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     game->finish();
-    lobby.onPlayerDisconnected(ALICE_ID);
+    game->onPlayerDisconnected(ALICE_ID);
+    lobby.removePlayer(ALICE_ID);
 
     EXPECT_EQ(lobby.joinGame(created.gameId, ALICE_RECONNECTED_ID, "alice"),
               GameResultCode::INVALID_OPERATION);
