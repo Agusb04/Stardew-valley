@@ -9,6 +9,7 @@
 #include "common/config/game_config.h"
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/Position.h"
+#include "common/notifications/Notification.h"
 #include "server/model/farming/animal.h"
 #include "server/model/farming/farmTile.h"
 
@@ -29,6 +30,7 @@ private:
     std::unordered_map<uint64_t, FarmTile> tiles;
     std::vector<FarmAnimal> animals;
     std::vector<AnimalProduct> droppedProducts;
+    std::vector<Notification> pendingNotifications;
 
     uint16_t nextCropId{1};
     uint16_t nextAnimalId{1};
@@ -65,4 +67,7 @@ public:
     const std::unordered_map<uint64_t, FarmTile>& getTiles() const { return tiles; }
     const std::vector<FarmAnimal>& getAnimals() const { return animals; }
     const std::vector<AnimalProduct>& getDroppedProducts() const { return droppedProducts; }
+
+    // Notificaciones generadas por acciones de granja (agua, leche, huevos).
+    std::vector<Notification> takeNotifications();
 };

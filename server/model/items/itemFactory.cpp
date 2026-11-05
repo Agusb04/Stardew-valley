@@ -1,95 +1,78 @@
 #include "server/model/items/itemFactory.h"
 
 #include <algorithm>
+#include <optional>
 
 #include "common/items/ItemCatalog.h"
+#include "common/items/ItemId.h"
 #include "server/model/farming/farm.h"      // AnimalProduct
 #include "server/model/farming/farmTile.h"  // HarvestResult
 #include "server/model/mining/rockTypes.h"  // MiningResult
 
 namespace {
 
-// IDs estables del ItemCatalog.
-constexpr uint16_t ITEM_COAL = 101;
-constexpr uint16_t ITEM_LAPIS = 102;
-constexpr uint16_t ITEM_SILVER = 103;
-constexpr uint16_t ITEM_GOLD = 104;
-
-constexpr uint16_t ITEM_STRAWBERRY = 201;
-constexpr uint16_t ITEM_GREEN_ONION = 202;
-constexpr uint16_t ITEM_POTATO = 203;
-constexpr uint16_t ITEM_PUMPKIN = 204;
-
-constexpr uint16_t ITEM_STRAWBERRY_SEED = 301;
-constexpr uint16_t ITEM_GREEN_ONION_SEED = 302;
-constexpr uint16_t ITEM_POTATO_SEED = 303;
-constexpr uint16_t ITEM_PUMPKIN_SEED = 304;
-
-constexpr uint16_t ITEM_MILK = 401;
-constexpr uint16_t ITEM_EGG = 402;
-
-// Devuelve 0 si el enum no tiene un ítem asociado en el catálogo.
-uint16_t mineralItemId(MineralType mineral) {
+std::optional<ItemId> mineralItemId(MineralType mineral) {
     switch (mineral) {
         case MineralType::COAL:
-            return ITEM_COAL;
+            return ItemId::COAL;
         case MineralType::LAPIS:
-            return ITEM_LAPIS;
+            return ItemId::LAPIS;
         case MineralType::SILVER:
-            return ITEM_SILVER;
+            return ItemId::SILVER;
         case MineralType::GOLD:
-            return ITEM_GOLD;
+            return ItemId::GOLD;
         default:
-            return 0;
+            return std::nullopt;
     }
 }
 
-uint16_t cropItemId(CropSpecies species) {
+std::optional<ItemId> cropItemId(CropSpecies species) {
     switch (species) {
         case CropSpecies::STRAWBERRY:
-            return ITEM_STRAWBERRY;
+            return ItemId::STRAWBERRY;
         case CropSpecies::GREEN_ONION:
-            return ITEM_GREEN_ONION;
+            return ItemId::GREEN_ONION;
         case CropSpecies::POTATO:
-            return ITEM_POTATO;
+            return ItemId::POTATO;
         case CropSpecies::PUMPKIN:
-            return ITEM_PUMPKIN;
+            return ItemId::PUMPKIN;
         default:
-            return 0;
+            return std::nullopt;
     }
 }
 
-uint16_t seedItemId(CropSpecies species) {
+std::optional<ItemId> seedItemId(CropSpecies species) {
     switch (species) {
         case CropSpecies::STRAWBERRY:
-            return ITEM_STRAWBERRY_SEED;
+            return ItemId::STRAWBERRY_SEED;
         case CropSpecies::GREEN_ONION:
-            return ITEM_GREEN_ONION_SEED;
+            return ItemId::GREEN_ONION_SEED;
         case CropSpecies::POTATO:
-            return ITEM_POTATO_SEED;
+            return ItemId::POTATO_SEED;
         case CropSpecies::PUMPKIN:
-            return ITEM_PUMPKIN_SEED;
+            return ItemId::PUMPKIN_SEED;
         default:
-            return 0;
+            return std::nullopt;
     }
 }
 
-uint16_t animalProductItemId(AnimalType producer) {
+std::optional<ItemId> animalProductItemId(AnimalType producer) {
     switch (producer) {
         case AnimalType::COW:
-            return ITEM_MILK;
+            return ItemId::MILK;
         case AnimalType::CHICKEN:
-            return ITEM_EGG;
+            return ItemId::EGG;
         default:
-            return 0;
+            return std::nullopt;
     }
 }
 
-std::optional<ItemStack> stackFromCatalog(uint16_t itemId, QualityLevel quality, uint8_t quantity) {
-    if (itemId == 0 || quantity == 0)
+std::optional<ItemStack> stackFromCatalog(std::optional<ItemId> itemId, QualityLevel quality,
+                                          uint8_t quantity) {
+    if (!itemId.has_value() || quantity == 0)
         return std::nullopt;
 
-    const auto item = ItemFactory::createFromCatalog(itemId, quality);
+    const auto item = ItemFactory::createFromCatalog(static_cast<uint16_t>(*itemId), quality);
     if (!item.has_value())
         return std::nullopt;
 
@@ -129,9 +112,13 @@ std::optional<ItemStack> ItemFactory::createSeed(CropSpecies species, uint8_t qu
 }
 
 std::optional<Item> ItemFactory::createFromCatalog(uint16_t itemId, QualityLevel quality) {
-    const ItemDefinition* definition = ItemCatalog::getInstance().getDefinition(itemId);
+    // La API pública sigue en uint16_t porque Item::id es uint16_t; el catálogo
+    // ahora trabaja con ItemId.
+    const ItemDefinition* definition =
+            ItemCatalog::getInstance().getDefinition(static_cast<ItemId>(itemId));
     if (definition == nullptr)
         return std::nullopt;
 
-    return Item{definition->id, definition->name, definition->type, false, quality};
+    return Item{static_cast<uint16_t>(definition->id), definition->name, definition->type, false,
+                quality};
 }

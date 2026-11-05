@@ -62,6 +62,8 @@ struct PlayerConfig {
     float initial_energy{100.0F};
     float weapon_damage{10.0F};
     float movement_speed{100.0F};
+    // Energía que consume cada acción exitosa (herramientas y ataque).
+    float action_energy_cost{2.0F};
     std::uint32_t initial_gold_min{0};
     std::uint32_t initial_gold_max{100};
 };

@@ -3,6 +3,20 @@
 #include <string>
 #include <vector>
 
+namespace {
+
+uint16_t toU16(float value) {
+    if (value < 0.0f) {
+        return 0;
+    }
+    if (value > 65535.0f) {
+        return 65535;
+    }
+    return static_cast<uint16_t>(value);
+}
+
+}  // namespace
+
 void ServerProtocol::sendGameList(const std::vector<GameInfo>& games) {
     sendByte(static_cast<uint8_t>(GameResultCode::OK));
     sendU16(static_cast<uint16_t>(games.size()));
@@ -79,4 +93,15 @@ void ServerProtocol::sendItemDTO(const ItemDTO& item) {
     sendByte(static_cast<uint8_t>(item.itemId));
     sendByte(item.count);
     sendByte(item.quality);
+}
+
+void ServerProtocol::sendNotifications(const std::vector<Notification>& notifications) {
+    sendByte(static_cast<uint8_t>(ServerOperation::NOTIFICATION));
+    sendU16(static_cast<uint16_t>(notifications.size()));
+    for (const auto& notification: notifications) {
+        sendByte(static_cast<uint8_t>(notification.type));
+        sendU16(toU16(notification.position.x));
+        sendU16(toU16(notification.position.y));
+        sendByte(notification.quantity);
+    }
 }

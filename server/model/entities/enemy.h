@@ -8,6 +8,8 @@
 
 class Enemy {
 protected:
+    static constexpr float ATTACK_COOLDOWN_SECONDS = 1.0f;
+
     uint16_t id;
     EnemyType type;
 
@@ -22,6 +24,7 @@ protected:
 
     bool isDead{false};
     bool isImmortal{false};
+    float attackCooldown{0.0f};
 
 public:
     Enemy(uint16_t id, EnemyType type, Position startPosition, const EnemyStatsConfig& statsConfig):
@@ -37,7 +40,12 @@ public:
     virtual ~Enemy() = default;
 
     // Métodos polimórficos
-    virtual void updateTick(float /*deltaTime*/) {}
+    virtual void updateTick(float deltaTime) {
+        attackCooldown -= deltaTime;
+        if (attackCooldown < 0.0f) {
+            attackCooldown = 0.0f;
+        }
+    }
     virtual void takeDamage(float damage);
     virtual void onDeath() {}
 
@@ -45,8 +53,10 @@ public:
     virtual uint32_t calculateGoldDrop() const;
     virtual bool shouldDropSilver() const { return false; }
 
-    // Movimiento
+    // Movimiento y combate
     void moveTowards(Position target, float deltaTime);
+    bool canAttack() const { return attackCooldown <= 0.0f; }
+    void resetAttackCooldown() { attackCooldown = ATTACK_COOLDOWN_SECONDS; }
 
     // Getters
     uint16_t getId() const { return id; }

@@ -34,5 +34,6 @@ public:
     uint16_t getId() const { return id; }
     AnimalType getType() const { return type; }
     Position getPosition() const { return position; }
+    uint8_t getProductQuantity() const { return productQuantity; }
     bool isProductReady() const { return hasProductReady; }
 };

@@ -14,6 +14,7 @@ public:
     void onDeath() override { respawnTimer = RESPAWN_TIME; }
 
     void updateTick(float deltaTime) override {
+        Enemy::updateTick(deltaTime);
         if (isDead) {
             respawnTimer -= deltaTime;
             if (respawnTimer <= 0.0f) {
