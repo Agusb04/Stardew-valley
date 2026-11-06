@@ -7,6 +7,7 @@
 #include "ServerOperation.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
+#include "common/notifications/Notification.h"
 #include "common/protocolo/protocol.h"
 #include "common/snapshots/Snapshot.h"
 class ServerProtocol: public Protocol {
@@ -23,5 +24,6 @@ public:
     void sendError(GameResultCode code);
     std::string receiveStringPrefixed();
     void sendSnapshot(const Snapshot& snapshot);
+    void sendNotifications(const std::vector<Notification>& notifications);
 };
 #endif

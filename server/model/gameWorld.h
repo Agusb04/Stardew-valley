@@ -8,16 +8,22 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
 #include "common/commands/GameCommand.h"
 #include "common/config/game_config.h"
 #include "common/constants/lobby/GameInfo.h"
+#include "common/constants/model/CropSpecies.h"
+#include "common/constants/model/Direction.h"
+#include "common/constants/model/Tools.h"
+#include "common/notifications/Notification.h"
 #include "common/snapshots/Snapshot.h"
 #include "server/gameMode.h"
 #include "server/gameState.h"
 #include "server/model/dungeon/dungeon.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
+#include "server/model/items/groundItem.h"
 #include "server/model/map/gameMap.h"
 
 class GameWorld {
@@ -35,6 +41,8 @@ private:
 
     std::unordered_map<uint16_t, Player> players;
     std::unordered_set<uint16_t> connectedPlayers;
+    std::vector<GroundItem> groundItems;
+    std::vector<Notification> pendingNotifications;
     std::mt19937 rng{std::random_device{}()};
 
     // Reloj del juego. La duracion del dia sale de GameRulesConfig.
@@ -47,6 +55,9 @@ private:
 
     bool checkAllPlayersReady() const;
     void advanceToNextDay();
+    void updateEnemyCombat(float deltaTime);
+    void collectFarmNotifications();
+    void dropItem(const ItemStack& stack, const MapPosition& position);
     float getSecondsPerGameHour() const { return dayDurationSeconds / GAME_HOURS_PER_DAY; }
 
 public:
@@ -91,12 +102,29 @@ public:
     GameMap& getGameMap() { return gameMap; }
     const GameMap& getGameMap() const { return gameMap; }
 
+    // Ítems tirados al suelo (por ejemplo, por inventario lleno).
+    const std::vector<GroundItem>& getGroundItems() const { return groundItems; }
+
+    // Notificaciones pendientes de enviar al cliente.
+    const std::vector<Notification>& getNotifications() const { return pendingNotifications; }
+    std::vector<Notification> takeNotifications();
+
     // Avance de la simulacion (llamado en cada tick del Game Loop)
     void updateTick(float deltaTime);
 
     // Movimiento y cambio de zona sincronizados con GameMap.
     bool movePlayer(uint16_t id, float dx, float dy, float deltaTime);
     bool changePlayerZone(uint16_t id, const MapPosition& destination);
+
+    // Planta un cultivo en el tile actual del jugador consumiendo una semilla
+    // del inventario. Si el plantado falla, la semilla se devuelve.
+    bool plantCrop(uint16_t playerId, CropSpecies species);
+
+    // Acciones de los comandos de juego.
+    bool useTool(uint16_t playerId, Tools tool);
+    bool harvestCrop(uint16_t playerId);
+    bool collectAnimalProduct(uint16_t playerId);
+    bool attack(uint16_t playerId, Direction direction);
 
     // Getters del estado del mundo
     uint32_t getCurrentDay() const { return currentDay; }

@@ -4,14 +4,75 @@
 #include <cmath>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "common/constants/model/PlayerState.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "common/items/ItemId.h"
+#include "server/model/items/itemFactory.h"
 
 namespace {
 
 // Radio alrededor de PLAYER_BED dentro del cual se considera que el jugador durmió en la cama.
 constexpr float BED_INTERACTION_RADIUS = 5.0f;
+constexpr float MINING_RADIUS = 2.0f;
+constexpr float ATTACK_RADIUS = 2.0f;
+constexpr float COLLECT_RADIUS = 2.0f;
+constexpr float ENEMY_ATTACK_RANGE = 1.5f;
+
+float distanceBetween(const Position& a, const Position& b) {
+    return std::hypot(a.x - b.x, a.y - b.y);
+}
+
+RockNode* nearestRock(DungeonLevel& level, const Position& origin) {
+    RockNode* nearest = nullptr;
+    float nearestDistance = MINING_RADIUS;
+
+    for (auto& rock: level.getRocks()) {
+        if (rock.getIsMined()) {
+            continue;
+        }
+        const float distance = distanceBetween(rock.getPosition(), origin);
+        if (distance <= nearestDistance) {
+            nearest = &rock;
+            nearestDistance = distance;
+        }
+    }
+    return nearest;
+}
+
+bool matchesDirection(const Position& origin, const Position& target, Direction direction) {
+    switch (direction) {
+        case Direction::UP:
+            return target.y <= origin.y;
+        case Direction::DOWN:
+            return target.y >= origin.y;
+        case Direction::LEFT:
+            return target.x <= origin.x;
+        case Direction::RIGHT:
+            return target.x >= origin.x;
+        default:
+            return false;
+    }
+}
+
+Enemy* nearestEnemy(DungeonLevel& level, const Position& origin, Direction direction) {
+    Enemy* nearest = nullptr;
+    float nearestDistance = ATTACK_RADIUS;
+
+    for (auto& enemy: level.getEnemies()) {
+        if (enemy->getIsDead() || enemy->getIsImmortal() ||
+            !matchesDirection(origin, enemy->getPosition(), direction)) {
+            continue;
+        }
+        const float distance = distanceBetween(enemy->getPosition(), origin);
+        if (distance <= nearestDistance) {
+            nearest = enemy.get();
+            nearestDistance = distance;
+        }
+    }
+    return nearest;
+}
 
 GameInfo makeDefaultGameInfo(const GameConfig& config) {
     GameInfo info;
@@ -185,6 +246,206 @@ bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {
     return true;
 }
 
+bool GameWorld::plantCrop(uint16_t playerId, CropSpecies species) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious() ||
+        player->getMapPosition().zone != MapZone::FARM) {
+        return false;
+    }
+
+    const auto seed = ItemFactory::createSeed(species);
+    if (!seed.has_value() || !player->hasItemQuantity(seed->item.id, 1)) {
+        return false;
+    }
+
+    // Se descuenta la semilla antes de plantar para no dar cultivos gratis si
+    // el tile no esta arado u ocupado. Si falla, se devuelve.
+    if (!player->removeItemById(seed->item.id, 1)) {
+        return false;
+    }
+
+    const Position position = player->getPosition();
+    if (!farm.plant(position.x, position.y, species)) {
+        player->addItem(*seed);
+        return false;
+    }
+
+    return true;
+}
+
+bool GameWorld::useTool(uint16_t playerId, Tools tool) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious()) {
+        return false;
+    }
+
+    const MapPosition mapPosition = player->getMapPosition();
+    const Position position = mapPosition.position;
+
+    switch (tool) {
+        case Tools::SHOVEL: {
+            if (mapPosition.zone != MapZone::FARM || !farm.till(position.x, position.y)) {
+                return false;
+            }
+            player->consumeEnergy(config.player.action_energy_cost);
+            return true;
+        }
+        case Tools::WATERING_CAN: {
+            if (mapPosition.zone != MapZone::FARM || !farm.water(position.x, position.y)) {
+                return false;
+            }
+            player->consumeEnergy(config.player.action_energy_cost);
+            return true;
+        }
+        case Tools::PICKAXE: {
+            if (mapPosition.zone != MapZone::DUNGEON || mapPosition.dungeonLevel < 1 ||
+                mapPosition.dungeonLevel > 10) {
+                return false;
+            }
+
+            RockNode* rock = nearestRock(dungeon.getLevel(mapPosition.dungeonLevel), position);
+            if (rock == nullptr) {
+                return false;
+            }
+
+            const MiningResult result = rock->hit(player->getEffectivenessMultiplier(), rng);
+            if (!result.success) {
+                return false;
+            }
+
+            const auto stack = ItemFactory::createFromMining(result);
+            if (!stack.has_value()) {
+                return false;
+            }
+
+            player->consumeEnergy(config.player.action_energy_cost);
+            if (!player->addItem(*stack)) {
+                dropItem(*stack, MapPosition{rock->getPosition(), mapPosition.zone,
+                                             mapPosition.dungeonLevel});
+            }
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+bool GameWorld::harvestCrop(uint16_t playerId) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious() ||
+        player->getMapPosition().zone != MapZone::FARM) {
+        return false;
+    }
+
+    const Position position = player->getPosition();
+    const auto harvest = farm.harvest(position.x, position.y);
+    if (!harvest.has_value()) {
+        return false;
+    }
+
+    const auto stack = ItemFactory::createFromHarvest(*harvest);
+    if (!stack.has_value()) {
+        return false;
+    }
+
+    if (!player->addItem(*stack)) {
+        dropItem(*stack, player->getMapPosition());
+    }
+    return true;
+}
+
+bool GameWorld::collectAnimalProduct(uint16_t playerId) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious() ||
+        player->getMapPosition().zone != MapZone::FARM) {
+        return false;
+    }
+
+    const Position position = player->getPosition();
+    std::optional<AnimalProduct> product = farm.collectAnimalProduct(position, COLLECT_RADIUS);
+    if (!product.has_value()) {
+        product = farm.pickUpDroppedProduct(position, COLLECT_RADIUS);
+    }
+    if (!product.has_value()) {
+        return false;
+    }
+
+    const auto stack = ItemFactory::createFromAnimal(*product);
+    if (!stack.has_value()) {
+        return false;
+    }
+
+    if (!player->addItem(*stack)) {
+        dropItem(*stack, MapPosition{product->position, MapZone::FARM, 0});
+    }
+    return true;
+}
+
+bool GameWorld::attack(uint16_t playerId, Direction direction) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious()) {
+        return false;
+    }
+
+    const MapPosition mapPosition = player->getMapPosition();
+    if (mapPosition.zone != MapZone::DUNGEON || mapPosition.dungeonLevel < 1 ||
+        mapPosition.dungeonLevel > 10) {
+        return false;
+    }
+
+    Enemy* target = nearestEnemy(dungeon.getLevel(mapPosition.dungeonLevel), mapPosition.position,
+                                 direction);
+    if (target == nullptr) {
+        return false;
+    }
+
+    player->consumeEnergy(config.player.action_energy_cost);
+    target->takeDamage(player->getWeaponDamage() * player->getEffectivenessMultiplier());
+
+    if (target->getIsDead()) {
+        player->addGoldenCoins(target->calculateGoldDrop());
+        if (target->shouldDropSilver()) {
+            const auto silver =
+                    ItemFactory::createFromCatalog(static_cast<uint16_t>(ItemId::SILVER));
+            if (silver.has_value()) {
+                const ItemStack stack{*silver, 1};
+                if (!player->addItem(stack)) {
+                    dropItem(stack, MapPosition{target->getPosition(), mapPosition.zone,
+                                                mapPosition.dungeonLevel});
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+void GameWorld::dropItem(const ItemStack& stack, const MapPosition& position) {
+    uint8_t remaining = stack.quantity;
+
+    // Se apila con lo que ya haya en el suelo en la misma posición.
+    for (auto& ground: groundItems) {
+        if (remaining == 0) {
+            return;
+        }
+        if (!(ground.position == position) || ground.stack.item.id != stack.item.id ||
+            ground.stack.item.quality != stack.item.quality) {
+            continue;
+        }
+        const uint8_t space = static_cast<uint8_t>(ItemStack::MAX_STACK - ground.stack.quantity);
+        const uint8_t toAdd = std::min(remaining, space);
+        ground.stack.quantity += toAdd;
+        remaining -= toAdd;
+    }
+
+    while (remaining > 0) {
+        ItemStack dropped = stack;
+        dropped.quantity = std::min(remaining, ItemStack::MAX_STACK);
+        groundItems.push_back(GroundItem{dropped, position});
+        remaining -= dropped.quantity;
+    }
+}
+
 bool GameWorld::checkAllPlayersReady() const {
     bool hasConnectedPlayer = false;
 
@@ -227,6 +488,7 @@ void GameWorld::updateTick(float deltaTime) {
 
     farm.updateTick(deltaTime);
     dungeon.updateTick(deltaTime);
+    updateEnemyCombat(deltaTime);
 
     for (const auto& [id, player]: players) {
         gameMap.updatePlayerPosition(id, player.getMapPosition());
@@ -237,7 +499,65 @@ void GameWorld::updateTick(float deltaTime) {
         advanceToNextDay();
     }
 
+    collectFarmNotifications();
     snapshotTickId++;
+}
+
+void GameWorld::updateEnemyCombat(float deltaTime) {
+    for (uint8_t level = 1; level <= 10; ++level) {
+        DungeonLevel& dungeonLevel = dungeon.getLevel(level);
+
+        for (auto& enemy: dungeonLevel.getEnemies()) {
+            if (enemy->getIsDead()) {
+                continue;
+            }
+
+            // Busca el jugador consciente y conectado mas cercano en este nivel.
+            Player* target = nullptr;
+            float nearestDistance = 0.0f;
+            for (auto& [id, player]: players) {
+                if (!isPlayerConnected(id) || player.getIsUnconscious()) {
+                    continue;
+                }
+                const MapPosition& position = player.getMapPosition();
+                if (position.zone != MapZone::DUNGEON || position.dungeonLevel != level) {
+                    continue;
+                }
+
+                const float distance = distanceBetween(enemy->getPosition(), position.position);
+                if (target == nullptr || distance < nearestDistance) {
+                    target = &player;
+                    nearestDistance = distance;
+                }
+            }
+
+            if (target == nullptr) {
+                continue;
+            }
+
+            if (nearestDistance > ENEMY_ATTACK_RANGE) {
+                enemy->moveTowards(target->getPosition(), deltaTime);
+                continue;
+            }
+
+            if (enemy->canAttack()) {
+                target->takeDamage(enemy->getAttackDamage());
+                enemy->resetAttackCooldown();
+            }
+        }
+    }
+}
+
+void GameWorld::collectFarmNotifications() {
+    const std::vector<Notification> notifications = farm.takeNotifications();
+    pendingNotifications.insert(pendingNotifications.end(), notifications.begin(),
+                                notifications.end());
+}
+
+std::vector<Notification> GameWorld::takeNotifications() {
+    std::vector<Notification> notifications;
+    notifications.swap(pendingNotifications);
+    return notifications;
 }
 
 uint8_t GameWorld::getHour() const {

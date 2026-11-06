@@ -207,6 +207,7 @@ void load_player(const toml::table& root, GameConfig& config) {
     config.player.initial_energy = require_number(player, "initial_energy", "[player]");
     config.player.weapon_damage = require_number(player, "weapon_damage", "[player]");
     config.player.movement_speed = require_number(player, "movement_speed", "[player]");
+    config.player.action_energy_cost = require_number(player, "action_energy_cost", "[player]");
     config.player.initial_gold_min = checked_uint32(
             require_integer(player, "initial_gold_min", "[player]"), "player.initial_gold_min");
     config.player.initial_gold_max = checked_uint32(
@@ -216,6 +217,7 @@ void load_player(const toml::table& root, GameConfig& config) {
     require_positive(config.player.initial_energy, "player.initial_energy");
     require_positive(config.player.weapon_damage, "player.weapon_damage");
     require_positive(config.player.movement_speed, "player.movement_speed");
+    require_positive(config.player.action_energy_cost, "player.action_energy_cost");
     if (config.player.initial_gold_min > config.player.initial_gold_max) {
         throw std::runtime_error("player.initial_gold_min cannot be greater than initial_gold_max");
     }

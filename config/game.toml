@@ -27,6 +27,9 @@ weapon_damage = 10.0
 # Velocidad base de movimiento (se reduce a la mitad con energía <= 10%).
 movement_speed = 100.0
 
+# Energía que consume cada acción exitosa (usar herramienta o atacar).
+action_energy_cost = 2.0
+
 # Oro inicial aleatorio entre estos dos valores (enunciado: entre 0 y 100).
 initial_gold_min = 0
 initial_gold_max = 100

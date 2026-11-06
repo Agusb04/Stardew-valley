@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "server/network/SenderMessages/NotificationMessage.h"
 #include "server/network/SenderMessages/SnapshotMessage.h"
 
 namespace {
@@ -74,6 +75,30 @@ void GameLoop::sendSnapshots() {
                 } catch (const ClosedQueue&) {
                     // Ignora si la cola saliente esta cerrada
                 }
+            }
+        }
+    }
+}
+
+void GameLoop::sendNotifications() {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    const std::vector<Notification> notifications = gameWorld.takeNotifications();
+    if (notifications.empty()) {
+        return;
+    }
+
+    for (const auto& playerEntry: gameWorld.getPlayers()) {
+        const uint16_t playerId = playerEntry.first;
+        if (!gameWorld.isPlayerConnected(playerId)) {
+            continue;
+        }
+
+        auto it = senders.find(playerId);
+        if (it != senders.end() && it->second) {
+            try {
+                it->second->try_push(std::make_unique<NotificationMessage>(notifications));
+            } catch (const ClosedQueue&) {
+                // Ignora si la cola saliente esta cerrada
             }
         }
     }
@@ -246,6 +271,7 @@ void GameLoop::run() {
 
         updateTick(elapsed.count());
         sendSnapshots();
+        sendNotifications();
 
         std::this_thread::sleep_until(tickStart + TICK_DURATION);
     }

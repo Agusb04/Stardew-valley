@@ -6,6 +6,7 @@ target_sources(taller_tests
     game_loop_test.cpp
     game_world_integration_test.cpp
     inventory_chest_test.cpp
+    item_factory_test.cpp
     lobby_state_test.cpp
     player_inventory_test.cpp
     player_map_position_test.cpp
@@ -23,6 +24,7 @@ target_sources(taller_tests
     ../server/model/farming/farm.cpp
     ../server/model/farming/farmTile.cpp
     ../server/model/gameWorld.cpp
+    ../server/model/items/itemFactory.cpp
     ../server/model/map/gameMap.cpp
     ../server/model/mining/rockNode.cpp
     ../server/protocol/ServerProtocol.cpp

@@ -49,6 +49,7 @@ public:
 
     void updateTick(float deltaTime);
     void sendSnapshots();
+    void sendNotifications();
     std::vector<std::pair<uint16_t, Snapshot>> makeSnapshots() const;
 
     bool addPlayer(uint16_t playerId, const std::string& playerName,

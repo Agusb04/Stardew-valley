@@ -3,6 +3,11 @@ target_sources(taller_common
     # .cpp files
     config/config_loader.cpp
     commands/GameCommandFactory.cpp
+    commands/action/AttackCommand.cpp
+    commands/action/CollectAnimalProductCommand.cpp
+    commands/action/HarvestCropCommand.cpp
+    commands/action/PlantCropCommand.cpp
+    commands/action/UseToolCommand.cpp
     commands/movement/MoveCommand.cpp
     items/ItemCatalog.cpp
     networking/liberror.cpp
@@ -18,6 +23,10 @@ target_sources(taller_common
     commands/GameCommand.h
     commands/GameCommandFactory.h
     commands/action/AttackCommand.h
+    commands/action/CollectAnimalProductCommand.h
+    commands/action/HarvestCropCommand.h
+    commands/action/PlantCropCommand.h
+    commands/action/UseToolCommand.h
     commands/movement/MoveCommand.h
     constants/lobby/CreateGameResult.h
     constants/lobby/GameInfo.h
@@ -33,6 +42,7 @@ target_sources(taller_common
     constants/model/ItemType.h
     constants/model/MapZone.h
     constants/model/MineralType.h
+    constants/model/NotificationType.h
     constants/model/PlayerState.h
     constants/model/PointOfInterest.h
     constants/model/Position.h
@@ -48,6 +58,7 @@ target_sources(taller_common
     networking/resolver.h
     networking/resolvererror.h
     networking/socket.h
+    notifications/Notification.h
     protocolo/protocol.h
     queue.h
     snapshots/EntityDTO.h

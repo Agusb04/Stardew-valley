@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace {
 
@@ -56,12 +57,25 @@ bool Farm::plant(float x, float y, CropSpecies species) {
         return false;
     }
     nextCropId++;
+
+    if (tile->needsWater()) {
+        pendingNotifications.push_back(
+                Notification{NotificationType::WATER_NEEDED, tile->getPosition(), 0});
+    }
     return true;
 }
 
 bool Farm::water(float x, float y) {
     FarmTile* tile = findTile(x, y);
-    return tile != nullptr && tile->water();
+    if (tile == nullptr || !tile->water()) {
+        return false;
+    }
+
+    if (tile->needsWater()) {
+        pendingNotifications.push_back(
+                Notification{NotificationType::WATER_NEEDED, tile->getPosition(), 0});
+    }
+    return true;
 }
 
 std::optional<HarvestResult> Farm::harvest(float x, float y) {
@@ -168,12 +182,33 @@ void Farm::advanceDay() {
 
     for (auto& [key, tile]: tiles) {
         tile.advanceDay();
+        if (tile.hasCrop() && tile.needsWater()) {
+            pendingNotifications.push_back(
+                    Notification{NotificationType::WATER_NEEDED, tile.getPosition(), 0});
+        }
     }
 
     for (auto& animal: animals) {
+        const bool hadProduct = animal.isProductReady();
+        const NotificationType productType = animal.getType() == AnimalType::COW ?
+                                                     NotificationType::MILK_READY :
+                                                     NotificationType::EGGS_READY;
         const uint8_t dropped = animal.advanceDay();
+
+        if (!hadProduct && animal.isProductReady()) {
+            pendingNotifications.push_back(
+                    Notification{productType, animal.getPosition(), animal.getProductQuantity()});
+        }
         if (dropped > 0) {
             dropProduct(animal.getType(), animal.getPosition(), dropped);
+            pendingNotifications.push_back(
+                    Notification{productType, animal.getPosition(), dropped});
         }
     }
+}
+
+std::vector<Notification> Farm::takeNotifications() {
+    std::vector<Notification> notifications;
+    notifications.swap(pendingNotifications);
+    return notifications;
 }

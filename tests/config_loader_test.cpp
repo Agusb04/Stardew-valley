@@ -48,6 +48,7 @@ initial_health = 100.0
 initial_energy = 100.0
 weapon_damage = 10.0
 movement_speed = 100.0
+action_energy_cost = 2.0
 initial_gold_min = 0
 initial_gold_max = 100
 
