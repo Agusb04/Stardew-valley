@@ -16,4 +16,13 @@ target_sources(taller_client
     ui/screens/lobby/LobbyScreen.h
     ui/screens/lobby/LobbyScreen.cpp
     ui/utils/SpriteUtils.h
+    ui/utils/SpriteLineEdit.h
+    ui/utils/SpriteLineEdit.cpp
+    ui/screens/joinGame/CharacterCreationScreen.h
+    ui/screens/joinGame/CharacterCreationScreen.cpp
+    ui/screens/joinGame/CharacterConfig.h
+    ui/screens/joinGame/ValueSelectorWidget.h
+    ui/screens/joinGame/ValueSelectorWidget.cpp
+    character/CharacterRenderer.h
+    character/CharacterRenderer.cpp
 )

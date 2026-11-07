@@ -1,10 +1,12 @@
 #include "SettingsScreen.h"
 
+#include <QVBoxLayout>
+
+#include "common/constants/ui/UIConstants.h"
+
 SettingsScreen::SettingsScreen(QWidget* parent): BaseScreen(parent) {
     // 1. Fondo completo de configuración
-    QPixmap bg("assets/Menu/SettingsBackground.png");
-    QPixmap background = bg.copy(0, 0, bg.width(), bg.height());
-    setBackgroundPixmap(background);
+    setBackgroundImage(UIPaths::SETTINGS_BG);
 
     // 2. Layout Principal
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
@@ -14,9 +16,5 @@ SettingsScreen::SettingsScreen(QWidget* parent): BaseScreen(parent) {
     mainLayout->addStretch();
 
     // 3. Botón Volver posicionado abajo a la derecha
-    QHBoxLayout* bottomLayout = new QHBoxLayout();
-    bottomLayout->addStretch();                                       // 1° Empuja a la derecha
-    bottomLayout->addWidget(createBackButton(ScreenType::MainMenu));  // 2° Botón a la derecha
-
-    mainLayout->addLayout(bottomLayout);
+    addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
 }

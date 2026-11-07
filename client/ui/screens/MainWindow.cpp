@@ -2,26 +2,30 @@
 
 #include <QStackedWidget>
 
+#include "ui/screens/joinGame/CharacterCreationScreen.h"
 #include "ui/screens/lobby/LobbyScreen.h"
 #include "ui/screens/menu/MainMenuScreen.h"
 #include "ui/screens/settings/SettingsScreen.h"
+
 MainWindow::MainWindow(QWidget* parent):
         QMainWindow(parent), stackedWidget(new QStackedWidget(this)) {
     setWindowTitle("Stardew Valley - Lobby");
-    setFixedSize(1000, 800);
 
-    // Asignar el QStackedWidget como el contenedor central de la ventana
+    stackedWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setCentralWidget(stackedWidget);
 
-    // Instanciar y registrar las pantallas en el gestor
+    // Si querés que sea transparente a los bordes del sistema
+    setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+
+    showFullScreen();
+
     registerScreen(ScreenType::MainMenu, new MainMenuScreen(this));
     registerScreen(ScreenType::Lobby, new LobbyScreen(this));
     registerScreen(ScreenType::Settings, new SettingsScreen(this));
+    registerScreen(ScreenType::CreateGame, new CharacterCreationScreen(this));
 
-    // Definir la pantalla inicial al abrir la aplicación
     onChangeScreenRequested(ScreenType::MainMenu);
 }
-
 void MainWindow::registerScreen(ScreenType type, BaseScreen* screen) {
     screens[type] = screen;
     stackedWidget->addWidget(screen);

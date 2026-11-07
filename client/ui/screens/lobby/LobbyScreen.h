@@ -3,6 +3,9 @@
 
 #include "ui/screens/BaseScreen.h"
 
+class SpriteLineEdit;
+class SpriteButton;
+
 class LobbyScreen: public BaseScreen {
     Q_OBJECT
 
@@ -12,7 +15,10 @@ public:
 
 private slots:
     void joinGame();
-    void goBack();
+
+private:
+    SpriteLineEdit* codeInput;
+    SpriteButton* joinButton;
 };
 
 #endif  // LOBBY_SCREEN_H

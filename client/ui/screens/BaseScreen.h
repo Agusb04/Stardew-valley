@@ -6,8 +6,12 @@
 #include <QPixmap>
 #include <QVBoxLayout>
 #include <QWidget>
-enum class ScreenType { MainMenu, Lobby, CreateGame, Settings };
+
+#include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
+#include "ui/utils/SpriteUtils.h"
+
+enum class ScreenType { MainMenu, Lobby, CreateGame, Settings };
 
 class BaseScreen: public QWidget {
     Q_OBJECT
@@ -27,11 +31,17 @@ protected:
     void setBackgroundImage(const QString& imagePath);
     void setBackgroundPixmap(const QPixmap& pixmap);
 
-    // Carga imágenes aplicando Color Key (haciendo transparente el fondo negro)
-    static QPixmap loadTransparentPixmap(const QString& path, QColor keyColor = Qt::black);
+    // Carga imágenes aplicando Color Key delegando a SpriteUtils
+    static QPixmap loadTransparentPixmap(const QString& path, QColor keyColor = Qt::black) {
+        return SpriteUtils::loadTransparentPixmap(path, keyColor);
+    }
 
     // Helper para instanciar el botón "Volver" común recortado
     SpriteButton* createBackButton(ScreenType targetScreen = ScreenType::MainMenu);
+
+    // Helper para agregar la barra inferior con botón volver directamente al layout principal
+    void addBackButtonToLayout(QBoxLayout* parentLayout,
+                               ScreenType targetScreen = ScreenType::MainMenu);
 
     void paintEvent(QPaintEvent* event) override;
 

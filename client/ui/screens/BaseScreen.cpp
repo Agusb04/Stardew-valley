@@ -1,23 +1,16 @@
 #include "BaseScreen.h"
 
-#include <QImage>
 #include <QPainter>
 
+#include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
+#include "ui/utils/SpriteUtils.h"
 
 BaseScreen::BaseScreen(QWidget* parent): QWidget(parent) {}
 
-QPixmap BaseScreen::loadTransparentPixmap(const QString& path, QColor keyColor) {
-    QImage image(path);
-    image = image.convertToFormat(QImage::Format_ARGB32);
-    QImage mask = image.createMaskFromColor(keyColor.rgb(), Qt::MaskOutColor);
-    image.setAlphaChannel(mask);
-    return QPixmap::fromImage(image);
-}
-
 SpriteButton* BaseScreen::createBackButton(ScreenType targetScreen) {
-    const QString logicPath = "assets/Menu/SettingsLogicButtons.png";
-    QPixmap sheet = loadTransparentPixmap(logicPath);
+    const QString logicPath = UIPaths::SETTINGS_LOGIC_BUTTONS;
+    QPixmap sheet = SpriteUtils::loadTransparentPixmap(logicPath);
 
     int colW = sheet.width() / 6;
     int rowH = sheet.height() / 6;
@@ -29,13 +22,24 @@ SpriteButton* BaseScreen::createBackButton(ScreenType targetScreen) {
     QRect pressed(btnW * 2, y, btnW, rowH);
 
     SpriteButton* backBtn = new SpriteButton(logicPath, normal, hover, pressed, normal, this);
-    backBtn->setFixedSize(normal.width() * 0.35, normal.height() * 0.35);
 
-    // Conexión automática para cambiar a la pantalla destino
+    // Sugerimos un tamaño mínimo/preferido
+    backBtn->setMinimumSize(120, 40);
+
     connect(backBtn, &QPushButton::clicked, this,
             [this, targetScreen]() { emit requestScreenChange(targetScreen); });
 
     return backBtn;
+}
+
+void BaseScreen::addBackButtonToLayout(QBoxLayout* parentLayout, ScreenType targetScreen) {
+    if (!parentLayout)
+        return;
+
+    QHBoxLayout* bottomLayout = new QHBoxLayout();
+    bottomLayout->addStretch();
+    bottomLayout->addWidget(createBackButton(targetScreen));
+    parentLayout->addLayout(bottomLayout);
 }
 
 void BaseScreen::setBackgroundImage(const QString& imagePath) {
@@ -51,7 +55,10 @@ void BaseScreen::setBackgroundPixmap(const QPixmap& pixmap) {
 void BaseScreen::paintEvent(QPaintEvent* event) {
     QPainter painter(this);
     if (!backgroundPixmap.isNull()) {
-        painter.drawPixmap(rect(), backgroundPixmap);
+        // Escalar la imagen recortada para llenar la pantalla manteniendo nitidez
+        QPixmap scaledBg =
+                backgroundPixmap.scaled(size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        painter.drawPixmap(rect(), scaledBg);
     }
     QWidget::paintEvent(event);
 }

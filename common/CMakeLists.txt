@@ -41,6 +41,8 @@ target_sources(taller_common
     constants/model/Tools.h
     constants/model/cropTypes.h
     constants/ServerMessages/ServerMessageType.h
+    constants/ui/SpritesSizes.h
+    constants/ui/UIConstants.h
     GameOperation.h
     items/ItemCatalog.h
     items/ItemDefinition.h

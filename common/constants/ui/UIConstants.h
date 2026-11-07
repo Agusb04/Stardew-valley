@@ -1,0 +1,19 @@
+#ifndef UI_CONSTANTS_H
+#define UI_CONSTANTS_H
+
+namespace UIPaths {
+
+// Fondos
+inline constexpr const char* MAIN_MENU_BG = "assets/Menu/Background.png";
+inline constexpr const char* SETTINGS_BG = "assets/Menu/SettingsBackground.png";
+
+// UI Buttons y Controles
+inline constexpr const char* LOBBY_BUTTONS = "assets/Menu/LobbyButtons.png";
+inline constexpr const char* SETTINGS_BUTTON = "assets/Menu/SettingsButton.png";
+inline constexpr const char* SETTINGS_LOGIC_BUTTONS = "assets/Menu/SettingsLogicButtons.png";
+inline constexpr const char* LOGO = "assets/Menu/Logo.png";
+inline constexpr const char* PLAIN_TEXT_INPUT = "assets/Menu/PlainText.png";
+
+}  // namespace UIPaths
+
+#endif  // UI_CONSTANTS_H
