@@ -8,6 +8,7 @@
 
 #include "common/constants/model/PlayerState.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "common/constants/model/TileGrid.h"
 #include "common/items/ItemId.h"
 #include "server/model/items/itemFactory.h"
 
@@ -15,30 +16,41 @@ namespace {
 
 // Radio alrededor de PLAYER_BED dentro del cual se considera que el jugador durmió en la cama.
 constexpr float BED_INTERACTION_RADIUS = 5.0f;
-constexpr float MINING_RADIUS = 2.0f;
 constexpr float ATTACK_RADIUS = 2.0f;
-constexpr float COLLECT_RADIUS = 2.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
 }
 
-RockNode* nearestRock(DungeonLevel& level, const Position& origin) {
-    RockNode* nearest = nullptr;
-    float nearestDistance = MINING_RADIUS;
+RockNode* rockAtTile(DungeonLevel& level, const Position& tilePosition) {
+    auto& rocks = level.getRocks();
 
-    for (auto& rock: level.getRocks()) {
-        if (rock.getIsMined()) {
-            continue;
-        }
-        const float distance = distanceBetween(rock.getPosition(), origin);
-        if (distance <= nearestDistance) {
-            nearest = &rock;
-            nearestDistance = distance;
-        }
+    const auto rock =
+            std::find_if(rocks.begin(), rocks.end(), [&tilePosition](const RockNode& candidate) {
+                return !candidate.getIsMined() &&
+                       TileGrid::sameTile(candidate.getPosition(), tilePosition);
+            });
+
+    return rock == rocks.end() ? nullptr : &(*rock);
+}
+
+MapPosition interactionTarget(const Player& player) {
+    const MapPosition current = player.getMapPosition();
+    return {TileGrid::adjacent(current.position, player.getFacingDirection()), current.zone,
+            current.dungeonLevel};
+}
+
+void faceMovement(Player& player, float dx, float dy) {
+    if (dx == 0.0f && dy == 0.0f) {
+        return;
     }
-    return nearest;
+
+    if (std::abs(dx) >= std::abs(dy)) {
+        player.setFacingDirection(dx < 0.0f ? Direction::LEFT : Direction::RIGHT);
+    } else {
+        player.setFacingDirection(dy < 0.0f ? Direction::UP : Direction::DOWN);
+    }
 }
 
 bool matchesDirection(const Position& origin, const Position& target, Direction direction) {
@@ -222,6 +234,8 @@ bool GameWorld::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
         return false;
     }
 
+    faceMovement(*player, dx, dy);
+
     MapPosition next = player->getMapPosition();
     const float speed = player->getMovementSpeed() * player->getSpeedMultiplier();
     next.position.x += dx * speed * deltaTime;
@@ -265,8 +279,9 @@ bool GameWorld::plantCrop(uint16_t playerId, CropSpecies species) {
         return false;
     }
 
-    const Position position = player->getPosition();
-    if (!farm.plant(position.x, position.y, species)) {
+    const MapPosition target = interactionTarget(*player);
+    if (!GameMap::isPositionWalkable(target) ||
+        !farm.plant(target.position.x, target.position.y, species)) {
         player->addItem(*seed);
         return false;
     }
@@ -282,18 +297,20 @@ bool GameWorld::useTool(uint16_t playerId, Tools tool) {
     }
 
     const MapPosition mapPosition = player->getMapPosition();
-    const Position position = mapPosition.position;
+    const MapPosition target = interactionTarget(*player);
 
     switch (tool) {
         case Tools::SHOVEL: {
-            if (mapPosition.zone != MapZone::FARM || !farm.till(position.x, position.y)) {
+            if (mapPosition.zone != MapZone::FARM || !GameMap::isPositionWalkable(target) ||
+                !farm.till(target.position.x, target.position.y)) {
                 return false;
             }
             player->consumeEnergy(config.player.action_energy_cost);
             return true;
         }
         case Tools::WATERING_CAN: {
-            if (mapPosition.zone != MapZone::FARM || !farm.water(position.x, position.y)) {
+            if (mapPosition.zone != MapZone::FARM || !GameMap::isPositionWalkable(target) ||
+                !farm.water(target.position.x, target.position.y)) {
                 return false;
             }
             player->consumeEnergy(config.player.action_energy_cost);
@@ -305,7 +322,12 @@ bool GameWorld::useTool(uint16_t playerId, Tools tool) {
                 return false;
             }
 
-            RockNode* rock = nearestRock(dungeon.getLevel(mapPosition.dungeonLevel), position);
+            if (!GameMap::isPositionWalkable(target)) {
+                return false;
+            }
+
+            RockNode* rock =
+                    rockAtTile(dungeon.getLevel(mapPosition.dungeonLevel), target.position);
             if (rock == nullptr) {
                 return false;
             }
@@ -346,8 +368,12 @@ bool GameWorld::harvestCrop(uint16_t playerId) {
         return false;
     }
 
-    const Position position = player->getPosition();
-    const auto harvest = farm.harvest(position.x, position.y);
+    const MapPosition target = interactionTarget(*player);
+    if (!GameMap::isPositionWalkable(target)) {
+        return false;
+    }
+
+    const auto harvest = farm.harvest(target.position.x, target.position.y);
     if (!harvest.has_value()) {
         return false;
     }
@@ -358,7 +384,7 @@ bool GameWorld::harvestCrop(uint16_t playerId) {
     }
 
     if (!player->addItem(*stack)) {
-        dropItem(*stack, player->getMapPosition());
+        dropItem(*stack, target);
     }
     player->consumeEnergy(config.player.action_energy_cost);
     return true;
@@ -371,10 +397,14 @@ bool GameWorld::collectAnimalProduct(uint16_t playerId) {
         return false;
     }
 
-    const Position position = player->getPosition();
-    std::optional<AnimalProduct> product = farm.collectAnimalProduct(position, COLLECT_RADIUS);
+    const MapPosition target = interactionTarget(*player);
+    if (!GameMap::isPositionWalkable(target)) {
+        return false;
+    }
+
+    std::optional<AnimalProduct> product = farm.collectAnimalProductAt(target.position);
     if (!product.has_value()) {
-        product = farm.pickUpDroppedProduct(position, COLLECT_RADIUS);
+        product = farm.pickUpDroppedProductAt(target.position);
     }
     if (!product.has_value()) {
         return false;
@@ -397,6 +427,8 @@ bool GameWorld::attack(uint16_t playerId, Direction direction) {
     if (player == nullptr || player->getIsUnconscious()) {
         return false;
     }
+
+    player->setFacingDirection(direction);
 
     const MapPosition mapPosition = player->getMapPosition();
     if (mapPosition.zone != MapZone::DUNGEON || mapPosition.dungeonLevel < 1 ||
@@ -612,7 +644,7 @@ Snapshot GameWorld::makeSnapshot(std::optional<uint16_t> viewerId, bool includeD
         dto.name = player.getName();
         dto.x = toU16(player.getPosition().x);
         dto.y = toU16(player.getPosition().y);
-        dto.direction = 0;
+        dto.direction = static_cast<uint8_t>(player.getFacingDirection());
         dto.state = static_cast<uint8_t>(playerStateOf(player));
         dto.hp = toU16(player.getHealth());
         dto.maxHp = toU16(player.getMaxHealth());
