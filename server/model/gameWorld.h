@@ -25,6 +25,8 @@
 #include "server/model/farming/farm.h"
 #include "server/model/items/groundItem.h"
 #include "server/model/map/gameMap.h"
+#include "server/model/social/chatService.h"
+#include "server/model/social/giftService.h"
 
 class GameWorld {
 private:
@@ -43,6 +45,8 @@ private:
     std::unordered_set<uint16_t> connectedPlayers;
     std::vector<GroundItem> groundItems;
     std::vector<Notification> pendingNotifications;
+    ChatService chat;
+    GiftService gifts;
     std::mt19937 rng{std::random_device{}()};
 
     // Reloj del juego. La duracion del dia sale de GameRulesConfig.
@@ -58,6 +62,7 @@ private:
     void updateEnemyCombat(float deltaTime);
     void collectFarmNotifications();
     void dropItem(const ItemStack& stack, const MapPosition& position);
+    void drainOrphanedGiftItems();
     float getSecondsPerGameHour() const { return dayDurationSeconds / GAME_HOURS_PER_DAY; }
 
 public:
@@ -125,6 +130,19 @@ public:
     bool harvestCrop(uint16_t playerId);
     bool collectAnimalProduct(uint16_t playerId);
     bool attack(uint16_t playerId, Direction direction);
+
+    // Chat y regalos
+    bool sendChat(uint16_t senderId, const std::string& text);
+    bool sendBroadcastChat(uint16_t senderId, const std::string& text);
+    bool sendPrivateChat(uint16_t senderId, const std::string& recipientName,
+                         const std::string& text);
+    bool offerGift(uint16_t senderId, uint16_t recipientId, uint8_t slot, uint8_t quantity);
+    bool respondToGift(uint16_t recipientId, uint32_t giftId, bool accept);
+    void cancelGiftsFor(uint16_t playerId);
+
+    std::vector<PendingChat> takePendingChats();
+    std::vector<PendingGiftOffer> takePendingGiftOffers();
+    std::vector<PendingGiftResult> takePendingGiftResults();
 
     // Getters del estado del mundo
     uint32_t getCurrentDay() const { return currentDay; }

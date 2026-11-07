@@ -7,6 +7,9 @@
 #include <utility>
 #include <vector>
 
+#include "server/network/SenderMessages/ChatMessage.h"
+#include "server/network/SenderMessages/GiftOfferMessage.h"
+#include "server/network/SenderMessages/GiftResultMessage.h"
 #include "server/network/SenderMessages/NotificationMessage.h"
 #include "server/network/SenderMessages/SnapshotMessage.h"
 
@@ -104,6 +107,63 @@ void GameLoop::sendNotifications() {
     }
 }
 
+void GameLoop::sendChatMessages() {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    const std::vector<PendingChat> chats = gameWorld.takePendingChats();
+
+    auto pushChat = [this](uint16_t playerId, const ChatDTO& chat) {
+        auto it = senders.find(playerId);
+        if (it == senders.end() || !it->second) {
+            return;
+        }
+        try {
+            it->second->try_push(std::make_unique<ChatMessage>(chat));
+        } catch (const ClosedQueue&) {
+            // Ignora si la cola saliente esta cerrada.
+        }
+    };
+
+    for (const auto& pending: chats) {
+        if (!pending.recipientId.has_value()) {
+            for (const auto& playerEntry: gameWorld.getPlayers()) {
+                if (gameWorld.isPlayerConnected(playerEntry.first)) {
+                    pushChat(playerEntry.first, pending.dto);
+                }
+            }
+            continue;
+        }
+
+        pushChat(*pending.recipientId, pending.dto);
+        if (*pending.recipientId != pending.dto.senderId) {
+            pushChat(pending.dto.senderId, pending.dto);
+        }
+    }
+}
+
+void GameLoop::sendGiftMessages() {
+    std::lock_guard<std::mutex> lock(loopMtx);
+
+    auto pushMessage = [this](uint16_t playerId, std::unique_ptr<OutGoingMessage> message) {
+        auto it = senders.find(playerId);
+        if (it == senders.end() || !it->second) {
+            return;
+        }
+        try {
+            it->second->try_push(std::move(message));
+        } catch (const ClosedQueue&) {
+            // Ignora si la cola saliente esta cerrada.
+        }
+    };
+
+    for (const auto& pending: gameWorld.takePendingGiftOffers()) {
+        pushMessage(pending.targetId, std::make_unique<GiftOfferMessage>(pending.offer));
+    }
+
+    for (const auto& pending: gameWorld.takePendingGiftResults()) {
+        pushMessage(pending.targetId, std::make_unique<GiftResultMessage>(pending.result));
+    }
+}
+
 std::vector<std::pair<uint16_t, Snapshot>> GameLoop::makeSnapshots() const {
     std::lock_guard<std::mutex> lock(loopMtx);
     std::vector<std::pair<uint16_t, Snapshot>> snapshots;
@@ -171,6 +231,7 @@ void GameLoop::onPlayerDisconnected(uint16_t clientId) {
     std::lock_guard<std::mutex> lock(loopMtx);
     senders.erase(clientId);
     gameWorld.disconnectPlayer(clientId);
+    gameWorld.cancelGiftsFor(clientId);
 
     if (gameWorld.getState() == GameState::ACTIVE && !gameWorld.hasConnectedPlayers()) {
         gameWorld.pause();
@@ -270,6 +331,8 @@ void GameLoop::run() {
         }
 
         updateTick(elapsed.count());
+        sendChatMessages();
+        sendGiftMessages();
         sendSnapshots();
         sendNotifications();
 

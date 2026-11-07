@@ -105,3 +105,33 @@ void ServerProtocol::sendNotifications(const std::vector<Notification>& notifica
         sendByte(notification.quantity);
     }
 }
+
+void ServerProtocol::sendChat(const ChatDTO& chat) {
+    sendByte(static_cast<uint8_t>(ServerOperation::CHAT));
+    sendU16(chat.senderId);
+    sendString(chat.senderName);
+    sendString(chat.text);
+    sendByte(chat.isPrivate ? 1 : 0);
+}
+
+void ServerProtocol::sendGiftOffer(const GiftOfferDTO& offer) {
+    sendByte(static_cast<uint8_t>(ServerOperation::GIFT_OFFER));
+    sendU32(offer.giftId);
+    sendU16(offer.senderId);
+    sendString(offer.senderName);
+    sendU16(offer.itemId);
+    sendByte(offer.quantity);
+    sendByte(offer.quality);
+}
+
+void ServerProtocol::sendGiftResult(const GiftResultDTO& result) {
+    sendByte(static_cast<uint8_t>(ServerOperation::GIFT_RESULT));
+    sendU32(result.giftId);
+    sendU16(result.senderId);
+    sendU16(result.recipientId);
+    sendU16(result.itemId);
+    sendByte(result.quantity);
+    sendByte(result.quality);
+    sendByte(static_cast<uint8_t>(result.status));
+    sendString(result.message);
+}

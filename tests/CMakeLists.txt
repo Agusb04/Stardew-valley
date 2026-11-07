@@ -1,8 +1,10 @@
 target_sources(taller_tests
     PRIVATE
+    chat_test.cpp
     config_loader_test.cpp
     dungeon_spawns_test.cpp
     farm_tick_test.cpp
+    gift_test.cpp
     game_loop_test.cpp
     game_world_integration_test.cpp
     inventory_chest_test.cpp
@@ -27,5 +29,7 @@ target_sources(taller_tests
     ../server/model/items/itemFactory.cpp
     ../server/model/map/gameMap.cpp
     ../server/model/mining/rockNode.cpp
+    ../server/model/social/chatService.cpp
+    ../server/model/social/giftService.cpp
     ../server/protocol/ServerProtocol.cpp
 )

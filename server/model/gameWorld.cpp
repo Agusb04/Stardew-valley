@@ -19,6 +19,7 @@ constexpr float MINING_RADIUS = 2.0f;
 constexpr float ATTACK_RADIUS = 2.0f;
 constexpr float COLLECT_RADIUS = 2.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
+constexpr float GIFT_INTERACTION_RADIUS = 3.0f;
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
@@ -418,6 +419,139 @@ bool GameWorld::attack(uint16_t playerId, Direction direction) {
     }
 
     return true;
+}
+
+bool GameWorld::sendChat(uint16_t senderId, const std::string& text) {
+    const Player* sender = getPlayer(senderId);
+    if (sender == nullptr || !isPlayerConnected(senderId)) {
+        return false;
+    }
+
+    const auto parsed = ChatService::parse(text);
+    if (!parsed.has_value()) {
+        return false;
+    }
+
+    if (!parsed->isPrivate) {
+        return chat.addBroadcast(senderId, sender->getName(), parsed->body);
+    }
+
+    const auto recipientId = findPlayerByName(parsed->target);
+    if (!recipientId.has_value() || !isPlayerConnected(*recipientId)) {
+        return false;
+    }
+
+    return chat.addPrivate(senderId, sender->getName(), *recipientId, parsed->body);
+}
+
+bool GameWorld::sendBroadcastChat(uint16_t senderId, const std::string& text) {
+    const Player* sender = getPlayer(senderId);
+    if (sender == nullptr || !isPlayerConnected(senderId)) {
+        return false;
+    }
+    return chat.addBroadcast(senderId, sender->getName(), text);
+}
+
+bool GameWorld::sendPrivateChat(uint16_t senderId, const std::string& recipientName,
+                                const std::string& text) {
+    const Player* sender = getPlayer(senderId);
+    if (sender == nullptr || !isPlayerConnected(senderId)) {
+        return false;
+    }
+
+    const auto recipientId = findPlayerByName(recipientName);
+    if (!recipientId.has_value() || !isPlayerConnected(*recipientId)) {
+        return false;
+    }
+
+    return chat.addPrivate(senderId, sender->getName(), *recipientId, text);
+}
+
+bool GameWorld::offerGift(uint16_t senderId, uint16_t recipientId, uint8_t slot, uint8_t quantity) {
+    Player* sender = getPlayer(senderId);
+    if (sender == nullptr || !isPlayerConnected(senderId)) {
+        return false;
+    }
+
+    const auto stack = sender->getInventorySlot(slot);
+    std::optional<ItemStack> requestedStack;
+    const ItemStack* stackPtr = nullptr;
+    if (stack.has_value()) {
+        stackPtr = &*stack;
+        if (quantity > 0 && quantity <= stack->quantity) {
+            requestedStack = ItemStack{stack->item, quantity};
+            stackPtr = &*requestedStack;
+        }
+    }
+
+    const Player* recipient = getPlayer(recipientId);
+    if (recipient == nullptr || !isPlayerConnected(recipientId)) {
+        gifts.enqueueOfferFailure(senderId, recipientId, stackPtr,
+                                  GiftOfferError::PLAYER_UNAVAILABLE);
+        return false;
+    }
+
+    if (senderId == recipientId) {
+        gifts.enqueueOfferFailure(senderId, recipientId, stackPtr, GiftOfferError::SELF_GIFT);
+        return false;
+    }
+
+    if (!GameMap::isInInteractionRange(sender->getMapPosition(), recipient->getMapPosition(),
+                                       GIFT_INTERACTION_RADIUS)) {
+        gifts.enqueueOfferFailure(senderId, recipientId, stackPtr, GiftOfferError::OUT_OF_RANGE);
+        return false;
+    }
+
+    const bool offered = gifts.offer(*sender, *recipient, slot, quantity);
+    drainOrphanedGiftItems();
+    return offered;
+}
+
+bool GameWorld::respondToGift(uint16_t recipientId, uint32_t giftId, bool accept) {
+    Player* recipient = getPlayer(recipientId);
+    if (recipient == nullptr || !isPlayerConnected(recipientId)) {
+        return false;
+    }
+
+    const auto senderId = gifts.senderOf(giftId);
+    if (!senderId.has_value() || !isPlayerConnected(*senderId)) {
+        return false;
+    }
+
+    Player* sender = getPlayer(*senderId);
+    if (sender == nullptr) {
+        return false;
+    }
+
+    const bool responded = gifts.respond(*recipient, *sender, giftId, accept);
+    drainOrphanedGiftItems();
+    return responded;
+}
+
+void GameWorld::cancelGiftsFor(uint16_t playerId) {
+    gifts.cancelFor(playerId, [this](uint16_t id) { return getPlayer(id); });
+    drainOrphanedGiftItems();
+}
+
+std::vector<PendingChat> GameWorld::takePendingChats() { return chat.takePending(); }
+
+std::vector<PendingGiftOffer> GameWorld::takePendingGiftOffers() {
+    return gifts.takePendingOffers();
+}
+
+std::vector<PendingGiftResult> GameWorld::takePendingGiftResults() {
+    return gifts.takePendingResults();
+}
+
+void GameWorld::drainOrphanedGiftItems() {
+    for (const auto& orphan: gifts.takeOrphanedItems()) {
+        const Player* player = getPlayer(orphan.playerId);
+        if (player != nullptr) {
+            dropItem(orphan.stack, player->getMapPosition());
+        } else {
+            dropItem(orphan.stack, gameMap.getPoiPosition(PointOfInterest::PLAYER_BED));
+        }
+    }
 }
 
 void GameWorld::dropItem(const ItemStack& stack, const MapPosition& position) {

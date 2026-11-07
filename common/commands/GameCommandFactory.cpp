@@ -1,13 +1,26 @@
 #include "GameCommandFactory.h"
 
 #include <memory>
+#include <string>
+#include <utility>
 
 #include "action/AttackCommand.h"
 #include "action/CollectAnimalProductCommand.h"
 #include "action/HarvestCropCommand.h"
 #include "action/PlantCropCommand.h"
 #include "action/UseToolCommand.h"
+#include "chat/ChatCommand.h"
+#include "gift/GiveGiftCommand.h"
+#include "gift/RespondGiftCommand.h"
 #include "movement/MoveCommand.h"
+
+namespace {
+
+std::string receiveString(Protocol& protocol) {
+    return protocol.receiveString(protocol.receiveU16());
+}
+
+}  // namespace
 
 GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::MOVE] = &GameCommandFactory::createMoveCommand;
@@ -17,6 +30,11 @@ GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::COLLECT_ANIMAL_PRODUCT] =
             &GameCommandFactory::createCollectAnimalProductCommand;
     commands[GameOperation::ATTACK] = &GameCommandFactory::createAttackCommand;
+    commands[GameOperation::CHAT_COMMAND] = &GameCommandFactory::createChatCommand;
+    commands[GameOperation::CHAT_BROADCAST] = &GameCommandFactory::createChatBroadcastCommand;
+    commands[GameOperation::CHAT_PRIVATE] = &GameCommandFactory::createChatPrivateCommand;
+    commands[GameOperation::GIVE_GIFT] = &GameCommandFactory::createGiveGiftCommand;
+    commands[GameOperation::RESPOND_GIFT] = &GameCommandFactory::createRespondGiftCommand;
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createMoveCommand(uint16_t clientId,
@@ -51,4 +69,37 @@ std::unique_ptr<GameCommand> GameCommandFactory::createAttackCommand(uint16_t cl
                                                                      Protocol& protocol) {
     uint8_t direction = protocol.receiveByte();
     return std::make_unique<AttackCommand>(clientId, static_cast<Direction>(direction));
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createChatCommand(uint16_t clientId,
+                                                                   Protocol& protocol) {
+    return std::make_unique<ChatCommand>(clientId, ChatMode::AUTO, receiveString(protocol));
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createChatBroadcastCommand(uint16_t clientId,
+                                                                            Protocol& protocol) {
+    return std::make_unique<ChatCommand>(clientId, ChatMode::BROADCAST, receiveString(protocol));
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createChatPrivateCommand(uint16_t clientId,
+                                                                          Protocol& protocol) {
+    std::string recipientName = receiveString(protocol);
+    std::string text = receiveString(protocol);
+    return std::make_unique<ChatCommand>(clientId, ChatMode::PRIVATE, std::move(text),
+                                         std::move(recipientName));
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createGiveGiftCommand(uint16_t clientId,
+                                                                       Protocol& protocol) {
+    uint16_t recipientId = protocol.receiveU16();
+    uint8_t slot = protocol.receiveByte();
+    uint8_t quantity = protocol.receiveByte();
+    return std::make_unique<GiveGiftCommand>(clientId, recipientId, slot, quantity);
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createRespondGiftCommand(uint16_t clientId,
+                                                                          Protocol& protocol) {
+    uint32_t giftId = protocol.receiveU32();
+    bool accept = protocol.receiveByte() != 0;
+    return std::make_unique<RespondGiftCommand>(clientId, giftId, accept);
 }

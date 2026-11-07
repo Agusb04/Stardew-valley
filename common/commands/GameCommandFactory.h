@@ -16,6 +16,15 @@ class GameCommandFactory: public CommandFactoryBase<GameCommand, GameOperation> 
     static std::unique_ptr<GameCommand> createCollectAnimalProductCommand(uint16_t clientId,
                                                                           Protocol& protocol);
     static std::unique_ptr<GameCommand> createAttackCommand(uint16_t clientId, Protocol& protocol);
+    static std::unique_ptr<GameCommand> createChatCommand(uint16_t clientId, Protocol& protocol);
+    static std::unique_ptr<GameCommand> createChatBroadcastCommand(uint16_t clientId,
+                                                                   Protocol& protocol);
+    static std::unique_ptr<GameCommand> createChatPrivateCommand(uint16_t clientId,
+                                                                 Protocol& protocol);
+    static std::unique_ptr<GameCommand> createGiveGiftCommand(uint16_t clientId,
+                                                              Protocol& protocol);
+    static std::unique_ptr<GameCommand> createRespondGiftCommand(uint16_t clientId,
+                                                                 Protocol& protocol);
 
 public:
     GameCommandFactory();

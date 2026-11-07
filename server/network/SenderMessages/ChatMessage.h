@@ -1,27 +1,19 @@
 #ifndef CHAT_MESSAGE_H
 #define CHAT_MESSAGE_H
 
-#include <cstdint>
-#include <string>
 #include <utility>
 
 #include "OutGoingMessages.h"
-#include "common/constants/ServerMessages/ServerMessageType.h"
+#include "common/messages/ChatDTO.h"
 
 class ChatMessage final: public OutGoingMessage {
 private:
-    std::string senderName;
-    std::string text;
+    ChatDTO chat;
 
 public:
-    ChatMessage(std::string _senderName, std::string text):
-            senderName(std::move(_senderName)), text(std::move(text)) {}
+    explicit ChatMessage(ChatDTO chat): chat(std::move(chat)) {}
 
-    void send(ServerProtocol& protocol) const override {
-        protocol.sendByte(static_cast<uint8_t>(ServerMessageType::CHAT));
-        protocol.sendString(senderName);
-        protocol.sendString(text);
-    }
+    void send(ServerProtocol& protocol) const override { protocol.sendChat(chat); }
 };
 
-#endif
+#endif  // CHAT_MESSAGE_H
