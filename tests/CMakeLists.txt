@@ -15,6 +15,7 @@ target_sources(taller_tests
     queue_test.cpp
     stage3_domain_actions_test.cpp
     stage4_trade_helpers_test.cpp
+    stage4_trade_messages_test.cpp
     stage4_merchant_manager_test.cpp
     thread_test.cpp
     ../server/gameLoop.cpp
@@ -34,6 +35,7 @@ target_sources(taller_tests
     ../server/model/merchants/merchant.cpp
     ../server/model/merchants/merchantCommandParser.cpp
     ../server/model/merchants/merchantManager.cpp
+    ../server/model/merchants/tradeMessages.cpp
     ../server/model/merchants/tradePriceResolver.cpp
     ../server/model/mining/rockNode.cpp
     ../server/model/social/chatService.cpp

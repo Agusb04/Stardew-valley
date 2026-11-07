@@ -23,6 +23,7 @@ target_sources(taller_server
     model/merchants/merchant.cpp
     model/merchants/merchantCommandParser.cpp
     model/merchants/merchantManager.cpp
+    model/merchants/tradeMessages.cpp
     model/merchants/tradePriceResolver.cpp
     model/mining/rockNode.cpp
     model/social/chatService.cpp
@@ -66,6 +67,7 @@ target_sources(taller_server
     model/merchants/merchant.h
     model/merchants/merchantCommandParser.h
     model/merchants/merchantManager.h
+    model/merchants/tradeMessages.h
     model/merchants/tradeOffer.h
     model/merchants/tradePriceResolver.h
     model/merchants/tradeResult.h
