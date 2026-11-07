@@ -29,6 +29,7 @@ public:
 
     void populateSpawns();
     void updateTick(float deltaTime);
+    void spawnOrcHorde(const Position& center);
 
     // Getters
     uint8_t getLevelNumber() const { return levelNumber; }

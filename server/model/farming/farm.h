@@ -52,11 +52,11 @@ public:
     // Animales. Devuelve false si se alcanzó max_per_farm de ese tipo.
     bool addAnimal(AnimalType type, const Position& position);
 
-    // Levanta el producto suelto más cercano a 'from' dentro de maxDistance (huevos)
-    std::optional<AnimalProduct> pickUpDroppedProduct(const Position& from, float maxDistance);
+    // Levanta un producto suelto ubicado en el tile objetivo (huevos).
+    std::optional<AnimalProduct> pickUpDroppedProductAt(const Position& tilePosition);
 
-    // Recolecta el producto guardado del animal más cercano que lo tenga listo (leche)
-    std::optional<AnimalProduct> collectAnimalProduct(const Position& from, float maxDistance);
+    // Recolecta el producto guardado de un animal ubicado en el tile objetivo (leche).
+    std::optional<AnimalProduct> collectAnimalProductAt(const Position& tilePosition);
 
     // Transición del tiempo
     void updateTick(float deltaSeconds);

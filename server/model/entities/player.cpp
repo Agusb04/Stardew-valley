@@ -1,6 +1,7 @@
 #include "server/model/entities/player.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <utility>
 
@@ -70,7 +71,15 @@ void Player::move(float dx, float dy, float deltaTime) {
     if (isUnconscious)
         return;
 
-    float effectiveSpeed = movementSpeed * getSpeedMultiplier();
+    if (dx != 0.0f || dy != 0.0f) {
+        if (std::abs(dx) >= std::abs(dy)) {
+            facingDirection = dx < 0.0f ? Direction::LEFT : Direction::RIGHT;
+        } else {
+            facingDirection = dy < 0.0f ? Direction::UP : Direction::DOWN;
+        }
+    }
+
+    const float effectiveSpeed = movementSpeed * getSpeedMultiplier();
 
     mapPosition.position.x += dx * effectiveSpeed * deltaTime;
     mapPosition.position.y += dy * effectiveSpeed * deltaTime;

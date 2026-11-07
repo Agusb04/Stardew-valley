@@ -121,8 +121,8 @@ public:
     bool movePlayer(uint16_t id, float dx, float dy, float deltaTime);
     bool changePlayerZone(uint16_t id, const MapPosition& destination);
 
-    // Planta un cultivo en el tile actual del jugador consumiendo una semilla
-    // del inventario. Si el plantado falla, la semilla se devuelve.
+    // Planta en el tile inmediatamente delante del jugador, según su orientación,
+    // consumiendo una semilla. Si el plantado falla, la semilla se devuelve.
     bool plantCrop(uint16_t playerId, CropSpecies species);
 
     // Acciones de los comandos de juego.

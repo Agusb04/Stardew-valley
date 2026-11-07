@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "common/config/game_config.h"
+#include "common/constants/model/Direction.h"
 #include "common/constants/model/PlayerState.h"
 #include "common/constants/model/Position.h"
 #include "server/model/entities/inventory.h"
@@ -28,6 +29,7 @@ private:
 
     float weaponDamage;
     float movementSpeed;
+    Direction facingDirection{Direction::DOWN};
 
     // Dinero
     uint32_t goldenCoins{0};
@@ -48,6 +50,8 @@ public:
     void move(float dx, float dy, float deltaTime);
     float getMovementSpeed() const { return movementSpeed; }
     float getSpeedMultiplier() const;
+    Direction getFacingDirection() const { return facingDirection; }
+    void setFacingDirection(Direction direction) { facingDirection = direction; }
 
     // Posición en el mapa
     const MapPosition& getMapPosition() const { return mapPosition; }

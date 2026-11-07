@@ -1,31 +1,15 @@
 #include "server/model/farming/farm.h"
 
 #include <algorithm>
-#include <cmath>
 #include <vector>
+
+#include "common/constants/model/TileGrid.h"
 
 namespace {
 
-// Ajustar al tamaño real de un tile del mapa (en unidades de posición)
-constexpr float TILE_SIZE = 1.0f;
-
-struct TileIndex {
-    int32_t x;
-    int32_t y;
-};
-
-TileIndex toTileIndex(float x, float y) {
-    return {static_cast<int32_t>(std::floor(x / TILE_SIZE)),
-            static_cast<int32_t>(std::floor(y / TILE_SIZE))};
-}
-
-uint64_t toKey(const TileIndex& index) {
+uint64_t toKey(const TileGrid::Index& index) {
     return (static_cast<uint64_t>(static_cast<uint32_t>(index.x)) << 32) |
            static_cast<uint64_t>(static_cast<uint32_t>(index.y));
-}
-
-float distanceBetween(const Position& a, const Position& b) {
-    return std::hypot(a.x - b.x, a.y - b.y);
 }
 
 }  // namespace
@@ -33,15 +17,13 @@ float distanceBetween(const Position& a, const Position& b) {
 Farm::Farm(const GameConfig& config): config(config) {}
 
 FarmTile& Farm::getOrCreateTile(float x, float y) {
-    const TileIndex index = toTileIndex(x, y);
-    return tiles
-            .try_emplace(toKey(index), static_cast<float>(index.x) * TILE_SIZE,
-                         static_cast<float>(index.y) * TILE_SIZE)
-            .first->second;
+    const TileGrid::Index index = TileGrid::toIndex(Position{x, y});
+    const Position tileOrigin = TileGrid::origin(index);
+    return tiles.try_emplace(toKey(index), tileOrigin.x, tileOrigin.y).first->second;
 }
 
 FarmTile* Farm::findTile(float x, float y) {
-    const auto it = tiles.find(toKey(toTileIndex(x, y)));
+    const auto it = tiles.find(toKey(TileGrid::toIndex(Position{x, y})));
     return it == tiles.end() ? nullptr : &it->second;
 }
 
@@ -115,47 +97,34 @@ void Farm::dropProduct(AnimalType producer, const Position& position, uint32_t q
     droppedProducts.push_back(AnimalProduct{producer, position, quantity});
 }
 
-std::optional<AnimalProduct> Farm::pickUpDroppedProduct(const Position& from, float maxDistance) {
-    auto nearest = droppedProducts.end();
-    float nearestDistance = maxDistance;
+std::optional<AnimalProduct> Farm::pickUpDroppedProductAt(const Position& tilePosition) {
+    const auto product =
+            std::find_if(droppedProducts.begin(), droppedProducts.end(),
+                         [&tilePosition](const AnimalProduct& candidate) {
+                             return TileGrid::sameTile(candidate.position, tilePosition);
+                         });
 
-    for (auto it = droppedProducts.begin(); it != droppedProducts.end(); ++it) {
-        const float distance = distanceBetween(from, it->position);
-        if (distance <= nearestDistance) {
-            nearest = it;
-            nearestDistance = distance;
-        }
-    }
-
-    if (nearest == droppedProducts.end()) {
+    if (product == droppedProducts.end()) {
         return std::nullopt;
     }
 
-    const AnimalProduct product = *nearest;
-    droppedProducts.erase(nearest);
-    return product;
+    const AnimalProduct collected = *product;
+    droppedProducts.erase(product);
+    return collected;
 }
 
-std::optional<AnimalProduct> Farm::collectAnimalProduct(const Position& from, float maxDistance) {
-    FarmAnimal* nearest = nullptr;
-    float nearestDistance = maxDistance;
+std::optional<AnimalProduct> Farm::collectAnimalProductAt(const Position& tilePosition) {
+    const auto animal = std::find_if(
+            animals.begin(), animals.end(), [&tilePosition](const FarmAnimal& candidate) {
+                return candidate.isProductReady() &&
+                       TileGrid::sameTile(candidate.getPosition(), tilePosition);
+            });
 
-    for (auto& animal: animals) {
-        if (!animal.isProductReady()) {
-            continue;
-        }
-        const float distance = distanceBetween(from, animal.getPosition());
-        if (distance <= nearestDistance) {
-            nearest = &animal;
-            nearestDistance = distance;
-        }
-    }
-
-    if (nearest == nullptr) {
+    if (animal == animals.end()) {
         return std::nullopt;
     }
 
-    return AnimalProduct{nearest->getType(), nearest->getPosition(), nearest->collectProduct()};
+    return AnimalProduct{animal->getType(), animal->getPosition(), animal->collectProduct()};
 }
 
 void Farm::updateTick(float deltaSeconds) {
@@ -172,15 +141,17 @@ void Farm::updateTick(float deltaSeconds) {
 }
 
 void Farm::updateHourlyTick() {
-    for (auto& [key, tile]: tiles) {
-        tile.updateHourlyTick();
+    for (auto& entry: tiles) {
+        entry.second.updateHourlyTick();
     }
 }
 
 void Farm::advanceDay() {
     hourAccumulatorSeconds = 0.0f;
 
-    for (auto& [key, tile]: tiles) {
+    for (auto& entry: tiles) {
+        FarmTile& tile = entry.second;
+
         tile.advanceDay();
         if (tile.hasCrop() && tile.needsWater()) {
             pendingNotifications.push_back(

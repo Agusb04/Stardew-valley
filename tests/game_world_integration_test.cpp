@@ -38,9 +38,40 @@ TEST(GameWorldIntegrationTest, MovePlayerUpdatesPlayerAndMap) {
 
     const MapPosition after = world.getPlayer(1)->getMapPosition();
     EXPECT_GT(after.position.x, before.position.x);
+    EXPECT_EQ(world.getPlayer(1)->getFacingDirection(), Direction::RIGHT);
     EXPECT_EQ(after.zone, before.zone);
     EXPECT_EQ(after.dungeonLevel, before.dungeonLevel);
     EXPECT_EQ(world.getGameMap().getAllPlayerPositions().at(1), after);
+}
+
+
+TEST(GameWorldIntegrationTest, SnapshotPublishesPlayerFacingDirection) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+
+    ASSERT_TRUE(world.movePlayer(1, -1.0f, 0.0f, 0.01f));
+
+    const Snapshot snapshot = world.makeSnapshot();
+    ASSERT_EQ(snapshot.players.size(), 1u);
+    EXPECT_EQ(snapshot.players.front().direction, static_cast<uint8_t>(Direction::LEFT));
+}
+
+TEST(GameWorldIntegrationTest, LowEnergyStillHalvesContinuousMovementSpeed) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    player->setEnergy(player->getMaxEnergy() * 0.1f);
+    const Position before = player->getPosition();
+
+    ASSERT_TRUE(world.movePlayer(1, 1.0f, 0.0f, 0.01f));
+
+    const float expectedDistance = config.player.movement_speed * 0.5f * 0.01f;
+    EXPECT_FLOAT_EQ(player->getPosition().x - before.x, expectedDistance);
+    EXPECT_FLOAT_EQ(player->getPosition().y, before.y);
 }
 
 TEST(GameWorldIntegrationTest, MovePlayerRejectsNonWalkablePosition) {
