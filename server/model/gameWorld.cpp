@@ -192,11 +192,12 @@ const Player* GameWorld::getPlayer(uint16_t id) const {
 }
 
 std::optional<uint16_t> GameWorld::findPlayerByName(const std::string& name) const {
-    for (const auto& [id, player]: players) {
-        if (player.getName() == name) {
-            return id;
+    for (auto it = players.cbegin(); it != players.cend(); ++it) {
+        if (it->second.getName() == name) {
+            return it->first;
         }
     }
+
     return std::nullopt;
 }
 
@@ -270,6 +271,7 @@ bool GameWorld::plantCrop(uint16_t playerId, CropSpecies species) {
         return false;
     }
 
+    player->consumeEnergy(config.player.action_energy_cost);
     return true;
 }
 
@@ -309,16 +311,23 @@ bool GameWorld::useTool(uint16_t playerId, Tools tool) {
             }
 
             const MiningResult result = rock->hit(player->getEffectivenessMultiplier(), rng);
+            player->consumeEnergy(config.player.action_energy_cost);
+
+            if (result.triggeredOrcHorde) {
+                dungeon.getLevel(mapPosition.dungeonLevel).spawnOrcHorde(rock->getPosition());
+            }
+
+            // Un golpe válido cuenta como acción aunque todavía no rompa la roca
+            // o el mineral se destruya. Solo se crea un ítem al obtenerlo.
             if (!result.success) {
-                return false;
+                return true;
             }
 
             const auto stack = ItemFactory::createFromMining(result);
             if (!stack.has_value()) {
-                return false;
+                return true;
             }
 
-            player->consumeEnergy(config.player.action_energy_cost);
             if (!player->addItem(*stack)) {
                 dropItem(*stack, MapPosition{rock->getPosition(), mapPosition.zone,
                                              mapPosition.dungeonLevel});
@@ -351,6 +360,7 @@ bool GameWorld::harvestCrop(uint16_t playerId) {
     if (!player->addItem(*stack)) {
         dropItem(*stack, player->getMapPosition());
     }
+    player->consumeEnergy(config.player.action_energy_cost);
     return true;
 }
 
@@ -378,6 +388,7 @@ bool GameWorld::collectAnimalProduct(uint16_t playerId) {
     if (!player->addItem(*stack)) {
         dropItem(*stack, MapPosition{product->position, MapZone::FARM, 0});
     }
+    player->consumeEnergy(config.player.action_energy_cost);
     return true;
 }
 

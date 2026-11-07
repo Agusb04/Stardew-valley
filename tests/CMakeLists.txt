@@ -11,6 +11,7 @@ target_sources(taller_tests
     player_inventory_test.cpp
     player_map_position_test.cpp
     queue_test.cpp
+    stage3_domain_actions_test.cpp
     thread_test.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp

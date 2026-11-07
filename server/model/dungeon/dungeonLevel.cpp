@@ -119,6 +119,23 @@ void DungeonLevel::populateSpawns() {
     }
 }
 
+void DungeonLevel::spawnOrcHorde(const Position& center) {
+    if (config.enemies.find(EnemyType::ORC) == config.enemies.end()) {
+        return;
+    }
+
+    std::uniform_int_distribution<int> groupSizeDistribution(3, 6);
+    const int groupSize = groupSizeDistribution(rng);
+    const uint16_t hordeId = nextHordeId++;
+
+    for (int i = 0; i < groupSize; ++i) {
+        const float offsetX = static_cast<float>((i % 3) - 1) * 20.0f;
+        const float offsetY = static_cast<float>(i / 3) * 20.0f;
+        enemies.push_back(enemyFactory.createEnemy(
+                nextId++, EnemyType::ORC, {center.x + offsetX, center.y + offsetY}, 0, hordeId));
+    }
+}
+
 void DungeonLevel::updateTick(float deltaTime) {
     for (auto& enemy: enemies) {
         enemy->updateTick(deltaTime);
@@ -127,11 +144,14 @@ void DungeonLevel::updateTick(float deltaTime) {
 
 MineralType DungeonLevel::getMineralType() {
     uint32_t total = 0;
-    for (const auto& [mineral, material]: config.materials) {
+
+    for (auto it = config.materials.cbegin(); it != config.materials.cend(); ++it) {
+        const auto& material = it->second;
         if (material.minimum_dungeon_level <= levelNumber) {
             total += material.spawn_weight;
         }
     }
+
     if (total == 0) {
         throw std::runtime_error("No hay minerales disponibles para este nivel");
     }
@@ -140,13 +160,18 @@ MineralType DungeonLevel::getMineralType() {
     uint32_t roll = distribution(rng);
 
     uint32_t acumulado = 0;
-    for (const auto& [mineral, material]: config.materials) {
+
+    for (auto it = config.materials.cbegin(); it != config.materials.cend(); ++it) {
+        const auto& material = it->second;
+
         if (material.minimum_dungeon_level <= levelNumber) {
             acumulado += material.spawn_weight;
+
             if (roll <= acumulado) {
-                return mineral;
+                return it->first;
             }
         }
     }
+
     throw std::runtime_error("No se encontró un mineral válido para este nivel");
 }
