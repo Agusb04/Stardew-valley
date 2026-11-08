@@ -151,6 +151,52 @@ TEST(MerchantManagerTest, ValidatesAcceptedItemAndOwnedQuantityBeforeSelling) {
     EXPECT_EQ(player.getGoldenCoins(), 10u);
 }
 
+TEST(MerchantManagerTest, RejectsPurchaseWhenTotalPriceOverflowsUint32) {
+    GameConfig config;
+    config.prices["gold"].buy_price = 100000;
+    MerchantManager manager(config);
+    Merchant merchant = merchantWith({{"oro", ItemId::GOLD, true, false}});
+    Player player(1, "Lucas", {0.0F, 0.0F}, 100000, playerConfig());
+
+    const TradeResult result = manager.buy(player, merchant, "oro", 50000);
+
+    EXPECT_EQ(result.status, TradeStatus::PRICE_OVERFLOW);
+    EXPECT_EQ(player.getGoldenCoins(), 100000u);
+    EXPECT_EQ(player.countItem(static_cast<uint16_t>(ItemId::GOLD)), 0u);
+}
+
+TEST(MerchantManagerTest, BuysMoreThanOneStack) {
+    GameConfig config = tradeConfig();
+    MerchantManager manager(config);
+    Merchant merchant = merchantWith({{"semilla_frutilla", ItemId::STRAWBERRY_SEED, true, false}});
+    Player player(1, "Lucas", {0.0F, 0.0F}, 1000, playerConfig());
+
+    const TradeResult result = manager.buy(player, merchant, "semilla_frutilla", 55);
+
+    EXPECT_TRUE(result.succeeded());
+    EXPECT_EQ(result.totalPrice, 550u);
+    EXPECT_EQ(player.getGoldenCoins(), 450u);
+    EXPECT_EQ(player.countItem(static_cast<uint16_t>(ItemId::STRAWBERRY_SEED)), 55u);
+}
+
+TEST(MerchantManagerTest, SellsItemsSplitAcrossSeveralStacks) {
+    GameConfig config = tradeConfig();
+    MerchantManager manager(config);
+    Merchant merchant = merchantWith({{"orbe_oro", ItemId::GOLD, false, true}});
+    Player player(1, "Lucas", {0.0F, 0.0F}, 0, playerConfig());
+    const auto gold = ItemFactory::createFromCatalog(static_cast<uint16_t>(ItemId::GOLD));
+    ASSERT_TRUE(gold.has_value());
+    ASSERT_TRUE(player.addItem(ItemStack{*gold, 50}));
+    ASSERT_TRUE(player.addItem(ItemStack{*gold, 10}));
+
+    const TradeResult result = manager.sell(player, merchant, "orbe_oro", 60);
+
+    EXPECT_TRUE(result.succeeded());
+    EXPECT_EQ(result.totalPrice, 4800u);
+    EXPECT_EQ(player.getGoldenCoins(), 4800u);
+    EXPECT_EQ(player.countItem(static_cast<uint16_t>(ItemId::GOLD)), 0u);
+}
+
 TEST(MerchantManagerTest, UsesQualityPriceWhenSellingCrops) {
     GameConfig config = tradeConfig();
     MerchantManager manager(config);

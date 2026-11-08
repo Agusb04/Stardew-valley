@@ -1,0 +1,63 @@
+#ifndef NPC_INTERACTION_SERVICE_H
+#define NPC_INTERACTION_SERVICE_H
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <unordered_map>
+
+#include "common/config/game_config.h"
+#include "common/constants/model/PointOfInterest.h"
+#include "server/model/map/gameMap.h"
+#include "server/model/merchants/merchant.h"
+#include "server/model/merchants/merchantManager.h"
+#include "server/model/merchants/tradePriceResolver.h"
+
+enum class NpcInteractionStatus : uint8_t {
+    SUCCESS,
+    NOT_A_MERCHANT,
+    OUT_OF_RANGE,
+    NO_ACTIVE_CHAT,
+    INVALID_COMMAND,
+};
+
+// SUCCESS significa que la interacción se procesó y generó una respuesta.
+// El resultado comercial (compra/venta) se explica en message.
+struct NpcInteractionResult {
+    NpcInteractionStatus status{NpcInteractionStatus::SUCCESS};
+    std::string npcName;
+    std::string message;
+
+    bool succeeded() const { return status == NpcInteractionStatus::SUCCESS; }
+};
+
+// Resuelve el click y el chat con los NPC comerciantes.
+// Guarda una conversación activa por jugador y valida la proximidad en cada comando.
+class NpcInteractionService {
+public:
+    static constexpr float INTERACTION_RADIUS = 5.0F;
+
+    explicit NpcInteractionService(const GameConfig& config);
+
+    void setMerchant(PointOfInterest poi, Merchant merchant);
+    const Merchant* findMerchant(PointOfInterest poi) const;
+
+    NpcInteractionResult interact(uint16_t playerId, const Player& player, const GameMap& map,
+                                  PointOfInterest poi);
+    NpcInteractionResult handleCommand(uint16_t playerId, Player& player, const GameMap& map,
+                                       const std::string& text);
+
+    void closeChat(uint16_t playerId);
+    bool hasActiveChat(uint16_t playerId) const;
+    std::optional<PointOfInterest> getActiveChat(uint16_t playerId) const;
+
+private:
+    TradePriceResolver priceResolver;
+    MerchantManager manager;
+    std::unordered_map<PointOfInterest, Merchant> merchants;
+    std::unordered_map<uint16_t, PointOfInterest> activeChats;
+
+    bool isInRange(const Player& player, const GameMap& map, PointOfInterest poi) const;
+};
+
+#endif  // NPC_INTERACTION_SERVICE_H

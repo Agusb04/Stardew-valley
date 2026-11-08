@@ -38,6 +38,30 @@ TEST(MerchantCommandParserTest, RejectsMalformedCommands) {
     EXPECT_FALSE(MerchantCommandParser::parse("/desconocido oro 1").has_value());
 }
 
+TEST(MerchantCommandParserTest, NormalizesCaseAndSpaces) {
+    const auto command = MerchantCommandParser::parse("  /COMPRAR   Semilla_Frutilla   2 ");
+
+    ASSERT_TRUE(command.has_value());
+    EXPECT_EQ(command->type, MerchantCommandType::BUY);
+    EXPECT_EQ(command->product, "semilla_frutilla");
+    EXPECT_EQ(command->quantity, 2u);
+}
+
+TEST(MerchantCommandParserTest, RejectsQuantitiesOutsideUint32) {
+    EXPECT_FALSE(MerchantCommandParser::parse("/comprar oro 4294967296").has_value());
+
+    const auto maximum = MerchantCommandParser::parse("/comprar oro 4294967295");
+    ASSERT_TRUE(maximum.has_value());
+    EXPECT_EQ(maximum->quantity, 4294967295u);
+}
+
+TEST(MerchantCommandParserTest, AcceptsZeroSoTheManagerCanRejectIt) {
+    const auto command = MerchantCommandParser::parse("/comprar oro 0");
+
+    ASSERT_TRUE(command.has_value());
+    EXPECT_EQ(command->quantity, 0u);
+}
+
 TEST(TradePriceResolverTest, ResolvesBuyAndSellPricesThroughCatalogKey) {
     GameConfig config;
     config.prices["cow"].buy_price = 80;

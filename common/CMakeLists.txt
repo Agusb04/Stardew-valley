@@ -11,6 +11,7 @@ target_sources(taller_common
     commands/chat/ChatCommand.cpp
     commands/gift/GiveGiftCommand.cpp
     commands/gift/RespondGiftCommand.cpp
+    commands/interaction/InteractNpcCommand.cpp
     commands/movement/MoveCommand.cpp
     items/ItemCatalog.cpp
     networking/liberror.cpp
@@ -33,6 +34,7 @@ target_sources(taller_common
     commands/chat/ChatCommand.h
     commands/gift/GiveGiftCommand.h
     commands/gift/RespondGiftCommand.h
+    commands/interaction/InteractNpcCommand.h
     commands/movement/MoveCommand.h
     constants/lobby/CreateGameResult.h
     constants/lobby/GameInfo.h

@@ -19,6 +19,9 @@ constexpr float BED_INTERACTION_RADIUS = 5.0f;
 constexpr float ATTACK_RADIUS = 2.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
 constexpr float GIFT_INTERACTION_RADIUS = 3.0f;
+// Los mensajes de los NPC viajan por el mismo canal de chat privado.
+constexpr uint16_t NPC_SENDER_ID = 0;
+constexpr const char* SYSTEM_SENDER_NAME = "Sistema";
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
@@ -124,6 +127,7 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo)
         mode(mode),
         farm(config),
         dungeon(config),
+        npcInteractions(config),
         dayDurationSeconds(config.game.day_duration_seconds()) {}
 
 bool GameWorld::addPlayer(uint16_t id, const std::string& name) {
@@ -153,9 +157,13 @@ void GameWorld::removePlayer(uint16_t id) {
     players.erase(id);
     connectedPlayers.erase(id);
     gameMap.removePlayer(id);
+    npcInteractions.closeChat(id);
 }
 
-void GameWorld::disconnectPlayer(uint16_t id) { connectedPlayers.erase(id); }
+void GameWorld::disconnectPlayer(uint16_t id) {
+    connectedPlayers.erase(id);
+    npcInteractions.closeChat(id);
+}
 
 bool GameWorld::reconnectPlayer(uint16_t oldId, uint16_t newId) {
     if (oldId == newId) {
@@ -205,13 +213,13 @@ const Player* GameWorld::getPlayer(uint16_t id) const {
 }
 
 std::optional<uint16_t> GameWorld::findPlayerByName(const std::string& name) const {
-    for (auto it = players.cbegin(); it != players.cend(); ++it) {
-        if (it->second.getName() == name) {
-            return it->first;
-        }
+    const auto player = std::find_if(players.cbegin(), players.cend(), [&name](const auto& entry) {
+        return entry.second.getName() == name;
+    });
+    if (player == players.cend()) {
+        return std::nullopt;
     }
-
-    return std::nullopt;
+    return player->first;
 }
 
 bool GameWorld::isPlayerConnected(uint16_t id) const {
@@ -464,10 +472,42 @@ bool GameWorld::attack(uint16_t playerId, Direction direction) {
     return true;
 }
 
+bool GameWorld::interactWithNpc(uint16_t playerId, PointOfInterest poi) {
+    const Player* player = getPlayer(playerId);
+    if (player == nullptr || !isPlayerConnected(playerId)) {
+        return false;
+    }
+
+    const NpcInteractionResult result = npcInteractions.interact(playerId, *player, gameMap, poi);
+    const std::string senderName = result.npcName.empty() ? SYSTEM_SENDER_NAME : result.npcName;
+    chat.addPrivate(NPC_SENDER_ID, senderName, playerId, result.message);
+    return result.succeeded();
+}
+
+bool GameWorld::sendNpcChat(uint16_t playerId, const std::string& text) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr || !isPlayerConnected(playerId)) {
+        return false;
+    }
+
+    const NpcInteractionResult result =
+            npcInteractions.handleCommand(playerId, *player, gameMap, text);
+    const std::string senderName = result.npcName.empty() ? SYSTEM_SENDER_NAME : result.npcName;
+    chat.addPrivate(NPC_SENDER_ID, senderName, playerId, result.message);
+    return result.succeeded();
+}
+
+void GameWorld::closeNpcChat(uint16_t playerId) { npcInteractions.closeChat(playerId); }
+
 bool GameWorld::sendChat(uint16_t senderId, const std::string& text) {
     const Player* sender = getPlayer(senderId);
     if (sender == nullptr || !isPlayerConnected(senderId)) {
         return false;
+    }
+
+    // Mientras haya una conversación abierta, los comandos con "/" van al comerciante.
+    if (npcInteractions.hasActiveChat(senderId) && !text.empty() && text.front() == '/') {
+        return sendNpcChat(senderId, text);
     }
 
     const auto parsed = ChatService::parse(text);
