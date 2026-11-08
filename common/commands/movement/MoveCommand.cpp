@@ -1,14 +1,8 @@
 #include "MoveCommand.h"
 
-#include "server/model/entities/player.h"
 #include "server/model/gameWorld.h"
 
 void MoveCommand::execute(GameWorld& world) {
-    Player* player = world.getPlayer(clientId);
-    if (player == nullptr) {
-        return;
-    }
-
     float dx = 0.0f;
     float dy = 0.0f;
     switch (direction) {
@@ -26,5 +20,5 @@ void MoveCommand::execute(GameWorld& world) {
             break;
     }
 
-    player->move(dx, dy, 1.0f);
+    world.movePlayer(clientId, dx, dy, 1.0f);
 }

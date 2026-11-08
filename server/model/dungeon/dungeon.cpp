@@ -5,7 +5,7 @@
 Dungeon::Dungeon(const GameConfig& config): config(config) {
     levels.reserve(10);
     for (uint8_t i = 1; i <= 10; ++i) {
-        levels.emplace_back(i, config);
+        levels.emplace_back(i, config, nextHordeId);
     }
 }
 

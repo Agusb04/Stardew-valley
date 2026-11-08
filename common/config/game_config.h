@@ -11,6 +11,9 @@
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/MineralType.h"
 
+// El día de juego va de las 6:00 a las 2:00: 20 horas de juego.
+inline constexpr float GAME_HOURS_PER_DAY = 20.0F;
+
 enum class DaySpeed : std::uint8_t {
     SLOW,
     MEDIUM,
@@ -59,6 +62,8 @@ struct PlayerConfig {
     float initial_energy{100.0F};
     float weapon_damage{10.0F};
     float movement_speed{100.0F};
+    // Energía que consume cada acción exitosa (herramientas y ataque).
+    float action_energy_cost{2.0F};
     std::uint32_t initial_gold_min{0};
     std::uint32_t initial_gold_max{100};
 };

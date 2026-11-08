@@ -3,14 +3,18 @@
 #include <future>
 #include <memory>
 #include <string>
+#include <thread>
 
 #include "common/commands/GameCommand.h"
 #include "common/config/game_config.h"
+#include "common/constants/lobby/GameResultCode.h"
 #include "common/queue.h"
 #include "gtest/gtest.h"
 #include "server/gameLoop.h"
 #include "server/lobby/Lobby.h"
 #include "server/model/gameWorld.h"
+#include "server/network/SenderMessages/OutGoingMessages.h"
+#include "tests/test_config.h"
 
 namespace {
 
@@ -41,26 +45,25 @@ TEST(GameLoopTest, RoutesCommandOnlyToPlayersGame) {
     constexpr uint16_t FIRST_PLAYER_ID = 10;
     constexpr uint16_t SECOND_PLAYER_ID = 20;
 
-    GameConfig config;
-    Lobby lobby(config);
+    const GameConfig config = makeTestConfig();
+    GameInfo info;
+    info.id = 1;
+    info.gameName = "test-game";
+    info.ownerName = "player-one";
+    info.maxPlayers = 4;
 
-    const CreateGameResult firstGame =
-            lobby.createGame(FIRST_PLAYER_ID, "player-one", "game-one", 2);
-    const CreateGameResult secondGame =
-            lobby.createGame(SECOND_PLAYER_ID, "player-two", "game-two", 2);
+    GameLoop gameLoop(config, info);
+    ASSERT_TRUE(gameLoop.addPlayer(FIRST_PLAYER_ID, "player-one"));
 
-    ASSERT_EQ(firstGame.code, GameResultCode::OK);
-    ASSERT_EQ(secondGame.code, GameResultCode::OK);
-    ASSERT_NE(firstGame.gameId, secondGame.gameId);
-
-    Queue<std::unique_ptr<GameCommand>> commandQueue;
-    GameLoop gameLoop(lobby, commandQueue);
+    Player* player = gameLoop.getPlayer(FIRST_PLAYER_ID);
+    ASSERT_NE(player, nullptr);
+    player->setReadyForNextDay(true);
 
     std::promise<bool> routingResult;
     std::future<bool> routingFuture = routingResult.get_future();
 
-    commandQueue.push(std::make_unique<RoutingProbeCommand>(FIRST_PLAYER_ID, FIRST_PLAYER_ID,
-                                                            SECOND_PLAYER_ID, routingResult));
+    gameLoop.pushCommand(std::make_unique<RoutingProbeCommand>(FIRST_PLAYER_ID, FIRST_PLAYER_ID,
+                                                               SECOND_PLAYER_ID, routingResult));
 
     gameLoop.start();
 
@@ -71,4 +74,64 @@ TEST(GameLoopTest, RoutesCommandOnlyToPlayersGame) {
 
     ASSERT_EQ(status, std::future_status::ready);
     EXPECT_TRUE(routingFuture.get());
+}
+
+TEST(GameLoopTest, SendsSnapshotsToConnectedPlayers) {
+    constexpr uint16_t PLAYER_ID = 30;
+
+    const GameConfig config = makeTestConfig();
+    GameInfo info;
+    info.id = 1;
+    info.gameName = "test-game";
+    info.ownerName = "player-one";
+    info.maxPlayers = 4;
+
+    auto outgoingQueue = std::make_shared<OutgoingQueue>();
+    GameLoop gameLoop(config, info);
+    ASSERT_TRUE(gameLoop.addPlayer(PLAYER_ID, "player-one", outgoingQueue));
+
+    gameLoop.start();
+
+    std::unique_ptr<OutGoingMessage> message;
+    bool received = false;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+    while (!received && std::chrono::steady_clock::now() < deadline) {
+        received = outgoingQueue->try_pop(message);
+        if (!received) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+    }
+
+    gameLoop.stop();
+    gameLoop.join();
+
+    EXPECT_TRUE(received);
+    EXPECT_NE(message, nullptr);
+}
+
+TEST(GameLoopTest, AllowsAndDeniesJoiningBasedOnRules) {
+    const GameConfig config = makeTestConfig();
+    GameInfo info;
+    info.id = 1;
+    info.gameName = "test-game";
+    info.ownerName = "owner";
+    info.maxPlayers = 2;
+
+    GameLoop gameLoop(config, info);
+    ASSERT_TRUE(gameLoop.addPlayer(1, "owner"));
+
+    // Exceeds max players
+    EXPECT_EQ(gameLoop.joinPlayer(2, "player-two"), GameResultCode::OK);
+    EXPECT_EQ(gameLoop.joinPlayer(3, "player-three"), GameResultCode::GAME_FULL);
+
+    // Reconnecting connected player is invalid
+    EXPECT_EQ(gameLoop.joinPlayer(4, "owner"), GameResultCode::INVALID_OPERATION);
+
+    // Disconnecting and reconnecting works
+    gameLoop.onPlayerDisconnected(1);
+    EXPECT_EQ(gameLoop.joinPlayer(5, "owner"), GameResultCode::OK);
+
+    // Finished game rejects join
+    gameLoop.finish();
+    EXPECT_EQ(gameLoop.joinPlayer(6, "someone-else"), GameResultCode::INVALID_OPERATION);
 }

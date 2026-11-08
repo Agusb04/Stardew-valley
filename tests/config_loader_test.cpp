@@ -48,6 +48,7 @@ initial_health = 100.0
 initial_energy = 100.0
 weapon_damage = 10.0
 movement_speed = 100.0
+action_energy_cost = 2.0
 initial_gold_min = 0
 initial_gold_max = 100
 
@@ -106,7 +107,7 @@ drops_on_ground = false
 [animals.chicken]
 max_per_farm = 10
 production_interval_days = 1
-product_quantity = 2
+product_quantity = 1
 drops_on_ground = true
 
 [crops.strawberry]
@@ -223,7 +224,7 @@ TEST(ConfigLoaderTest, LoadsValidConfigurationWithTypedKeys) {
     EXPECT_FALSE(cow.drops_on_ground);
 
     EXPECT_EQ(chicken.production_interval_days, 1);
-    EXPECT_EQ(chicken.product_quantity, 2);
+    EXPECT_EQ(chicken.product_quantity, 1);
     EXPECT_TRUE(chicken.drops_on_ground);
 
     const CropConfig& strawberry = config.crops.at(CropSpecies::STRAWBERRY);

@@ -1,6 +1,7 @@
 #include "server/model/entities/player.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <utility>
 
@@ -20,7 +21,7 @@ Player::Player(uint16_t id, std::string name, Position startingPosition,
                uint32_t startingGoldenCoins, const PlayerConfig& config):
         id(id),
         name(std::move(name)),
-        position(startingPosition),
+        mapPosition{startingPosition, MapZone::FARM, 0},
         maxHealth(config.initial_health),
         currentHealth(config.initial_health),
         maxEnergy(config.initial_energy),
@@ -70,10 +71,18 @@ void Player::move(float dx, float dy, float deltaTime) {
     if (isUnconscious)
         return;
 
-    float effectiveSpeed = movementSpeed * getSpeedMultiplier();
+    if (dx != 0.0f || dy != 0.0f) {
+        if (std::abs(dx) >= std::abs(dy)) {
+            facingDirection = dx < 0.0f ? Direction::LEFT : Direction::RIGHT;
+        } else {
+            facingDirection = dy < 0.0f ? Direction::UP : Direction::DOWN;
+        }
+    }
 
-    position.x += dx * effectiveSpeed * deltaTime;
-    position.y += dy * effectiveSpeed * deltaTime;
+    const float effectiveSpeed = movementSpeed * getSpeedMultiplier();
+
+    mapPosition.position.x += dx * effectiveSpeed * deltaTime;
+    mapPosition.position.y += dy * effectiveSpeed * deltaTime;
 }
 
 void Player::consumeEnergy(float amount) {
@@ -163,7 +172,7 @@ bool Player::removeItemById(uint16_t itemId, uint8_t quantity) {
 }
 
 bool Player::canDiscardItem(uint16_t itemId) {
-    const auto* def = ItemCatalog::getInstance().getDefinition(itemId);
+    const auto* def = ItemCatalog::getInstance().getDefinition(static_cast<ItemId>(itemId));
     return def != nullptr && def->isTradable;
 }
 

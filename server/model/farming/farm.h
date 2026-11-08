@@ -9,6 +9,7 @@
 #include "common/config/game_config.h"
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/Position.h"
+#include "common/notifications/Notification.h"
 #include "server/model/farming/animal.h"
 #include "server/model/farming/farmTile.h"
 
@@ -29,9 +30,11 @@ private:
     std::unordered_map<uint64_t, FarmTile> tiles;
     std::vector<FarmAnimal> animals;
     std::vector<AnimalProduct> droppedProducts;
+    std::vector<Notification> pendingNotifications;
 
     uint16_t nextCropId{1};
     uint16_t nextAnimalId{1};
+    float hourAccumulatorSeconds{0.0f};
 
     FarmTile& getOrCreateTile(float x, float y);
     FarmTile* findTile(float x, float y);
@@ -49,13 +52,14 @@ public:
     // Animales. Devuelve false si se alcanzó max_per_farm de ese tipo.
     bool addAnimal(AnimalType type, const Position& position);
 
-    // Levanta el producto suelto más cercano a 'from' dentro de maxDistance (huevos)
-    std::optional<AnimalProduct> pickUpDroppedProduct(const Position& from, float maxDistance);
+    // Levanta un producto suelto ubicado en el tile objetivo (huevos).
+    std::optional<AnimalProduct> pickUpDroppedProductAt(const Position& tilePosition);
 
-    // Recolecta el producto guardado del animal más cercano que lo tenga listo (leche)
-    std::optional<AnimalProduct> collectAnimalProduct(const Position& from, float maxDistance);
+    // Recolecta el producto guardado de un animal ubicado en el tile objetivo (leche).
+    std::optional<AnimalProduct> collectAnimalProductAt(const Position& tilePosition);
 
     // Transición del tiempo
+    void updateTick(float deltaSeconds);
     void updateHourlyTick();
     void advanceDay();
 
@@ -63,4 +67,7 @@ public:
     const std::unordered_map<uint64_t, FarmTile>& getTiles() const { return tiles; }
     const std::vector<FarmAnimal>& getAnimals() const { return animals; }
     const std::vector<AnimalProduct>& getDroppedProducts() const { return droppedProducts; }
+
+    // Notificaciones generadas por acciones de granja (agua, leche, huevos).
+    std::vector<Notification> takeNotifications();
 };

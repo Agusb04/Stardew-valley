@@ -4,21 +4,59 @@
 #include <memory>
 #include <utility>
 
-Receiver::Receiver(ServerProtocol& _protocol, Queue<std::unique_ptr<GameCommand>>& _commandQueue,
-                   const GameCommandFactory& factory, uint16_t _clientId):
-        commandQueue(_commandQueue), factory(factory), clientId(_clientId), protocol(_protocol) {}
+#include "common/GameOperation.h"
+#include "common/constants/lobby/LobbyOperation.h"
+#include "server/lobby/Lobby.h"
+#include "server/lobby/commands/LobbyCommandFactory.h"
+#include "server/network/SenderMessages/LobbyResponseMessage.h"
+
+Receiver::Receiver(ServerProtocol& _protocol, std::shared_ptr<OutgoingQueue> _outgoingQueue,
+                   const GameCommandFactory& _gameFactory, const LobbyCommandFactory& _lobbyFactory,
+                   Lobby& _lobby, uint16_t _clientId, std::function<void()> _onFinished):
+        outgoingQueue(std::move(_outgoingQueue)),
+        gameFactory(_gameFactory),
+        lobbyFactory(_lobbyFactory),
+        lobby(_lobby),
+        clientId(_clientId),
+        protocol(_protocol),
+        onFinished(std::move(_onFinished)) {}
 
 void Receiver::run() {
     while (should_keep_running()) {
         try {
-            std::unique_ptr<GameCommand> command = factory.getCommand(clientId, protocol);
-            if (!command) {
-                // Opcode desconocido: el cliente quedó desincronizado, lo cortamos.
+            const uint8_t operation = protocol.receiveByte();
+            const auto lobbyOperation = static_cast<LobbyOperation>(operation);
+
+            auto lobbyCommand = lobbyFactory.createCommand(clientId, lobbyOperation, protocol);
+            if (lobbyCommand) {
+                LobbyCommandResponse response = lobbyCommand->execute(lobby);
+                if (response.success && response.gameId.has_value()) {
+                    GameLoop* loop = lobby.getGameLoop(*response.gameId);
+                    if (loop) {
+                        loop->addSender(clientId, outgoingQueue);
+                        activeGameLoop.store(loop);
+                    }
+                }
+                outgoingQueue->push(std::make_unique<LobbyResponseMessage>(lobbyOperation,
+                                                                           std::move(response)));
+                continue;
+            }
+
+            auto gameCommand = gameFactory.createCommand(
+                    clientId, static_cast<GameOperation>(operation), protocol);
+            if (!gameCommand) {
                 std::cerr << "Unknown operation from client " << clientId << ". Stopping receiver."
                           << std::endl;
                 break;
             }
-            commandQueue.push(std::move(command));
+
+            GameLoop* gameLoop = activeGameLoop.load();
+            if (gameLoop) {
+                gameLoop->pushCommand(std::move(gameCommand));
+            } else {
+                std::cerr << "Could not push command for client " << clientId
+                          << " (not in a game?)." << std::endl;
+            }
         } catch (const ClosedQueue& e) {
             std::cerr << "Command queue is closed. Stopping receiver." << std::endl;
             break;
@@ -26,5 +64,9 @@ void Receiver::run() {
             std::cerr << "Error receiving command: " << e.what() << std::endl;
             break;
         }
+    }
+
+    if (onFinished) {
+        onFinished();
     }
 }

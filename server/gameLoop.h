@@ -1,28 +1,85 @@
 #ifndef GAME_LOOP_H
 #define GAME_LOOP_H
 
+#include <atomic>
+#include <cstdint>
 #include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "common/commands/GameCommand.h"
+#include "common/config/game_config.h"
+#include "common/constants/lobby/GameInfo.h"
+#include "common/constants/lobby/GameResultCode.h"
 #include "common/queue.h"
+#include "common/snapshots/Snapshot.h"
 #include "common/thread.h"
+#include "server/gameMode.h"
+#include "server/gameState.h"
+#include "server/model/entities/player.h"
 #include "server/model/gameWorld.h"
+#include "server/network/SenderMessages/OutGoingMessages.h"
 
 class GameLoop final: public Thread {
 private:
-    GameWorld& gameWorld;
-    Queue<std::unique_ptr<GameCommand>>& commandQueue;
-
-    bool processPendingCommands();
+    mutable std::mutex loopMtx;
+    std::atomic<bool> stopped{false};
+    GameWorld gameWorld;
+    Queue<std::unique_ptr<GameCommand>> commandQueue;
+    std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
 
 public:
-    GameLoop(GameWorld& gameWorld, Queue<std::unique_ptr<GameCommand>>& commandQueue);
+    GameLoop(const GameConfig& config, const GameInfo& info);
+    ~GameLoop() override;
 
-    void run() override;
     GameLoop(const GameLoop&) = delete;
     GameLoop& operator=(const GameLoop&) = delete;
     GameLoop(GameLoop&&) = delete;
     GameLoop& operator=(GameLoop&&) = delete;
+
+    void addSender(uint16_t clientId, std::shared_ptr<OutgoingQueue> sender);
+    void removeSender(uint16_t clientId);
+
+    void pushCommand(std::unique_ptr<GameCommand> command);
+    bool processPendingCommands();
+
+    void updateTick(float deltaTime);
+    void sendSnapshots();
+    void sendNotifications();
+    void sendChatMessages();
+    void sendGiftMessages();
+    std::vector<std::pair<uint16_t, Snapshot>> makeSnapshots() const;
+
+    bool addPlayer(uint16_t playerId, const std::string& playerName,
+                   std::shared_ptr<OutgoingQueue> sender = nullptr);
+    GameResultCode joinPlayer(uint16_t playerId, const std::string& playerName,
+                              std::shared_ptr<OutgoingQueue> sender = nullptr);
+    void onPlayerDisconnected(uint16_t clientId);
+
+    bool executeGameCommand(uint16_t clientId, GameCommand& command);
+
+    GameInfo toGameInfo() const;
+    uint8_t getConnectedPlayerCount() const;
+    uint8_t getMaxPlayers() const;
+    GameState getState() const;
+    GameMode getMode() const;
+    bool isPlayerConnected(uint16_t id) const;
+    bool hasConnectedPlayers() const;
+    uint32_t getCurrentDay() const;
+    Player* getPlayer(uint16_t id);
+    const Player* getPlayer(uint16_t id) const;
+    void finish();
+    const std::optional<Snapshot>& getLastSnapshot() const;
+
+    GameWorld& getGameWorld();
+    const GameWorld& getGameWorld() const;
+
+    void run() override;
+    void stop() override;
 };
 
 #endif

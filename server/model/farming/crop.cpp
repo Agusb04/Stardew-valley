@@ -44,9 +44,10 @@ void Crop::advanceDay() {
             currentGrowthDays++;
             state = (currentGrowthDays >= requiredGrowthDays) ? CropState::READY_TO_HARVEST :
                                                                 CropState::GROWING;
-        } else {
-            state = CropState::WITHERED;
         }
+        // Como en Stardew Valley, un cultivo sin suficiente riego no muere:
+        // simplemente no avanza su crecimiento durante ese día. La demora ya
+        // queda reflejada en hoursWaitingForWater para calcular la calidad.
     }
 
     currentWaterToday = 0;

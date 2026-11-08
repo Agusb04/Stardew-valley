@@ -19,15 +19,17 @@ private:
     EnemyFactory enemyFactory;
     std::mt19937 rng;    // Generador de numeros aleatorios
     uint16_t nextId{1};  // ID para enemigos y rocas
-    // Compartido entre niveles para que cada manada tenga un ID distinto.
-    inline static uint16_t nextHordeId{1};
+    // Contador compartido entre niveles de la misma mazmorra para que cada
+    // manada tenga un ID distinto.
+    uint16_t& nextHordeId;
     MineralType getMineralType();
 
 public:
-    explicit DungeonLevel(uint8_t levelNumber, const GameConfig& config);
+    DungeonLevel(uint8_t levelNumber, const GameConfig& config, uint16_t& hordeIdCounter);
 
     void populateSpawns();
     void updateTick(float deltaTime);
+    void spawnOrcHorde(const Position& center);
 
     // Getters
     uint8_t getLevelNumber() const { return levelNumber; }

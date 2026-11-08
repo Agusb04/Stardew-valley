@@ -1,15 +1,15 @@
 #ifndef ATTACK_COMMAND_H
 #define ATTACK_COMMAND_H
-#include "../../constants/model/Tools.h"
+#include <cstdint>
+
+#include "../../constants/model/Direction.h"
 #include "../GameCommand.h"
-// ejemplo dummy, revisar bien como implementar
 
 class AttackCommand: public GameCommand {
-protected:
-    uint8_t direction;
+    Direction direction;
 
 public:
-    AttackCommand(uint16_t clientId, uint8_t direction):
+    AttackCommand(uint16_t clientId, Direction direction):
             GameCommand(clientId), direction(direction) {}
 
     void execute(GameWorld& world) override;

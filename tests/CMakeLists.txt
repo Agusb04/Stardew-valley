@@ -1,12 +1,36 @@
 target_sources(taller_tests
     PRIVATE
+    chat_test.cpp
     config_loader_test.cpp
+    dungeon_spawns_test.cpp
+    farm_tick_test.cpp
+    gift_test.cpp
     game_loop_test.cpp
+    game_world_integration_test.cpp
     inventory_chest_test.cpp
+    item_factory_test.cpp
+    lobby_state_test.cpp
     player_inventory_test.cpp
+    player_map_position_test.cpp
+    queue_test.cpp
+    stage3_domain_actions_test.cpp
+    thread_test.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
-    ../server/model/gameWorld.cpp
-    ../server/model/entities/player.cpp
+    ../server/model/dungeon/dungeon.cpp
+    ../server/model/dungeon/dungeonLevel.cpp
+    ../server/model/entities/enemy.cpp
     ../server/model/entities/inventory.cpp
+    ../server/model/entities/player.cpp
+    ../server/model/farming/animal.cpp
+    ../server/model/farming/crop.cpp
+    ../server/model/farming/farm.cpp
+    ../server/model/farming/farmTile.cpp
+    ../server/model/gameWorld.cpp
+    ../server/model/items/itemFactory.cpp
+    ../server/model/map/gameMap.cpp
+    ../server/model/mining/rockNode.cpp
+    ../server/model/social/chatService.cpp
+    ../server/model/social/giftService.cpp
+    ../server/protocol/ServerProtocol.cpp
 )

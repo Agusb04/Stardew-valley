@@ -18,8 +18,11 @@ target_sources(taller_server
     model/farming/farm.cpp
     model/farming/farmTile.cpp
     model/gameWorld.cpp
+    model/items/itemFactory.cpp
     model/map/gameMap.cpp
     model/mining/rockNode.cpp
+    model/social/chatService.cpp
+    model/social/giftService.cpp
     network/acceptor_thread.cpp
     network/ClientConnection.cpp
     network/Receiver.cpp
@@ -28,6 +31,8 @@ target_sources(taller_server
     PUBLIC
     # .h files
     gameLoop.h
+    gameMode.h
+    gameState.h
     lobby/Lobby.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h
@@ -50,15 +55,23 @@ target_sources(taller_server
     model/farming/farm.h
     model/farming/farmTile.h
     model/gameWorld.h
+    model/items/itemFactory.h
+    model/items/groundItem.h
     model/map/gameMap.h
     model/map/mapTypes.h
     model/mining/rockNode.h
     model/mining/rockTypes.h
+    model/social/chatService.h
+    model/social/giftService.h
     network/acceptor_thread.h
     network/ClientConnection.h
     network/Receiver.h
     network/Sender.h
     network/SenderMessages/ChatMessage.h
+    network/SenderMessages/GiftOfferMessage.h
+    network/SenderMessages/GiftResultMessage.h
+    network/SenderMessages/LobbyResponseMessage.h
+    network/SenderMessages/NotificationMessage.h
     network/SenderMessages/OutGoingMessages.h
     network/SenderMessages/SnapshotMessage.h
     protocol/ServerOperation.h

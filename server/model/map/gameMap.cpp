@@ -39,6 +39,10 @@ MapPosition GameMap::getPoiPosition(PointOfInterest poi) const {
 }
 
 bool GameMap::isPositionWalkable(const MapPosition& pos) {
+    if (pos.position.x < 0.0f || pos.position.y < 0.0f) {
+        return false;
+    }
+
     switch (pos.zone) {
         case MapZone::FARM:
             return pos.position.x <= 1000.0f && pos.position.y <= 1000.0f;

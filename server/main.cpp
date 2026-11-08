@@ -6,12 +6,10 @@
 #include <string>
 #include <utility>
 
-#include "common/commands/GameCommand.h"
 #include "common/commands/GameCommandFactory.h"
 #include "common/config/config_loader.h"
-#include "common/queue.h"
-#include "server/gameLoop.h"
 #include "server/lobby/Lobby.h"
+#include "server/lobby/commands/LobbyCommandFactory.h"
 #include "server/network/ClientConnection.h"
 #include "server/network/acceptor_thread.h"
 
@@ -26,25 +24,22 @@ int main(int argc, const char* argv[]) {
     }
 
     try {
-        // La configuracion se carga una sola vez. Lobby y los GameWorld que crea
+        // La configuracion se carga una sola vez. Lobby y los GameLoop que crea
         // conservan referencias a este objeto, por lo que debe vivir durante
         // toda la ejecucion del servidor.
         const GameConfig config = ConfigLoader::load(CONFIG_PATH);
 
-        Lobby lobby(config);
-        GameWorld gameWorld(config);
-        Queue<std::unique_ptr<GameCommand>> commandQueue;
+        Lobby lobby(config, /*autoStartGameLoops=*/true);
         const GameCommandFactory commandFactory;
-        GameLoop gameLoop(gameWorld, commandQueue);
+        const LobbyCommandFactory lobbyCommandFactory;
 
         std::uint16_t nextClientId = 1;
-        AcceptorThread acceptor(
-                argv[1], [&commandQueue, &commandFactory, &nextClientId](Socket&& peer) {
-                    return std::make_unique<ClientConnection>(std::move(peer), commandQueue,
-                                                              commandFactory, nextClientId++);
-                });
+        AcceptorThread acceptor(argv[1], [&lobby, &commandFactory, &lobbyCommandFactory,
+                                          &nextClientId](Socket&& peer) {
+            return std::make_unique<ClientConnection>(std::move(peer), commandFactory,
+                                                      lobbyCommandFactory, lobby, nextClientId++);
+        });
 
-        gameLoop.start();
         acceptor.start();
 
         std::cout << "Server running on port " << argv[1] << ". Enter q to quit.\n";
@@ -57,11 +52,8 @@ int main(int argc, const char* argv[]) {
         }
 
         acceptor.stop();
-        gameLoop.stop();
-        commandQueue.close();
-
         acceptor.join();
-        gameLoop.join();
+        lobby.stopAll();
 
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {
