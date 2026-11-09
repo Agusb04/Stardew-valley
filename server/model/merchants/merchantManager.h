@@ -2,6 +2,7 @@
 #define MERCHANT_MANAGER_H
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include "common/config/game_config.h"
@@ -15,13 +16,18 @@ class MerchantManager {
 private:
     TradePriceResolver priceResolver;
 
+    TradeResult sellSingleQuality(Player& player, ItemId itemId, uint32_t quantity,
+                                  QualityLevel quality) const;
+    TradeResult sellAnyQuality(Player& player, ItemId itemId, uint32_t quantity) const;
+
 public:
     explicit MerchantManager(const GameConfig& config): priceResolver(config) {}
 
     TradeResult buy(Player& player, const Merchant& merchant, const std::string& productKey,
                     uint32_t quantity) const;
+    // Sin calidad explícita vende las unidades reales del inventario, de menor a mayor calidad.
     TradeResult sell(Player& player, const Merchant& merchant, const std::string& productKey,
-                     uint32_t quantity, QualityLevel quality = QualityLevel::BASE) const;
+                     uint32_t quantity, std::optional<QualityLevel> quality = std::nullopt) const;
 };
 
 #endif  // MERCHANT_MANAGER_H

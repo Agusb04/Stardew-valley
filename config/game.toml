@@ -195,9 +195,11 @@ sell = 50
 
 [prices.cow]
 buy = 80
+sell = 80
 
 [prices.chicken]
 buy = 20
+sell = 20
 
 [prices.milk]
 sell = 30
@@ -219,3 +221,42 @@ buy = 20
 
 [prices.chest]
 buy = 100
+
+[prices.chair]
+buy = 30
+
+[prices.crate]
+buy = 40
+
+[prices.barrel]
+buy = 45
+
+[prices.well]
+buy = 120
+
+[prices.painting]
+buy = 55
+
+[prices.statue]
+buy = 150
+
+[prices.box]
+buy = 35
+
+[prices.sword_barrel]
+buy = 70
+
+[prices.water_barrel]
+buy = 50
+
+[prices.flowers]
+buy = 25
+
+[prices.tall_flowers]
+buy = 30
+
+[prices.large_painting]
+buy = 80
+
+[prices.beam]
+buy = 20

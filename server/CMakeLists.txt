@@ -20,6 +20,7 @@ target_sources(taller_server
     model/gameWorld.cpp
     model/items/itemFactory.cpp
     model/map/gameMap.cpp
+    model/merchants/marketCatalog.cpp
     model/merchants/merchant.cpp
     model/merchants/merchantCommandParser.cpp
     model/merchants/merchantManager.cpp
@@ -65,6 +66,7 @@ target_sources(taller_server
     model/items/groundItem.h
     model/map/gameMap.h
     model/map/mapTypes.h
+    model/merchants/marketCatalog.h
     model/merchants/merchant.h
     model/merchants/merchantCommandParser.h
     model/merchants/merchantManager.h

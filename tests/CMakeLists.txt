@@ -18,6 +18,7 @@ target_sources(taller_tests
     stage4_trade_messages_test.cpp
     stage4_merchant_manager_test.cpp
     stage4_npc_interaction_test.cpp
+    stage5_market_test.cpp
     thread_test.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
@@ -33,6 +34,7 @@ target_sources(taller_tests
     ../server/model/gameWorld.cpp
     ../server/model/items/itemFactory.cpp
     ../server/model/map/gameMap.cpp
+    ../server/model/merchants/marketCatalog.cpp
     ../server/model/merchants/merchant.cpp
     ../server/model/merchants/merchantCommandParser.cpp
     ../server/model/merchants/merchantManager.cpp

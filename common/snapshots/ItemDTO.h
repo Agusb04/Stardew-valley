@@ -3,7 +3,7 @@
 #include <cstdint>
 // DTO para representar un ítem del inventario (herramientas, semillas, cosechas, etc.)
 struct ItemDTO {
-    uint8_t itemId{0};
+    uint16_t itemId{0};
     uint8_t count{0};
     uint8_t quality{1};
 };

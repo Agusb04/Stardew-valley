@@ -23,8 +23,12 @@ std::string itemName(const std::optional<ItemId>& itemId) {
 
 std::string successMessage(const TradeResult& result, MerchantCommandType type) {
     const std::string verb = type == MerchantCommandType::SELL ? "Vendiste " : "Compraste ";
-    return verb + std::to_string(result.quantity) + " x " + itemName(result.itemId) + " por " +
-           coins(result.totalPrice) + " (" + coins(result.unitPrice) + " c/u).";
+    std::string message = verb + std::to_string(result.quantity) + " x " + itemName(result.itemId) +
+                          " por " + coins(result.totalPrice);
+    if (!result.mixedQuality) {
+        message += " (" + coins(result.unitPrice) + " c/u)";
+    }
+    return message + ".";
 }
 
 }  // namespace

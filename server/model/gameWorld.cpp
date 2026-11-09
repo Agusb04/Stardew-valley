@@ -682,6 +682,7 @@ void GameWorld::advanceToNextDay() {
     currentDay++;
     currentDayTimeSeconds = 0.0f;
 
+    npcInteractions.setDay(currentDay);
     farm.advanceDay();
     dungeon.resetSpawns();
 
@@ -833,8 +834,7 @@ Snapshot GameWorld::makeSnapshot(std::optional<uint16_t> viewerId, bool includeD
                 if (!stack.has_value()) {
                     continue;
                 }
-                dto.inventory.push_back(ItemDTO{static_cast<uint8_t>(stack->item.id),
-                                                stack->quantity,
+                dto.inventory.push_back(ItemDTO{stack->item.id, stack->quantity,
                                                 static_cast<uint8_t>(stack->item.quality)});
             }
         }

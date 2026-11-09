@@ -42,6 +42,9 @@ public:
     void setMerchant(PointOfInterest poi, Merchant merchant);
     const Merchant* findMerchant(PointOfInterest poi) const;
 
+    // Actualiza el día del mercado. Robin rota su catálogo en base a este valor.
+    void setDay(uint32_t day);
+
     NpcInteractionResult interact(uint16_t playerId, const Player& player, const GameMap& map,
                                   PointOfInterest poi);
     NpcInteractionResult handleCommand(uint16_t playerId, Player& player, const GameMap& map,
@@ -56,6 +59,7 @@ private:
     MerchantManager manager;
     std::unordered_map<PointOfInterest, Merchant> merchants;
     std::unordered_map<uint16_t, PointOfInterest> activeChats;
+    uint32_t currentDay{1};
 
     bool isInRange(const Player& player, const GameMap& map, PointOfInterest poi) const;
 };

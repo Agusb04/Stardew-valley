@@ -14,7 +14,7 @@
 #include "server/network/SenderMessages/SnapshotMessage.h"
 
 namespace {
-constexpr auto TICK_DURATION = std::chrono::milliseconds(16);
+constexpr auto TICK_DURATION = std::chrono::milliseconds(5);
 }
 
 GameLoop::GameLoop(const GameConfig& config, const GameInfo& info):
