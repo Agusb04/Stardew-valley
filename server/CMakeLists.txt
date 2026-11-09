@@ -20,6 +20,12 @@ target_sources(taller_server
     model/gameWorld.cpp
     model/items/itemFactory.cpp
     model/map/gameMap.cpp
+    model/merchants/merchant.cpp
+    model/merchants/merchantCommandParser.cpp
+    model/merchants/merchantManager.cpp
+    model/merchants/npcInteractionService.cpp
+    model/merchants/tradeMessages.cpp
+    model/merchants/tradePriceResolver.cpp
     model/mining/rockNode.cpp
     model/social/chatService.cpp
     model/social/giftService.cpp
@@ -59,6 +65,14 @@ target_sources(taller_server
     model/items/groundItem.h
     model/map/gameMap.h
     model/map/mapTypes.h
+    model/merchants/merchant.h
+    model/merchants/merchantCommandParser.h
+    model/merchants/merchantManager.h
+    model/merchants/npcInteractionService.h
+    model/merchants/tradeMessages.h
+    model/merchants/tradeOffer.h
+    model/merchants/tradePriceResolver.h
+    model/merchants/tradeResult.h
     model/mining/rockNode.h
     model/mining/rockTypes.h
     model/social/chatService.h

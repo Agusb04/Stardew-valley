@@ -9,6 +9,7 @@ enum class GameOperation : uint8_t {
     DROP_ITEM = 0x12,
     PLACE_DECORATION = 0x13,
     INTERACT_CHEST = 0x14,
+    INTERACT_NPC = 0x15,
 
     // Acciones
     USE_TOOL = 0x20,
