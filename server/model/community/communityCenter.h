@@ -1,0 +1,108 @@
+#ifndef COMMUNITY_CENTER_H
+#define COMMUNITY_CENTER_H
+
+#include <array>
+#include <cstdint>
+#include <map>
+#include <set>
+#include <tuple>
+#include <unordered_map>
+#include <vector>
+
+#include "common/constants/model/BundleId.h"
+#include "common/constants/model/EnemyType.h"
+#include "common/constants/model/QualityLevel.h"
+#include "common/items/ItemId.h"
+#include "common/snapshots/CommunityCenterDTO.h"
+
+struct BundleRequirement {
+    ItemId itemId;
+    uint8_t required{0};
+    uint8_t donated{0};
+    QualityLevel minimumQuality{QualityLevel::BASE};
+};
+
+struct BundleState {
+    BundleId id;
+    bool completed{false};
+    std::vector<BundleRequirement> requirements;
+    uint32_t progress{0};
+    uint32_t required{0};
+};
+
+struct BundleEvent {
+    bool completedBundle{false};
+    bool allCompleted{false};
+};
+
+struct BundleDonation {
+    bool accepted{false};
+    uint8_t consumed{0};
+    BundleEvent event;
+};
+
+struct MoneyDonation {
+    bool accepted{false};
+    uint32_t consumed{0};
+    BundleEvent event;
+};
+
+class CommunityCenter {
+private:
+    struct VampirePairProgress {
+        bool male{false};
+        bool female{false};
+    };
+
+    struct DungeonAttempt {
+        uint8_t level{0};
+        bool skullPresent{false};
+        bool tookDamage{false};
+        bool active{false};
+    };
+
+    using VampirePairKey = std::tuple<uint8_t, uint16_t, uint16_t>;
+
+    std::array<BundleState, BUNDLE_COUNT> bundles;
+    std::set<uint8_t> skeletonLevels;
+    std::map<VampirePairKey, VampirePairProgress> vampirePairs;
+    std::unordered_map<uint16_t, uint8_t> orcKillsByHorde;
+    bool skullSurvived{false};
+    std::unordered_map<uint16_t, DungeonAttempt> attempts;
+
+    BundleState& bundle(BundleId id);
+    const BundleState& bundle(BundleId id) const;
+    BundleEvent eventFor(bool justCompleted) const;
+    void refreshItemProgress(BundleState& state);
+    void refreshCombatProgress();
+    void refreshMoneyProgress();
+    bool hasConsecutiveSkeletons() const;
+    bool hasCompleteVampirePair() const;
+    bool hasCompleteOrcGroup() const;
+
+public:
+    CommunityCenter();
+
+    uint8_t acceptedItemQuantity(BundleId id, ItemId itemId, QualityLevel quality,
+                                 uint8_t available) const;
+    BundleDonation donateItem(BundleId id, ItemId itemId, QualityLevel quality, uint8_t quantity);
+    uint32_t remainingMoney() const;
+    MoneyDonation donateMoney(uint32_t amount);
+
+    BundleEvent registerSkeletonKill(uint8_t dungeonLevel);
+    BundleEvent registerVampireKill(uint8_t dungeonLevel, uint16_t enemyId, uint16_t partnerId,
+                                    EnemyType type);
+    BundleEvent registerOrcKill(uint16_t hordeId);
+    BundleEvent registerSkullSurvived();
+
+    void enterDungeonLevel(uint16_t playerId, uint8_t level, bool skullPresent);
+    void registerPlayerDamage(uint16_t playerId);
+    BundleEvent leaveDungeonLevel(uint16_t playerId);
+
+    bool isCompleted(BundleId id) const;
+    bool allCompleted() const;
+    const BundleState& getBundle(BundleId id) const;
+    CommunityCenterDTO toDTO() const;
+};
+
+#endif  // COMMUNITY_CENTER_H

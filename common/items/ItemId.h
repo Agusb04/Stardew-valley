@@ -31,6 +31,19 @@ enum class ItemId : uint16_t {
     CHICKEN = 404,
 
     CHEST = 501,
+    CHAIR = 502,
+    CRATE = 503,
+    BARREL = 504,
+    WELL = 505,
+    PAINTING = 506,
+    STATUE = 507,
+    BOX = 508,
+    SWORD_BARREL = 509,
+    WATER_BARREL = 510,
+    FLOWERS = 511,
+    TALL_FLOWERS = 512,
+    LARGE_PAINTING = 513,
+    BEAM = 514,
 };
 
 #endif

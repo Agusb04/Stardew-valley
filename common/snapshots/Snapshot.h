@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "CommunityCenterDTO.h"
 #include "EntityDTO.h"
 #include "ItemDTO.h"
 #include "PlayerDTO.h"
@@ -18,6 +19,7 @@ public:
     uint8_t minute{0};
     bool isDayEnding{false};
     bool isGameWon{false};
+    CommunityCenterDTO communityCenter;
 
     std::vector<PlayerDTO> players;
     std::vector<EntityDTO> entities;

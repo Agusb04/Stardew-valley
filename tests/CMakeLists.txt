@@ -14,10 +14,17 @@ target_sources(taller_tests
     player_map_position_test.cpp
     queue_test.cpp
     stage3_domain_actions_test.cpp
+    stage4_trade_helpers_test.cpp
+    stage4_trade_messages_test.cpp
+    stage4_merchant_manager_test.cpp
+    stage4_npc_interaction_test.cpp
+    stage5_market_test.cpp
+    stage6_community_center_test.cpp
     thread_test.cpp
     ProtocolTest.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
+    ../server/model/community/communityCenter.cpp
     ../server/model/dungeon/dungeon.cpp
     ../server/model/dungeon/dungeonLevel.cpp
     ../server/model/entities/enemy.cpp
@@ -30,6 +37,13 @@ target_sources(taller_tests
     ../server/model/gameWorld.cpp
     ../server/model/items/itemFactory.cpp
     ../server/model/map/gameMap.cpp
+    ../server/model/merchants/marketCatalog.cpp
+    ../server/model/merchants/merchant.cpp
+    ../server/model/merchants/merchantCommandParser.cpp
+    ../server/model/merchants/merchantManager.cpp
+    ../server/model/merchants/npcInteractionService.cpp
+    ../server/model/merchants/tradeMessages.cpp
+    ../server/model/merchants/tradePriceResolver.cpp
     ../server/model/mining/rockNode.cpp
     ../server/model/social/chatService.cpp
     ../server/model/social/giftService.cpp

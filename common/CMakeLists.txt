@@ -9,8 +9,12 @@ target_sources(taller_common
     commands/action/PlantCropCommand.cpp
     commands/action/UseToolCommand.cpp
     commands/chat/ChatCommand.cpp
+    commands/community/AcceptEndDayCommand.cpp
+    commands/community/DonateBundleItemCommand.cpp
+    commands/community/DonateMoneyCommand.cpp
     commands/gift/GiveGiftCommand.cpp
     commands/gift/RespondGiftCommand.cpp
+    commands/interaction/InteractNpcCommand.cpp
     commands/movement/MoveCommand.cpp
     items/ItemCatalog.cpp
     networking/liberror.cpp
@@ -31,8 +35,12 @@ target_sources(taller_common
     commands/action/PlantCropCommand.h
     commands/action/UseToolCommand.h
     commands/chat/ChatCommand.h
+    commands/community/AcceptEndDayCommand.h
+    commands/community/DonateBundleItemCommand.h
+    commands/community/DonateMoneyCommand.h
     commands/gift/GiveGiftCommand.h
     commands/gift/RespondGiftCommand.h
+    commands/interaction/InteractNpcCommand.h
     commands/movement/MoveCommand.h
     constants/lobby/CreateGameResult.h
     constants/lobby/GameInfo.h
@@ -41,9 +49,11 @@ target_sources(taller_common
     constants/lobby/LobbyResponses.h
     constants/lobby/LobbyTexts.h
     constants/model/AnimalType.h
+    constants/model/BundleId.h
     constants/model/CropSpecies.h
     constants/model/CropState.h
     constants/model/Direction.h
+    constants/model/DungeonLimits.h
     constants/model/EnemyType.h
     constants/model/ItemType.h
     constants/model/MapZone.h
@@ -68,6 +78,7 @@ target_sources(taller_common
     notifications/Notification.h
     protocolo/protocol.h
     queue.h
+    snapshots/CommunityCenterDTO.h
     snapshots/EntityDTO.h
     snapshots/ItemDTO.h
     snapshots/PlayerDTO.h

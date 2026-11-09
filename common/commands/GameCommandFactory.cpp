@@ -10,8 +10,12 @@
 #include "action/PlantCropCommand.h"
 #include "action/UseToolCommand.h"
 #include "chat/ChatCommand.h"
+#include "community/AcceptEndDayCommand.h"
+#include "community/DonateBundleItemCommand.h"
+#include "community/DonateMoneyCommand.h"
 #include "gift/GiveGiftCommand.h"
 #include "gift/RespondGiftCommand.h"
+#include "interaction/InteractNpcCommand.h"
 #include "movement/MoveCommand.h"
 
 namespace {
@@ -24,6 +28,7 @@ std::string receiveString(Protocol& protocol) {
 
 GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::MOVE] = &GameCommandFactory::createMoveCommand;
+    commands[GameOperation::INTERACT_NPC] = &GameCommandFactory::createInteractNpcCommand;
     commands[GameOperation::USE_TOOL] = &GameCommandFactory::createUseToolCommand;
     commands[GameOperation::PLANT_CROP] = &GameCommandFactory::createPlantCropCommand;
     commands[GameOperation::HARVEST_CROP] = &GameCommandFactory::createHarvestCropCommand;
@@ -35,12 +40,22 @@ GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::CHAT_PRIVATE] = &GameCommandFactory::createChatPrivateCommand;
     commands[GameOperation::GIVE_GIFT] = &GameCommandFactory::createGiveGiftCommand;
     commands[GameOperation::RESPOND_GIFT] = &GameCommandFactory::createRespondGiftCommand;
+    commands[GameOperation::DONATE_BUNDLE_ITEM] =
+            &GameCommandFactory::createDonateBundleItemCommand;
+    commands[GameOperation::DONATE_MONEY] = &GameCommandFactory::createDonateMoneyCommand;
+    commands[GameOperation::ACCEPT_END_DAY] = &GameCommandFactory::createAcceptEndDayCommand;
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createMoveCommand(uint16_t clientId,
                                                                    Protocol& protocol) {
     uint8_t direction = protocol.receiveByte();
     return std::make_unique<MoveCommand>(clientId, static_cast<Direction>(direction));
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createInteractNpcCommand(uint16_t clientId,
+                                                                          Protocol& protocol) {
+    uint8_t poi = protocol.receiveByte();
+    return std::make_unique<InteractNpcCommand>(clientId, static_cast<PointOfInterest>(poi));
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createUseToolCommand(uint16_t clientId,
@@ -102,4 +117,23 @@ std::unique_ptr<GameCommand> GameCommandFactory::createRespondGiftCommand(uint16
     uint32_t giftId = protocol.receiveU32();
     bool accept = protocol.receiveByte() != 0;
     return std::make_unique<RespondGiftCommand>(clientId, giftId, accept);
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createDonateBundleItemCommand(uint16_t clientId,
+                                                                               Protocol& protocol) {
+    uint8_t bundle = protocol.receiveByte();
+    uint8_t slot = protocol.receiveByte();
+    uint8_t quantity = protocol.receiveByte();
+    return std::make_unique<DonateBundleItemCommand>(clientId, static_cast<BundleId>(bundle), slot,
+                                                     quantity);
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createDonateMoneyCommand(uint16_t clientId,
+                                                                          Protocol& protocol) {
+    return std::make_unique<DonateMoneyCommand>(clientId, protocol.receiveU32());
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createAcceptEndDayCommand(uint16_t clientId,
+                                                                           Protocol&) {
+    return std::make_unique<AcceptEndDayCommand>(clientId);
 }

@@ -13,18 +13,22 @@
 #include "common/commands/GameCommand.h"
 #include "common/config/game_config.h"
 #include "common/constants/lobby/GameInfo.h"
+#include "common/constants/model/BundleId.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
+#include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/Tools.h"
 #include "common/notifications/Notification.h"
 #include "common/snapshots/Snapshot.h"
 #include "server/gameMode.h"
 #include "server/gameState.h"
+#include "server/model/community/communityCenter.h"
 #include "server/model/dungeon/dungeon.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
 #include "server/model/items/groundItem.h"
 #include "server/model/map/gameMap.h"
+#include "server/model/merchants/npcInteractionService.h"
 #include "server/model/social/chatService.h"
 #include "server/model/social/giftService.h"
 
@@ -40,6 +44,8 @@ private:
     Farm farm;
     Dungeon dungeon;
     GameMap gameMap;
+    NpcInteractionService npcInteractions;
+    CommunityCenter communityCenter;
 
     std::unordered_map<uint16_t, Player> players;
     std::unordered_set<uint16_t> connectedPlayers;
@@ -54,6 +60,9 @@ private:
     float currentDayTimeSeconds{0.0f};
     uint32_t currentDay{1};
     uint32_t snapshotTickId{0};
+    bool marketRewardPending{false};
+    bool marketRewardActive{false};
+    uint32_t marketRewardDay{0};
 
     std::optional<Snapshot> lastSnapshot;
 
@@ -64,6 +73,19 @@ private:
     void dropItem(const ItemStack& stack, const MapPosition& position);
     void drainOrphanedGiftItems();
     float getSecondsPerGameHour() const { return dayDurationSeconds / GAME_HOURS_PER_DAY; }
+
+    bool isNearCommunityCenter(const Player& player) const;
+    void notifyCommunityCenter(uint16_t playerId, const std::string& message);
+    void notifyCommunityCenterToAll(const std::string& message);
+    void applyBundleReward(BundleId id);
+    void handleBundleEvent(BundleId id, const BundleEvent& event);
+    void giveItemToAll(const ItemStack& stack);
+    void giveGoldToAll(uint32_t amount);
+    void giveAnimalReward();
+    void updateMarketModifiers();
+    bool levelHasSkull(uint8_t dungeonLevel);
+    BundleEvent registerEnemyDefeat(const Enemy& enemy, uint8_t dungeonLevel);
+    std::string communityCenterStatus() const;
 
 public:
     explicit GameWorld(const GameConfig& config);
@@ -106,6 +128,11 @@ public:
     const Dungeon& getDungeon() const { return dungeon; }
     GameMap& getGameMap() { return gameMap; }
     const GameMap& getGameMap() const { return gameMap; }
+    NpcInteractionService& getNpcInteractions() { return npcInteractions; }
+    const NpcInteractionService& getNpcInteractions() const { return npcInteractions; }
+    CommunityCenter& getCommunityCenter() { return communityCenter; }
+    const CommunityCenter& getCommunityCenter() const { return communityCenter; }
+    bool isMarketRewardActive() const { return marketRewardActive; }
 
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).
     const std::vector<GroundItem>& getGroundItems() const { return groundItems; }
@@ -130,6 +157,16 @@ public:
     bool harvestCrop(uint16_t playerId);
     bool collectAnimalProduct(uint16_t playerId);
     bool attack(uint16_t playerId, Direction direction);
+
+    // Interacción con NPC comerciantes: click por proximidad y chat con comandos.
+    bool interactWithNpc(uint16_t playerId, PointOfInterest poi);
+    bool sendNpcChat(uint16_t playerId, const std::string& text);
+    void closeNpcChat(uint16_t playerId);
+
+    // Centro comunitario: donaciones de ítems y dinero.
+    bool donateBundleItem(uint16_t playerId, BundleId bundle, uint8_t slot, uint8_t quantity);
+    bool donateMoney(uint16_t playerId, uint32_t amount);
+    bool acceptEndDay(uint16_t playerId);
 
     // Chat y regalos
     bool sendChat(uint16_t senderId, const std::string& text);

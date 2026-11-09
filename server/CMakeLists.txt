@@ -8,6 +8,7 @@ target_sources(taller_server
     lobby/commands/createGame/CreateGameCommand.cpp
     lobby/commands/joinGame/JoinGameCommand.cpp
     lobby/commands/listGames/ListGamesCommand.cpp
+    model/community/communityCenter.cpp
     model/dungeon/dungeon.cpp
     model/dungeon/dungeonLevel.cpp
     model/entities/enemy.cpp
@@ -20,6 +21,13 @@ target_sources(taller_server
     model/gameWorld.cpp
     model/items/itemFactory.cpp
     model/map/gameMap.cpp
+    model/merchants/marketCatalog.cpp
+    model/merchants/merchant.cpp
+    model/merchants/merchantCommandParser.cpp
+    model/merchants/merchantManager.cpp
+    model/merchants/npcInteractionService.cpp
+    model/merchants/tradeMessages.cpp
+    model/merchants/tradePriceResolver.cpp
     model/mining/rockNode.cpp
     model/social/chatService.cpp
     model/social/giftService.cpp
@@ -39,6 +47,7 @@ target_sources(taller_server
     lobby/commands/createGame/CreateGameCommand.h
     lobby/commands/joinGame/JoinGameCommand.h
     lobby/commands/listGames/ListGamesCommand.h
+    model/community/communityCenter.h
     model/dungeon/dungeon.h
     model/dungeon/dungeonLevel.h
     model/entities/enemy.h
@@ -59,6 +68,15 @@ target_sources(taller_server
     model/items/groundItem.h
     model/map/gameMap.h
     model/map/mapTypes.h
+    model/merchants/marketCatalog.h
+    model/merchants/merchant.h
+    model/merchants/merchantCommandParser.h
+    model/merchants/merchantManager.h
+    model/merchants/npcInteractionService.h
+    model/merchants/tradeMessages.h
+    model/merchants/tradeOffer.h
+    model/merchants/tradePriceResolver.h
+    model/merchants/tradeResult.h
     model/mining/rockNode.h
     model/mining/rockTypes.h
     model/social/chatService.h
