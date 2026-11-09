@@ -15,6 +15,7 @@ target_sources(taller_tests
     queue_test.cpp
     stage3_domain_actions_test.cpp
     thread_test.cpp
+    ProtocolTest.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
     ../server/model/dungeon/dungeon.cpp
