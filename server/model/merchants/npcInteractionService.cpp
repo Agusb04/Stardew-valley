@@ -3,19 +3,25 @@
 #include <string>
 #include <utility>
 
+#include "server/model/merchants/marketCatalog.h"
 #include "server/model/merchants/merchantCommandParser.h"
 #include "server/model/merchants/tradeMessages.h"
 
 NpcInteractionService::NpcInteractionService(const GameConfig& config):
         priceResolver(config), manager(config) {
-    merchants.emplace(PointOfInterest::MARKET_PIERRE, Merchant("Pierre", {}));
-    merchants.emplace(PointOfInterest::MARKET_CLINT, Merchant("Clint", {}));
-    merchants.emplace(PointOfInterest::MARKET_MARNIE, Merchant("Marnie", {}));
-    merchants.emplace(PointOfInterest::MARKET_ROBIN, Merchant("Robin", {}));
+    merchants.emplace(PointOfInterest::MARKET_PIERRE, MarketCatalog::pierre());
+    merchants.emplace(PointOfInterest::MARKET_CLINT, MarketCatalog::clint());
+    merchants.emplace(PointOfInterest::MARKET_MARNIE, MarketCatalog::marnie());
+    merchants.emplace(PointOfInterest::MARKET_ROBIN, MarketCatalog::robin(currentDay));
 }
 
 void NpcInteractionService::setMerchant(PointOfInterest poi, Merchant merchant) {
     merchants.insert_or_assign(poi, std::move(merchant));
+}
+
+void NpcInteractionService::setDay(uint32_t day) {
+    currentDay = day;
+    setMerchant(PointOfInterest::MARKET_ROBIN, MarketCatalog::robin(currentDay));
 }
 
 const Merchant* NpcInteractionService::findMerchant(PointOfInterest poi) const {

@@ -42,6 +42,24 @@ ItemCatalog::ItemCatalog() {
 
     // 500+: Muebles y Cofres
     catalog[ItemId::CHEST] = {ItemId::CHEST, "Cofre", ItemType::CHEST, "chest", true};
+    catalog[ItemId::CHAIR] = {ItemId::CHAIR, "Silla", ItemType::DECORATION, "chair", true};
+    catalog[ItemId::CRATE] = {ItemId::CRATE, "Cajón", ItemType::DECORATION, "crate", true};
+    catalog[ItemId::BARREL] = {ItemId::BARREL, "Barril", ItemType::DECORATION, "barrel", true};
+    catalog[ItemId::WELL] = {ItemId::WELL, "Pozo", ItemType::DECORATION, "well", true};
+    catalog[ItemId::PAINTING] = {ItemId::PAINTING, "Cuadro", ItemType::DECORATION, "painting",
+                                 true};
+    catalog[ItemId::STATUE] = {ItemId::STATUE, "Estatua", ItemType::DECORATION, "statue", true};
+    catalog[ItemId::BOX] = {ItemId::BOX, "Caja", ItemType::DECORATION, "box", true};
+    catalog[ItemId::SWORD_BARREL] = {ItemId::SWORD_BARREL, "Barril con espadas",
+                                     ItemType::DECORATION, "sword_barrel", true};
+    catalog[ItemId::WATER_BARREL] = {ItemId::WATER_BARREL, "Barril con agua", ItemType::DECORATION,
+                                     "water_barrel", true};
+    catalog[ItemId::FLOWERS] = {ItemId::FLOWERS, "Flores", ItemType::DECORATION, "flowers", true};
+    catalog[ItemId::TALL_FLOWERS] = {ItemId::TALL_FLOWERS, "Flores altas", ItemType::DECORATION,
+                                     "tall_flowers", true};
+    catalog[ItemId::LARGE_PAINTING] = {ItemId::LARGE_PAINTING, "Cuadro grande",
+                                       ItemType::DECORATION, "large_painting", true};
+    catalog[ItemId::BEAM] = {ItemId::BEAM, "Viga", ItemType::DECORATION, "beam", true};
 }
 
 const ItemCatalog& ItemCatalog::getInstance() {

@@ -5,6 +5,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "common/items/ItemCatalog.h"
 #include "common/items/ItemDefinition.h"
@@ -151,9 +152,118 @@ TradeResult MerchantManager::buy(Player& player, const Merchant& merchant,
     return TradeResult{TradeStatus::SUCCESS, offer->itemId, quantity, *unitPrice, *totalPrice};
 }
 
+TradeResult MerchantManager::sellSingleQuality(Player& player, ItemId itemId, uint32_t quantity,
+                                               QualityLevel quality) const {
+    const auto unitPrice = priceResolver.getSellPrice(itemId, quality);
+    if (!unitPrice.has_value()) {
+        return failure(TradeStatus::PRICE_UNAVAILABLE, itemId, quantity);
+    }
+    const auto totalPrice = checkedTotal(*unitPrice, quantity);
+    if (!totalPrice.has_value()) {
+        return failure(TradeStatus::PRICE_OVERFLOW, itemId, quantity);
+    }
+    if (static_cast<uint64_t>(player.getGoldenCoins()) + *totalPrice >
+        std::numeric_limits<uint32_t>::max()) {
+        return failure(TradeStatus::PRICE_OVERFLOW, itemId, quantity);
+    }
+
+    const auto item = ItemFactory::createFromCatalog(static_cast<uint16_t>(itemId), quality);
+    if (!item.has_value()) {
+        return failure(TradeStatus::UNKNOWN_ITEM, itemId, quantity);
+    }
+    if (matchingQuantity(player, *item) < quantity) {
+        return failure(TradeStatus::INSUFFICIENT_ITEMS, itemId, quantity);
+    }
+
+    if (!removeQuantity(player, *item, quantity)) {
+        return failure(TradeStatus::INSUFFICIENT_ITEMS, itemId, quantity);
+    }
+    player.addGoldenCoins(*totalPrice);
+
+    return TradeResult{TradeStatus::SUCCESS, itemId, quantity, *unitPrice, *totalPrice};
+}
+
+TradeResult MerchantManager::sellAnyQuality(Player& player, ItemId itemId,
+                                            uint32_t quantity) const {
+    struct SaleChunk {
+        QualityLevel quality;
+        uint32_t amount;
+    };
+
+    std::vector<SaleChunk> chunks;
+    uint32_t remaining = quantity;
+    uint32_t totalPrice = 0;
+    QualityLevel firstQuality = QualityLevel::BASE;
+    uint32_t firstUnitPrice = 0;
+    bool hasFirst = false;
+    bool mixedQuality = false;
+
+    const uint8_t lastQuality = static_cast<uint8_t>(QualityLevel::PERFECT);
+    for (uint8_t value = 0; value <= lastQuality && remaining > 0; ++value) {
+        const auto quality = static_cast<QualityLevel>(value);
+        const auto item = ItemFactory::createFromCatalog(static_cast<uint16_t>(itemId), quality);
+        if (!item.has_value()) {
+            return failure(TradeStatus::UNKNOWN_ITEM, itemId, quantity);
+        }
+
+        const uint32_t available = matchingQuantity(player, *item);
+        if (available == 0) {
+            continue;
+        }
+
+        const auto unitPrice = priceResolver.getSellPrice(itemId, quality);
+        if (!unitPrice.has_value()) {
+            return failure(TradeStatus::PRICE_UNAVAILABLE, itemId, quantity);
+        }
+
+        const uint32_t amount = std::min(remaining, available);
+        const auto subtotal = checkedTotal(*unitPrice, amount);
+        if (!subtotal.has_value() ||
+            static_cast<uint64_t>(totalPrice) + *subtotal > std::numeric_limits<uint32_t>::max()) {
+            return failure(TradeStatus::PRICE_OVERFLOW, itemId, quantity);
+        }
+
+        totalPrice += *subtotal;
+        chunks.push_back(SaleChunk{quality, amount});
+        remaining -= amount;
+
+        if (!hasFirst) {
+            firstQuality = quality;
+            firstUnitPrice = *unitPrice;
+            hasFirst = true;
+        } else if (quality != firstQuality) {
+            mixedQuality = true;
+        }
+    }
+
+    if (remaining > 0) {
+        return failure(TradeStatus::INSUFFICIENT_ITEMS, itemId, quantity);
+    }
+    if (static_cast<uint64_t>(player.getGoldenCoins()) + totalPrice >
+        std::numeric_limits<uint32_t>::max()) {
+        return failure(TradeStatus::PRICE_OVERFLOW, itemId, quantity);
+    }
+
+    for (const SaleChunk& chunk: chunks) {
+        const auto item =
+                ItemFactory::createFromCatalog(static_cast<uint16_t>(itemId), chunk.quality);
+        if (!item.has_value()) {
+            return failure(TradeStatus::UNKNOWN_ITEM, itemId, quantity);
+        }
+        if (!removeQuantity(player, *item, chunk.amount)) {
+            return failure(TradeStatus::INSUFFICIENT_ITEMS, itemId, quantity);
+        }
+    }
+    player.addGoldenCoins(totalPrice);
+
+    return TradeResult{
+            TradeStatus::SUCCESS, itemId,      quantity, mixedQuality ? 0u : firstUnitPrice,
+            totalPrice,           mixedQuality};
+}
+
 TradeResult MerchantManager::sell(Player& player, const Merchant& merchant,
                                   const std::string& productKey, uint32_t quantity,
-                                  QualityLevel quality) const {
+                                  std::optional<QualityLevel> quality) const {
     if (quantity == 0) {
         return failure(TradeStatus::INVALID_QUANTITY);
     }
@@ -171,31 +281,8 @@ TradeResult MerchantManager::sell(Player& player, const Merchant& merchant,
         return failure(tradableStatus, offer->itemId, quantity);
     }
 
-    const auto unitPrice = priceResolver.getSellPrice(offer->itemId, quality);
-    if (!unitPrice.has_value()) {
-        return failure(TradeStatus::PRICE_UNAVAILABLE, offer->itemId, quantity);
+    if (quality.has_value()) {
+        return sellSingleQuality(player, offer->itemId, quantity, *quality);
     }
-    const auto totalPrice = checkedTotal(*unitPrice, quantity);
-    if (!totalPrice.has_value()) {
-        return failure(TradeStatus::PRICE_OVERFLOW, offer->itemId, quantity);
-    }
-    if (static_cast<uint64_t>(player.getGoldenCoins()) + *totalPrice >
-        std::numeric_limits<uint32_t>::max()) {
-        return failure(TradeStatus::PRICE_OVERFLOW, offer->itemId, quantity);
-    }
-
-    const auto item = ItemFactory::createFromCatalog(static_cast<uint16_t>(offer->itemId), quality);
-    if (!item.has_value()) {
-        return failure(TradeStatus::UNKNOWN_ITEM, offer->itemId, quantity);
-    }
-    if (matchingQuantity(player, *item) < quantity) {
-        return failure(TradeStatus::INSUFFICIENT_ITEMS, offer->itemId, quantity);
-    }
-
-    if (!removeQuantity(player, *item, quantity)) {
-        return failure(TradeStatus::INSUFFICIENT_ITEMS, offer->itemId, quantity);
-    }
-    player.addGoldenCoins(*totalPrice);
-
-    return TradeResult{TradeStatus::SUCCESS, offer->itemId, quantity, *unitPrice, *totalPrice};
+    return sellAnyQuality(player, offer->itemId, quantity);
 }

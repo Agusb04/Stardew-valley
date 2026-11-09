@@ -27,6 +27,8 @@ struct TradeResult {
     uint32_t quantity{0};
     uint32_t unitPrice{0};
     uint32_t totalPrice{0};
+    // true cuando la venta mezcló unidades de distintas calidades.
+    bool mixedQuality{false};
 
     bool succeeded() const { return status == TradeStatus::SUCCESS; }
 };

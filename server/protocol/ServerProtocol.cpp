@@ -90,7 +90,7 @@ void ServerProtocol::sendEntityDTO(const EntityDTO& entity) {
 }
 
 void ServerProtocol::sendItemDTO(const ItemDTO& item) {
-    sendByte(static_cast<uint8_t>(item.itemId));
+    sendU16(item.itemId);
     sendByte(item.count);
     sendByte(item.quality);
 }
