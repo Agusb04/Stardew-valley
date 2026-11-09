@@ -19,9 +19,11 @@ target_sources(taller_tests
     stage4_merchant_manager_test.cpp
     stage4_npc_interaction_test.cpp
     stage5_market_test.cpp
+    stage6_community_center_test.cpp
     thread_test.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
+    ../server/model/community/communityCenter.cpp
     ../server/model/dungeon/dungeon.cpp
     ../server/model/dungeon/dungeonLevel.cpp
     ../server/model/entities/enemy.cpp

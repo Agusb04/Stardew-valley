@@ -23,6 +23,8 @@ private:
 public:
     explicit MerchantManager(const GameConfig& config): priceResolver(config) {}
 
+    void setMarketModifiers(float buy, float sell) { priceResolver.setModifiers(buy, sell); }
+
     TradeResult buy(Player& player, const Merchant& merchant, const std::string& productKey,
                     uint32_t quantity) const;
     // Sin calidad explícita vende las unidades reales del inventario, de menor a mayor calidad.

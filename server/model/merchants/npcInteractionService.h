@@ -44,6 +44,7 @@ public:
 
     // Actualiza el día del mercado. Robin rota su catálogo en base a este valor.
     void setDay(uint32_t day);
+    void setMarketModifiers(float buy, float sell);
 
     NpcInteractionResult interact(uint16_t playerId, const Player& player, const GameMap& map,
                                   PointOfInterest poi);

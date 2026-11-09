@@ -51,6 +51,15 @@ void ServerProtocol::sendSnapshot(const Snapshot& snapshot) {
     sendByte(snapshot.isDayEnding ? 1 : 0);
     sendByte(snapshot.isGameWon ? 1 : 0);
 
+    sendByte(static_cast<uint8_t>(snapshot.communityCenter.bundles.size()));
+    for (const auto& bundle: snapshot.communityCenter.bundles) {
+        sendByte(bundle.id);
+        sendByte(bundle.completed ? 1 : 0);
+        sendU32(bundle.progress);
+        sendU32(bundle.required);
+    }
+    sendByte(snapshot.communityCenter.allCompleted ? 1 : 0);
+
     sendByte(static_cast<uint8_t>(snapshot.players.size()));
     for (const auto& player: snapshot.players) {
         sendPlayerDTO(player);
