@@ -8,6 +8,7 @@ target_sources(taller_server
     lobby/commands/createGame/CreateGameCommand.cpp
     lobby/commands/joinGame/JoinGameCommand.cpp
     lobby/commands/listGames/ListGamesCommand.cpp
+    model/community/communityCenter.cpp
     model/dungeon/dungeon.cpp
     model/dungeon/dungeonLevel.cpp
     model/entities/enemy.cpp
@@ -46,6 +47,7 @@ target_sources(taller_server
     lobby/commands/createGame/CreateGameCommand.h
     lobby/commands/joinGame/JoinGameCommand.h
     lobby/commands/listGames/ListGamesCommand.h
+    model/community/communityCenter.h
     model/dungeon/dungeon.h
     model/dungeon/dungeonLevel.h
     model/entities/enemy.h

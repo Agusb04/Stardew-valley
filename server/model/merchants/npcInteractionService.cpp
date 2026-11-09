@@ -24,6 +24,11 @@ void NpcInteractionService::setDay(uint32_t day) {
     setMerchant(PointOfInterest::MARKET_ROBIN, MarketCatalog::robin(currentDay));
 }
 
+void NpcInteractionService::setMarketModifiers(float buy, float sell) {
+    priceResolver.setModifiers(buy, sell);
+    manager.setMarketModifiers(buy, sell);
+}
+
 const Merchant* NpcInteractionService::findMerchant(PointOfInterest poi) const {
     const auto merchant = merchants.find(poi);
     return merchant == merchants.end() ? nullptr : &merchant->second;

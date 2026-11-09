@@ -1,5 +1,6 @@
 #include "server/model/merchants/tradePriceResolver.h"
 
+#include <algorithm>
 #include <optional>
 
 #include "common/constants/model/ItemType.h"
@@ -8,6 +9,8 @@
 #include "common/items/ItemDefinition.h"
 
 namespace {
+
+constexpr float NON_CROP_QUALITY_MULTIPLIER = 1.0f;
 
 const PriceConfig* findPriceConfig(const GameConfig& config, ItemId itemId) {
     const ItemDefinition* definition = ItemCatalog::getInstance().getDefinition(itemId);
@@ -26,12 +29,17 @@ bool isCrop(ItemId itemId) {
 
 }  // namespace
 
+void TradePriceResolver::setModifiers(float buy, float sell) {
+    buyMultiplier = std::max(MIN_PRICE_MULTIPLIER, buy);
+    sellMultiplier = std::max(MIN_PRICE_MULTIPLIER, sell);
+}
+
 std::optional<uint32_t> TradePriceResolver::getBuyPrice(ItemId itemId) const {
     const PriceConfig* price = findPriceConfig(config, itemId);
     if (price == nullptr || !price->buy_price.has_value()) {
         return std::nullopt;
     }
-    return price->buy_price;
+    return static_cast<uint32_t>(static_cast<float>(*price->buy_price) * buyMultiplier);
 }
 
 std::optional<uint32_t> TradePriceResolver::getSellPrice(ItemId itemId,
@@ -41,10 +49,8 @@ std::optional<uint32_t> TradePriceResolver::getSellPrice(ItemId itemId,
         return std::nullopt;
     }
 
-    const uint32_t basePrice = *price->sell_price;
-    if (!isCrop(itemId)) {
-        return basePrice;
-    }
-
-    return static_cast<uint32_t>(static_cast<float>(basePrice) * getQualityMultiplier(quality));
+    const float basePrice = static_cast<float>(*price->sell_price);
+    const float qualityMultiplier =
+            isCrop(itemId) ? getQualityMultiplier(quality) : NON_CROP_QUALITY_MULTIPLIER;
+    return static_cast<uint32_t>(basePrice * qualityMultiplier * sellMultiplier);
 }
