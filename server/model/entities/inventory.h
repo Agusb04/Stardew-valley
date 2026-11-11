@@ -13,7 +13,7 @@
 static constexpr uint8_t INVENTORY_CAPACITY = 9;
 class Inventory {
 private:
-    std::vector<std::optional<ItemStack>> slots;
+    std::vector<std::optional<ItemStack>> inventorySlots;
     uint8_t capacity;
     bool slotCanAccept(const ItemStack& stack, uint8_t indexSlot) const;
 

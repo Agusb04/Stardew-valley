@@ -21,6 +21,7 @@ target_sources(taller_tests
     stage5_market_test.cpp
     stage6_community_center_test.cpp
     thread_test.cpp
+    ProtocolTest.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
     ../server/model/community/communityCenter.cpp

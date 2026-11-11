@@ -1,0 +1,53 @@
+#ifndef CHARACTER_CREATION_SCREEN_H
+#define CHARACTER_CREATION_SCREEN_H
+
+#include <QLabel>
+#include <QResizeEvent>
+#include <vector>
+
+#include "CharacterConfig.h"
+#include "character/CharacterRenderer.h"
+#include "ui/screens/BaseScreen.h"
+
+class SpriteLineEdit;
+class SpriteButton;
+class ValueSelectorWidget;
+
+class CharacterCreationScreen: public BaseScreen {
+    Q_OBJECT
+
+public:
+    explicit CharacterCreationScreen(QWidget* parent = nullptr);
+    ~CharacterCreationScreen() override = default;
+
+signals:
+    void characterCreated(const CharacterConfig& config);
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
+private slots:
+    void confirm();
+
+private:
+    void updatePreview();
+    QPixmap generateCompositeSprite();
+
+    CharacterConfig config;
+    CharacterRenderer renderer;
+
+    // UI Controls
+    SpriteLineEdit* nameInput = nullptr;
+    QLabel* previewLabel = nullptr;
+    SpriteButton* confirmButton = nullptr;
+
+    ValueSelectorWidget* hairSelector = nullptr;
+    ValueSelectorWidget* shirtSelector = nullptr;
+    ValueSelectorWidget* pantsSelector = nullptr;
+    ValueSelectorWidget* hatSelector = nullptr;
+    ValueSelectorWidget* accessorySelector = nullptr;
+
+    static const std::vector<int> VALID_HAIR_STYLES;
+};
+
+#endif  // CHARACTER_CREATION_SCREEN_H

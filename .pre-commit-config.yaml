@@ -19,6 +19,7 @@ repos:
         name: cppcheck
         entry: >-
           cppcheck
+          --library=qt
           --enable=warning,style,performance,portability
           --suppress=missingInclude
           --suppress=missingIncludeSystem
