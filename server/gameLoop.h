@@ -29,12 +29,16 @@
 class GameLoop final: public Thread {
 private:
     mutable std::mutex loopMtx;
+    std::mutex lifecycleMtx;
     std::atomic<bool> stopped{false};
     GameWorld gameWorld;
     Queue<std::unique_ptr<GameCommand>> commandQueue;
     std::unordered_map<std::string, std::string> sessionTokens;  // nombre -> token
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
     GameState lastDayEndState{GameState::ACTIVE};
+
+    void startLocked();
+    void requestStop();
 
 public:
     GameLoop(const GameConfig& config, const GameInfo& info);
@@ -72,6 +76,7 @@ public:
     std::string getSessionToken(const std::string& playerName) const;
     // Devuelve true si la partida quedó sin jugadores conectados.
     bool onPlayerDisconnected(uint16_t clientId);
+    void disconnectAndStopIfEmpty(uint16_t clientId);
     // Pasa la partida a modo multijugador. Solo el dueño (el creador) puede hacerlo.
     GameResultCode convertToMultiplayer(uint16_t clientId);
 
@@ -94,8 +99,10 @@ public:
     void withConstGameWorld(const std::function<void(const GameWorld&)>& fn) const;
 
     void start() override;
+    void startIfNeeded();
     void run() override;
     void stop() override;
+    void stopAndJoin();
 };
 
 #endif

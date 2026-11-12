@@ -39,6 +39,16 @@ public:
     }
 };
 
+class CountingCommand final: public GameCommand {
+private:
+    int& counter;
+
+public:
+    CountingCommand(uint16_t clientId, int& counter): GameCommand(clientId), counter(counter) {}
+
+    void execute(GameWorld&) override { ++counter; }
+};
+
 }  // namespace
 
 TEST(GameLoopTest, RoutesCommandOnlyToPlayersGame) {
@@ -106,6 +116,59 @@ TEST(GameLoopTest, SendsSnapshotsToConnectedPlayers) {
 
     EXPECT_TRUE(received);
     EXPECT_NE(message, nullptr);
+}
+
+TEST(GameLoopTest, StopsLoopWhenGameFinishes) {
+    constexpr uint16_t PLAYER_ID = 35;
+
+    const GameConfig config = makeTestConfig();
+    GameInfo info;
+    info.id = 1;
+    info.gameName = "test-game";
+    info.ownerName = "player-one";
+    info.maxPlayers = 4;
+
+    GameLoop gameLoop(config, info);
+    ASSERT_TRUE(gameLoop.addPlayer(PLAYER_ID, "player-one"));
+
+    gameLoop.start();
+    gameLoop.finish();
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+    while (gameLoop.is_alive() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+
+    EXPECT_FALSE(gameLoop.is_alive());
+    EXPECT_EQ(gameLoop.getState(), GameState::FINISHED);
+    gameLoop.join();
+}
+
+TEST(GameLoopTest, LimitsCommandsProcessedPerTick) {
+    constexpr uint16_t PLAYER_ID = 36;
+    constexpr int COMMAND_COUNT = 300;
+
+    const GameConfig config = makeTestConfig();
+    GameInfo info;
+    info.id = 1;
+    info.gameName = "test-game";
+    info.ownerName = "player-one";
+    info.maxPlayers = 4;
+
+    GameLoop gameLoop(config, info);
+    ASSERT_TRUE(gameLoop.addPlayer(PLAYER_ID, "player-one"));
+
+    int executed = 0;
+    for (int i = 0; i < COMMAND_COUNT; ++i) {
+        ASSERT_TRUE(gameLoop.pushCommand(std::make_unique<CountingCommand>(PLAYER_ID, executed)));
+    }
+
+    ASSERT_TRUE(gameLoop.processPendingCommands());
+    EXPECT_GT(executed, 0);
+    EXPECT_LT(executed, COMMAND_COUNT);
+
+    ASSERT_TRUE(gameLoop.processPendingCommands());
+    EXPECT_EQ(executed, COMMAND_COUNT);
 }
 
 TEST(GameLoopTest, CanRestartAfterStopping) {

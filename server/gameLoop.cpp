@@ -20,6 +20,8 @@
 
 namespace {
 constexpr auto TICK_DURATION = std::chrono::milliseconds(5);
+constexpr float MAX_TICK_DELTA_SECONDS = 0.25f;
+constexpr std::size_t MAX_COMMANDS_PER_TICK = 256;
 constexpr std::size_t SESSION_TOKEN_BYTES = 16;
 
 // Token aleatorio no adivinable (hex) para identificar a un jugador al reconectarse.
@@ -41,10 +43,7 @@ GameLoop::GameLoop(const GameConfig& config, const GameInfo& info):
         gameWorld(config, GameMode::SINGLE_PLAYER, info),
         commandQueue(static_cast<unsigned int>(NetworkLimits::MAX_PENDING_COMMANDS)) {}
 
-GameLoop::~GameLoop() {
-    stop();
-    join();
-}
+GameLoop::~GameLoop() { stopAndJoin(); }
 
 void GameLoop::addSender(uint16_t clientId, std::shared_ptr<OutgoingQueue> sender) {
     std::lock_guard<std::mutex> lock(loopMtx);
@@ -66,7 +65,10 @@ bool GameLoop::processPendingCommands() {
     std::unique_ptr<GameCommand> command;
 
     try {
-        while (commandQueue.try_pop(command)) {
+        for (std::size_t processed = 0; processed < MAX_COMMANDS_PER_TICK; ++processed) {
+            if (!commandQueue.try_pop(command)) {
+                break;
+            }
             if (command) {
                 std::lock_guard<std::mutex> lock(loopMtx);
                 gameWorld.executeGameCommand(command->getClientId(), *command);
@@ -275,6 +277,7 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
                                     const std::string& sessionToken,
                                     std::shared_ptr<OutgoingQueue> sender,
                                     const CharacterAppearance& appearance) {
+    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
     std::lock_guard<std::mutex> lock(loopMtx);
 
     if (gameWorld.getState() == GameState::FINISHED) {
@@ -344,6 +347,15 @@ bool GameLoop::onPlayerDisconnected(uint16_t clientId) {
         gameWorld.setLastSnapshot(gameWorld.makeSnapshot());
     }
     return !gameWorld.hasConnectedPlayers();
+}
+
+void GameLoop::disconnectAndStopIfEmpty(uint16_t clientId) {
+    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
+    if (!onPlayerDisconnected(clientId)) {
+        return;
+    }
+    requestStop();
+    join();
 }
 
 bool GameLoop::executeGameCommand(uint16_t clientId, GameCommand& command) {
@@ -431,6 +443,20 @@ void GameLoop::withConstGameWorld(const std::function<void(const GameWorld&)>& f
 }
 
 void GameLoop::start() {
+    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
+    startLocked();
+}
+
+void GameLoop::startIfNeeded() {
+    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
+    if (is_alive()) {
+        return;
+    }
+    join();
+    startLocked();
+}
+
+void GameLoop::startLocked() {
     stopped.store(false);
     try {
         Thread::start();
@@ -440,11 +466,22 @@ void GameLoop::start() {
     }
 }
 
-void GameLoop::stop() {
+void GameLoop::requestStop() {
     if (stopped.exchange(true)) {
         return;
     }
     Thread::stop();
+}
+
+void GameLoop::stop() {
+    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
+    requestStop();
+}
+
+void GameLoop::stopAndJoin() {
+    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
+    requestStop();
+    join();
 }
 
 void GameLoop::run() {
@@ -459,12 +496,17 @@ void GameLoop::run() {
             break;
         }
 
-        updateTick(elapsed.count());
+        updateTick(std::min(elapsed.count(), MAX_TICK_DELTA_SECONDS));
         sendChatMessages();
         sendGiftMessages();
         sendSnapshots();
         sendDayEndMessages();
         sendNotifications();
+
+        if (getState() == GameState::FINISHED) {
+            requestStop();
+            break;
+        }
 
         std::this_thread::sleep_until(tickStart + TICK_DURATION);
     }
