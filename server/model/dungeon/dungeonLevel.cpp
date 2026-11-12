@@ -16,25 +16,13 @@ DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config, uint16
     populateSpawns();
 }
 
-void DungeonLevel::populateSpawns() {
-    rocks.clear();
-    enemies.clear();
+int DungeonLevel::chance() {
+    std::uniform_int_distribution<int> distribution(1, 100);
+    return distribution(rng);
+}
 
-    std::uniform_int_distribution<int> chance(1, 100);
-
-    const auto rollChance = [&](float probability) {
-        if (probability <= 0.0F)
-            return false;
-        if (probability >= 1.0F)
-            return true;
-
-        std::uniform_real_distribution<float> distribution(0.0F, 1.0F);
-        return distribution(rng) < probability;
-    };
-
-    // 1. Generación de nodos minerales según probabilidades del enunciado
-    // Simulamos 6 a 10 puntos de spawn de piedras por sala.
-    // Si la configuración no define materiales para este nivel, no se generan rocas.
+void DungeonLevel::generateNodes(){ 
+    
     std::uint32_t availableMaterialWeight = 0;
     for (const auto& [mineral, material]: config.materials) {
         if (material.minimum_dungeon_level <= levelNumber) {
@@ -54,8 +42,9 @@ void DungeonLevel::populateSpawns() {
             rocks.emplace_back(nextId++, type, position, config.materials.at(type));
         }
     }
+}
 
-    // 2. Spawns de Enemigos
+void DungeonLevel::enemySpawn() {
     const auto skullBlueIt = config.enemies.find(EnemyType::SKULL_BLUE_FLAME);
     const auto skullGreenIt = config.enemies.find(EnemyType::SKULL_GREEN_FLAME);
     if (skullBlueIt != config.enemies.end() && skullGreenIt != config.enemies.end()) {
@@ -66,7 +55,7 @@ void DungeonLevel::populateSpawns() {
         // La calavera aparece una sola vez; la variante se elige 50/50.
         const float skullProbability = skullBlue.spawn_probability + skullGreen.spawn_probability;
         if (levelNumber >= skullMinLevel && rollChance(skullProbability)) {
-            EnemyType skullType = (chance(rng) <= 50) ? EnemyType::SKULL_BLUE_FLAME :
+            EnemyType skullType = (chance() <= 50) ? EnemyType::SKULL_BLUE_FLAME :
                                                         EnemyType::SKULL_GREEN_FLAME;
             enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, {200.0f, 200.0f}));
         }
@@ -79,7 +68,7 @@ void DungeonLevel::populateSpawns() {
         if (levelNumber >= orcStats.minimum_dungeon_level &&
             rollChance(orcStats.spawn_probability)) {
             const uint16_t hordeId = nextHordeId++;
-            int groupSize = 3 + (chance(rng) % 4);  // 3 a 6 orcos
+            int groupSize = 3 + (chance() % 4);  // 3 a 6 orcos
             for (int k = 0; k < groupSize; ++k) {
                 Position position{static_cast<float>(100 + (k * 20)), 150.0f};
                 enemies.push_back(
@@ -117,6 +106,26 @@ void DungeonLevel::populateSpawns() {
                     enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, {150.0f, 300.0f}));
         }
     }
+}
+
+bool DungeonLevel::rollChance(float probability) {
+    if (probability <= 0.0F)
+        return false;
+    if (probability >= 1.0F)
+        return true;
+
+    std::uniform_real_distribution<float> distribution(0.0F, 1.0F);
+    return distribution(rng) < probability;
+}
+
+void DungeonLevel::populateSpawns() {
+    rocks.clear();
+    enemies.clear();
+
+    std::uniform_int_distribution<int> chance(1, 100);
+
+    generateNodes();
+    enemySpawn();
 }
 
 void DungeonLevel::spawnOrcHorde(const Position& center) {
