@@ -87,18 +87,6 @@ MapPosition interactionTarget(const Player& player) {
             current.dungeonLevel};
 }
 
-void faceMovement(Player& player, float dx, float dy) {
-    if (dx == 0.0f && dy == 0.0f) {
-        return;
-    }
-
-    if (std::abs(dx) >= std::abs(dy)) {
-        player.setFacingDirection(dx < 0.0f ? Direction::LEFT : Direction::RIGHT);
-    } else {
-        player.setFacingDirection(dy < 0.0f ? Direction::UP : Direction::DOWN);
-    }
-}
-
 bool matchesDirection(const Position& origin, const Position& target, Direction direction) {
     switch (direction) {
         case Direction::UP:
@@ -150,6 +138,7 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo)
         mode(mode),
         farm(config),
         dungeon(config),
+        playerService(config, gameMap),
         npcInteractions(config),
         clock(config.game.day_duration_seconds()) {}
 
@@ -157,99 +146,33 @@ bool GameWorld::addPlayer(uint16_t id, const std::string& name,
                           const CharacterAppearance& appearance) {
     const std::size_t maxPlayers =
             gameInfo.maxPlayers == 0 ? config.game.max_players : gameInfo.maxPlayers;
-    if (players.size() >= maxPlayers)
-        return false;
-
-    std::uniform_int_distribution<uint32_t> goldDist(config.player.initial_gold_min,
-                                                     config.player.initial_gold_max);
-    const uint32_t initialGold = goldDist(rng);
-
-    const MapPosition spawn = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
-    const auto [playerIt, inserted] = players.try_emplace(id, id, name, spawn.position, initialGold,
-                                                          config.player, appearance);
-    if (!inserted) {
-        return false;
-    }
-
-    playerIt->second.setMapPosition(spawn);
-    gameMap.updatePlayerPosition(id, spawn);
-    connectedPlayers.insert(id);
-    return true;
+    return playerService.addPlayer(id, name, appearance, maxPlayers);
 }
 
 void GameWorld::removePlayer(uint16_t id) {
-    players.erase(id);
-    moveBudgetSeconds.erase(id);
-    connectedPlayers.erase(id);
-    gameMap.removePlayer(id);
+    playerService.removePlayer(id);
     npcInteractions.closeChat(id);
 }
 
 void GameWorld::disconnectPlayer(uint16_t id) {
-    connectedPlayers.erase(id);
+    playerService.disconnectPlayer(id);
     npcInteractions.closeChat(id);
 }
 
 bool GameWorld::reconnectPlayer(uint16_t oldId, uint16_t newId) {
-    if (oldId == newId) {
-        if (players.find(oldId) == players.end()) {
-            return false;
-        }
-        connectedPlayers.insert(oldId);
-        return true;
-    }
-    if (players.count(newId) != 0) {
-        return false;
-    }
-
-    auto node = players.extract(oldId);
-    if (node.empty()) {
-        return false;
-    }
-
-    Player& player = node.mapped();
-    const MapPosition position = player.getMapPosition();
-    player.setId(newId);
-    node.key() = newId;
-    players.insert(std::move(node));
-
-    connectedPlayers.erase(oldId);
-    connectedPlayers.insert(newId);
-    moveBudgetSeconds.erase(oldId);
-
-    gameMap.removePlayer(oldId);
-    gameMap.updatePlayerPosition(newId, position);
-    return true;
+    return playerService.reconnectPlayer(oldId, newId);
 }
 
-Player* GameWorld::getPlayer(uint16_t id) {
-    auto it = players.find(id);
-    if (it != players.end()) {
-        return &(it->second);
-    }
-    return nullptr;
-}
+Player* GameWorld::getPlayer(uint16_t id) { return playerService.getPlayer(id); }
 
-const Player* GameWorld::getPlayer(uint16_t id) const {
-    auto it = players.find(id);
-    if (it != players.end()) {
-        return &(it->second);
-    }
-    return nullptr;
-}
+const Player* GameWorld::getPlayer(uint16_t id) const { return playerService.getPlayer(id); }
 
 std::optional<uint16_t> GameWorld::findPlayerByName(const std::string& name) const {
-    const auto player = std::find_if(players.cbegin(), players.cend(), [&name](const auto& entry) {
-        return entry.second.getName() == name;
-    });
-    if (player == players.cend()) {
-        return std::nullopt;
-    }
-    return player->first;
+    return playerService.findPlayerByName(name);
 }
 
 bool GameWorld::isPlayerConnected(uint16_t id) const {
-    return connectedPlayers.find(id) != connectedPlayers.end();
+    return playerService.isPlayerConnected(id);
 }
 
 GameInfo GameWorld::toGameInfo() const {
@@ -258,42 +181,17 @@ GameInfo GameWorld::toGameInfo() const {
         info.maxPlayers =
                 static_cast<uint8_t>(std::min<std::uint16_t>(config.game.max_players, 255));
     }
-    info.currentPlayers = static_cast<uint8_t>(connectedPlayers.size());
+    info.currentPlayers = static_cast<uint8_t>(playerService.getConnectedPlayerCount());
     info.isMultiplayer = mode == GameMode::MULTIPLAYER;
     return info;
 }
 
 bool GameWorld::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
-    Player* player = getPlayer(id);
-    if (player == nullptr || player->getIsUnconscious()) {
-        return false;
-    }
-
-    faceMovement(*player, dx, dy);
-
-    MapPosition next = player->getMapPosition();
-    const float speed = player->getMovementSpeed() * player->getSpeedMultiplier();
-    next.position.x += dx * speed * deltaTime;
-    next.position.y += dy * speed * deltaTime;
-
-    if (!GameMap::isPositionWalkable(next)) {
-        return false;
-    }
-
-    player->setMapPosition(next);
-    gameMap.updatePlayerPosition(id, next);
-    return true;
+    return playerService.movePlayer(id, dx, dy, deltaTime);
 }
 
 bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy) {
-    // Un jugador que todavía no tiene crédito arranca con el tope, así su primer paso no se pierde.
-    float& budget =
-            moveBudgetSeconds.try_emplace(id, MovementLimits::BUDGET_CAP_SECONDS).first->second;
-    if (budget < MovementLimits::COMMAND_STEP_SECONDS) {
-        return false;
-    }
-    budget -= MovementLimits::COMMAND_STEP_SECONDS;
-    return movePlayer(id, dx, dy, MovementLimits::COMMAND_STEP_SECONDS);
+    return playerService.movePlayerByCommand(id, dx, dy);
 }
 
 bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {
@@ -577,7 +475,7 @@ void GameWorld::notifyCommunityCenter(uint16_t playerId, const std::string& mess
 }
 
 void GameWorld::notifyCommunityCenterToAll(const std::string& message) {
-    for (const auto& [id, player]: players) {
+    for (const auto& [id, player]: playerService.getPlayers()) {
         chat.addPrivate(NPC_SENDER_ID, COMMUNITY_CENTER_SENDER_NAME, id, message);
     }
 }
@@ -823,7 +721,7 @@ void GameWorld::drainOrphanedGiftItems() {
 bool GameWorld::checkAllPlayersReady() const {
     bool hasConnectedPlayer = false;
 
-    for (const auto& [id, player]: players) {
+    for (const auto& [id, player]: playerService.getPlayers()) {
         if (!isPlayerConnected(id)) {
             continue;
         }
@@ -852,14 +750,14 @@ void GameWorld::advanceToNextDay() {
     farm.advanceDay();
     dungeon.resetSpawns();
 
-    for (auto& [id, player]: players) {
+    for (auto& [id, player]: playerService.getPlayers()) {
         if (player.getMapPosition().zone == MapZone::DUNGEON) {
             handleBundleEvent(BundleId::COMBAT, communityCenter.leaveDungeonLevel(id));
         }
     }
 
     const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
-    for (auto& [id, player]: players) {
+    for (auto& [id, player]: playerService.getPlayers()) {
         // Solo recupera el 100% si confirmó que quiere terminar el día, estaba consciente y en la
         // cama antes de terminar el día.
         const bool sleptInBed =
@@ -872,7 +770,7 @@ void GameWorld::advanceToNextDay() {
 }
 
 void GameWorld::updateTick(float deltaTime) {
-    if (players.empty()) {
+    if (playerService.getPlayers().empty()) {
         return;
     }
 
@@ -893,15 +791,13 @@ void GameWorld::updateTick(float deltaTime) {
 
     clock.advance(deltaTime);
 
-    for (auto& entry: moveBudgetSeconds) {
-        entry.second = std::min(MovementLimits::BUDGET_CAP_SECONDS, entry.second + deltaTime);
-    }
+    playerService.advanceMoveBudgets(deltaTime);
 
     farm.updateTick(deltaTime);
     dungeon.updateTick(deltaTime);
     updateEnemyCombat(deltaTime);
 
-    for (const auto& [id, player]: players) {
+    for (const auto& [id, player]: playerService.getPlayers()) {
         gameMap.updatePlayerPosition(id, player.getMapPosition());
     }
 
@@ -927,7 +823,7 @@ void GameWorld::updateEnemyCombat(float deltaTime) {
             // Busca el jugador consciente y conectado mas cercano en este nivel.
             Player* target = nullptr;
             float nearestDistance = 0.0f;
-            for (auto& [id, player]: players) {
+            for (auto& [id, player]: playerService.getPlayers()) {
                 if (!isPlayerConnected(id) || player.getIsUnconscious()) {
                     continue;
                 }
@@ -1004,7 +900,7 @@ void GameWorld::handleBundleEvent(BundleId id, const BundleEvent& event) {
 }
 
 void GameWorld::giveItemToAll(const ItemStack& stack) {
-    for (auto& [id, player]: players) {
+    for (auto& [id, player]: playerService.getPlayers()) {
         if (!player.addItem(stack)) {
             groundItems.drop(stack, player.getMapPosition());
         }
@@ -1012,7 +908,7 @@ void GameWorld::giveItemToAll(const ItemStack& stack) {
 }
 
 void GameWorld::giveGoldToAll(uint32_t amount) {
-    for (auto& [id, player]: players) {
+    for (auto& [id, player]: playerService.getPlayers()) {
         player.addGoldenCoins(amount);
     }
 }
@@ -1054,7 +950,7 @@ void GameWorld::applyBundleReward(BundleId id) {
             giveAnimalReward();
             return;
         case BundleId::COMBAT:
-            for (auto& [playerId, player]: players) {
+            for (auto& [playerId, player]: playerService.getPlayers()) {
                 player.applyPermanentVitalBuff(COMBAT_REWARD_VITAL_BUFF);
             }
             return;
@@ -1093,8 +989,8 @@ Snapshot GameWorld::makeSnapshot(std::optional<uint16_t> viewerId, bool includeD
                             state == GameState::DAY_ENDING,
                             state == GameState::FINISHED,
                             communityCenter,
-                            players,
-                            connectedPlayers,
+                            playerService.getPlayers(),
+                            playerService.getConnectedPlayers(),
                             farm,
                             dungeon,
                             groundItems.getItems()};
@@ -1112,8 +1008,7 @@ bool GameWorld::executeGameCommand(uint16_t clientId, GameCommand& command) {
         return false;
     }
 
-    auto playerIt = players.find(clientId);
-    if (playerIt == players.end() || !isPlayerConnected(clientId)) {
+    if (getPlayer(clientId) == nullptr || !isPlayerConnected(clientId)) {
         return false;
     }
 

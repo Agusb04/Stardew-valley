@@ -1,0 +1,160 @@
+#include "server/model/players/playerService.h"
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+#include "common/constants/model/MovementLimits.h"
+#include "common/constants/model/PointOfInterest.h"
+
+namespace {
+
+void faceMovement(Player& player, float dx, float dy) {
+    if (dx == 0.0f && dy == 0.0f) {
+        return;
+    }
+
+    if (std::abs(dx) >= std::abs(dy)) {
+        player.setFacingDirection(dx < 0.0f ? Direction::LEFT : Direction::RIGHT);
+    } else {
+        player.setFacingDirection(dy < 0.0f ? Direction::UP : Direction::DOWN);
+    }
+}
+
+}  // namespace
+
+PlayerService::PlayerService(const GameConfig& config, GameMap& gameMap):
+        config(config), gameMap(gameMap) {}
+
+bool PlayerService::addPlayer(uint16_t id, const std::string& name,
+                              const CharacterAppearance& appearance, std::size_t maxPlayers) {
+    if (players.size() >= maxPlayers) {
+        return false;
+    }
+
+    std::uniform_int_distribution<uint32_t> goldDist(config.player.initial_gold_min,
+                                                     config.player.initial_gold_max);
+    const uint32_t initialGold = goldDist(rng);
+
+    const MapPosition spawn = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
+    const auto [playerIt, inserted] = players.try_emplace(id, id, name, spawn.position, initialGold,
+                                                          config.player, appearance);
+    if (!inserted) {
+        return false;
+    }
+
+    playerIt->second.setMapPosition(spawn);
+    gameMap.updatePlayerPosition(id, spawn);
+    connectedPlayers.insert(id);
+    return true;
+}
+
+void PlayerService::removePlayer(uint16_t id) {
+    players.erase(id);
+    moveBudgetSeconds.erase(id);
+    connectedPlayers.erase(id);
+    gameMap.removePlayer(id);
+}
+
+void PlayerService::disconnectPlayer(uint16_t id) { connectedPlayers.erase(id); }
+
+bool PlayerService::reconnectPlayer(uint16_t oldId, uint16_t newId) {
+    if (oldId == newId) {
+        if (players.find(oldId) == players.end()) {
+            return false;
+        }
+        connectedPlayers.insert(oldId);
+        return true;
+    }
+    if (players.count(newId) != 0) {
+        return false;
+    }
+
+    auto node = players.extract(oldId);
+    if (node.empty()) {
+        return false;
+    }
+
+    Player& player = node.mapped();
+    const MapPosition position = player.getMapPosition();
+    player.setId(newId);
+    node.key() = newId;
+    players.insert(std::move(node));
+
+    connectedPlayers.erase(oldId);
+    connectedPlayers.insert(newId);
+    moveBudgetSeconds.erase(oldId);
+
+    gameMap.removePlayer(oldId);
+    gameMap.updatePlayerPosition(newId, position);
+    return true;
+}
+
+Player* PlayerService::getPlayer(uint16_t id) {
+    auto it = players.find(id);
+    if (it != players.end()) {
+        return &(it->second);
+    }
+    return nullptr;
+}
+
+const Player* PlayerService::getPlayer(uint16_t id) const {
+    auto it = players.find(id);
+    if (it != players.end()) {
+        return &(it->second);
+    }
+    return nullptr;
+}
+
+std::optional<uint16_t> PlayerService::findPlayerByName(const std::string& name) const {
+    const auto player = std::find_if(players.cbegin(), players.cend(), [&name](const auto& entry) {
+        return entry.second.getName() == name;
+    });
+    if (player == players.cend()) {
+        return std::nullopt;
+    }
+    return player->first;
+}
+
+bool PlayerService::isPlayerConnected(uint16_t id) const {
+    return connectedPlayers.find(id) != connectedPlayers.end();
+}
+
+bool PlayerService::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
+    Player* player = getPlayer(id);
+    if (player == nullptr || player->getIsUnconscious()) {
+        return false;
+    }
+
+    faceMovement(*player, dx, dy);
+
+    MapPosition next = player->getMapPosition();
+    const float speed = player->getMovementSpeed() * player->getSpeedMultiplier();
+    next.position.x += dx * speed * deltaTime;
+    next.position.y += dy * speed * deltaTime;
+
+    if (!GameMap::isPositionWalkable(next)) {
+        return false;
+    }
+
+    player->setMapPosition(next);
+    gameMap.updatePlayerPosition(id, next);
+    return true;
+}
+
+bool PlayerService::movePlayerByCommand(uint16_t id, float dx, float dy) {
+    // Un jugador que todavía no tiene crédito arranca con el tope, así su primer paso no se pierde.
+    float& budget =
+            moveBudgetSeconds.try_emplace(id, MovementLimits::BUDGET_CAP_SECONDS).first->second;
+    if (budget < MovementLimits::COMMAND_STEP_SECONDS) {
+        return false;
+    }
+    budget -= MovementLimits::COMMAND_STEP_SECONDS;
+    return movePlayer(id, dx, dy, MovementLimits::COMMAND_STEP_SECONDS);
+}
+
+void PlayerService::advanceMoveBudgets(float deltaTime) {
+    for (auto& entry: moveBudgetSeconds) {
+        entry.second = std::min(MovementLimits::BUDGET_CAP_SECONDS, entry.second + deltaTime);
+    }
+}

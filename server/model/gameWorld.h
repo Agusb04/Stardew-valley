@@ -7,7 +7,6 @@
 #include <random>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -17,7 +16,6 @@
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
-#include "common/constants/model/MovementLimits.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/Tools.h"
 #include "common/notifications/Notification.h"
@@ -32,6 +30,7 @@
 #include "server/model/map/gameMap.h"
 #include "server/model/merchants/npcInteractionService.h"
 #include "server/model/notifications/notificationBus.h"
+#include "server/model/players/playerService.h"
 #include "server/model/social/chatService.h"
 #include "server/model/social/giftService.h"
 #include "server/model/world/worldClock.h"
@@ -51,13 +50,10 @@ private:
     Farm farm;
     Dungeon dungeon;
     GameMap gameMap;
+    PlayerService playerService;
     NpcInteractionService npcInteractions;
     CommunityCenter communityCenter;
 
-    std::unordered_map<uint16_t, Player> players;
-    // Tiempo de movimiento acumulado por jugador (ver MovementLimits).
-    std::unordered_map<uint16_t, float> moveBudgetSeconds;
-    std::unordered_set<uint16_t> connectedPlayers;
     GroundItemService groundItems;
     NotificationBus notifications;
     ChatService chat;
@@ -113,11 +109,15 @@ public:
     Player* getPlayer(uint16_t id);
     const Player* getPlayer(uint16_t id) const;
     std::optional<uint16_t> findPlayerByName(const std::string& name) const;
-    const std::unordered_map<uint16_t, Player>& getPlayers() const { return players; }
+    const std::unordered_map<uint16_t, Player>& getPlayers() const {
+        return playerService.getPlayers();
+    }
 
     bool isPlayerConnected(uint16_t id) const;
-    bool hasConnectedPlayers() const { return !connectedPlayers.empty(); }
-    std::size_t getConnectedPlayerCount() const { return connectedPlayers.size(); }
+    bool hasConnectedPlayers() const { return playerService.hasConnectedPlayers(); }
+    std::size_t getConnectedPlayerCount() const {
+        return playerService.getConnectedPlayerCount();
+    }
 
     GameState getState() const { return state; }
     bool isDayEnding() const { return state == GameState::DAY_ENDING; }
