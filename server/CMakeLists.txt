@@ -11,6 +11,7 @@ target_sources(taller_server
     lobby/commands/listGames/ListGamesCommand.cpp
     lobby/commands/quitGame/QuitGameCommand.cpp
     model/community/communityCenter.cpp
+    model/community/communityCenterService.cpp
     model/dungeon/dungeon.cpp
     model/dungeon/dungeonLevel.cpp
     model/entities/enemy.cpp
@@ -59,6 +60,7 @@ target_sources(taller_server
     lobby/commands/listGames/ListGamesCommand.h
     lobby/commands/quitGame/QuitGameCommand.h
     model/community/communityCenter.h
+    model/community/communityCenterService.h
     model/dungeon/dungeon.h
     model/dungeon/dungeonLevel.h
     model/entities/enemy.h

@@ -22,7 +22,7 @@
 #include "common/snapshots/Snapshot.h"
 #include "server/gameMode.h"
 #include "server/gameState.h"
-#include "server/model/community/communityCenter.h"
+#include "server/model/community/communityCenterService.h"
 #include "server/model/dungeon/dungeon.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
@@ -54,11 +54,11 @@ private:
     GameMap gameMap;
     PlayerService playerService;
     NpcInteractionService npcInteractions;
-    CommunityCenter communityCenter;
 
     GroundItemService groundItems;
     NotificationBus notifications;
     ChatService chat;
+    CommunityCenterService communityCenterService;
     SocialService social;
     std::mt19937 rng{std::random_device{}()};
     PlayerActionService playerActions;
@@ -66,9 +66,6 @@ private:
     // Reloj del juego. La duracion del dia sale de GameRulesConfig.
     WorldClock clock;
     uint32_t snapshotTickId{0};
-    bool marketRewardPending{false};
-    bool marketRewardActive{false};
-    uint32_t marketRewardDay{0};
 
     std::optional<Snapshot> lastSnapshot;
     DayEndSaveCallback dayEndSaveCallback;
@@ -78,17 +75,8 @@ private:
     void updateEnemyCombat(float deltaTime);
     void collectFarmNotifications();
 
-    bool isNearCommunityCenter(const Player& player) const;
-    void notifyCommunityCenter(uint16_t playerId, const std::string& message);
-    void notifyCommunityCenterToAll(const std::string& message);
-    void applyBundleReward(BundleId id);
     void handleBundleEvent(BundleId id, const BundleEvent& event);
-    void giveItemToAll(const ItemStack& stack);
-    void giveGoldToAll(uint32_t amount);
-    void giveAnimalReward();
-    void updateMarketModifiers();
     bool levelHasSkull(uint8_t dungeonLevel);
-    std::string communityCenterStatus() const;
 
 public:
     explicit GameWorld(const GameConfig& config);
@@ -139,9 +127,11 @@ public:
     const GameMap& getGameMap() const { return gameMap; }
     NpcInteractionService& getNpcInteractions() { return npcInteractions; }
     const NpcInteractionService& getNpcInteractions() const { return npcInteractions; }
-    CommunityCenter& getCommunityCenter() { return communityCenter; }
-    const CommunityCenter& getCommunityCenter() const { return communityCenter; }
-    bool isMarketRewardActive() const { return marketRewardActive; }
+    CommunityCenter& getCommunityCenter() { return communityCenterService.getCommunityCenter(); }
+    const CommunityCenter& getCommunityCenter() const {
+        return communityCenterService.getCommunityCenter();
+    }
+    bool isMarketRewardActive() const { return communityCenterService.isMarketRewardActive(); }
 
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).
     const std::vector<GroundItem>& getGroundItems() const { return groundItems.getItems(); }

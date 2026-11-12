@@ -40,6 +40,7 @@ target_sources(taller_tests
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
     ../server/model/community/communityCenter.cpp
+    ../server/model/community/communityCenterService.cpp
     ../server/model/dungeon/dungeon.cpp
     ../server/model/dungeon/dungeonLevel.cpp
     ../server/model/entities/enemy.cpp
