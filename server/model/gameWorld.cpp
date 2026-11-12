@@ -8,14 +8,13 @@
 
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/DungeonLimits.h"
-#include "common/constants/model/EntityType.h"
-#include "common/constants/model/PlayerState.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/TileGrid.h"
 #include "common/items/ItemId.h"
 #include "server/model/entities/orc.h"
 #include "server/model/entities/vampire.h"
 #include "server/model/items/itemFactory.h"
+#include "server/model/snapshots/snapshotBuilder.h"
 
 namespace {
 
@@ -140,26 +139,6 @@ GameInfo makeDefaultGameInfo(const GameConfig& config) {
     return info;
 }
 
-uint16_t toU16(float value) {
-    if (value < 0.0f || value > 65536.0f) {
-        return static_cast<uint16_t>(0);
-    }
-    return static_cast<uint16_t>(value);
-}
-
-PlayerState playerStateOf(const Player& player) {
-    if (player.getIsUnconscious()) {
-        return PlayerState::UNCONSCIOUS;
-    }
-    if (player.getHealth() <= player.getMaxHealth() * 0.2f) {
-        return PlayerState::WEAKENED;
-    }
-    if (player.getEnergy() <= player.getMaxEnergy() * 0.1f) {
-        return PlayerState::TIRED;
-    }
-    return PlayerState::NORMAL;
-}
-
 }  // namespace
 
 GameWorld::GameWorld(const GameConfig& config):
@@ -172,7 +151,7 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo)
         farm(config),
         dungeon(config),
         npcInteractions(config),
-        dayDurationSeconds(config.game.day_duration_seconds()) {}
+        clock(config.game.day_duration_seconds()) {}
 
 bool GameWorld::addPlayer(uint16_t id, const std::string& name,
                           const CharacterAppearance& appearance) {
@@ -434,7 +413,7 @@ bool GameWorld::useTool(uint16_t playerId, Tools tool) {
             }
 
             if (!player->addItem(*stack)) {
-                dropItem(*stack, MapPosition{rock->getPosition(), mapPosition.zone,
+                groundItems.drop(*stack, MapPosition{rock->getPosition(), mapPosition.zone,
                                              mapPosition.dungeonLevel});
             }
             return true;
@@ -467,7 +446,7 @@ bool GameWorld::harvestCrop(uint16_t playerId) {
     }
 
     if (!player->addItem(*stack)) {
-        dropItem(*stack, target);
+        groundItems.drop(*stack, target);
     }
     player->consumeEnergy(config.player.action_energy_cost);
     return true;
@@ -499,7 +478,7 @@ bool GameWorld::collectAnimalProduct(uint16_t playerId) {
     }
 
     if (!player->addItem(*stack)) {
-        dropItem(*stack, MapPosition{product->position, MapZone::FARM, 0});
+        groundItems.drop(*stack, MapPosition{product->position, MapZone::FARM, 0});
     }
     player->consumeEnergy(config.player.action_energy_cost);
     return true;
@@ -536,7 +515,7 @@ bool GameWorld::attack(uint16_t playerId, Direction direction) {
             if (silver.has_value()) {
                 const ItemStack stack{*silver, 1};
                 if (!player->addItem(stack)) {
-                    dropItem(stack, MapPosition{target->getPosition(), mapPosition.zone,
+                    groundItems.drop(stack, MapPosition{target->getPosition(), mapPosition.zone,
                                                 mapPosition.dungeonLevel});
                 }
             }
@@ -834,36 +813,10 @@ void GameWorld::drainOrphanedGiftItems() {
     for (const auto& orphan: gifts.takeOrphanedItems()) {
         const Player* player = getPlayer(orphan.playerId);
         if (player != nullptr) {
-            dropItem(orphan.stack, player->getMapPosition());
+            groundItems.drop(orphan.stack, player->getMapPosition());
         } else {
-            dropItem(orphan.stack, gameMap.getPoiPosition(PointOfInterest::PLAYER_BED));
+            groundItems.drop(orphan.stack, gameMap.getPoiPosition(PointOfInterest::PLAYER_BED));
         }
-    }
-}
-
-void GameWorld::dropItem(const ItemStack& stack, const MapPosition& position) {
-    uint8_t remaining = stack.quantity;
-
-    // Se apila con lo que ya haya en el suelo en la misma posición.
-    for (auto& ground: groundItems) {
-        if (remaining == 0) {
-            return;
-        }
-        if (!(ground.position == position) || ground.stack.item.id != stack.item.id ||
-            ground.stack.item.quality != stack.item.quality) {
-            continue;
-        }
-        const uint8_t space = static_cast<uint8_t>(ItemStack::MAX_STACK - ground.stack.quantity);
-        const uint8_t toAdd = std::min(remaining, space);
-        ground.stack.quantity += toAdd;
-        remaining -= toAdd;
-    }
-
-    while (remaining > 0) {
-        ItemStack dropped = stack;
-        dropped.quantity = std::min(remaining, ItemStack::MAX_STACK);
-        groundItems.push_back(GroundItem{dropped, position});
-        remaining -= dropped.quantity;
     }
 }
 
@@ -883,15 +836,15 @@ bool GameWorld::checkAllPlayersReady() const {
 }
 
 void GameWorld::advanceToNextDay() {
-    currentDay++;
-    currentDayTimeSeconds = 0.0f;
+    clock.advanceToNextDay();
+    const uint32_t day = clock.getCurrentDay();
 
-    npcInteractions.setDay(currentDay);
+    npcInteractions.setDay(day);
     if (marketRewardPending) {
         marketRewardPending = false;
         marketRewardActive = true;
-        marketRewardDay = currentDay;
-    } else if (marketRewardActive && currentDay != marketRewardDay) {
+        marketRewardDay = day;
+    } else if (marketRewardActive && day != marketRewardDay) {
         marketRewardActive = false;
     }
     updateMarketModifiers();
@@ -938,7 +891,7 @@ void GameWorld::updateTick(float deltaTime) {
         return;
     }
 
-    currentDayTimeSeconds += deltaTime;
+    clock.advance(deltaTime);
 
     for (auto& entry: moveBudgetSeconds) {
         entry.second = std::min(MovementLimits::BUDGET_CAP_SECONDS, entry.second + deltaTime);
@@ -954,7 +907,7 @@ void GameWorld::updateTick(float deltaTime) {
 
     // Verificar si se alcanzo el limite configurado del dia o si todos estan listos.
     // El avance se completa en el siguiente tick para que el cliente reciba el estado de cierre.
-    if (currentDayTimeSeconds >= dayDurationSeconds || checkAllPlayersReady()) {
+    if (clock.isDayComplete() || checkAllPlayersReady()) {
         state = GameState::DAY_ENDING;
     }
 
@@ -1053,7 +1006,7 @@ void GameWorld::handleBundleEvent(BundleId id, const BundleEvent& event) {
 void GameWorld::giveItemToAll(const ItemStack& stack) {
     for (auto& [id, player]: players) {
         if (!player.addItem(stack)) {
-            dropItem(stack, player.getMapPosition());
+            groundItems.drop(stack, player.getMapPosition());
         }
     }
 }
@@ -1126,163 +1079,26 @@ void GameWorld::collectFarmNotifications() {
 }
 
 void GameWorld::queueNotification(const Notification& notification) {
-    pendingNotifications.push_back(notification);
+    notifications.push(notification);
 }
 
-std::vector<Notification> GameWorld::takeNotifications() {
-    std::vector<Notification> notifications;
-    notifications.swap(pendingNotifications);
-    return notifications;
-}
-
-uint8_t GameWorld::getHour() const {
-    const float secondsPerHour = getSecondsPerGameHour();
-    if (secondsPerHour <= 0.0f) {
-        return 6;
-    }
-
-    const int elapsedHours = static_cast<int>(currentDayTimeSeconds / secondsPerHour);
-    return static_cast<uint8_t>((6 + elapsedHours) % 24);
-}
-
-uint8_t GameWorld::getMinute() const {
-    const float secondsPerHour = getSecondsPerGameHour();
-    if (secondsPerHour <= 0.0f) {
-        return 0;
-    }
-
-    const float elapsedHours = currentDayTimeSeconds / secondsPerHour;
-    const float fractionalHour = elapsedHours - std::floor(elapsedHours);
-    const int minute = static_cast<int>(fractionalHour * 60.0f);
-    return static_cast<uint8_t>(std::clamp(minute, 0, 59));
-}
+std::vector<Notification> GameWorld::takeNotifications() { return notifications.takePending(); }
 
 Snapshot GameWorld::makeSnapshot(std::optional<uint16_t> viewerId, bool includeDisconnected) const {
-    Snapshot snapshot;
-    snapshot.tickId = snapshotTickId;
-    snapshot.dayNumber = static_cast<uint16_t>(currentDay);
-    snapshot.hour = getHour();
-    snapshot.minute = getMinute();
-    snapshot.mapId = gameInfo.mapId;
-    snapshot.isDayEnding = state == GameState::DAY_ENDING;
-    snapshot.isGameWon = state == GameState::FINISHED;
-    snapshot.communityCenter = communityCenter.toDTO();
-
-    snapshot.players.reserve(players.size());
-    for (const auto& [id, player]: players) {
-        if (!includeDisconnected && !isPlayerConnected(id)) {
-            continue;
-        }
-
-        PlayerDTO dto;
-        dto.id = id;
-        dto.name = player.getName();
-        dto.x = toU16(player.getPosition().x);
-        dto.y = toU16(player.getPosition().y);
-        dto.direction = static_cast<uint8_t>(player.getFacingDirection());
-        dto.state = static_cast<uint8_t>(playerStateOf(player));
-        dto.hp = toU16(player.getHealth());
-        dto.maxHp = toU16(player.getMaxHealth());
-        dto.energy = toU16(player.getEnergy());
-        dto.maxEnergy = toU16(player.getMaxEnergy());
-        dto.gold = player.getGoldenCoins();
-        dto.selectedSlot = player.getSelectedSlot();
-        dto.appearance = player.getAppearance();
-        dto.zone = static_cast<uint8_t>(player.getMapPosition().zone);
-        dto.dungeonLevel = player.getMapPosition().dungeonLevel;
-
-        if (!viewerId.has_value() || *viewerId == id) {
-            for (uint8_t slot = 0; slot < INVENTORY_CAPACITY; slot++) {
-                const auto stack = player.getInventorySlot(slot);
-                if (!stack.has_value()) {
-                    continue;
-                }
-                dto.inventory.push_back(ItemDTO{stack->item.id, stack->quantity,
-                                                static_cast<uint8_t>(stack->item.quality)});
-            }
-        }
-
-        snapshot.players.push_back(std::move(dto));
-    }
-
-    const auto appendGroundItem = [&snapshot](const ItemStack& stack, const MapPosition& where) {
-        GroundItemDTO dto;
-        dto.item = ItemDTO{stack.item.id, stack.quantity, static_cast<uint8_t>(stack.item.quality)};
-        dto.x = toU16(where.position.x);
-        dto.y = toU16(where.position.y);
-        dto.zone = static_cast<uint8_t>(where.zone);
-        dto.dungeonLevel = where.dungeonLevel;
-        snapshot.items.push_back(std::move(dto));
-    };
-
-    for (const auto& [key, tile]: farm.getTiles()) {
-        (void)key;
-        const Crop* crop = tile.getCrop();
-        if (crop == nullptr) {
-            continue;
-        }
-        EntityDTO dto;
-        dto.id = crop->getId();
-        dto.entityType = static_cast<uint8_t>(EntityType::CROP);
-        dto.x = toU16(tile.getPosition().x);
-        dto.y = toU16(tile.getPosition().y);
-        dto.subType = static_cast<uint8_t>(crop->getSpecies());
-        dto.state = static_cast<uint8_t>(crop->getState());
-        dto.zone = static_cast<uint8_t>(MapZone::FARM);
-        snapshot.entities.push_back(dto);
-    }
-
-    for (const FarmAnimal& animal: farm.getAnimals()) {
-        EntityDTO dto;
-        dto.id = animal.getId();
-        dto.entityType = static_cast<uint8_t>(EntityType::ANIMAL);
-        dto.x = toU16(animal.getPosition().x);
-        dto.y = toU16(animal.getPosition().y);
-        dto.subType = static_cast<uint8_t>(animal.getType());
-        dto.state = animal.isProductReady() ? 1 : 0;
-        dto.zone = static_cast<uint8_t>(MapZone::FARM);
-        snapshot.entities.push_back(dto);
-    }
-
-    for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
-        const DungeonLevel& dungeonLevel = dungeon.getLevel(level);
-        for (const RockNode& rock: dungeonLevel.getRocks()) {
-            EntityDTO dto;
-            dto.id = rock.getId();
-            dto.entityType = static_cast<uint8_t>(EntityType::ROCK);
-            dto.x = toU16(rock.getPosition().x);
-            dto.y = toU16(rock.getPosition().y);
-            dto.subType = static_cast<uint8_t>(rock.getMineralType());
-            dto.state = rock.getIsMined() ? 1 : 0;
-            dto.zone = static_cast<uint8_t>(MapZone::DUNGEON);
-            dto.dungeonLevel = level;
-            snapshot.entities.push_back(dto);
-        }
-        for (const auto& enemy: dungeonLevel.getEnemies()) {
-            EntityDTO dto;
-            dto.id = enemy->getId();
-            dto.entityType = static_cast<uint8_t>(EntityType::ENEMY);
-            dto.x = toU16(enemy->getPosition().x);
-            dto.y = toU16(enemy->getPosition().y);
-            dto.subType = static_cast<uint8_t>(enemy->getType());
-            dto.state = enemy->getIsDead() ? 1 : 0;
-            dto.zone = static_cast<uint8_t>(MapZone::DUNGEON);
-            dto.dungeonLevel = level;
-            snapshot.entities.push_back(dto);
-        }
-    }
-
-    for (const GroundItem& ground: groundItems) {
-        appendGroundItem(ground.stack, ground.position);
-    }
-    for (const AnimalProduct& product: farm.getDroppedProducts()) {
-        const auto stack = ItemFactory::createFromAnimal(product);
-        if (stack.has_value()) {
-            appendGroundItem(*stack, MapPosition{product.position, MapZone::FARM, 0});
-        }
-    }
-
-    return snapshot;
+    SnapshotContext context{snapshotTickId,
+                            static_cast<uint16_t>(clock.getCurrentDay()),
+                            clock.getHour(),
+                            clock.getMinute(),
+                            gameInfo.mapId,
+                            state == GameState::DAY_ENDING,
+                            state == GameState::FINISHED,
+                            communityCenter,
+                            players,
+                            connectedPlayers,
+                            farm,
+                            dungeon,
+                            groundItems.getItems()};
+    return SnapshotBuilder(std::move(context)).build(viewerId, includeDisconnected);
 }
 
 void GameWorld::setDayEndSaveCallback(DayEndSaveCallback callback) {

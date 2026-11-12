@@ -21,6 +21,7 @@ target_sources(taller_server
     model/farming/farm.cpp
     model/farming/farmTile.cpp
     model/gameWorld.cpp
+    model/items/groundItemService.cpp
     model/items/itemFactory.cpp
     model/map/gameMap.cpp
     model/merchants/marketCatalog.cpp
@@ -31,8 +32,11 @@ target_sources(taller_server
     model/merchants/tradeMessages.cpp
     model/merchants/tradePriceResolver.cpp
     model/mining/rockNode.cpp
+    model/notifications/notificationBus.cpp
+    model/snapshots/snapshotBuilder.cpp
     model/social/chatService.cpp
     model/social/giftService.cpp
+    model/world/worldClock.cpp
     network/acceptor_thread.cpp
     network/ClientConnection.cpp
     network/Receiver.cpp
@@ -67,8 +71,9 @@ target_sources(taller_server
     model/farming/farm.h
     model/farming/farmTile.h
     model/gameWorld.h
-    model/items/itemFactory.h
     model/items/groundItem.h
+    model/items/groundItemService.h
+    model/items/itemFactory.h
     model/map/gameMap.h
     model/map/mapTypes.h
     model/merchants/marketCatalog.h
@@ -82,8 +87,11 @@ target_sources(taller_server
     model/merchants/tradeResult.h
     model/mining/rockNode.h
     model/mining/rockTypes.h
+    model/notifications/notificationBus.h
+    model/snapshots/snapshotBuilder.h
     model/social/chatService.h
     model/social/giftService.h
+    model/world/worldClock.h
     network/acceptor_thread.h
     network/ClientConnection.h
     network/NetworkLimits.h

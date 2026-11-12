@@ -50,6 +50,7 @@ target_sources(taller_tests
     ../server/model/farming/farm.cpp
     ../server/model/farming/farmTile.cpp
     ../server/model/gameWorld.cpp
+    ../server/model/items/groundItemService.cpp
     ../server/model/items/itemFactory.cpp
     ../server/model/map/gameMap.cpp
     ../server/model/merchants/marketCatalog.cpp
@@ -60,7 +61,10 @@ target_sources(taller_tests
     ../server/model/merchants/tradeMessages.cpp
     ../server/model/merchants/tradePriceResolver.cpp
     ../server/model/mining/rockNode.cpp
+    ../server/model/notifications/notificationBus.cpp
+    ../server/model/snapshots/snapshotBuilder.cpp
     ../server/model/social/chatService.cpp
     ../server/model/social/giftService.cpp
+    ../server/model/world/worldClock.cpp
     ../server/protocol/ServerProtocol.cpp
 )

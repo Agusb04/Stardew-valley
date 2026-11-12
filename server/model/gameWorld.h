@@ -28,11 +28,13 @@
 #include "server/model/dungeon/dungeon.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
-#include "server/model/items/groundItem.h"
+#include "server/model/items/groundItemService.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/merchants/npcInteractionService.h"
+#include "server/model/notifications/notificationBus.h"
 #include "server/model/social/chatService.h"
 #include "server/model/social/giftService.h"
+#include "server/model/world/worldClock.h"
 
 class GameWorld {
 public:
@@ -56,16 +58,14 @@ private:
     // Tiempo de movimiento acumulado por jugador (ver MovementLimits).
     std::unordered_map<uint16_t, float> moveBudgetSeconds;
     std::unordered_set<uint16_t> connectedPlayers;
-    std::vector<GroundItem> groundItems;
-    std::vector<Notification> pendingNotifications;
+    GroundItemService groundItems;
+    NotificationBus notifications;
     ChatService chat;
     GiftService gifts;
     std::mt19937 rng{std::random_device{}()};
 
     // Reloj del juego. La duracion del dia sale de GameRulesConfig.
-    float dayDurationSeconds;
-    float currentDayTimeSeconds{0.0f};
-    uint32_t currentDay{1};
+    WorldClock clock;
     uint32_t snapshotTickId{0};
     bool marketRewardPending{false};
     bool marketRewardActive{false};
@@ -78,9 +78,7 @@ private:
     void advanceToNextDay();
     void updateEnemyCombat(float deltaTime);
     void collectFarmNotifications();
-    void dropItem(const ItemStack& stack, const MapPosition& position);
     void drainOrphanedGiftItems();
-    float getSecondsPerGameHour() const { return dayDurationSeconds / GAME_HOURS_PER_DAY; }
 
     bool isNearCommunityCenter(const Player& player) const;
     void notifyCommunityCenter(uint16_t playerId, const std::string& message);
@@ -145,10 +143,10 @@ public:
     bool isMarketRewardActive() const { return marketRewardActive; }
 
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).
-    const std::vector<GroundItem>& getGroundItems() const { return groundItems; }
+    const std::vector<GroundItem>& getGroundItems() const { return groundItems.getItems(); }
 
     // Notificaciones pendientes de enviar al cliente.
-    const std::vector<Notification>& getNotifications() const { return pendingNotifications; }
+    const std::vector<Notification>& getNotifications() const { return notifications.getPending(); }
     std::vector<Notification> takeNotifications();
     // Encola una notificación para los jugadores que estén en su zona y nivel.
     void queueNotification(const Notification& notification);
@@ -198,10 +196,10 @@ public:
     std::vector<PendingGiftResult> takePendingGiftResults();
 
     // Getters del estado del mundo
-    uint32_t getCurrentDay() const { return currentDay; }
-    float getDayTimeSeconds() const { return currentDayTimeSeconds; }
-    uint8_t getHour() const;
-    uint8_t getMinute() const;
+    uint32_t getCurrentDay() const { return clock.getCurrentDay(); }
+    float getDayTimeSeconds() const { return clock.getDayTimeSeconds(); }
+    uint8_t getHour() const { return clock.getHour(); }
+    uint8_t getMinute() const { return clock.getMinute(); }
 
     Snapshot makeSnapshot(std::optional<uint16_t> viewerId = std::nullopt,
                           bool includeDisconnected = true) const;
