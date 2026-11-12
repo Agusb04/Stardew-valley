@@ -41,6 +41,7 @@ target_sources(taller_server
     model/social/giftService.cpp
     model/social/socialService.cpp
     model/world/worldClock.cpp
+    model/world/worldProgressionService.cpp
     network/acceptor_thread.cpp
     network/ClientConnection.cpp
     network/Receiver.cpp
@@ -100,6 +101,7 @@ target_sources(taller_server
     model/social/giftService.h
     model/social/socialService.h
     model/world/worldClock.h
+    model/world/worldProgressionService.h
     network/acceptor_thread.h
     network/ClientConnection.h
     network/NetworkLimits.h

@@ -70,5 +70,6 @@ target_sources(taller_tests
     ../server/model/social/giftService.cpp
     ../server/model/social/socialService.cpp
     ../server/model/world/worldClock.cpp
+    ../server/model/world/worldProgressionService.cpp
     ../server/protocol/ServerProtocol.cpp
 )

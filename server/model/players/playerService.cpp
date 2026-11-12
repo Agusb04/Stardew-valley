@@ -158,3 +158,20 @@ void PlayerService::advanceMoveBudgets(float deltaTime) {
         entry.second = std::min(MovementLimits::BUDGET_CAP_SECONDS, entry.second + deltaTime);
     }
 }
+
+bool PlayerService::selectSlot(uint16_t id, uint8_t slot) {
+    Player* player = getPlayer(id);
+    if (player == nullptr || !isPlayerConnected(id)) {
+        return false;
+    }
+    return player->selectSlot(slot);
+}
+
+bool PlayerService::acceptEndDay(uint16_t id) {
+    Player* player = getPlayer(id);
+    if (player == nullptr || !isPlayerConnected(id)) {
+        return false;
+    }
+    player->setReadyForNextDay(true);
+    return true;
+}

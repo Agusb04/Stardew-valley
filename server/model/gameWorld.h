@@ -36,6 +36,7 @@
 #include "server/model/social/giftService.h"
 #include "server/model/social/socialService.h"
 #include "server/model/world/worldClock.h"
+#include "server/model/world/worldProgressionService.h"
 
 class GameWorld {
 public:
@@ -65,18 +66,15 @@ private:
 
     // Reloj del juego. La duracion del dia sale de GameRulesConfig.
     WorldClock clock;
+    WorldProgressionService progression;
     uint32_t snapshotTickId{0};
 
     std::optional<Snapshot> lastSnapshot;
     DayEndSaveCallback dayEndSaveCallback;
 
-    bool checkAllPlayersReady() const;
-    void advanceToNextDay();
-    void updateEnemyCombat(float deltaTime);
     void collectFarmNotifications();
 
     void handleBundleEvent(BundleId id, const BundleEvent& event);
-    bool levelHasSkull(uint8_t dungeonLevel);
 
 public:
     explicit GameWorld(const GameConfig& config);

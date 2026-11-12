@@ -39,6 +39,9 @@ public:
     bool movePlayerByCommand(uint16_t id, float dx, float dy);
     void advanceMoveBudgets(float deltaTime);
 
+    bool selectSlot(uint16_t id, uint8_t slot);
+    bool acceptEndDay(uint16_t id);
+
 private:
     const GameConfig& config;
     GameMap& gameMap;

@@ -1,24 +1,13 @@
 #include "server/model/gameWorld.h"
 
 #include <algorithm>
-#include <cmath>
 #include <string>
 #include <utility>
 #include <vector>
 
-#include "common/constants/model/DungeonLimits.h"
-#include "common/constants/model/PointOfInterest.h"
 #include "server/model/snapshots/snapshotBuilder.h"
 
 namespace {
-
-// Radio alrededor de PLAYER_BED dentro del cual se considera que el jugador durmió en la cama.
-constexpr float BED_INTERACTION_RADIUS = 5.0f;
-constexpr float ENEMY_ATTACK_RANGE = 1.5f;
-
-float distanceBetween(const Position& a, const Position& b) {
-    return std::hypot(a.x - b.x, a.y - b.y);
-}
 
 GameInfo makeDefaultGameInfo(const GameConfig& config) {
     GameInfo info;
@@ -45,7 +34,9 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo)
         social(playerService, chat, npcInteractions, gameMap, groundItems),
         playerActions(config, playerService, farm, dungeon, groundItems,
                       communityCenterService.getCommunityCenter(), rng),
-        clock(config.game.day_duration_seconds()) {}
+        clock(config.game.day_duration_seconds()),
+        progression(clock, playerService, gameMap, farm, dungeon, npcInteractions,
+                    communityCenterService) {}
 
 bool GameWorld::addPlayer(uint16_t id, const std::string& name,
                           const CharacterAppearance& appearance) {
@@ -100,30 +91,12 @@ bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy) {
 }
 
 bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {
-    Player* player = getPlayer(id);
-    if (player == nullptr || !GameMap::isPositionWalkable(destination)) {
-        return false;
+    const WorldProgressionService::ZoneChangeResult result =
+            progression.changePlayerZone(id, destination);
+    if (result.allBundlesCompleted) {
+        finish();
     }
-
-    const MapPosition previous = player->getMapPosition();
-    const bool wasInDungeon = previous.zone == MapZone::DUNGEON;
-    const bool entersDungeon = destination.zone == MapZone::DUNGEON;
-    const bool changesDungeonLevel =
-            wasInDungeon && (!entersDungeon || destination.dungeonLevel != previous.dungeonLevel);
-
-    if (changesDungeonLevel) {
-        handleBundleEvent(BundleId::COMBAT,
-                          communityCenterService.getCommunityCenter().leaveDungeonLevel(id));
-    }
-
-    player->setMapPosition(destination);
-    gameMap.updatePlayerPosition(id, destination);
-
-    if (entersDungeon && (!wasInDungeon || destination.dungeonLevel != previous.dungeonLevel)) {
-        communityCenterService.getCommunityCenter().enterDungeonLevel(
-                id, destination.dungeonLevel, levelHasSkull(destination.dungeonLevel));
-    }
-    return true;
+    return result.success;
 }
 
 bool GameWorld::plantCrop(uint16_t playerId, CropSpecies species) {
@@ -187,20 +160,11 @@ bool GameWorld::donateMoney(uint16_t playerId, uint32_t amount) {
 }
 
 bool GameWorld::selectSlot(uint16_t playerId, uint8_t slot) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr || !isPlayerConnected(playerId)) {
-        return false;
-    }
-    return player->selectSlot(slot);
+    return playerService.selectSlot(playerId, slot);
 }
 
 bool GameWorld::acceptEndDay(uint16_t playerId) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr || !isPlayerConnected(playerId)) {
-        return false;
-    }
-    player->setReadyForNextDay(true);
-    return true;
+    return playerService.acceptEndDay(playerId);
 }
 
 bool GameWorld::sendChat(uint16_t senderId, const std::string& text) {
@@ -236,52 +200,6 @@ std::vector<PendingGiftResult> GameWorld::takePendingGiftResults() {
     return social.takePendingGiftResults();
 }
 
-bool GameWorld::checkAllPlayersReady() const {
-    bool hasConnectedPlayer = false;
-
-    for (const auto& [id, player]: playerService.getPlayers()) {
-        if (!isPlayerConnected(id)) {
-            continue;
-        }
-        hasConnectedPlayer = true;
-        if (!player.isReadyForNextDay() && !player.getIsUnconscious()) {
-            return false;
-        }
-    }
-    return hasConnectedPlayer;
-}
-
-void GameWorld::advanceToNextDay() {
-    clock.advanceToNextDay();
-    const uint32_t day = clock.getCurrentDay();
-
-    npcInteractions.setDay(day);
-    communityCenterService.onDayAdvanced(day);
-
-    farm.advanceDay();
-    dungeon.resetSpawns();
-
-    for (auto& [id, player]: playerService.getPlayers()) {
-        if (player.getMapPosition().zone == MapZone::DUNGEON) {
-            handleBundleEvent(
-                    BundleId::COMBAT,
-                    communityCenterService.getCommunityCenter().leaveDungeonLevel(id));
-        }
-    }
-
-    const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
-    for (auto& [id, player]: playerService.getPlayers()) {
-        // Solo recupera el 100% si confirmó que quiere terminar el día, estaba consciente y en la
-        // cama antes de terminar el día.
-        const bool sleptInBed =
-                player.isReadyForNextDay() && !player.getIsUnconscious() &&
-                GameMap::isInInteractionRange(player.getMapPosition(), bed, BED_INTERACTION_RADIUS);
-        player.startNewDay(sleptInBed);
-        player.setMapPosition(bed);
-        gameMap.updatePlayerPosition(id, bed);
-    }
-}
-
 void GameWorld::updateTick(float deltaTime) {
     if (playerService.getPlayers().empty()) {
         return;
@@ -291,7 +209,9 @@ void GameWorld::updateTick(float deltaTime) {
         if (dayEndSaveCallback) {
             dayEndSaveCallback(makeSnapshot(std::nullopt, true));
         }
-        advanceToNextDay();
+        if (progression.advanceToNextDay()) {
+            finish();
+        }
         state = GameState::ACTIVE;
         collectFarmNotifications();
         snapshotTickId++;
@@ -308,7 +228,7 @@ void GameWorld::updateTick(float deltaTime) {
 
     farm.updateTick(deltaTime);
     dungeon.updateTick(deltaTime);
-    updateEnemyCombat(deltaTime);
+    progression.updateEnemyCombat(deltaTime);
 
     for (const auto& [id, player]: playerService.getPlayers()) {
         gameMap.updatePlayerPosition(id, player.getMapPosition());
@@ -316,73 +236,12 @@ void GameWorld::updateTick(float deltaTime) {
 
     // Verificar si se alcanzo el limite configurado del dia o si todos estan listos.
     // El avance se completa en el siguiente tick para que el cliente reciba el estado de cierre.
-    if (clock.isDayComplete() || checkAllPlayersReady()) {
+    if (clock.isDayComplete() || progression.checkAllPlayersReady()) {
         state = GameState::DAY_ENDING;
     }
 
     collectFarmNotifications();
     snapshotTickId++;
-}
-
-void GameWorld::updateEnemyCombat(float deltaTime) {
-    for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
-        DungeonLevel& dungeonLevel = dungeon.getLevel(level);
-
-        for (auto& enemy: dungeonLevel.getEnemies()) {
-            if (enemy->getIsDead()) {
-                continue;
-            }
-
-            // Busca el jugador consciente y conectado mas cercano en este nivel.
-            Player* target = nullptr;
-            float nearestDistance = 0.0f;
-            for (auto& [id, player]: playerService.getPlayers()) {
-                if (!isPlayerConnected(id) || player.getIsUnconscious()) {
-                    continue;
-                }
-                const MapPosition& position = player.getMapPosition();
-                if (position.zone != MapZone::DUNGEON || position.dungeonLevel != level) {
-                    continue;
-                }
-
-                const float distance = distanceBetween(enemy->getPosition(), position.position);
-                if (target == nullptr || distance < nearestDistance) {
-                    target = &player;
-                    nearestDistance = distance;
-                }
-            }
-
-            if (target == nullptr) {
-                continue;
-            }
-
-            if (nearestDistance > ENEMY_ATTACK_RANGE) {
-                enemy->moveTowards(target->getPosition(), deltaTime);
-                continue;
-            }
-
-            if (enemy->canAttack()) {
-                const float damage = enemy->getAttackDamage();
-                target->takeDamage(damage);
-                if (damage > 0.0f) {
-                    communityCenterService.getCommunityCenter().registerPlayerDamage(
-                            target->getId());
-                }
-                enemy->resetAttackCooldown();
-            }
-        }
-    }
-}
-
-bool GameWorld::levelHasSkull(uint8_t dungeonLevel) {
-    if (dungeonLevel < DUNGEON_MIN_LEVEL || dungeonLevel > DUNGEON_MAX_LEVEL) {
-        return false;
-    }
-    const auto& enemies = dungeon.getLevel(dungeonLevel).getEnemies();
-    return std::any_of(enemies.begin(), enemies.end(), [](const auto& enemy) {
-        return !enemy->getIsDead() && (enemy->getType() == EnemyType::SKULL_BLUE_FLAME ||
-                                       enemy->getType() == EnemyType::SKULL_GREEN_FLAME);
-    });
 }
 
 void GameWorld::handleBundleEvent(BundleId id, const BundleEvent& event) {

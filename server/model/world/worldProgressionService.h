@@ -1,0 +1,44 @@
+#pragma once
+
+#include <cstdint>
+
+#include "common/constants/model/BundleId.h"
+
+struct BundleEvent;
+struct MapPosition;
+class CommunityCenterService;
+class Dungeon;
+class Farm;
+class GameMap;
+class NpcInteractionService;
+class PlayerService;
+class WorldClock;
+
+class WorldProgressionService {
+public:
+    struct ZoneChangeResult {
+        bool success{false};
+        bool allBundlesCompleted{false};
+    };
+
+    WorldProgressionService(WorldClock& clock, PlayerService& players, GameMap& gameMap, Farm& farm,
+                            Dungeon& dungeon, NpcInteractionService& npcInteractions,
+                            CommunityCenterService& communityCenterService);
+
+    bool checkAllPlayersReady() const;
+    bool advanceToNextDay();
+    ZoneChangeResult changePlayerZone(uint16_t playerId, const MapPosition& destination);
+    void updateEnemyCombat(float deltaTime);
+
+private:
+    WorldClock& clock;
+    PlayerService& players;
+    GameMap& gameMap;
+    Farm& farm;
+    Dungeon& dungeon;
+    NpcInteractionService& npcInteractions;
+    CommunityCenterService& communityCenterService;
+
+    bool levelHasSkull(uint8_t dungeonLevel) const;
+    bool handleBundleEvent(BundleId id, const BundleEvent& event);
+};
