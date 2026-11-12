@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "ServerMessage.h"
+#include "common/constants/model/CharacterAppearance.h"
 #include "common/networking/socket.h"
 #include "common/protocolo/protocol.h"
 
@@ -25,12 +26,14 @@ public:
     // Pedidos de lobby
     void sendListGames();
     void sendCreateGame(const std::string& gameName, const std::string& playerName,
-                        uint8_t maxPlayers);
+                        uint8_t maxPlayers, const CharacterAppearance& appearance = {},
+                        const std::string& mapId = "default");
     // sessionToken vacío para un jugador nuevo; el token recibido antes para reconectarse.
     void sendConvertToMultiplayer();
     void sendQuitGame();
     void sendJoinGame(const std::string& inviteCode, const std::string& playerName,
-                      const std::string& sessionToken = {});
+                      const std::string& sessionToken = {},
+                      const CharacterAppearance& appearance = {});
 
     // Bloquea hasta recibir un mensaje completo del servidor.
     // Lanza std::runtime_error si la conexión se cierra o la operación es desconocida.

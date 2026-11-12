@@ -21,6 +21,15 @@ DungeonLevel& Dungeon::getLevel(uint8_t levelNumber) {
     return levels[levelNumber - DUNGEON_MIN_LEVEL];
 }
 
+const DungeonLevel& Dungeon::getLevel(uint8_t levelNumber) const {
+    if (levelNumber < DUNGEON_MIN_LEVEL || levelNumber > DUNGEON_MAX_LEVEL) {
+        throw std::out_of_range("Nivel de mazmorra inválido. Debe estar entre " +
+                                std::to_string(DUNGEON_MIN_LEVEL) + " y " +
+                                std::to_string(DUNGEON_MAX_LEVEL) + ".");
+    }
+    return levels[levelNumber - DUNGEON_MIN_LEVEL];
+}
+
 void Dungeon::resetSpawns() {
     for (auto& level: levels) {
         level.populateSpawns();

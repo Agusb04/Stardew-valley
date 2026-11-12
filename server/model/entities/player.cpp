@@ -30,7 +30,8 @@ ItemStack makeStartingTool(ItemId id) {
 }  // namespace
 
 Player::Player(uint16_t id, std::string name, Position startingPosition,
-               uint32_t startingGoldenCoins, const PlayerConfig& config):
+               uint32_t startingGoldenCoins, const PlayerConfig& config,
+               CharacterAppearance appearance):
         id(id),
         name(std::move(name)),
         mapPosition{startingPosition, MapZone::FARM, 0},
@@ -40,7 +41,8 @@ Player::Player(uint16_t id, std::string name, Position startingPosition,
         currentEnergy(config.initial_energy),
         weaponDamage(config.weapon_damage),
         movementSpeed(config.movement_speed),
-        goldenCoins(startingGoldenCoins) {
+        goldenCoins(startingGoldenCoins),
+        appearance(appearance) {
     for (const ItemId toolId: STARTING_TOOLS) {
         inventory.addItem(makeStartingTool(toolId));
     }
@@ -142,7 +144,15 @@ void Player::startNewDay(bool sleptInBed) {
 
 void Player::setReadyForNextDay(bool ready) { readyForNextDay = ready; }
 
-bool Player::isReadyForNextDay() const { return readyForNextDay || isUnconscious; }
+bool Player::isReadyForNextDay() const { return readyForNextDay; }
+
+bool Player::selectSlot(uint8_t slot) {
+    if (slot >= INVENTORY_CAPACITY) {
+        return false;
+    }
+    selectedSlot = slot;
+    return true;
+}
 
 void Player::addGoldenCoins(uint32_t amount) {
     const uint64_t total = static_cast<uint64_t>(goldenCoins) + amount;

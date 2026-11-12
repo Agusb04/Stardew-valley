@@ -23,19 +23,34 @@ void ClientProtocol::sendConvertToMultiplayer() {
 void ClientProtocol::sendQuitGame() { sendByte(static_cast<uint8_t>(LobbyOperation::QUIT_GAME)); }
 
 void ClientProtocol::sendCreateGame(const std::string& gameName, const std::string& playerName,
-                                    uint8_t maxPlayers) {
+                                    uint8_t maxPlayers, const CharacterAppearance& appearance,
+                                    const std::string& mapId) {
     sendByte(static_cast<uint8_t>(LobbyOperation::CREATE_GAME));
     sendString(gameName);
     sendString(playerName);
     sendByte(maxPlayers);
+    sendByte(appearance.skinIndex);
+    sendByte(appearance.hairIndex);
+    sendByte(appearance.shirtIndex);
+    sendByte(appearance.pantsIndex);
+    sendByte(appearance.hatIndex);
+    sendByte(appearance.accessoryIndex);
+    sendString(mapId);
 }
 
 void ClientProtocol::sendJoinGame(const std::string& inviteCode, const std::string& playerName,
-                                  const std::string& sessionToken) {
+                                  const std::string& sessionToken,
+                                  const CharacterAppearance& appearance) {
     sendByte(static_cast<uint8_t>(LobbyOperation::JOIN_GAME));
     sendString(inviteCode);
     sendString(playerName);
     sendString(sessionToken);
+    sendByte(appearance.skinIndex);
+    sendByte(appearance.hairIndex);
+    sendByte(appearance.shirtIndex);
+    sendByte(appearance.pantsIndex);
+    sendByte(appearance.hatIndex);
+    sendByte(appearance.accessoryIndex);
 }
 
 std::string ClientProtocol::receiveLengthPrefixedString() {
@@ -98,8 +113,9 @@ ServerMessage ClientProtocol::receiveMessage() {
             return msg;
         }
         case ServerOperation::END_DAY_OK:
+            return EndDayOkMsg{};
         case ServerOperation::DAY_ENDED:
-            break;
+            return DayEndedMsg{receiveU16()};
     }
     throw std::runtime_error("Operación desconocida del servidor: " +
                              std::to_string(static_cast<int>(operation)));
@@ -135,6 +151,7 @@ LobbyResponseMsg ClientProtocol::receiveLobbyResponse() {
                 info.isMultiplayer = receiveByte() != 0;
                 info.maxPlayers = receiveByte();
                 info.currentPlayers = receiveByte();
+                info.mapId = receiveLengthPrefixedString();
                 msg.games.push_back(std::move(info));
             }
             break;
@@ -153,6 +170,7 @@ Snapshot ClientProtocol::receiveSnapshot() {
     snapshot.minute = receiveByte();
     snapshot.isDayEnding = receiveByte() != 0;
     snapshot.isGameWon = receiveByte() != 0;
+    snapshot.mapId = receiveLengthPrefixedString();
 
     const uint8_t bundleCount = receiveByte();
     snapshot.communityCenter.bundles.reserve(bundleCount);
@@ -177,6 +195,18 @@ Snapshot ClientProtocol::receiveSnapshot() {
     for (uint16_t i = 0; i < entityCount; ++i) {
         snapshot.entities.push_back(receiveEntityDTO());
     }
+
+    const uint16_t itemCount = receiveU16();
+    snapshot.items.reserve(itemCount);
+    for (uint16_t i = 0; i < itemCount; ++i) {
+        GroundItemDTO groundItem;
+        groundItem.item = receiveItemDTO();
+        groundItem.x = receiveU16();
+        groundItem.y = receiveU16();
+        groundItem.zone = receiveByte();
+        groundItem.dungeonLevel = receiveByte();
+        snapshot.items.push_back(groundItem);
+    }
     return snapshot;
 }
 
@@ -199,6 +229,14 @@ PlayerDTO ClientProtocol::receivePlayerDTO() {
     for (uint8_t i = 0; i < itemCount; ++i) {
         player.inventory.push_back(receiveItemDTO());
     }
+    player.appearance.skinIndex = receiveByte();
+    player.appearance.hairIndex = receiveByte();
+    player.appearance.shirtIndex = receiveByte();
+    player.appearance.pantsIndex = receiveByte();
+    player.appearance.hatIndex = receiveByte();
+    player.appearance.accessoryIndex = receiveByte();
+    player.zone = receiveByte();
+    player.dungeonLevel = receiveByte();
     return player;
 }
 
@@ -210,6 +248,8 @@ EntityDTO ClientProtocol::receiveEntityDTO() {
     entity.y = receiveU16();
     entity.subType = receiveByte();
     entity.state = receiveByte();
+    entity.zone = receiveByte();
+    entity.dungeonLevel = receiveByte();
     return entity;
 }
 

@@ -8,6 +8,7 @@
 #include "action/CollectAnimalProductCommand.h"
 #include "action/HarvestCropCommand.h"
 #include "action/PlantCropCommand.h"
+#include "action/SelectSlotCommand.h"
 #include "action/UseToolCommand.h"
 #include "chat/ChatCommand.h"
 #include "community/AcceptEndDayCommand.h"
@@ -28,6 +29,7 @@ std::string receiveString(Protocol& protocol) {
 
 GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::MOVE] = &GameCommandFactory::createMoveCommand;
+    commands[GameOperation::SELECT_SLOT] = &GameCommandFactory::createSelectSlotCommand;
     commands[GameOperation::INTERACT_NPC] = &GameCommandFactory::createInteractNpcCommand;
     commands[GameOperation::USE_TOOL] = &GameCommandFactory::createUseToolCommand;
     commands[GameOperation::PLANT_CROP] = &GameCommandFactory::createPlantCropCommand;
@@ -50,6 +52,11 @@ std::unique_ptr<GameCommand> GameCommandFactory::createMoveCommand(uint16_t clie
                                                                    Protocol& protocol) {
     uint8_t direction = protocol.receiveByte();
     return std::make_unique<MoveCommand>(clientId, static_cast<Direction>(direction));
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createSelectSlotCommand(uint16_t clientId,
+                                                                         Protocol& protocol) {
+    return std::make_unique<SelectSlotCommand>(clientId, protocol.receiveByte());
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createInteractNpcCommand(uint16_t clientId,

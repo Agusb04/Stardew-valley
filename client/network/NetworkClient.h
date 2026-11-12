@@ -10,6 +10,7 @@
 
 #include "client/network/ClientProtocol.h"
 #include "client/network/ServerMessage.h"
+#include "common/constants/model/CharacterAppearance.h"
 #include "common/queue.h"
 #include "common/thread.h"
 
@@ -44,9 +45,11 @@ public:
     void listGames();
     void convertToMultiplayer();
     void quitGame();
-    void createGame(const std::string& gameName, const std::string& playerName, uint8_t maxPlayers);
+    void createGame(const std::string& gameName, const std::string& playerName, uint8_t maxPlayers,
+                    const CharacterAppearance& appearance = {},
+                    const std::string& mapId = "default");
     void joinGame(const std::string& inviteCode, const std::string& playerName,
-                  const std::string& sessionToken = {});
+                  const std::string& sessionToken = {}, const CharacterAppearance& appearance = {});
 
     // Encola un pedido arbitrario (lo ejecuta el hilo emisor).
     void send(Request request);

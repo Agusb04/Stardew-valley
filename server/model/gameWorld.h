@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <random>
 #include <string>
@@ -34,6 +35,9 @@
 #include "server/model/social/giftService.h"
 
 class GameWorld {
+public:
+    using DayEndSaveCallback = std::function<void(const Snapshot&)>;
+
 private:
     // La config vive fuera del mundo (en el main del servidor) y debe sobrevivirlo.
     const GameConfig& config;
@@ -68,6 +72,7 @@ private:
     uint32_t marketRewardDay{0};
 
     std::optional<Snapshot> lastSnapshot;
+    DayEndSaveCallback dayEndSaveCallback;
 
     bool checkAllPlayersReady() const;
     void advanceToNextDay();
@@ -102,7 +107,8 @@ public:
 
     // Crea al jugador con la config, el spawn de la granja y el oro inicial aleatorio.
     // Devuelve false si la partida esta llena (game.max_players) o el id ya existe.
-    bool addPlayer(uint16_t id, const std::string& name);
+    bool addPlayer(uint16_t id, const std::string& name,
+                   const CharacterAppearance& appearance = {});
     void removePlayer(uint16_t id);
     void disconnectPlayer(uint16_t id);
     bool reconnectPlayer(uint16_t oldId, uint16_t newId);
@@ -116,6 +122,7 @@ public:
     std::size_t getConnectedPlayerCount() const { return connectedPlayers.size(); }
 
     GameState getState() const { return state; }
+    bool isDayEnding() const { return state == GameState::DAY_ENDING; }
     GameMode getMode() const { return mode; }
     void setMode(GameMode newMode) { mode = newMode; }
     void activate() { state = GameState::ACTIVE; }
@@ -161,6 +168,7 @@ public:
     bool plantCrop(uint16_t playerId, CropSpecies species);
 
     // Acciones de los comandos de juego.
+    bool selectSlot(uint16_t playerId, uint8_t slot);
     bool useTool(uint16_t playerId, Tools tool);
     bool harvestCrop(uint16_t playerId);
     bool collectAnimalProduct(uint16_t playerId);
@@ -197,6 +205,8 @@ public:
 
     Snapshot makeSnapshot(std::optional<uint16_t> viewerId = std::nullopt,
                           bool includeDisconnected = true) const;
+    // Se invoca una sola vez por transición de fin de día, antes de avanzar al día siguiente.
+    void setDayEndSaveCallback(DayEndSaveCallback callback);
     void setLastSnapshot(Snapshot snapshot);
     const std::optional<Snapshot>& getLastSnapshot() const { return lastSnapshot; }
 

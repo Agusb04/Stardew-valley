@@ -9,5 +9,6 @@ struct GameInfo {
     bool isMultiplayer{false};
     uint8_t maxPlayers{0};
     uint8_t currentPlayers{0};
+    std::string mapId{"default"};
 };
 #endif

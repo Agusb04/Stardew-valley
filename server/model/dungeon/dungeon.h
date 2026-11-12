@@ -15,6 +15,7 @@ private:
 public:
     explicit Dungeon(const GameConfig& config);
     DungeonLevel& getLevel(uint8_t levelNumber);
+    const DungeonLevel& getLevel(uint8_t levelNumber) const;
 
     void resetSpawns();
 

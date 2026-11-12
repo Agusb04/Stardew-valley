@@ -12,6 +12,13 @@
 #include "ui/screens/settings/SettingsScreen.h"
 
 namespace MainWindowConstants {
+CharacterAppearance toAppearance(const CharacterConfig& config) {
+    return CharacterAppearance{
+            static_cast<uint8_t>(config.skinIndex),  static_cast<uint8_t>(config.hairIndex),
+            static_cast<uint8_t>(config.shirtIndex), static_cast<uint8_t>(config.pantsIndex),
+            static_cast<uint8_t>(config.hatIndex),   static_cast<uint8_t>(config.accessoryIndex)};
+}
+
 QString describeError(GameResultCode code) {
     switch (code) {
         case GameResultCode::GAME_NOT_FOUND:
@@ -102,10 +109,10 @@ void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayer
         return;
     }
     pendingPlayerName = config.name;
-    // La apariencia todavía no viaja al servidor (ver auditoría, H12).
     const QString gameName = QString("Partida de %1").arg(config.name);
     connection.createGame(gameName.toStdString(), config.name.toStdString(),
-                          static_cast<uint8_t>(maxPlayers));
+                          static_cast<uint8_t>(maxPlayers),
+                          MainWindowConstants::toAppearance(config));
 }
 
 void MainWindow::onJoinRequested(const QString& inviteCode, const QString& playerName) {

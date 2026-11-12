@@ -22,13 +22,15 @@ void ServerConnection::convertToMultiplayer() { client.convertToMultiplayer(); }
 void ServerConnection::quitGame() { client.quitGame(); }
 
 void ServerConnection::createGame(const std::string& gameName, const std::string& playerName,
-                                  uint8_t maxPlayers) {
-    client.createGame(gameName, playerName, maxPlayers);
+                                  uint8_t maxPlayers, const CharacterAppearance& appearance,
+                                  const std::string& mapId) {
+    client.createGame(gameName, playerName, maxPlayers, appearance, mapId);
 }
 
 void ServerConnection::joinGame(const std::string& inviteCode, const std::string& playerName,
-                                const std::string& sessionToken) {
-    client.joinGame(inviteCode, playerName, sessionToken);
+                                const std::string& sessionToken,
+                                const CharacterAppearance& appearance) {
+    client.joinGame(inviteCode, playerName, sessionToken, appearance);
 }
 
 void ServerConnection::poll() {
@@ -53,6 +55,10 @@ void ServerConnection::dispatch(const ServerMessage& message) {
                     emit giftOfferReceived(msg.offer);
                 } else if constexpr (std::is_same_v<T, GiftResultMsg>) {
                     emit giftResultReceived(msg.result);
+                } else if constexpr (std::is_same_v<T, EndDayOkMsg>) {
+                    emit endDayOkReceived();
+                } else if constexpr (std::is_same_v<T, DayEndedMsg>) {
+                    emit dayEndedReceived(msg.dayNumber);
                 } else if constexpr (std::is_same_v<T, ConnectionClosedMsg>) {
                     emit connectionLost(QString::fromStdString(msg.reason));
                 }

@@ -62,6 +62,7 @@ TEST(LobbyStateTest, DisconnectedPlayerDoesNotBlockDayAdvance) {
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
 
     game->updateTick(0.0f);
+    game->updateTick(0.0f);
     EXPECT_EQ(game->getCurrentDay(), dayBeforeDisconnect + 1);
 }
 
@@ -268,4 +269,28 @@ TEST(LobbyStateTest, FinishedGameRejectsReconnection) {
                     .code,
             GameResultCode::INVALID_OPERATION);
     EXPECT_EQ(game->getState(), GameState::FINISHED);
+}
+
+TEST(LobbyStateTest, CreateAndJoinPropagateAppearanceAndMapId) {
+    const GameConfig config = makeTestConfig();
+    Lobby lobby(config);
+
+    const CharacterAppearance aliceAppearance{1, 2, 3, 4, 5, 6};
+    const CreateGameResult created =
+            lobby.createGame(ALICE_ID, "alice", "farm", 4, aliceAppearance, "mapa-granja");
+    ASSERT_EQ(created.code, GameResultCode::OK);
+
+    GameLoop* game = lobby.getGameLoop(created.gameId);
+    ASSERT_NE(game, nullptr);
+    ASSERT_NE(game->getPlayer(ALICE_ID), nullptr);
+    EXPECT_EQ(game->getPlayer(ALICE_ID)->getAppearance().shirtIndex, 3);
+    EXPECT_EQ(game->toGameInfo().mapId, "mapa-granja");
+    EXPECT_EQ(game->getGameWorld().makeSnapshot().mapId, "mapa-granja");
+
+    const CharacterAppearance bobAppearance{7, 8, 9, 10, 11, 12};
+    ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob", {}, bobAppearance).code,
+              GameResultCode::OK);
+    ASSERT_NE(game->getPlayer(BOB_ID), nullptr);
+    EXPECT_EQ(game->getPlayer(BOB_ID)->getAppearance().skinIndex, 7);
+    EXPECT_EQ(game->getPlayer(BOB_ID)->getAppearance().accessoryIndex, 12);
 }

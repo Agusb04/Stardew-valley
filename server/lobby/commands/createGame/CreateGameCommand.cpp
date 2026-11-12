@@ -2,7 +2,7 @@
 
 
 LobbyCommandResponse CreateGameCommand::execute(Lobby& lobby) {
-    auto result = lobby.createGame(clientId, playerName, gameName, maxPlayers);
+    auto result = lobby.createGame(clientId, playerName, gameName, maxPlayers, appearance, mapId);
     if (result.code != GameResultCode::OK) {
         return LobbyCommandResponse{false,        result.code,  LobbyTexts::GAME_CREATION_FAILED,
                                     std::nullopt, std::nullopt, std::nullopt,

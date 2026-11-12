@@ -105,6 +105,7 @@ TEST(ClientProtocolTest, LobbyResponsesRoundTrip) {
     info.isMultiplayer = true;
     info.maxPlayers = 4;
     info.currentPlayers = 2;
+    info.mapId = "granja-1";
     LobbyResponseMessage(
             LobbyOperation::LIST_GAMES,
             LobbyCommandResponse{true, GameResultCode::OK, "OK", std::nullopt,
@@ -139,6 +140,7 @@ TEST(ClientProtocolTest, LobbyResponsesRoundTrip) {
     EXPECT_TRUE(listMsg.games[0].isMultiplayer);
     EXPECT_EQ(listMsg.games[0].maxPlayers, 4);
     EXPECT_EQ(listMsg.games[0].currentPlayers, 2);
+    EXPECT_EQ(listMsg.games[0].mapId, "granja-1");
 }
 
 TEST(ClientProtocolTest, SnapshotRoundTrip) {
@@ -150,6 +152,7 @@ TEST(ClientProtocolTest, SnapshotRoundTrip) {
     snapshot.hour = 14;
     snapshot.minute = 30;
     snapshot.isDayEnding = true;
+    snapshot.mapId = "granja-1";
     snapshot.communityCenter.bundles.push_back(BundleProgressDTO{2, true, 10, 12});
     snapshot.communityCenter.allCompleted = false;
 
@@ -167,8 +170,16 @@ TEST(ClientProtocolTest, SnapshotRoundTrip) {
     player.gold = 500;
     player.selectedSlot = 3;
     player.inventory.push_back(ItemDTO{9, 4, 2});
+    player.appearance = CharacterAppearance{7, 8, 9, 10, 11, 12};
+    player.zone = static_cast<uint8_t>(MapZone::DUNGEON);
+    player.dungeonLevel = 4;
     snapshot.players.push_back(player);
-    snapshot.entities.push_back(EntityDTO{11, 3, 50, 60, 1, 2});
+    EntityDTO entity{11, 3, 50, 60, 1, 2};
+    entity.zone = static_cast<uint8_t>(MapZone::DUNGEON);
+    entity.dungeonLevel = 4;
+    snapshot.entities.push_back(entity);
+    snapshot.items.push_back(
+            GroundItemDTO{ItemDTO{21, 5, 2}, 70, 80, static_cast<uint8_t>(MapZone::FARM), 0});
 
     pair.server.sendSnapshot(snapshot);
     const auto received = receiveAs<SnapshotMsg>(pair.client).snapshot;
@@ -178,16 +189,27 @@ TEST(ClientProtocolTest, SnapshotRoundTrip) {
     EXPECT_EQ(received.hour, 14);
     EXPECT_EQ(received.minute, 30);
     EXPECT_TRUE(received.isDayEnding);
+    EXPECT_EQ(received.mapId, "granja-1");
     ASSERT_EQ(received.communityCenter.bundles.size(), 1u);
     EXPECT_EQ(received.communityCenter.bundles[0].required, 12u);
     ASSERT_EQ(received.players.size(), 1u);
     EXPECT_EQ(received.players[0].name, "alice");
     EXPECT_EQ(received.players[0].gold, 500u);
     EXPECT_EQ(received.players[0].selectedSlot, 3);
+    EXPECT_EQ(received.players[0].appearance.skinIndex, 7);
+    EXPECT_EQ(received.players[0].appearance.accessoryIndex, 12);
+    EXPECT_EQ(received.players[0].zone, static_cast<uint8_t>(MapZone::DUNGEON));
+    EXPECT_EQ(received.players[0].dungeonLevel, 4);
     ASSERT_EQ(received.players[0].inventory.size(), 1u);
     EXPECT_EQ(received.players[0].inventory[0].itemId, 9);
     ASSERT_EQ(received.entities.size(), 1u);
     EXPECT_EQ(received.entities[0].x, 50);
+    EXPECT_EQ(received.entities[0].zone, static_cast<uint8_t>(MapZone::DUNGEON));
+    EXPECT_EQ(received.entities[0].dungeonLevel, 4);
+    ASSERT_EQ(received.items.size(), 1u);
+    EXPECT_EQ(received.items[0].item.itemId, 21);
+    EXPECT_EQ(received.items[0].x, 70);
+    EXPECT_EQ(received.items[0].zone, static_cast<uint8_t>(MapZone::FARM));
 }
 
 TEST(ClientProtocolTest, NotificationsChatAndGiftsRoundTrip) {
@@ -525,4 +547,27 @@ TEST(NetworkClientTest, QuitAndConvertWorkOverTheWire) {
     });
     ASSERT_TRUE(second.has_value());
     EXPECT_TRUE(second->ok());
+}
+
+TEST(ClientProtocolTest, DayEndMessagesRoundTrip) {
+    ProtocolPair pair = ProtocolPair::make();
+
+    pair.server.sendEndDayOk();
+    pair.server.sendDayEnded(4);
+
+    receiveAs<EndDayOkMsg>(pair.client);
+    EXPECT_EQ(receiveAs<DayEndedMsg>(pair.client).dayNumber, 4);
+}
+
+TEST(GameCommandFactoryTest, ParsesSelectSlotOperation) {
+    ProtocolPair pair = ProtocolPair::make();
+    GameCommandFactory factory;
+    constexpr uint16_t CLIENT_ID = 1;
+
+    pair.client.sendByte(static_cast<uint8_t>(GameOperation::SELECT_SLOT));
+    pair.client.sendByte(5);
+
+    const auto command = factory.createCommand(CLIENT_ID, GameOperation::SELECT_SLOT, pair.server);
+    ASSERT_NE(command, nullptr);
+    EXPECT_EQ(command->getClientId(), CLIENT_ID);
 }

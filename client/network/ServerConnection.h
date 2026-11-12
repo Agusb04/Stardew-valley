@@ -9,6 +9,7 @@
 
 #include "client/network/NetworkClient.h"
 #include "client/network/ServerMessage.h"
+#include "common/constants/model/CharacterAppearance.h"
 
 // Puente entre NetworkClient (hilos, sin Qt) y la UI: consulta los mensajes
 // del servidor desde el hilo de Qt y los reemite como señales.
@@ -23,9 +24,11 @@ public:
     void listGames();
     void convertToMultiplayer();
     void quitGame();
-    void createGame(const std::string& gameName, const std::string& playerName, uint8_t maxPlayers);
+    void createGame(const std::string& gameName, const std::string& playerName, uint8_t maxPlayers,
+                    const CharacterAppearance& appearance = {},
+                    const std::string& mapId = "default");
     void joinGame(const std::string& inviteCode, const std::string& playerName,
-                  const std::string& sessionToken = {});
+                  const std::string& sessionToken = {}, const CharacterAppearance& appearance = {});
 
 signals:
     void lobbyResponse(const LobbyResponseMsg& response);
@@ -34,6 +37,8 @@ signals:
     void chatReceived(const ChatDTO& chat);
     void giftOfferReceived(const GiftOfferDTO& offer);
     void giftResultReceived(const GiftResultDTO& result);
+    void endDayOkReceived();
+    void dayEndedReceived(uint16_t dayNumber);
     void connectionLost(const QString& reason);
 
 private slots:

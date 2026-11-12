@@ -26,7 +26,8 @@ const char* messageFor(GameResultCode code) {
 }  // namespace
 
 LobbyCommandResponse JoinGameCommand::execute(Lobby& lobby) {
-    const JoinGameResult result = lobby.joinGame(inviteCode, clientId, playerName, sessionToken);
+    const JoinGameResult result =
+            lobby.joinGame(inviteCode, clientId, playerName, sessionToken, appearance);
     if (result.code != GameResultCode::OK) {
         return LobbyCommandResponse{false,        result.code,  messageFor(result.code),
                                     std::nullopt, std::nullopt, std::nullopt,

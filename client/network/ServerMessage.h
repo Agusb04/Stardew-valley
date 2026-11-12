@@ -48,12 +48,19 @@ struct GiftResultMsg {
     GiftResultDTO result;
 };
 
+struct EndDayOkMsg {};
+
+struct DayEndedMsg {
+    uint16_t dayNumber{0};
+};
+
 // Lo genera el NetworkClient (no viaja por la red) cuando se pierde la conexión.
 struct ConnectionClosedMsg {
     std::string reason;
 };
 
-using ServerMessage = std::variant<LobbyResponseMsg, SnapshotMsg, NotificationsMsg, ChatMsg,
-                                   GiftOfferMsg, GiftResultMsg, ConnectionClosedMsg>;
+using ServerMessage =
+        std::variant<LobbyResponseMsg, SnapshotMsg, NotificationsMsg, ChatMsg, GiftOfferMsg,
+                     GiftResultMsg, EndDayOkMsg, DayEndedMsg, ConnectionClosedMsg>;
 
 #endif  // SERVER_MESSAGE_H

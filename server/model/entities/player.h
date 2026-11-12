@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "common/config/game_config.h"
+#include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/PlayerState.h"
 #include "common/constants/model/Position.h"
@@ -34,6 +35,9 @@ private:
     // Dinero
     uint32_t goldenCoins{0};
 
+    CharacterAppearance appearance;
+    uint8_t selectedSlot{0};
+
     // Estado del ciclo diario
     bool isUnconscious{false};
     bool readyForNextDay{false};
@@ -44,7 +48,7 @@ private:
 
 public:
     Player(uint16_t id, std::string name, Position startingPosition, uint32_t startingGoldenCoins,
-           const PlayerConfig& config);
+           const PlayerConfig& config, CharacterAppearance appearance = {});
 
     // Movimiento
     void move(float dx, float dy, float deltaTime);
@@ -70,6 +74,11 @@ public:
     void startNewDay(bool sleptInBed);
     void setReadyForNextDay(bool ready);
     bool isReadyForNextDay() const;
+
+    // Slot de la hotbar seleccionado.
+    bool selectSlot(uint8_t slot);
+    uint8_t getSelectedSlot() const { return selectedSlot; }
+    const CharacterAppearance& getAppearance() const { return appearance; }
 
     // Delegación de gestión de Inventario
     bool canAddItem(const ItemStack& stack) const;

@@ -85,7 +85,9 @@ void Lobby::leaveGameLocked(uint16_t clientId) {
 }
 
 CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerName,
-                                   const std::string& gameName, uint8_t maxPlayers) {
+                                   const std::string& gameName, uint8_t maxPlayers,
+                                   const CharacterAppearance& appearance,
+                                   const std::string& mapId) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
 
     if (playerGames.find(playerId) != playerGames.end()) {
@@ -105,9 +107,10 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     info.gameName = gameName;
     info.ownerName = playerName;
     info.maxPlayers = clampedMaxPlayers;
+    info.mapId = mapId.empty() ? "default" : mapId;
 
     auto newGameLoop = std::make_unique<GameLoop>(config, info);
-    if (!newGameLoop->addPlayer(playerId, playerName)) {
+    if (!newGameLoop->addPlayer(playerId, playerName, nullptr, appearance)) {
         return CreateGameResult{GameResultCode::GAME_CREATION_FAILED, id, {}, {}, 0};
     }
 
@@ -125,7 +128,8 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
 }
 
 JoinGameResult Lobby::joinGame(const std::string& inviteCode, uint16_t playerId,
-                               const std::string& playerName, const std::string& sessionToken) {
+                               const std::string& playerName, const std::string& sessionToken,
+                               const CharacterAppearance& appearance) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
 
     if (playerGames.find(playerId) != playerGames.end()) {
@@ -144,7 +148,8 @@ JoinGameResult Lobby::joinGame(const std::string& inviteCode, uint16_t playerId,
     }
 
     GameLoop& gameLoop = *it->second;
-    const GameResultCode result = gameLoop.joinPlayer(playerId, playerName, sessionToken);
+    const GameResultCode result =
+            gameLoop.joinPlayer(playerId, playerName, sessionToken, nullptr, appearance);
     if (result != GameResultCode::OK) {
         return JoinGameResult{result, 0, {}};
     }

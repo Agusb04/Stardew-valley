@@ -15,6 +15,7 @@
 #include "common/config/game_config.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
+#include "common/constants/model/CharacterAppearance.h"
 #include "common/queue.h"
 #include "common/snapshots/Snapshot.h"
 #include "common/thread.h"
@@ -32,6 +33,7 @@ private:
     Queue<std::unique_ptr<GameCommand>> commandQueue;
     std::unordered_map<std::string, std::string> sessionTokens;  // nombre -> token
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
+    GameState lastDayEndState{GameState::ACTIVE};
 
 public:
     GameLoop(const GameConfig& config, const GameInfo& info);
@@ -50,6 +52,7 @@ public:
     bool processPendingCommands();
 
     void updateTick(float deltaTime);
+    void sendDayEndMessages();
     void sendSnapshots();
     void sendNotifications();
     void sendChatMessages();
@@ -57,12 +60,14 @@ public:
     std::vector<std::pair<uint16_t, Snapshot>> makeSnapshots() const;
 
     bool addPlayer(uint16_t playerId, const std::string& playerName,
-                   std::shared_ptr<OutgoingQueue> sender = nullptr);
+                   std::shared_ptr<OutgoingQueue> sender = nullptr,
+                   const CharacterAppearance& appearance = {});
     // Un jugador nuevo recibe un token de sesión (ver getSessionToken). Para reconectarse a un
     // jugador desconectado hay que presentar ese token.
     GameResultCode joinPlayer(uint16_t playerId, const std::string& playerName,
                               const std::string& sessionToken = {},
-                              std::shared_ptr<OutgoingQueue> sender = nullptr);
+                              std::shared_ptr<OutgoingQueue> sender = nullptr,
+                              const CharacterAppearance& appearance = {});
     std::string getSessionToken(const std::string& playerName) const;
     // Devuelve true si la partida quedó sin jugadores conectados.
     bool onPlayerDisconnected(uint16_t clientId);

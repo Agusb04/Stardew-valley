@@ -12,6 +12,7 @@
 
 #include "server/network/NetworkLimits.h"
 #include "server/network/SenderMessages/ChatMessage.h"
+#include "server/network/SenderMessages/DayEndMessages.h"
 #include "server/network/SenderMessages/GiftOfferMessage.h"
 #include "server/network/SenderMessages/GiftResultMessage.h"
 #include "server/network/SenderMessages/NotificationMessage.h"
@@ -80,8 +81,45 @@ bool GameLoop::processPendingCommands() {
 
 void GameLoop::updateTick(float deltaTime) {
     std::lock_guard<std::mutex> lock(loopMtx);
-    if (gameWorld.getState() == GameState::ACTIVE) {
+    const GameState state = gameWorld.getState();
+    if (state == GameState::ACTIVE || state == GameState::DAY_ENDING) {
         gameWorld.updateTick(deltaTime);
+    }
+}
+
+void GameLoop::sendDayEndMessages() {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    const GameState current = gameWorld.getState();
+    if (current == lastDayEndState) {
+        return;
+    }
+
+    const bool wasEnding = lastDayEndState == GameState::DAY_ENDING;
+    lastDayEndState = current;
+
+    auto pushToAll = [this](const auto& makeMessage) {
+        for (const auto& playerEntry: gameWorld.getPlayers()) {
+            const uint16_t playerId = playerEntry.first;
+            if (!gameWorld.isPlayerConnected(playerId)) {
+                continue;
+            }
+            auto it = senders.find(playerId);
+            if (it == senders.end() || !it->second) {
+                continue;
+            }
+            try {
+                it->second->try_push(makeMessage());
+            } catch (const ClosedQueue&) {
+                // Ignora si la cola saliente esta cerrada.
+            }
+        }
+    };
+
+    if (current == GameState::DAY_ENDING) {
+        pushToAll([] { return std::make_unique<EndDayOkMessage>(); });
+    } else if (wasEnding && current == GameState::ACTIVE) {
+        const auto dayNumber = static_cast<uint16_t>(gameWorld.getCurrentDay());
+        pushToAll([dayNumber] { return std::make_unique<DayEndedMessage>(dayNumber); });
     }
 }
 
@@ -214,9 +252,10 @@ std::vector<std::pair<uint16_t, Snapshot>> GameLoop::makeSnapshots() const {
 }
 
 bool GameLoop::addPlayer(uint16_t playerId, const std::string& playerName,
-                         std::shared_ptr<OutgoingQueue> sender) {
+                         std::shared_ptr<OutgoingQueue> sender,
+                         const CharacterAppearance& appearance) {
     std::lock_guard<std::mutex> lock(loopMtx);
-    if (!gameWorld.addPlayer(playerId, playerName)) {
+    if (!gameWorld.addPlayer(playerId, playerName, appearance)) {
         return false;
     }
     sessionTokens[playerName] = generateSessionToken();
@@ -234,7 +273,8 @@ std::string GameLoop::getSessionToken(const std::string& playerName) const {
 
 GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& playerName,
                                     const std::string& sessionToken,
-                                    std::shared_ptr<OutgoingQueue> sender) {
+                                    std::shared_ptr<OutgoingQueue> sender,
+                                    const CharacterAppearance& appearance) {
     std::lock_guard<std::mutex> lock(loopMtx);
 
     if (gameWorld.getState() == GameState::FINISHED) {
@@ -259,7 +299,7 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
         if (gameWorld.getState() == GameState::PAUSED) {
             return GameResultCode::INVALID_OPERATION;
         }
-        if (!gameWorld.addPlayer(playerId, playerName)) {
+        if (!gameWorld.addPlayer(playerId, playerName, appearance)) {
             return GameResultCode::GAME_FULL;
         }
         sessionTokens[playerName] = generateSessionToken();
@@ -408,6 +448,7 @@ void GameLoop::run() {
         sendChatMessages();
         sendGiftMessages();
         sendSnapshots();
+        sendDayEndMessages();
         sendNotifications();
 
         std::this_thread::sleep_until(tickStart + TICK_DURATION);

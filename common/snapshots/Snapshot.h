@@ -7,6 +7,7 @@
 
 #include "CommunityCenterDTO.h"
 #include "EntityDTO.h"
+#include "GroundItemDTO.h"
 #include "ItemDTO.h"
 #include "PlayerDTO.h"
 // Clase principal que agrupa todo el estado del universo en un Tick
@@ -17,13 +18,14 @@ public:
     uint16_t dayNumber{1};  // Día actual del juego
     uint8_t hour{6};
     uint8_t minute{0};
+    std::string mapId;
     bool isDayEnding{false};
     bool isGameWon{false};
     CommunityCenterDTO communityCenter;
 
     std::vector<PlayerDTO> players;
     std::vector<EntityDTO> entities;
-    std::vector<ItemDTO> items;
+    std::vector<GroundItemDTO> items;
 
     Snapshot() = default;
 };

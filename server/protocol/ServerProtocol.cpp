@@ -27,6 +27,7 @@ void ServerProtocol::sendGameList(const std::vector<GameInfo>& games) {
         sendByte(game.isMultiplayer ? 1 : 0);
         sendByte(game.maxPlayers);
         sendByte(game.currentPlayers);
+        sendString(game.mapId);
     }
 }
 void ServerProtocol::sendGameCreated(uint16_t gameId, const std::string& inviteCode,
@@ -59,6 +60,7 @@ void ServerProtocol::sendSnapshot(const Snapshot& snapshot) {
     sendByte(snapshot.minute);
     sendByte(snapshot.isDayEnding ? 1 : 0);
     sendByte(snapshot.isGameWon ? 1 : 0);
+    sendString(snapshot.mapId);
 
     sendByte(static_cast<uint8_t>(snapshot.communityCenter.bundles.size()));
     for (const auto& bundle: snapshot.communityCenter.bundles) {
@@ -76,6 +78,15 @@ void ServerProtocol::sendSnapshot(const Snapshot& snapshot) {
     sendU16(static_cast<uint16_t>(snapshot.entities.size()));
     for (const auto& entity: snapshot.entities) {
         sendEntityDTO(entity);
+    }
+
+    sendU16(static_cast<uint16_t>(snapshot.items.size()));
+    for (const auto& groundItem: snapshot.items) {
+        sendItemDTO(groundItem.item);
+        sendU16(groundItem.x);
+        sendU16(groundItem.y);
+        sendByte(groundItem.zone);
+        sendByte(groundItem.dungeonLevel);
     }
 }
 
@@ -96,6 +107,14 @@ void ServerProtocol::sendPlayerDTO(const PlayerDTO& player) {
     for (const auto& item: player.inventory) {
         sendItemDTO(item);
     }
+    sendByte(player.appearance.skinIndex);
+    sendByte(player.appearance.hairIndex);
+    sendByte(player.appearance.shirtIndex);
+    sendByte(player.appearance.pantsIndex);
+    sendByte(player.appearance.hatIndex);
+    sendByte(player.appearance.accessoryIndex);
+    sendByte(player.zone);
+    sendByte(player.dungeonLevel);
 }
 
 void ServerProtocol::sendEntityDTO(const EntityDTO& entity) {
@@ -105,6 +124,8 @@ void ServerProtocol::sendEntityDTO(const EntityDTO& entity) {
     sendU16(entity.y);
     sendByte(entity.subType);
     sendByte(entity.state);
+    sendByte(entity.zone);
+    sendByte(entity.dungeonLevel);
 }
 
 void ServerProtocol::sendItemDTO(const ItemDTO& item) {
@@ -142,6 +163,13 @@ void ServerProtocol::sendGiftOffer(const GiftOfferDTO& offer) {
     sendU16(offer.itemId);
     sendByte(offer.quantity);
     sendByte(offer.quality);
+}
+
+void ServerProtocol::sendEndDayOk() { sendByte(static_cast<uint8_t>(ServerOperation::END_DAY_OK)); }
+
+void ServerProtocol::sendDayEnded(uint16_t dayNumber) {
+    sendByte(static_cast<uint8_t>(ServerOperation::DAY_ENDED));
+    sendU16(dayNumber);
 }
 
 void ServerProtocol::sendGiftResult(const GiftResultDTO& result) {

@@ -34,5 +34,7 @@ public:
     // Getters
     uint8_t getLevelNumber() const { return levelNumber; }
     std::vector<RockNode>& getRocks() { return rocks; }
+    const std::vector<RockNode>& getRocks() const { return rocks; }
     std::vector<std::unique_ptr<Enemy>>& getEnemies() { return enemies; }
+    const std::vector<std::unique_ptr<Enemy>>& getEnemies() const { return enemies; }
 };

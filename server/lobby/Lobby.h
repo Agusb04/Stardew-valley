@@ -15,6 +15,7 @@
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
 #include "common/constants/lobby/JoinGameResult.h"
+#include "common/constants/model/CharacterAppearance.h"
 #include "server/gameLoop.h"
 
 class Lobby {
@@ -44,12 +45,15 @@ private:
 
 public:
     CreateGameResult createGame(uint16_t playerId, const std::string& playerName,
-                                const std::string& gameName, uint8_t maxPlayers);
+                                const std::string& gameName, uint8_t maxPlayers,
+                                const CharacterAppearance& appearance = {},
+                                const std::string& mapId = "default");
 
     // Se une a la partida identificada por su código de invitación (no distingue mayúsculas).
     // Para reconectarse a un jugador desconectado hay que presentar su sessionToken.
     JoinGameResult joinGame(const std::string& inviteCode, uint16_t playerId,
-                            const std::string& playerName, const std::string& sessionToken = {});
+                            const std::string& playerName, const std::string& sessionToken = {},
+                            const CharacterAppearance& appearance = {});
 
     // El dueño de la partida la pasa a modo multijugador.
     GameResultCode convertToMultiplayer(uint16_t clientId);

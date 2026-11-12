@@ -121,16 +121,18 @@ void NetworkClient::quitGame() {
 }
 
 void NetworkClient::createGame(const std::string& gameName, const std::string& playerName,
-                               uint8_t maxPlayers) {
+                               uint8_t maxPlayers, const CharacterAppearance& appearance,
+                               const std::string& mapId) {
     send([=](ClientProtocol& protocol) {
-        protocol.sendCreateGame(gameName, playerName, maxPlayers);
+        protocol.sendCreateGame(gameName, playerName, maxPlayers, appearance, mapId);
     });
 }
 
 void NetworkClient::joinGame(const std::string& inviteCode, const std::string& playerName,
-                             const std::string& sessionToken) {
+                             const std::string& sessionToken,
+                             const CharacterAppearance& appearance) {
     send([=](ClientProtocol& protocol) {
-        protocol.sendJoinGame(inviteCode, playerName, sessionToken);
+        protocol.sendJoinGame(inviteCode, playerName, sessionToken, appearance);
     });
 }
 

@@ -32,5 +32,7 @@ public:
     void sendChat(const ChatDTO& chat);
     void sendGiftOffer(const GiftOfferDTO& offer);
     void sendGiftResult(const GiftResultDTO& result);
+    void sendEndDayOk();
+    void sendDayEnded(uint16_t dayNumber);
 };
 #endif

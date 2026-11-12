@@ -7,6 +7,7 @@ target_sources(taller_common
     commands/action/CollectAnimalProductCommand.cpp
     commands/action/HarvestCropCommand.cpp
     commands/action/PlantCropCommand.cpp
+    commands/action/SelectSlotCommand.cpp
     commands/action/UseToolCommand.cpp
     commands/chat/ChatCommand.cpp
     commands/community/AcceptEndDayCommand.cpp
@@ -33,6 +34,7 @@ target_sources(taller_common
     commands/action/CollectAnimalProductCommand.h
     commands/action/HarvestCropCommand.h
     commands/action/PlantCropCommand.h
+    commands/action/SelectSlotCommand.h
     commands/action/UseToolCommand.h
     commands/chat/ChatCommand.h
     commands/community/AcceptEndDayCommand.h
@@ -51,11 +53,13 @@ target_sources(taller_common
     constants/lobby/LobbyTexts.h
     constants/model/AnimalType.h
     constants/model/BundleId.h
+    constants/model/CharacterAppearance.h
     constants/model/CropSpecies.h
     constants/model/CropState.h
     constants/model/Direction.h
     constants/model/DungeonLimits.h
     constants/model/EnemyType.h
+    constants/model/EntityType.h
     constants/model/ItemType.h
     constants/model/MapZone.h
     constants/model/MineralType.h
@@ -85,6 +89,7 @@ target_sources(taller_common
     queue.h
     snapshots/CommunityCenterDTO.h
     snapshots/EntityDTO.h
+    snapshots/GroundItemDTO.h
     snapshots/ItemDTO.h
     snapshots/PlayerDTO.h
     snapshots/Snapshot.h

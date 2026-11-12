@@ -91,6 +91,7 @@ target_sources(taller_server
     network/Receiver.h
     network/Sender.h
     network/SenderMessages/ChatMessage.h
+    network/SenderMessages/DayEndMessages.h
     network/SenderMessages/GiftOfferMessage.h
     network/SenderMessages/GiftResultMessage.h
     network/SenderMessages/LobbyResponseMessage.h

@@ -1,3 +1,6 @@
+#include <algorithm>
+
+#include "common/constants/model/EntityType.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "gtest/gtest.h"
 #include "server/model/gameWorld.h"
@@ -137,6 +140,9 @@ TEST(GameWorldIntegrationTest, DayChangeAdvancesFarmAndReturnsPlayersToBed) {
     world.getPlayer(1)->setReadyForNextDay(true);
 
     world.updateTick(0.016f);
+    EXPECT_TRUE(world.isDayEnding());
+    EXPECT_EQ(world.getCurrentDay(), 1u);
+    world.updateTick(0.016f);
 
     EXPECT_EQ(world.getCurrentDay(), 2u);
     EXPECT_EQ(world.getHour(), 6);
@@ -192,6 +198,8 @@ TEST(GameWorldIntegrationTest, DayEndsWhenTimeLimitIsReached) {
     ASSERT_FALSE(world.getPlayer(1)->isReadyForNextDay());
 
     world.updateTick(config.game.day_duration_seconds());
+    EXPECT_TRUE(world.isDayEnding());
+    world.updateTick(0.0f);
 
     EXPECT_EQ(world.getCurrentDay(), 2u);
     EXPECT_EQ(world.getHour(), 6);
@@ -217,10 +225,104 @@ TEST(GameWorldIntegrationTest, DayChangeRecoveryDependsOnSleepingInBed) {
     inDungeon->setReadyForNextDay(true);
 
     world.updateTick(0.016f);
+    world.updateTick(0.0f);
 
     EXPECT_EQ(world.getCurrentDay(), 2u);
     EXPECT_FLOAT_EQ(inBed->getHealth(), inBed->getMaxHealth());
     EXPECT_FLOAT_EQ(inBed->getEnergy(), inBed->getMaxEnergy());
     EXPECT_FLOAT_EQ(inDungeon->getHealth(), inDungeon->getMaxHealth() * 0.5f);
     EXPECT_FLOAT_EQ(inDungeon->getEnergy(), inDungeon->getMaxEnergy() * 0.5f);
+}
+
+TEST(GameWorldIntegrationTest, DayEndRequiresConfirmationEvenInBed) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "no-confirmation"));
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    player->takeDamage(90.0f);
+    player->consumeEnergy(90.0f);
+
+    world.updateTick(config.game.day_duration_seconds());
+    world.updateTick(0.0f);
+
+    EXPECT_EQ(world.getCurrentDay(), 2u);
+    EXPECT_FLOAT_EQ(player->getHealth(), player->getMaxHealth() * 0.5f);
+    EXPECT_FLOAT_EQ(player->getEnergy(), player->getMaxEnergy() * 0.5f);
+}
+
+TEST(GameWorldIntegrationTest, DayEndSaveHookRunsOnceBeforeAdvancing) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+    world.getPlayer(1)->setReadyForNextDay(true);
+
+    int calls = 0;
+    uint16_t savedDay = 0;
+    bool savedDuringDayEnding = false;
+    world.setDayEndSaveCallback([&](const Snapshot& snapshot) {
+        calls++;
+        savedDay = snapshot.dayNumber;
+        savedDuringDayEnding = snapshot.isDayEnding;
+    });
+
+    world.updateTick(0.0f);
+    EXPECT_EQ(calls, 0);
+    EXPECT_TRUE(world.isDayEnding());
+    EXPECT_EQ(world.getCurrentDay(), 1u);
+
+    world.updateTick(0.0f);
+    EXPECT_EQ(calls, 1);
+    EXPECT_EQ(savedDay, 1);
+    EXPECT_TRUE(savedDuringDayEnding);
+    EXPECT_EQ(world.getCurrentDay(), 2u);
+    EXPECT_FALSE(world.isDayEnding());
+
+    world.updateTick(0.0f);
+    EXPECT_EQ(calls, 1);
+}
+
+TEST(GameWorldIntegrationTest, SnapshotIncludesPlayersWorldEntitiesAndGroundItems) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one", CharacterAppearance{1, 2, 3, 4, 5, 6}));
+    ASSERT_TRUE(world.changePlayerZone(1, {{40.0f, 50.0f}, MapZone::DUNGEON, 2}));
+    ASSERT_TRUE(world.getFarm().till(10.0f, 10.0f));
+    ASSERT_TRUE(world.getFarm().plant(10.0f, 10.0f, CropSpecies::PUMPKIN));
+    ASSERT_TRUE(world.getFarm().addAnimal(AnimalType::CHICKEN, {30.0f, 30.0f}));
+    world.getFarm().advanceDay();
+
+    const Snapshot snapshot = world.makeSnapshot(1, false);
+
+    ASSERT_EQ(snapshot.players.size(), 1u);
+    EXPECT_EQ(snapshot.players[0].appearance.shirtIndex, 3);
+    EXPECT_EQ(snapshot.players[0].zone, static_cast<uint8_t>(MapZone::DUNGEON));
+    EXPECT_EQ(snapshot.players[0].dungeonLevel, 2);
+
+    const auto hasEntity = [&snapshot](EntityType type) {
+        return std::any_of(snapshot.entities.begin(), snapshot.entities.end(),
+                           [type](const EntityDTO& entity) {
+                               return entity.entityType == static_cast<uint8_t>(type);
+                           });
+    };
+    EXPECT_TRUE(hasEntity(EntityType::CROP));
+    EXPECT_TRUE(hasEntity(EntityType::ANIMAL));
+    EXPECT_TRUE(hasEntity(EntityType::ROCK));
+    EXPECT_FALSE(snapshot.items.empty());
+    EXPECT_EQ(snapshot.items[0].zone, static_cast<uint8_t>(MapZone::FARM));
+}
+
+TEST(GameWorldIntegrationTest, SelectSlotUpdatesPlayerAndSnapshot) {
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
+    ASSERT_TRUE(world.addPlayer(1, "player-one"));
+
+    EXPECT_TRUE(world.selectSlot(1, 4));
+    EXPECT_EQ(world.getPlayer(1)->getSelectedSlot(), 4);
+    EXPECT_EQ(world.makeSnapshot(1, false).players[0].selectedSlot, 4);
+    EXPECT_FALSE(world.selectSlot(1, 9));
+    EXPECT_FALSE(world.selectSlot(2, 1));
+
+    world.disconnectPlayer(1);
+    EXPECT_FALSE(world.selectSlot(1, 2));
 }
