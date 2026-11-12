@@ -391,14 +391,23 @@ uint32_t GameLoop::getCurrentDay() const {
     return gameWorld.getCurrentDay();
 }
 
-Player* GameLoop::getPlayer(uint16_t id) {
+std::optional<Player> GameLoop::getPlayerCopy(uint16_t id) const {
     std::lock_guard<std::mutex> lock(loopMtx);
-    return gameWorld.getPlayer(id);
+    const Player* player = gameWorld.getPlayer(id);
+    if (player == nullptr) {
+        return std::nullopt;
+    }
+    return *player;
 }
 
-const Player* GameLoop::getPlayer(uint16_t id) const {
+bool GameLoop::withPlayer(uint16_t id, const std::function<void(Player&)>& fn) {
     std::lock_guard<std::mutex> lock(loopMtx);
-    return gameWorld.getPlayer(id);
+    Player* player = gameWorld.getPlayer(id);
+    if (player == nullptr) {
+        return false;
+    }
+    fn(*player);
+    return true;
 }
 
 void GameLoop::finish() {
@@ -406,14 +415,20 @@ void GameLoop::finish() {
     gameWorld.finish();
 }
 
-const std::optional<Snapshot>& GameLoop::getLastSnapshot() const {
+std::optional<Snapshot> GameLoop::getLastSnapshot() const {
     std::lock_guard<std::mutex> lock(loopMtx);
     return gameWorld.getLastSnapshot();
 }
 
-GameWorld& GameLoop::getGameWorld() { return gameWorld; }
+void GameLoop::withGameWorld(const std::function<void(GameWorld&)>& fn) {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    fn(gameWorld);
+}
 
-const GameWorld& GameLoop::getGameWorld() const { return gameWorld; }
+void GameLoop::withConstGameWorld(const std::function<void(const GameWorld&)>& fn) const {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    fn(gameWorld);
+}
 
 void GameLoop::start() {
     stopped.store(false);

@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -84,13 +85,13 @@ public:
     bool isPlayerConnected(uint16_t id) const;
     bool hasConnectedPlayers() const;
     uint32_t getCurrentDay() const;
-    Player* getPlayer(uint16_t id);
-    const Player* getPlayer(uint16_t id) const;
+    std::optional<Player> getPlayerCopy(uint16_t id) const;
+    bool withPlayer(uint16_t id, const std::function<void(Player&)>& fn);
     void finish();
-    const std::optional<Snapshot>& getLastSnapshot() const;
+    std::optional<Snapshot> getLastSnapshot() const;
 
-    GameWorld& getGameWorld();
-    const GameWorld& getGameWorld() const;
+    void withGameWorld(const std::function<void(GameWorld&)>& fn);
+    void withConstGameWorld(const std::function<void(const GameWorld&)>& fn) const;
 
     void start() override;
     void run() override;

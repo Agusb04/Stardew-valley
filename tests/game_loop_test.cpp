@@ -55,9 +55,8 @@ TEST(GameLoopTest, RoutesCommandOnlyToPlayersGame) {
     GameLoop gameLoop(config, info);
     ASSERT_TRUE(gameLoop.addPlayer(FIRST_PLAYER_ID, "player-one"));
 
-    Player* player = gameLoop.getPlayer(FIRST_PLAYER_ID);
-    ASSERT_NE(player, nullptr);
-    player->setReadyForNextDay(true);
+    ASSERT_TRUE(gameLoop.withPlayer(FIRST_PLAYER_ID,
+                                    [](Player& player) { player.setReadyForNextDay(true); }));
 
     std::promise<bool> routingResult;
     std::future<bool> routingFuture = routingResult.get_future();

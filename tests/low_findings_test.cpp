@@ -157,7 +157,7 @@ TEST(LowFindingsTest, QuittingFreesThePlayerAndKeepsTheirState) {
     EXPECT_EQ(lobby.quitGame(ALICE_ID), GameResultCode::OK);
 
     // ...y su jugador de la primera partida sigue ahí: vuelve con su token.
-    EXPECT_NE(firstGame->getPlayer(ALICE_ID), nullptr);
+    EXPECT_TRUE(firstGame->getPlayerCopy(ALICE_ID).has_value());
     EXPECT_EQ(lobby.joinGame(first.inviteCode, ALICE_ID, "alice", first.sessionToken).code,
               GameResultCode::OK);
     EXPECT_TRUE(firstGame->isPlayerConnected(ALICE_ID));

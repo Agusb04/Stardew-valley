@@ -483,15 +483,18 @@ TEST(NotificationZoneTest, PlayersOnlyReceiveNotificationsFromTheirZoneAndLevel)
     ASSERT_TRUE(gameLoop.addPlayer(FARMER_ID, "farmer", farmerQueue));
     ASSERT_EQ(gameLoop.joinPlayer(MINER_ID, "miner", {}, minerQueue), GameResultCode::OK);
 
-    GameWorld& world = gameLoop.getGameWorld();
-    ASSERT_TRUE(world.changePlayerZone(MINER_ID,
-                                       MapPosition{Position{10.0f, 10.0f}, MapZone::DUNGEON, 3}));
-
-    world.queueNotification(Notification{NotificationType::WATER_NEEDED, Position{1.0f, 1.0f}, 0});
-    world.queueNotification(Notification{NotificationType::MILK_READY, Position{2.0f, 2.0f}, 1,
-                                         MapZone::DUNGEON, 3});
-    world.queueNotification(Notification{NotificationType::EGGS_READY, Position{3.0f, 3.0f}, 1,
-                                         MapZone::DUNGEON, 4});
+    bool zoneChanged = false;
+    gameLoop.withGameWorld([&](GameWorld& world) {
+        zoneChanged = world.changePlayerZone(
+                MINER_ID, MapPosition{Position{10.0f, 10.0f}, MapZone::DUNGEON, 3});
+        world.queueNotification(
+                Notification{NotificationType::WATER_NEEDED, Position{1.0f, 1.0f}, 0});
+        world.queueNotification(Notification{NotificationType::MILK_READY, Position{2.0f, 2.0f}, 1,
+                                             MapZone::DUNGEON, 3});
+        world.queueNotification(Notification{NotificationType::EGGS_READY, Position{3.0f, 3.0f}, 1,
+                                             MapZone::DUNGEON, 4});
+    });
+    ASSERT_TRUE(zoneChanged);
     gameLoop.sendNotifications();
 
     const auto farmerGot = drainNotifications(*farmerQueue);

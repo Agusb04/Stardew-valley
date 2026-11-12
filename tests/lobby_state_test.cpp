@@ -52,9 +52,8 @@ TEST(LobbyStateTest, DisconnectedPlayerDoesNotBlockDayAdvance) {
 
     GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
-    Player* alice = game->getPlayer(ALICE_ID);
-    ASSERT_NE(alice, nullptr);
-    alice->setReadyForNextDay(true);
+    ASSERT_TRUE(game->withPlayer(ALICE_ID,
+                                 [](Player& player) { player.setReadyForNextDay(true); }));
 
     const uint32_t dayBeforeDisconnect = game->getCurrentDay();
     game->onPlayerDisconnected(BOB_ID);
@@ -126,7 +125,7 @@ TEST(LobbyStateTest, ReconnectingWithSameClientIdResumesGame) {
               GameResultCode::OK);
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
     EXPECT_TRUE(game->isPlayerConnected(ALICE_ID));
-    EXPECT_NE(game->getPlayer(ALICE_ID), nullptr);
+    EXPECT_TRUE(game->getPlayerCopy(ALICE_ID).has_value());
 }
 
 TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
@@ -138,13 +137,16 @@ TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
 
     GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
-    Player* alice = game->getPlayer(ALICE_ID);
-    ASSERT_NE(alice, nullptr);
-    alice->takeDamage(30.0f);
-    alice->consumeEnergy(20.0f);
-    const MapPosition position = alice->getMapPosition();
-    const float health = alice->getHealth();
-    const float energy = alice->getEnergy();
+    MapPosition position;
+    float health = 0.0f;
+    float energy = 0.0f;
+    ASSERT_TRUE(game->withPlayer(ALICE_ID, [&](Player& player) {
+        player.takeDamage(30.0f);
+        player.consumeEnergy(20.0f);
+        position = player.getMapPosition();
+        health = player.getHealth();
+        energy = player.getEnergy();
+    }));
 
     ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
     game->onPlayerDisconnected(BOB_ID);
@@ -155,7 +157,7 @@ TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
     lobby.removePlayer(ALICE_ID);
     EXPECT_EQ(game->getState(), GameState::PAUSED);
     EXPECT_FALSE(game->hasConnectedPlayers());
-    EXPECT_NE(game->getPlayer(ALICE_ID), nullptr);
+    EXPECT_TRUE(game->getPlayerCopy(ALICE_ID).has_value());
     ASSERT_TRUE(game->getLastSnapshot().has_value());
 
     const uint32_t pausedDay = game->getCurrentDay();
@@ -167,10 +169,10 @@ TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
                     .code,
             GameResultCode::OK);
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
-    EXPECT_EQ(game->getPlayer(ALICE_ID), nullptr);
+    EXPECT_FALSE(game->getPlayerCopy(ALICE_ID).has_value());
 
-    const Player* reconnected = game->getPlayer(ALICE_RECONNECTED_ID);
-    ASSERT_NE(reconnected, nullptr);
+    const std::optional<Player> reconnected = game->getPlayerCopy(ALICE_RECONNECTED_ID);
+    ASSERT_TRUE(reconnected.has_value());
     EXPECT_FLOAT_EQ(reconnected->getHealth(), health);
     EXPECT_FLOAT_EQ(reconnected->getEnergy(), energy);
     EXPECT_EQ(reconnected->getMapPosition(), position);
@@ -190,7 +192,7 @@ TEST(LobbyStateTest, LastPlayerLeavingStopsTheGameLoop) {
     EXPECT_EQ(lobby.quitGame(ALICE_ID), GameResultCode::OK);
     EXPECT_FALSE(game->is_alive());
     EXPECT_EQ(game->getState(), GameState::PAUSED);
-    EXPECT_NE(game->getPlayer(ALICE_ID), nullptr);
+    EXPECT_TRUE(game->getPlayerCopy(ALICE_ID).has_value());
 }
 
 TEST(LobbyStateTest, ReconnectingRestartsTheGameLoop) {
@@ -282,15 +284,19 @@ TEST(LobbyStateTest, CreateAndJoinPropagateAppearanceAndMapId) {
 
     GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
-    ASSERT_NE(game->getPlayer(ALICE_ID), nullptr);
-    EXPECT_EQ(game->getPlayer(ALICE_ID)->getAppearance().shirtIndex, 3);
+    const std::optional<Player> alice = game->getPlayerCopy(ALICE_ID);
+    ASSERT_TRUE(alice.has_value());
+    EXPECT_EQ(alice->getAppearance().shirtIndex, 3);
     EXPECT_EQ(game->toGameInfo().mapId, "mapa-granja");
-    EXPECT_EQ(game->getGameWorld().makeSnapshot().mapId, "mapa-granja");
+    game->withConstGameWorld([&](const GameWorld& world) {
+        EXPECT_EQ(world.makeSnapshot().mapId, "mapa-granja");
+    });
 
     const CharacterAppearance bobAppearance{7, 8, 9, 10, 11, 12};
     ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob", {}, bobAppearance).code,
               GameResultCode::OK);
-    ASSERT_NE(game->getPlayer(BOB_ID), nullptr);
-    EXPECT_EQ(game->getPlayer(BOB_ID)->getAppearance().skinIndex, 7);
-    EXPECT_EQ(game->getPlayer(BOB_ID)->getAppearance().accessoryIndex, 12);
+    const std::optional<Player> bob = game->getPlayerCopy(BOB_ID);
+    ASSERT_TRUE(bob.has_value());
+    EXPECT_EQ(bob->getAppearance().skinIndex, 7);
+    EXPECT_EQ(bob->getAppearance().accessoryIndex, 12);
 }
