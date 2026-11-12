@@ -30,6 +30,7 @@
 #include "server/model/map/gameMap.h"
 #include "server/model/merchants/npcInteractionService.h"
 #include "server/model/notifications/notificationBus.h"
+#include "server/model/players/playerActionService.h"
 #include "server/model/players/playerService.h"
 #include "server/model/social/chatService.h"
 #include "server/model/social/giftService.h"
@@ -59,6 +60,7 @@ private:
     ChatService chat;
     GiftService gifts;
     std::mt19937 rng{std::random_device{}()};
+    PlayerActionService playerActions;
 
     // Reloj del juego. La duracion del dia sale de GameRulesConfig.
     WorldClock clock;
@@ -86,7 +88,6 @@ private:
     void giveAnimalReward();
     void updateMarketModifiers();
     bool levelHasSkull(uint8_t dungeonLevel);
-    BundleEvent registerEnemyDefeat(const Enemy& enemy, uint8_t dungeonLevel);
     std::string communityCenterStatus() const;
 
 public:

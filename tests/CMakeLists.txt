@@ -62,6 +62,7 @@ target_sources(taller_tests
     ../server/model/merchants/tradePriceResolver.cpp
     ../server/model/mining/rockNode.cpp
     ../server/model/notifications/notificationBus.cpp
+    ../server/model/players/playerActionService.cpp
     ../server/model/players/playerService.cpp
     ../server/model/snapshots/snapshotBuilder.cpp
     ../server/model/social/chatService.cpp

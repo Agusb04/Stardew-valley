@@ -9,10 +9,7 @@
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/DungeonLimits.h"
 #include "common/constants/model/PointOfInterest.h"
-#include "common/constants/model/TileGrid.h"
 #include "common/items/ItemId.h"
-#include "server/model/entities/orc.h"
-#include "server/model/entities/vampire.h"
 #include "server/model/items/itemFactory.h"
 #include "server/model/snapshots/snapshotBuilder.h"
 
@@ -20,7 +17,6 @@ namespace {
 
 // Radio alrededor de PLAYER_BED dentro del cual se considera que el jugador durmió en la cama.
 constexpr float BED_INTERACTION_RADIUS = 5.0f;
-constexpr float ATTACK_RADIUS = 2.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
 constexpr float GIFT_INTERACTION_RADIUS = 3.0f;
 constexpr float COMMUNITY_CENTER_INTERACTION_RADIUS = 5.0f;
@@ -69,57 +65,6 @@ float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
 }
 
-RockNode* rockAtTile(DungeonLevel& level, const Position& tilePosition) {
-    auto& rocks = level.getRocks();
-
-    const auto rock =
-            std::find_if(rocks.begin(), rocks.end(), [&tilePosition](const RockNode& candidate) {
-                return !candidate.getIsMined() &&
-                       TileGrid::sameTile(candidate.getPosition(), tilePosition);
-            });
-
-    return rock == rocks.end() ? nullptr : &(*rock);
-}
-
-MapPosition interactionTarget(const Player& player) {
-    const MapPosition current = player.getMapPosition();
-    return {TileGrid::adjacent(current.position, player.getFacingDirection()), current.zone,
-            current.dungeonLevel};
-}
-
-bool matchesDirection(const Position& origin, const Position& target, Direction direction) {
-    switch (direction) {
-        case Direction::UP:
-            return target.y <= origin.y;
-        case Direction::DOWN:
-            return target.y >= origin.y;
-        case Direction::LEFT:
-            return target.x <= origin.x;
-        case Direction::RIGHT:
-            return target.x >= origin.x;
-        default:
-            return false;
-    }
-}
-
-Enemy* nearestEnemy(DungeonLevel& level, const Position& origin, Direction direction) {
-    Enemy* nearest = nullptr;
-    float nearestDistance = ATTACK_RADIUS;
-
-    for (auto& enemy: level.getEnemies()) {
-        if (enemy->getIsDead() || enemy->getIsImmortal() ||
-            !matchesDirection(origin, enemy->getPosition(), direction)) {
-            continue;
-        }
-        const float distance = distanceBetween(enemy->getPosition(), origin);
-        if (distance <= nearestDistance) {
-            nearest = enemy.get();
-            nearestDistance = distance;
-        }
-    }
-    return nearest;
-}
-
 GameInfo makeDefaultGameInfo(const GameConfig& config) {
     GameInfo info;
     info.maxPlayers = static_cast<uint8_t>(std::min<std::uint16_t>(config.game.max_players, 255));
@@ -140,6 +85,7 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo)
         dungeon(config),
         playerService(config, gameMap),
         npcInteractions(config),
+        playerActions(config, playerService, farm, dungeon, groundItems, communityCenter, rng),
         clock(config.game.day_duration_seconds()) {}
 
 bool GameWorld::addPlayer(uint16_t id, const std::string& name,
@@ -221,207 +167,25 @@ bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {
 }
 
 bool GameWorld::plantCrop(uint16_t playerId, CropSpecies species) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr || player->getIsUnconscious() ||
-        player->getMapPosition().zone != MapZone::FARM) {
-        return false;
-    }
-
-    const auto seed = ItemFactory::createSeed(species);
-    if (!seed.has_value() || !player->hasItemQuantity(seed->item.id, 1)) {
-        return false;
-    }
-
-    // Se descuenta la semilla antes de plantar para no dar cultivos gratis si
-    // el tile no esta arado u ocupado. Si falla, se devuelve.
-    if (!player->removeItemById(seed->item.id, 1)) {
-        return false;
-    }
-
-    const MapPosition target = interactionTarget(*player);
-    if (!GameMap::isPositionWalkable(target) ||
-        !farm.plant(target.position.x, target.position.y, species)) {
-        player->addItem(*seed);
-        return false;
-    }
-
-    player->consumeEnergy(config.player.action_energy_cost);
-    return true;
+    return playerActions.plantCrop(playerId, species);
 }
 
 bool GameWorld::useTool(uint16_t playerId, Tools tool) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr || player->getIsUnconscious()) {
-        return false;
-    }
-
-    const MapPosition mapPosition = player->getMapPosition();
-    const MapPosition target = interactionTarget(*player);
-
-    switch (tool) {
-        case Tools::SHOVEL: {
-            if (mapPosition.zone != MapZone::FARM || !GameMap::isPositionWalkable(target) ||
-                !farm.till(target.position.x, target.position.y)) {
-                return false;
-            }
-            player->consumeEnergy(config.player.action_energy_cost);
-            return true;
-        }
-        case Tools::WATERING_CAN: {
-            if (mapPosition.zone != MapZone::FARM || !GameMap::isPositionWalkable(target) ||
-                !farm.water(target.position.x, target.position.y)) {
-                return false;
-            }
-            player->consumeEnergy(config.player.action_energy_cost);
-            return true;
-        }
-        case Tools::PICKAXE: {
-            if (mapPosition.zone != MapZone::DUNGEON ||
-                mapPosition.dungeonLevel < DUNGEON_MIN_LEVEL ||
-                mapPosition.dungeonLevel > DUNGEON_MAX_LEVEL) {
-                return false;
-            }
-
-            if (!GameMap::isPositionWalkable(target)) {
-                return false;
-            }
-
-            RockNode* rock =
-                    rockAtTile(dungeon.getLevel(mapPosition.dungeonLevel), target.position);
-            if (rock == nullptr) {
-                return false;
-            }
-
-            const MiningResult result = rock->hit(player->getEffectivenessMultiplier(), rng);
-            player->consumeEnergy(config.player.action_energy_cost);
-
-            if (result.triggeredOrcHorde) {
-                dungeon.getLevel(mapPosition.dungeonLevel).spawnOrcHorde(rock->getPosition());
-            }
-
-            // Un golpe válido cuenta como acción aunque todavía no rompa la roca
-            // o el mineral se destruya. Solo se crea un ítem al obtenerlo.
-            if (!result.success) {
-                return true;
-            }
-
-            const auto stack = ItemFactory::createFromMining(result);
-            if (!stack.has_value()) {
-                return true;
-            }
-
-            if (!player->addItem(*stack)) {
-                groundItems.drop(*stack, MapPosition{rock->getPosition(), mapPosition.zone,
-                                             mapPosition.dungeonLevel});
-            }
-            return true;
-        }
-        default:
-            return false;
-    }
+    return playerActions.useTool(playerId, tool);
 }
 
-bool GameWorld::harvestCrop(uint16_t playerId) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr || player->getIsUnconscious() ||
-        player->getMapPosition().zone != MapZone::FARM) {
-        return false;
-    }
-
-    const MapPosition target = interactionTarget(*player);
-    if (!GameMap::isPositionWalkable(target)) {
-        return false;
-    }
-
-    const auto harvest = farm.harvest(target.position.x, target.position.y);
-    if (!harvest.has_value()) {
-        return false;
-    }
-
-    const auto stack = ItemFactory::createFromHarvest(*harvest);
-    if (!stack.has_value()) {
-        return false;
-    }
-
-    if (!player->addItem(*stack)) {
-        groundItems.drop(*stack, target);
-    }
-    player->consumeEnergy(config.player.action_energy_cost);
-    return true;
-}
+bool GameWorld::harvestCrop(uint16_t playerId) { return playerActions.harvestCrop(playerId); }
 
 bool GameWorld::collectAnimalProduct(uint16_t playerId) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr || player->getIsUnconscious() ||
-        player->getMapPosition().zone != MapZone::FARM) {
-        return false;
-    }
-
-    const MapPosition target = interactionTarget(*player);
-    if (!GameMap::isPositionWalkable(target)) {
-        return false;
-    }
-
-    std::optional<AnimalProduct> product = farm.collectAnimalProductAt(target.position);
-    if (!product.has_value()) {
-        product = farm.pickUpDroppedProductAt(target.position);
-    }
-    if (!product.has_value()) {
-        return false;
-    }
-
-    const auto stack = ItemFactory::createFromAnimal(*product);
-    if (!stack.has_value()) {
-        return false;
-    }
-
-    if (!player->addItem(*stack)) {
-        groundItems.drop(*stack, MapPosition{product->position, MapZone::FARM, 0});
-    }
-    player->consumeEnergy(config.player.action_energy_cost);
-    return true;
+    return playerActions.collectAnimalProduct(playerId);
 }
 
 bool GameWorld::attack(uint16_t playerId, Direction direction) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr || player->getIsUnconscious()) {
-        return false;
+    const PlayerActionService::AttackResult result = playerActions.attack(playerId, direction);
+    if (result.bundleEvent.has_value()) {
+        handleBundleEvent(BundleId::COMBAT, *result.bundleEvent);
     }
-
-    player->setFacingDirection(direction);
-
-    const MapPosition mapPosition = player->getMapPosition();
-    if (mapPosition.zone != MapZone::DUNGEON || mapPosition.dungeonLevel < DUNGEON_MIN_LEVEL ||
-        mapPosition.dungeonLevel > DUNGEON_MAX_LEVEL) {
-        return false;
-    }
-
-    Enemy* target = nearestEnemy(dungeon.getLevel(mapPosition.dungeonLevel), mapPosition.position,
-                                 direction);
-    if (target == nullptr) {
-        return false;
-    }
-
-    player->consumeEnergy(config.player.action_energy_cost);
-    target->takeDamage(player->getWeaponDamage() * player->getEffectivenessMultiplier());
-
-    if (target->getIsDead()) {
-        player->addGoldenCoins(target->calculateGoldDrop());
-        if (target->shouldDropSilver()) {
-            const auto silver =
-                    ItemFactory::createFromCatalog(static_cast<uint16_t>(ItemId::SILVER));
-            if (silver.has_value()) {
-                const ItemStack stack{*silver, 1};
-                if (!player->addItem(stack)) {
-                    groundItems.drop(stack, MapPosition{target->getPosition(), mapPosition.zone,
-                                                mapPosition.dungeonLevel});
-                }
-            }
-        }
-        handleBundleEvent(BundleId::COMBAT, registerEnemyDefeat(*target, mapPosition.dungeonLevel));
-    }
-
-    return true;
+    return result.success;
 }
 
 bool GameWorld::interactWithNpc(uint16_t playerId, PointOfInterest poi) {
@@ -869,23 +633,6 @@ bool GameWorld::levelHasSkull(uint8_t dungeonLevel) {
         return !enemy->getIsDead() && (enemy->getType() == EnemyType::SKULL_BLUE_FLAME ||
                                        enemy->getType() == EnemyType::SKULL_GREEN_FLAME);
     });
-}
-
-BundleEvent GameWorld::registerEnemyDefeat(const Enemy& enemy, uint8_t dungeonLevel) {
-    switch (enemy.getType()) {
-        case EnemyType::SKELETON:
-            return communityCenter.registerSkeletonKill(dungeonLevel);
-        case EnemyType::ORC:
-            return communityCenter.registerOrcKill(static_cast<const Orc&>(enemy).getHordeId());
-        case EnemyType::VAMPIRE_MALE:
-        case EnemyType::VAMPIRE_FEMALE: {
-            const auto& vampire = static_cast<const Vampire&>(enemy);
-            return communityCenter.registerVampireKill(dungeonLevel, enemy.getId(),
-                                                       vampire.getPartnerId(), enemy.getType());
-        }
-        default:
-            return BundleEvent{};
-    }
 }
 
 void GameWorld::handleBundleEvent(BundleId id, const BundleEvent& event) {

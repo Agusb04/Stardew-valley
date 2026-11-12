@@ -33,6 +33,7 @@ target_sources(taller_server
     model/merchants/tradePriceResolver.cpp
     model/mining/rockNode.cpp
     model/notifications/notificationBus.cpp
+    model/players/playerActionService.cpp
     model/players/playerService.cpp
     model/snapshots/snapshotBuilder.cpp
     model/social/chatService.cpp
@@ -89,6 +90,7 @@ target_sources(taller_server
     model/mining/rockNode.h
     model/mining/rockTypes.h
     model/notifications/notificationBus.h
+    model/players/playerActionService.h
     model/players/playerService.h
     model/snapshots/snapshotBuilder.h
     model/social/chatService.h
