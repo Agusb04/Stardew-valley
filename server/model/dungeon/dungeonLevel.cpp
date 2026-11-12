@@ -44,7 +44,7 @@ void DungeonLevel::generateNodes(){
     }
 }
 
-void DungeonLevel::enemySpawn() {
+void DungeonLevel::spawnSkulls() {
     const auto skullBlueIt = config.enemies.find(EnemyType::SKULL_BLUE_FLAME);
     const auto skullGreenIt = config.enemies.find(EnemyType::SKULL_GREEN_FLAME);
     if (skullBlueIt != config.enemies.end() && skullGreenIt != config.enemies.end()) {
@@ -60,8 +60,9 @@ void DungeonLevel::enemySpawn() {
             enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, {200.0f, 200.0f}));
         }
     }
+}
 
-    // Orcos: Spawnean en grupos de 3 a 6
+void DungeonLevel::spawnOrcs() {
     const auto orcIt = config.enemies.find(EnemyType::ORC);
     if (orcIt != config.enemies.end()) {
         const EnemyStatsConfig& orcStats = orcIt->second;
@@ -76,8 +77,9 @@ void DungeonLevel::enemySpawn() {
             }
         }
     }
+}
 
-    // Vampiros: Spawnean en pareja (Vampiro y Vampira)
+void DungeonLevel::spawnVampires() {
     const auto vampireMaleIt = config.enemies.find(EnemyType::VAMPIRE_MALE);
     const auto vampireFemaleIt = config.enemies.find(EnemyType::VAMPIRE_FEMALE);
     if (vampireMaleIt != config.enemies.end() && vampireFemaleIt != config.enemies.end()) {
@@ -95,8 +97,9 @@ void DungeonLevel::enemySpawn() {
                                                        {320.0f, 100.0f}, maleId));
         }
     }
+}
 
-    // Esqueletos: Spawnean solos
+void DungeonLevel::spawnSkeletons() {
     const auto skeletonIt = config.enemies.find(EnemyType::SKELETON);
     if (skeletonIt != config.enemies.end()) {
         const EnemyStatsConfig& skeletonStats = skeletonIt->second;
@@ -106,6 +109,17 @@ void DungeonLevel::enemySpawn() {
                     enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, {150.0f, 300.0f}));
         }
     }
+}
+
+void DungeonLevel::enemySpawn() {
+    spawnSkulls();
+    // Orcos: Spawnean en grupos de 3 a 6
+    spawnOrcs();
+    // Vampiros: Spawnean en pareja (Vampiro y Vampira)
+    spawnVampires();
+
+    // Esqueletos: Spawnean solos
+    spawnSkeletons();
 }
 
 bool DungeonLevel::rollChance(float probability) {

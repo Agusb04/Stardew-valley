@@ -29,6 +29,10 @@ private:
     bool rollChance(float probability);
     int chance();
 
+    void spawnSkulls();
+    void spawnOrcs();
+    void spawnVampires();
+    void spawnSkeletons();
 public:
     DungeonLevel(uint8_t levelNumber, const GameConfig& config, uint16_t& hordeIdCounter);
 
