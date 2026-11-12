@@ -20,6 +20,9 @@ public:
     // La conexión debe vivir más que la ventana.
     explicit MainWindow(ServerConnection& connection, QWidget* parent = nullptr);
 
+    // Centra la ventana en el área disponible del monitor principal.
+    void centerOnScreen();
+
 private slots:
     void onChangeScreenRequested(ScreenType nextScreen);
     void onExitAppRequested();

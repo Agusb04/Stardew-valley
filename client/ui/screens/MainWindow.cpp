@@ -1,6 +1,8 @@
 #include "ui/screens/MainWindow.h"
 
+#include <QGuiApplication>
 #include <QMessageBox>
+#include <QScreen>
 #include <QStackedWidget>
 
 #include "common/constants/lobby/GameResultCode.h"
@@ -51,7 +53,8 @@ MainWindow::MainWindow(ServerConnection& connection, QWidget* parent):
     // Si querés que sea transparente a los bordes del sistema
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
 
-    showFullScreen();
+    resize(1280, 720);
+    centerOnScreen();
 
     lobbyScreen = new LobbyScreen(this);
     inGameScreen = new InGameScreen(this);
@@ -74,6 +77,19 @@ MainWindow::MainWindow(ServerConnection& connection, QWidget* parent):
 
     onChangeScreenRequested(ScreenType::MainMenu);
 }
+void MainWindow::centerOnScreen() {
+    QScreen* screen = QGuiApplication::primaryScreen();
+    if (screen == nullptr) {
+        return;
+    }
+
+    const QRect available = screen->availableGeometry();
+    const QSize target = size().boundedTo(available.size());
+    resize(target);
+    move(available.x() + (available.width() - target.width()) / 2,
+         available.y() + (available.height() - target.height()) / 2);
+}
+
 void MainWindow::registerScreen(ScreenType type, BaseScreen* screen) {
     screens[type] = screen;
     stackedWidget->addWidget(screen);

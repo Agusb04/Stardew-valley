@@ -21,6 +21,8 @@ public:
     explicit CharacterCreationScreen(QWidget* parent = nullptr);
     ~CharacterCreationScreen() override = default;
 
+    void onEnter() override;
+
 signals:
     // maxPlayers es lo que pide el jugador; el servidor lo acota a su propio límite.
     void characterCreated(const CharacterConfig& config, int maxPlayers);

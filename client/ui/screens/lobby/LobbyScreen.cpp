@@ -70,7 +70,10 @@ LobbyScreen::LobbyScreen(QWidget* parent): BaseScreen(parent) {
     connect(refreshButton, &QPushButton::clicked, this, &LobbyScreen::refreshRequested);
 }
 
-void LobbyScreen::onEnter() { emit refreshRequested(); }
+void LobbyScreen::onEnter() {
+    emit refreshRequested();
+    nameInput->setFocus(Qt::OtherFocusReason);
+}
 
 void LobbyScreen::setGames(const std::vector<GameInfo>& games) {
     gamesList->clear();

@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QMessageBox>
+#include <QTimer>
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -26,6 +27,14 @@ int main(int argc, char* argv[]) {
 
     MainWindow window(*connection);
     window.show();
+    window.raise();
+    window.activateWindow();
+    QTimer::singleShot(0, &window, [&window]() {
+        window.centerOnScreen();
+        window.raise();
+        window.activateWindow();
+        window.setFocus();
+    });
 
     return app.exec();
 }

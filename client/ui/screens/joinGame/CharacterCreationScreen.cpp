@@ -121,6 +121,8 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     updatePreview();
 }
 
+void CharacterCreationScreen::onEnter() { nameInput->setFocus(Qt::OtherFocusReason); }
+
 void CharacterCreationScreen::resizeEvent(QResizeEvent* event) {
     BaseScreen::resizeEvent(event);
     updatePreview();
