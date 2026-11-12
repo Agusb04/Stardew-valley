@@ -102,8 +102,8 @@ public:
     GameWorld(const GameWorld&) = delete;
     GameWorld& operator=(const GameWorld&) = delete;
 
-    GameWorld(GameWorld&&) = default;
-    GameWorld& operator=(GameWorld&&) = default;
+    GameWorld(GameWorld&&) = delete;
+    GameWorld& operator=(GameWorld&&) = delete;
 
     // Crea al jugador con la config, el spawn de la granja y el oro inicial aleatorio.
     // Devuelve false si la partida esta llena (game.max_players) o el id ya existe.

@@ -43,6 +43,11 @@ private:
 public:
     explicit Farm(const GameConfig& config);
 
+    Farm(const Farm&) = delete;
+    Farm& operator=(const Farm&) = delete;
+    Farm(Farm&&) = delete;
+    Farm& operator=(Farm&&) = delete;
+
     // Acciones sobre la tierra (x, y es la posición del mundo; se resuelve a su tile)
     bool till(float x, float y);
     bool plant(float x, float y, CropSpecies species);

@@ -11,6 +11,14 @@
 #include "server/model/entities/enemy_factory.h"
 #include "server/model/mining/rockNode.h"
 
+class HordeIdGenerator {
+private:
+    uint16_t nextId{1};
+
+public:
+    uint16_t next() { return nextId++; }
+};
+
 class DungeonLevel {
 private:
     uint8_t levelNumber;
@@ -21,7 +29,7 @@ private:
     std::mt19937 rng;
     uint16_t nextId{1};
     // Contador compartido entre niveles de la misma mazmorra.
-    uint16_t& nextHordeId;
+    std::shared_ptr<HordeIdGenerator> hordeIds;
 
     MineralType getMineralType();
     void generateNodes();
@@ -34,7 +42,13 @@ private:
     void spawnVampires();
     void spawnSkeletons();
 public:
-    DungeonLevel(uint8_t levelNumber, const GameConfig& config, uint16_t& hordeIdCounter);
+    DungeonLevel(uint8_t levelNumber, const GameConfig& config,
+                 std::shared_ptr<HordeIdGenerator> hordeIds);
+
+    DungeonLevel(const DungeonLevel&) = delete;
+    DungeonLevel& operator=(const DungeonLevel&) = delete;
+    DungeonLevel(DungeonLevel&&) = default;
+    DungeonLevel& operator=(DungeonLevel&&) = delete;
 
     void populateSpawns();
     void updateTick(float deltaTime);

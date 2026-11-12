@@ -1,14 +1,16 @@
 #include "server/model/dungeon/dungeon.h"
 
+#include <memory>
 #include <stdexcept>
 #include <string>
 
 #include "common/constants/model/DungeonLimits.h"
 
-Dungeon::Dungeon(const GameConfig& config): config(config) {
+Dungeon::Dungeon(const GameConfig& config):
+        hordeIds(std::make_shared<HordeIdGenerator>()), config(config) {
     levels.reserve(DUNGEON_MAX_LEVEL);
     for (uint8_t i = DUNGEON_MIN_LEVEL; i <= DUNGEON_MAX_LEVEL; ++i) {
-        levels.emplace_back(i, config, nextHordeId);
+        levels.emplace_back(i, config, hordeIds);
     }
 }
 

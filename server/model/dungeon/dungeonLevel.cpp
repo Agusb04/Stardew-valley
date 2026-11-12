@@ -4,15 +4,17 @@
 #include <memory>
 #include <random>
 #include <stdexcept>
+#include <utility>
 
 #include "server/model/entities/enemy_factory.h"
 
-DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config, uint16_t& hordeIdCounter):
+DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config,
+                           std::shared_ptr<HordeIdGenerator> hordeIds):
         levelNumber(levelNumber),
         config(config),
         enemyFactory(config),
         rng(std::random_device{}()),
-        nextHordeId(hordeIdCounter) {
+        hordeIds(std::move(hordeIds)) {
     populateSpawns();
 }
 
@@ -68,7 +70,7 @@ void DungeonLevel::spawnOrcs() {
         const EnemyStatsConfig& orcStats = orcIt->second;
         if (levelNumber >= orcStats.minimum_dungeon_level &&
             rollChance(orcStats.spawn_probability)) {
-            const uint16_t hordeId = nextHordeId++;
+            const uint16_t hordeId = hordeIds->next();
             int groupSize = 3 + (chance() % 4);  // 3 a 6 orcos
             for (int k = 0; k < groupSize; ++k) {
                 Position position{static_cast<float>(100 + (k * 20)), 150.0f};
@@ -135,9 +137,6 @@ bool DungeonLevel::rollChance(float probability) {
 void DungeonLevel::populateSpawns() {
     rocks.clear();
     enemies.clear();
-
-    std::uniform_int_distribution<int> chance(1, 100);
-
     generateNodes();
     enemySpawn();
 }
@@ -149,7 +148,7 @@ void DungeonLevel::spawnOrcHorde(const Position& center) {
 
     std::uniform_int_distribution<int> groupSizeDistribution(3, 6);
     const int groupSize = groupSizeDistribution(rng);
-    const uint16_t hordeId = nextHordeId++;
+    const uint16_t hordeId = hordeIds->next();
 
     for (int i = 0; i < groupSize; ++i) {
         const float offsetX = static_cast<float>((i % 3) - 1) * 20.0f;
