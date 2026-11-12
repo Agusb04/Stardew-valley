@@ -52,3 +52,42 @@ jobs:
           --exclude=build \
           --exclude=.venv \
           --filter=-legal/copyright,-whitespace/line_length .
+
+  build-server-and-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout del código
+      uses: actions/checkout@v4
+
+    - name: Configurar servidor y tests
+      run: |
+        cmake -S . -B build-server \
+          -DTALLER_SERVER=ON -DTALLER_CLIENT=OFF -DTALLER_EDITOR=OFF -DTALLER_TESTS=ON
+
+    - name: Compilar
+      run: cmake --build build-server -j"$(nproc)"
+
+    - name: Correr tests
+      run: ctest --test-dir build-server --output-on-failure
+
+  build-client:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout del código
+      uses: actions/checkout@v4
+
+    - name: Instalar dependencias del cliente
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y qtbase5-dev
+
+    - name: Configurar cliente y editor
+      run: |
+        cmake -S . -B build \
+          -DTALLER_CLIENT=ON -DTALLER_EDITOR=ON -DTALLER_REQUIRE_GUI=ON \
+          -DTALLER_SERVER=OFF -DTALLER_TESTS=OFF
+
+    - name: Compilar
+      run: cmake --build build -j"$(nproc)"

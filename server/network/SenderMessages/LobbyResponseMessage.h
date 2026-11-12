@@ -6,7 +6,7 @@
 #include "OutGoingMessages.h"
 #include "common/constants/lobby/LobbyOperation.h"
 #include "common/constants/lobby/LobbyResponses.h"
-#include "server/protocol/ServerOperation.h"
+#include "common/protocolo/ServerOperation.h"
 
 class LobbyResponseMessage final: public OutGoingMessage {
 private:
@@ -25,15 +25,22 @@ public:
             protocol.sendError(response.code);
             return;
         }
-        if (response.gameId.has_value()) {
-            protocol.sendGameCreated(*response.gameId);
+        if (operation == LobbyOperation::CREATE_GAME && response.gameId.has_value()) {
+            protocol.sendGameCreated(*response.gameId, response.inviteCode.value_or(""),
+                                     response.sessionToken.value_or(""),
+                                     response.maxPlayers.value_or(0));
             return;
         }
-        if (response.games.has_value()) {
+        if (operation == LobbyOperation::LIST_GAMES && response.games.has_value()) {
             protocol.sendGameList(*response.games);
             return;
         }
-        protocol.sendGameJoined();
+        if (operation == LobbyOperation::JOIN_GAME) {
+            protocol.sendGameJoined(response.gameId.value_or(0),
+                                    response.sessionToken.value_or(""));
+            return;
+        }
+        protocol.sendOk();  // CONVERT_TO_MULTIPLAYER y QUIT_GAME: solo el resultado
     }
 };
 

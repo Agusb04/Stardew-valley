@@ -18,9 +18,10 @@ void Sender::run() {
     while (should_keep_running()) {
         try {
             sendMessage();
-        } catch (const ClosedQueue& e) {
-            std::cerr << "Outgoing queue is closed. Stopping sender." << std::endl;
-            break;
+        } catch (const ClosedQueue&) {
+            break;  // cierre ordenado
+        } catch (const ConnectionClosedError&) {
+            break;  // el cliente se desconectó
         } catch (const std::exception& e) {
             std::cerr << "Error sending message: " << e.what() << std::endl;
             break;

@@ -16,6 +16,7 @@
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
+#include "common/constants/model/MovementLimits.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/Tools.h"
 #include "common/notifications/Notification.h"
@@ -48,6 +49,8 @@ private:
     CommunityCenter communityCenter;
 
     std::unordered_map<uint16_t, Player> players;
+    // Tiempo de movimiento acumulado por jugador (ver MovementLimits).
+    std::unordered_map<uint16_t, float> moveBudgetSeconds;
     std::unordered_set<uint16_t> connectedPlayers;
     std::vector<GroundItem> groundItems;
     std::vector<Notification> pendingNotifications;
@@ -140,12 +143,17 @@ public:
     // Notificaciones pendientes de enviar al cliente.
     const std::vector<Notification>& getNotifications() const { return pendingNotifications; }
     std::vector<Notification> takeNotifications();
+    // Encola una notificación para los jugadores que estén en su zona y nivel.
+    void queueNotification(const Notification& notification);
 
     // Avance de la simulacion (llamado en cada tick del Game Loop)
     void updateTick(float deltaTime);
 
     // Movimiento y cambio de zona sincronizados con GameMap.
     bool movePlayer(uint16_t id, float dx, float dy, float deltaTime);
+    // Movimiento pedido por un cliente: avanza un paso fijo, pero solo si el jugador acumuló
+    // tiempo de movimiento suficiente. Limita la velocidad sin importar cuántos comandos lleguen.
+    bool movePlayerByCommand(uint16_t id, float dx, float dy);
     bool changePlayerZone(uint16_t id, const MapPosition& destination);
 
     // Planta en el tile inmediatamente delante del jugador, según su orientación,

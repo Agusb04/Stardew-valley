@@ -1,6 +1,5 @@
 #include "ClientConnection.h"
 
-#include <iostream>
 #include <utility>
 
 #include "server/lobby/Lobby.h"
@@ -44,8 +43,8 @@ void ClientConnection::stop() {
     outgoingQueue->close();  // despierta al Sender bloqueado en pop()
     try {
         protocol.shutdown();  // despierta al Receiver bloqueado en recv()
-    } catch (const std::exception& e) {
-        std::cerr << "Error shutting down socket: " << e.what() << std::endl;
+    } catch (const std::exception&) {
+        // El peer ya cerró el socket (ENOTCONN): no hay nada que despertar.
     }
 
     if (onDisconnect) {

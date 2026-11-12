@@ -3,6 +3,15 @@ target_include_directories(taller_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_sources(taller_client
     PRIVATE
     main.cpp
+    network/ClientProtocol.cpp
+    network/ClientProtocol.h
+    network/NetworkClient.cpp
+    network/NetworkClient.h
+    network/ServerConnection.cpp
+    network/ServerConnection.h
+    network/ServerMessage.h
+    ui/screens/game/InGameScreen.cpp
+    ui/screens/game/InGameScreen.h
     ui/screens/MainWindow.cpp
     ui/screens/MainWindow.h
     ui/screens/BaseScreen.cpp

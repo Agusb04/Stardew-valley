@@ -1,19 +1,24 @@
 #include "server/model/dungeon/dungeon.h"
 
 #include <stdexcept>
+#include <string>
+
+#include "common/constants/model/DungeonLimits.h"
 
 Dungeon::Dungeon(const GameConfig& config): config(config) {
-    levels.reserve(10);
-    for (uint8_t i = 1; i <= 10; ++i) {
+    levels.reserve(DUNGEON_MAX_LEVEL);
+    for (uint8_t i = DUNGEON_MIN_LEVEL; i <= DUNGEON_MAX_LEVEL; ++i) {
         levels.emplace_back(i, config, nextHordeId);
     }
 }
 
 DungeonLevel& Dungeon::getLevel(uint8_t levelNumber) {
-    if (levelNumber < 1 || levelNumber > 10) {
-        throw std::out_of_range("Nivel de mazmorra inválido. Debe estar entre 1 y 10.");
+    if (levelNumber < DUNGEON_MIN_LEVEL || levelNumber > DUNGEON_MAX_LEVEL) {
+        throw std::out_of_range("Nivel de mazmorra inválido. Debe estar entre " +
+                                std::to_string(DUNGEON_MIN_LEVEL) + " y " +
+                                std::to_string(DUNGEON_MAX_LEVEL) + ".");
     }
-    return levels[levelNumber - 1];
+    return levels[levelNumber - DUNGEON_MIN_LEVEL];
 }
 
 void Dungeon::resetSpawns() {

@@ -15,6 +15,9 @@ struct LobbyCommandResponse {
     std::string message;
     std::optional<uint16_t> gameId;
     std::optional<std::vector<GameInfo>> games;
+    std::optional<std::string> inviteCode;    // solo en CREATE_GAME exitoso
+    std::optional<std::string> sessionToken;  // en CREATE_GAME y JOIN_GAME exitosos
+    std::optional<uint8_t> maxPlayers{};      // tamaño efectivo de la partida (solo CREATE_GAME)
 };
 
 #endif

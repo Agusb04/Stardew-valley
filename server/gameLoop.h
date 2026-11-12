@@ -30,6 +30,7 @@ private:
     std::atomic<bool> stopped{false};
     GameWorld gameWorld;
     Queue<std::unique_ptr<GameCommand>> commandQueue;
+    std::unordered_map<std::string, std::string> sessionTokens;  // nombre -> token
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
 
 public:
@@ -44,7 +45,8 @@ public:
     void addSender(uint16_t clientId, std::shared_ptr<OutgoingQueue> sender);
     void removeSender(uint16_t clientId);
 
-    void pushCommand(std::unique_ptr<GameCommand> command);
+    // Devuelve false si la cola de comandos está llena (el comando se descarta).
+    bool pushCommand(std::unique_ptr<GameCommand> command);
     bool processPendingCommands();
 
     void updateTick(float deltaTime);
@@ -56,9 +58,15 @@ public:
 
     bool addPlayer(uint16_t playerId, const std::string& playerName,
                    std::shared_ptr<OutgoingQueue> sender = nullptr);
+    // Un jugador nuevo recibe un token de sesión (ver getSessionToken). Para reconectarse a un
+    // jugador desconectado hay que presentar ese token.
     GameResultCode joinPlayer(uint16_t playerId, const std::string& playerName,
+                              const std::string& sessionToken = {},
                               std::shared_ptr<OutgoingQueue> sender = nullptr);
+    std::string getSessionToken(const std::string& playerName) const;
     void onPlayerDisconnected(uint16_t clientId);
+    // Pasa la partida a modo multijugador. Solo el dueño (el creador) puede hacerlo.
+    GameResultCode convertToMultiplayer(uint16_t clientId);
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);
 

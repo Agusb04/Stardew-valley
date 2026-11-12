@@ -46,6 +46,7 @@ target_sources(taller_common
     constants/lobby/GameInfo.h
     constants/lobby/GameResultCode.h
     constants/lobby/LobbyOperation.h
+    constants/lobby/JoinGameResult.h
     constants/lobby/LobbyResponses.h
     constants/lobby/LobbyTexts.h
     constants/model/AnimalType.h
@@ -61,7 +62,10 @@ target_sources(taller_common
     constants/model/NotificationType.h
     constants/model/PlayerState.h
     constants/model/PointOfInterest.h
+    constants/model/MapLayout.h
+    constants/model/MovementLimits.h
     constants/model/Position.h
+    constants/model/StartingLoadout.h
     constants/model/QualityLevel.h
     constants/model/SoilState.h
     constants/model/Tools.h
@@ -77,6 +81,7 @@ target_sources(taller_common
     networking/socket.h
     notifications/Notification.h
     protocolo/protocol.h
+    protocolo/ServerOperation.h
     queue.h
     snapshots/CommunityCenterDTO.h
     snapshots/EntityDTO.h

@@ -1,0 +1,222 @@
+#include "client/network/ClientProtocol.h"
+
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+#include "common/protocolo/ServerOperation.h"
+
+namespace {
+
+Position toPosition(uint16_t x, uint16_t y) {
+    return Position{static_cast<float>(x), static_cast<float>(y)};
+}
+
+}  // namespace
+
+void ClientProtocol::sendListGames() { sendByte(static_cast<uint8_t>(LobbyOperation::LIST_GAMES)); }
+
+void ClientProtocol::sendConvertToMultiplayer() {
+    sendByte(static_cast<uint8_t>(LobbyOperation::CONVERT_TO_MULTIPLAYER));
+}
+
+void ClientProtocol::sendQuitGame() { sendByte(static_cast<uint8_t>(LobbyOperation::QUIT_GAME)); }
+
+void ClientProtocol::sendCreateGame(const std::string& gameName, const std::string& playerName,
+                                    uint8_t maxPlayers) {
+    sendByte(static_cast<uint8_t>(LobbyOperation::CREATE_GAME));
+    sendString(gameName);
+    sendString(playerName);
+    sendByte(maxPlayers);
+}
+
+void ClientProtocol::sendJoinGame(const std::string& inviteCode, const std::string& playerName,
+                                  const std::string& sessionToken) {
+    sendByte(static_cast<uint8_t>(LobbyOperation::JOIN_GAME));
+    sendString(inviteCode);
+    sendString(playerName);
+    sendString(sessionToken);
+}
+
+std::string ClientProtocol::receiveLengthPrefixedString() {
+    const uint16_t length = receiveU16();
+    return receiveString(length);
+}
+
+ServerMessage ClientProtocol::receiveMessage() {
+    const auto operation = static_cast<ServerOperation>(receiveByte());
+    switch (operation) {
+        case ServerOperation::LOBBY_RESPONSE:
+            return receiveLobbyResponse();
+        case ServerOperation::GAME_STATE_SNAP:
+            return SnapshotMsg{receiveSnapshot()};
+        case ServerOperation::NOTIFICATION: {
+            NotificationsMsg msg;
+            const uint16_t count = receiveU16();
+            msg.notifications.reserve(count);
+            for (uint16_t i = 0; i < count; ++i) {
+                Notification notification;
+                notification.type = static_cast<NotificationType>(receiveByte());
+                const uint16_t x = receiveU16();
+                const uint16_t y = receiveU16();
+                notification.position = toPosition(x, y);
+                notification.quantity = receiveByte();
+                notification.zone = static_cast<MapZone>(receiveByte());
+                notification.dungeonLevel = receiveByte();
+                msg.notifications.push_back(notification);
+            }
+            return msg;
+        }
+        case ServerOperation::CHAT: {
+            ChatMsg msg;
+            msg.chat.senderId = receiveU16();
+            msg.chat.senderName = receiveLengthPrefixedString();
+            msg.chat.text = receiveLengthPrefixedString();
+            msg.chat.isPrivate = receiveByte() != 0;
+            return msg;
+        }
+        case ServerOperation::GIFT_OFFER: {
+            GiftOfferMsg msg;
+            msg.offer.giftId = receiveU32();
+            msg.offer.senderId = receiveU16();
+            msg.offer.senderName = receiveLengthPrefixedString();
+            msg.offer.itemId = receiveU16();
+            msg.offer.quantity = receiveByte();
+            msg.offer.quality = receiveByte();
+            return msg;
+        }
+        case ServerOperation::GIFT_RESULT: {
+            GiftResultMsg msg;
+            msg.result.giftId = receiveU32();
+            msg.result.senderId = receiveU16();
+            msg.result.recipientId = receiveU16();
+            msg.result.itemId = receiveU16();
+            msg.result.quantity = receiveByte();
+            msg.result.quality = receiveByte();
+            msg.result.status = static_cast<GiftResultStatus>(receiveByte());
+            msg.result.message = receiveLengthPrefixedString();
+            return msg;
+        }
+        case ServerOperation::END_DAY_OK:
+        case ServerOperation::DAY_ENDED:
+            break;
+    }
+    throw std::runtime_error("Operación desconocida del servidor: " +
+                             std::to_string(static_cast<int>(operation)));
+}
+
+LobbyResponseMsg ClientProtocol::receiveLobbyResponse() {
+    LobbyResponseMsg msg;
+    msg.operation = static_cast<LobbyOperation>(receiveByte());
+    msg.code = static_cast<GameResultCode>(receiveByte());
+    if (!msg.ok()) {
+        return msg;
+    }
+
+    switch (msg.operation) {
+        case LobbyOperation::CREATE_GAME:
+            msg.gameId = receiveU16();
+            msg.inviteCode = receiveLengthPrefixedString();
+            msg.sessionToken = receiveLengthPrefixedString();
+            msg.maxPlayers = receiveByte();
+            break;
+        case LobbyOperation::JOIN_GAME:
+            msg.gameId = receiveU16();
+            msg.sessionToken = receiveLengthPrefixedString();
+            break;
+        case LobbyOperation::LIST_GAMES: {
+            const uint16_t count = receiveU16();
+            msg.games.reserve(count);
+            for (uint16_t i = 0; i < count; ++i) {
+                GameInfo info;
+                info.id = receiveU16();
+                info.gameName = receiveLengthPrefixedString();
+                info.ownerName = receiveLengthPrefixedString();
+                info.isMultiplayer = receiveByte() != 0;
+                info.maxPlayers = receiveByte();
+                info.currentPlayers = receiveByte();
+                msg.games.push_back(std::move(info));
+            }
+            break;
+        }
+        default:
+            break;
+    }
+    return msg;
+}
+
+Snapshot ClientProtocol::receiveSnapshot() {
+    Snapshot snapshot;
+    snapshot.tickId = receiveU32();
+    snapshot.dayNumber = receiveU16();
+    snapshot.hour = receiveByte();
+    snapshot.minute = receiveByte();
+    snapshot.isDayEnding = receiveByte() != 0;
+    snapshot.isGameWon = receiveByte() != 0;
+
+    const uint8_t bundleCount = receiveByte();
+    snapshot.communityCenter.bundles.reserve(bundleCount);
+    for (uint8_t i = 0; i < bundleCount; ++i) {
+        BundleProgressDTO bundle;
+        bundle.id = receiveByte();
+        bundle.completed = receiveByte() != 0;
+        bundle.progress = receiveU32();
+        bundle.required = receiveU32();
+        snapshot.communityCenter.bundles.push_back(bundle);
+    }
+    snapshot.communityCenter.allCompleted = receiveByte() != 0;
+
+    const uint8_t playerCount = receiveByte();
+    snapshot.players.reserve(playerCount);
+    for (uint8_t i = 0; i < playerCount; ++i) {
+        snapshot.players.push_back(receivePlayerDTO());
+    }
+
+    const uint16_t entityCount = receiveU16();
+    snapshot.entities.reserve(entityCount);
+    for (uint16_t i = 0; i < entityCount; ++i) {
+        snapshot.entities.push_back(receiveEntityDTO());
+    }
+    return snapshot;
+}
+
+PlayerDTO ClientProtocol::receivePlayerDTO() {
+    PlayerDTO player;
+    player.id = receiveU16();
+    player.name = receiveLengthPrefixedString();
+    player.x = receiveU16();
+    player.y = receiveU16();
+    player.direction = receiveByte();
+    player.state = receiveByte();
+    player.hp = receiveU16();
+    player.maxHp = receiveU16();
+    player.energy = receiveU16();
+    player.maxEnergy = receiveU16();
+    player.gold = receiveU32();
+    player.selectedSlot = receiveByte();
+    const uint8_t itemCount = receiveByte();
+    player.inventory.reserve(itemCount);
+    for (uint8_t i = 0; i < itemCount; ++i) {
+        player.inventory.push_back(receiveItemDTO());
+    }
+    return player;
+}
+
+EntityDTO ClientProtocol::receiveEntityDTO() {
+    EntityDTO entity;
+    entity.id = receiveU16();
+    entity.entityType = receiveByte();
+    entity.x = receiveU16();
+    entity.y = receiveU16();
+    entity.subType = receiveByte();
+    entity.state = receiveByte();
+    return entity;
+}
+
+ItemDTO ClientProtocol::receiveItemDTO() {
+    ItemDTO item;
+    item.itemId = receiveU16();
+    item.count = receiveByte();
+    item.quality = receiveByte();
+    return item;
+}

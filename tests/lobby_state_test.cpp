@@ -34,7 +34,7 @@ TEST(LobbyStateTest, SecondConnectedPlayerSwitchesToMultiplayer) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    ASSERT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::OK);
+    ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
 
     GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
@@ -48,7 +48,7 @@ TEST(LobbyStateTest, DisconnectedPlayerDoesNotBlockDayAdvance) {
 
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
-    ASSERT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::OK);
+    ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
 
     GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
@@ -83,7 +83,8 @@ TEST(LobbyStateTest, PlayerCannotJoinTwoGames) {
     const CreateGameResult bobGame = lobby.createGame(BOB_ID, "bob", "second", 4);
     ASSERT_EQ(bobGame.code, GameResultCode::OK);
 
-    EXPECT_EQ(lobby.joinGame(bobGame.gameId, ALICE_ID, "alice"), GameResultCode::INVALID_OPERATION);
+    EXPECT_EQ(lobby.joinGame(bobGame.inviteCode, ALICE_ID, "alice").code,
+              GameResultCode::INVALID_OPERATION);
 }
 
 TEST(LobbyStateTest, MakeSnapshotsIncludesOnlyConnectedPlayers) {
@@ -92,7 +93,7 @@ TEST(LobbyStateTest, MakeSnapshotsIncludesOnlyConnectedPlayers) {
 
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
-    ASSERT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::OK);
+    ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
 
     GameLoop* game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
@@ -120,7 +121,8 @@ TEST(LobbyStateTest, ReconnectingWithSameClientIdResumesGame) {
     lobby.removePlayer(ALICE_ID);
     ASSERT_EQ(game->getState(), GameState::PAUSED);
 
-    ASSERT_EQ(lobby.joinGame(created.gameId, ALICE_ID, "alice"), GameResultCode::OK);
+    ASSERT_EQ(lobby.joinGame(created.inviteCode, ALICE_ID, "alice", created.sessionToken).code,
+              GameResultCode::OK);
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
     EXPECT_TRUE(game->isPlayerConnected(ALICE_ID));
     EXPECT_NE(game->getPlayer(ALICE_ID), nullptr);
@@ -143,7 +145,7 @@ TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
     const float health = alice->getHealth();
     const float energy = alice->getEnergy();
 
-    ASSERT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::OK);
+    ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
     game->onPlayerDisconnected(BOB_ID);
     lobby.removePlayer(BOB_ID);
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
@@ -159,7 +161,10 @@ TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
     game->updateTick(1000000.0f);
     EXPECT_EQ(game->getCurrentDay(), pausedDay);
 
-    ASSERT_EQ(lobby.joinGame(created.gameId, ALICE_RECONNECTED_ID, "alice"), GameResultCode::OK);
+    ASSERT_EQ(
+            lobby.joinGame(created.inviteCode, ALICE_RECONNECTED_ID, "alice", created.sessionToken)
+                    .code,
+            GameResultCode::OK);
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
     EXPECT_EQ(game->getPlayer(ALICE_ID), nullptr);
 
@@ -182,7 +187,8 @@ TEST(LobbyStateTest, PausedGameRejectsUnknownPlayer) {
     lobby.removePlayer(ALICE_ID);
     ASSERT_EQ(game->getState(), GameState::PAUSED);
 
-    EXPECT_EQ(lobby.joinGame(created.gameId, BOB_ID, "bob"), GameResultCode::INVALID_OPERATION);
+    EXPECT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code,
+              GameResultCode::INVALID_OPERATION);
     EXPECT_EQ(game->getState(), GameState::PAUSED);
 }
 
@@ -199,7 +205,9 @@ TEST(LobbyStateTest, FinishedGameRejectsReconnection) {
     game->onPlayerDisconnected(ALICE_ID);
     lobby.removePlayer(ALICE_ID);
 
-    EXPECT_EQ(lobby.joinGame(created.gameId, ALICE_RECONNECTED_ID, "alice"),
-              GameResultCode::INVALID_OPERATION);
+    EXPECT_EQ(
+            lobby.joinGame(created.inviteCode, ALICE_RECONNECTED_ID, "alice", created.sessionToken)
+                    .code,
+            GameResultCode::INVALID_OPERATION);
     EXPECT_EQ(game->getState(), GameState::FINISHED);
 }

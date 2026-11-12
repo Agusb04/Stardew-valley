@@ -30,8 +30,14 @@ void AcceptorThread::run() {
 
 void AcceptorThread::stop() {
     Thread::stop();
+    // shutdown() puede fallar (por ejemplo si el socket ya estaba cerrado); el close() se intenta
+    // igual para no filtrar el descriptor.
     try {
         acceptor_socket.shutdown(SHUT_RDWR);
+    } catch (const std::exception&) {
+        // ya estaba cerrado
+    }
+    try {
         acceptor_socket.close();
     } catch (const std::exception&) {
         // ya estaba cerrado

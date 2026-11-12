@@ -1,14 +1,41 @@
 #include "ui/screens/MainWindow.h"
 
+#include <QMessageBox>
 #include <QStackedWidget>
 
+#include "common/constants/lobby/GameResultCode.h"
+#include "common/constants/lobby/LobbyTexts.h"
+#include "ui/screens/game/InGameScreen.h"
 #include "ui/screens/joinGame/CharacterCreationScreen.h"
 #include "ui/screens/lobby/LobbyScreen.h"
 #include "ui/screens/menu/MainMenuScreen.h"
 #include "ui/screens/settings/SettingsScreen.h"
 
-MainWindow::MainWindow(QWidget* parent):
-        QMainWindow(parent), stackedWidget(new QStackedWidget(this)) {
+namespace MainWindowConstants {
+QString describeError(GameResultCode code) {
+    switch (code) {
+        case GameResultCode::GAME_NOT_FOUND:
+            return LobbyTexts::GAME_NOT_FOUND;
+        case GameResultCode::GAME_FULL:
+            return LobbyTexts::GAME_FULL;
+        case GameResultCode::PLAYER_NOT_FOUND:
+            return LobbyTexts::PLAYER_NOT_FOUND;
+        case GameResultCode::GAME_CREATION_FAILED:
+            return LobbyTexts::GAME_CREATION_FAILED;
+        case GameResultCode::INVALID_SESSION:
+            return LobbyTexts::INVALID_SESSION;
+        case GameResultCode::INVALID_INVITE_CODE:
+            return LobbyTexts::INVALID_INVITE_CODE;
+        case GameResultCode::INVALID_OPERATION:
+        case GameResultCode::OK:
+            break;
+    }
+    return LobbyTexts::INVALID_OPERATION;
+}
+}  // namespace MainWindowConstants
+
+MainWindow::MainWindow(ServerConnection& connection, QWidget* parent):
+        QMainWindow(parent), connection(connection), stackedWidget(new QStackedWidget(this)) {
     setWindowTitle("Stardew Valley - Lobby");
 
     stackedWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -19,10 +46,24 @@ MainWindow::MainWindow(QWidget* parent):
 
     showFullScreen();
 
+    lobbyScreen = new LobbyScreen(this);
+    inGameScreen = new InGameScreen(this);
+    auto* characterScreen = new CharacterCreationScreen(this);
+
     registerScreen(ScreenType::MainMenu, new MainMenuScreen(this));
-    registerScreen(ScreenType::Lobby, new LobbyScreen(this));
+    registerScreen(ScreenType::Lobby, lobbyScreen);
     registerScreen(ScreenType::Settings, new SettingsScreen(this));
-    registerScreen(ScreenType::CreateGame, new CharacterCreationScreen(this));
+    registerScreen(ScreenType::CreateGame, characterScreen);
+    registerScreen(ScreenType::InGame, inGameScreen);
+
+    connect(characterScreen, &CharacterCreationScreen::characterCreated, this,
+            &MainWindow::onCharacterCreated);
+    connect(lobbyScreen, &LobbyScreen::refreshRequested, &connection, &ServerConnection::listGames);
+    connect(lobbyScreen, &LobbyScreen::joinRequested, this, &MainWindow::onJoinRequested);
+    connect(&connection, &ServerConnection::lobbyResponse, this, &MainWindow::onLobbyResponse);
+    connect(&connection, &ServerConnection::snapshotReceived, this,
+            &MainWindow::onSnapshotReceived);
+    connect(&connection, &ServerConnection::connectionLost, this, &MainWindow::onConnectionLost);
 
     onChangeScreenRequested(ScreenType::MainMenu);
 }
@@ -55,3 +96,81 @@ void MainWindow::onChangeScreenRequested(ScreenType nextScreen) {
 }
 
 void MainWindow::onExitAppRequested() { close(); }
+
+void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayers) {
+    if (inGame) {
+        return;
+    }
+    pendingPlayerName = config.name;
+    // La apariencia todavía no viaja al servidor (ver auditoría, H12).
+    const QString gameName = QString("Partida de %1").arg(config.name);
+    connection.createGame(gameName.toStdString(), config.name.toStdString(),
+                          static_cast<uint8_t>(maxPlayers));
+}
+
+void MainWindow::onJoinRequested(const QString& inviteCode, const QString& playerName) {
+    if (inGame) {
+        return;
+    }
+    pendingPlayerName = playerName;
+    connection.joinGame(inviteCode.toStdString(), playerName.toStdString());
+}
+
+void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
+    switch (response.operation) {
+        case LobbyOperation::LIST_GAMES:
+            if (response.ok()) {
+                lobbyScreen->setGames(response.games);
+            }
+            return;
+        case LobbyOperation::CREATE_GAME:
+            if (response.ok() && response.gameId.has_value()) {
+                const QString description =
+                        QString("Partida %1 (código de invitación: %2, hasta %3 jugadores)")
+                                .arg(*response.gameId)
+                                .arg(QString::fromStdString(response.inviteCode.value_or("")))
+                                .arg(response.maxPlayers.value_or(0));
+                enterGame(pendingPlayerName, description,
+                          QString::fromStdString(response.sessionToken.value_or("")));
+                return;
+            }
+            break;
+        case LobbyOperation::JOIN_GAME:
+            if (response.ok()) {
+                enterGame(pendingPlayerName, QString("Partida %1").arg(response.gameId.value_or(0)),
+                          QString::fromStdString(response.sessionToken.value_or("")));
+                return;
+            }
+            break;
+        default:
+            return;
+    }
+    QMessageBox::warning(this, "Stardew Valley", MainWindowConstants::describeError(response.code));
+}
+
+void MainWindow::enterGame(const QString& playerName, const QString& description,
+                           const QString& token) {
+    inGame = true;
+    gameDescription = description;
+    sessionToken = token;
+    inGameScreen->setStatus(QString("%1 — jugando como %2").arg(description, playerName));
+    onChangeScreenRequested(ScreenType::InGame);
+}
+
+void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
+    if (!inGame) {
+        return;
+    }
+    inGameScreen->setStatus(QString("%1 — día %2, %3:%4 — %5 jugador(es) conectado(s)")
+                                    .arg(gameDescription)
+                                    .arg(snapshot.dayNumber)
+                                    .arg(snapshot.hour, 2, 10, QChar('0'))
+                                    .arg(snapshot.minute, 2, 10, QChar('0'))
+                                    .arg(snapshot.players.size()));
+}
+
+void MainWindow::onConnectionLost(const QString& reason) {
+    QMessageBox::critical(this, "Stardew Valley",
+                          QString("Se perdió la conexión con el servidor: %1").arg(reason));
+    close();
+}

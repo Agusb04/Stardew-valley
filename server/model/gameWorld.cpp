@@ -197,6 +197,7 @@ bool GameWorld::addPlayer(uint16_t id, const std::string& name) {
 
 void GameWorld::removePlayer(uint16_t id) {
     players.erase(id);
+    moveBudgetSeconds.erase(id);
     connectedPlayers.erase(id);
     gameMap.removePlayer(id);
     npcInteractions.closeChat(id);
@@ -232,6 +233,7 @@ bool GameWorld::reconnectPlayer(uint16_t oldId, uint16_t newId) {
 
     connectedPlayers.erase(oldId);
     connectedPlayers.insert(newId);
+    moveBudgetSeconds.erase(oldId);
 
     gameMap.removePlayer(oldId);
     gameMap.updatePlayerPosition(newId, position);
@@ -299,6 +301,17 @@ bool GameWorld::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
     player->setMapPosition(next);
     gameMap.updatePlayerPosition(id, next);
     return true;
+}
+
+bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy) {
+    // Un jugador que todavía no tiene crédito arranca con el tope, así su primer paso no se pierde.
+    float& budget =
+            moveBudgetSeconds.try_emplace(id, MovementLimits::BUDGET_CAP_SECONDS).first->second;
+    if (budget < MovementLimits::COMMAND_STEP_SECONDS) {
+        return false;
+    }
+    budget -= MovementLimits::COMMAND_STEP_SECONDS;
+    return movePlayer(id, dx, dy, MovementLimits::COMMAND_STEP_SECONDS);
 }
 
 bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {
@@ -899,6 +912,10 @@ void GameWorld::updateTick(float deltaTime) {
 
     currentDayTimeSeconds += deltaTime;
 
+    for (auto& entry: moveBudgetSeconds) {
+        entry.second = std::min(MovementLimits::BUDGET_CAP_SECONDS, entry.second + deltaTime);
+    }
+
     farm.updateTick(deltaTime);
     dungeon.updateTick(deltaTime);
     updateEnemyCombat(deltaTime);
@@ -1074,9 +1091,13 @@ void GameWorld::updateMarketModifiers() {
 }
 
 void GameWorld::collectFarmNotifications() {
-    const std::vector<Notification> notifications = farm.takeNotifications();
-    pendingNotifications.insert(pendingNotifications.end(), notifications.begin(),
-                                notifications.end());
+    for (const Notification& notification: farm.takeNotifications()) {
+        queueNotification(notification);
+    }
+}
+
+void GameWorld::queueNotification(const Notification& notification) {
+    pendingNotifications.push_back(notification);
 }
 
 std::vector<Notification> GameWorld::takeNotifications() {

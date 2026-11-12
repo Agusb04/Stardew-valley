@@ -1,12 +1,16 @@
 #include "server/gameLoop.h"
 
+#include <algorithm>
 #include <chrono>
+#include <iterator>
 #include <memory>
+#include <random>
 #include <string>
 #include <thread>
 #include <utility>
 #include <vector>
 
+#include "server/network/NetworkLimits.h"
 #include "server/network/SenderMessages/ChatMessage.h"
 #include "server/network/SenderMessages/GiftOfferMessage.h"
 #include "server/network/SenderMessages/GiftResultMessage.h"
@@ -15,10 +19,26 @@
 
 namespace {
 constexpr auto TICK_DURATION = std::chrono::milliseconds(5);
+constexpr std::size_t SESSION_TOKEN_BYTES = 16;
+
+// Token aleatorio no adivinable (hex) para identificar a un jugador al reconectarse.
+std::string generateSessionToken() {
+    static constexpr char HEX[] = "0123456789abcdef";
+    std::random_device entropy;
+    std::string token;
+    token.reserve(SESSION_TOKEN_BYTES * 2);
+    for (std::size_t i = 0; i < SESSION_TOKEN_BYTES; ++i) {
+        const auto byte = static_cast<uint8_t>(entropy());
+        token.push_back(HEX[byte >> 4]);
+        token.push_back(HEX[byte & 0x0F]);
+    }
+    return token;
 }
+}  // namespace
 
 GameLoop::GameLoop(const GameConfig& config, const GameInfo& info):
-        gameWorld(config, GameMode::SINGLE_PLAYER, info) {}
+        gameWorld(config, GameMode::SINGLE_PLAYER, info),
+        commandQueue(static_cast<unsigned int>(NetworkLimits::MAX_PENDING_COMMANDS)) {}
 
 GameLoop::~GameLoop() {
     stop();
@@ -37,8 +57,8 @@ void GameLoop::removeSender(uint16_t clientId) {
     senders.erase(clientId);
 }
 
-void GameLoop::pushCommand(std::unique_ptr<GameCommand> command) {
-    commandQueue.push(std::move(command));
+bool GameLoop::pushCommand(std::unique_ptr<GameCommand> command) {
+    return commandQueue.try_push(std::move(command));
 }
 
 bool GameLoop::processPendingCommands() {
@@ -96,10 +116,27 @@ void GameLoop::sendNotifications() {
             continue;
         }
 
+        // Cada jugador solo recibe lo que ocurre en su zona y nivel (un jugador en la mazmorra no
+        // necesita saber que hay que regar la granja).
+        const Player* player = gameWorld.getPlayer(playerId);
+        if (player == nullptr) {
+            continue;
+        }
+        const MapPosition& where = player->getMapPosition();
+        std::vector<Notification> relevant;
+        std::copy_if(notifications.begin(), notifications.end(), std::back_inserter(relevant),
+                     [&where](const Notification& notification) {
+                         return notification.zone == where.zone &&
+                                notification.dungeonLevel == where.dungeonLevel;
+                     });
+        if (relevant.empty()) {
+            continue;
+        }
+
         auto it = senders.find(playerId);
         if (it != senders.end() && it->second) {
             try {
-                it->second->try_push(std::make_unique<NotificationMessage>(notifications));
+                it->second->try_push(std::make_unique<NotificationMessage>(relevant));
             } catch (const ClosedQueue&) {
                 // Ignora si la cola saliente esta cerrada
             }
@@ -182,13 +219,21 @@ bool GameLoop::addPlayer(uint16_t playerId, const std::string& playerName,
     if (!gameWorld.addPlayer(playerId, playerName)) {
         return false;
     }
+    sessionTokens[playerName] = generateSessionToken();
     if (sender) {
         senders[playerId] = std::move(sender);
     }
     return true;
 }
 
+std::string GameLoop::getSessionToken(const std::string& playerName) const {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    const auto it = sessionTokens.find(playerName);
+    return it == sessionTokens.end() ? std::string() : it->second;
+}
+
 GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& playerName,
+                                    const std::string& sessionToken,
                                     std::shared_ptr<OutgoingQueue> sender) {
     std::lock_guard<std::mutex> lock(loopMtx);
 
@@ -201,6 +246,12 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
         if (gameWorld.isPlayerConnected(*existingPlayer)) {
             return GameResultCode::INVALID_OPERATION;
         }
+        // Reconectar por nombre solo no alcanza: hay que probar que somos ese jugador.
+        const auto tokenIt = sessionTokens.find(playerName);
+        if (tokenIt == sessionTokens.end() || sessionToken.empty() ||
+            tokenIt->second != sessionToken) {
+            return GameResultCode::INVALID_SESSION;
+        }
         if (!gameWorld.reconnectPlayer(*existingPlayer, playerId)) {
             return GameResultCode::INVALID_OPERATION;
         }
@@ -211,6 +262,7 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
         if (!gameWorld.addPlayer(playerId, playerName)) {
             return GameResultCode::GAME_FULL;
         }
+        sessionTokens[playerName] = generateSessionToken();
     }
 
     if (sender) {
@@ -224,6 +276,20 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
         gameWorld.activate();
     }
 
+    return GameResultCode::OK;
+}
+
+GameResultCode GameLoop::convertToMultiplayer(uint16_t clientId) {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    const Player* player = gameWorld.getPlayer(clientId);
+    if (player == nullptr || !gameWorld.isPlayerConnected(clientId) ||
+        player->getName() != gameWorld.getGameInfo().ownerName) {
+        return GameResultCode::INVALID_OPERATION;
+    }
+    if (gameWorld.getState() == GameState::FINISHED) {
+        return GameResultCode::INVALID_OPERATION;
+    }
+    gameWorld.setMode(GameMode::MULTIPLAYER);
     return GameResultCode::OK;
 }
 

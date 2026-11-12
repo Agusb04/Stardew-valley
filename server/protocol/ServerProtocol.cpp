@@ -29,11 +29,20 @@ void ServerProtocol::sendGameList(const std::vector<GameInfo>& games) {
         sendByte(game.currentPlayers);
     }
 }
-void ServerProtocol::sendGameCreated(uint16_t gameId) {
+void ServerProtocol::sendGameCreated(uint16_t gameId, const std::string& inviteCode,
+                                     const std::string& sessionToken, uint8_t maxPlayers) {
     sendByte(static_cast<uint8_t>(GameResultCode::OK));
     sendU16(gameId);
+    sendString(inviteCode);
+    sendString(sessionToken);
+    sendByte(maxPlayers);
 }
-void ServerProtocol::sendGameJoined() { sendByte(static_cast<uint8_t>(GameResultCode::OK)); }
+void ServerProtocol::sendGameJoined(uint16_t gameId, const std::string& sessionToken) {
+    sendByte(static_cast<uint8_t>(GameResultCode::OK));
+    sendU16(gameId);
+    sendString(sessionToken);
+}
+void ServerProtocol::sendOk() { sendByte(static_cast<uint8_t>(GameResultCode::OK)); }
 void ServerProtocol::sendError(GameResultCode code) { sendByte(static_cast<uint8_t>(code)); }
 std::string ServerProtocol::receiveStringPrefixed() {
     uint16_t largo = receiveU16();
@@ -112,6 +121,8 @@ void ServerProtocol::sendNotifications(const std::vector<Notification>& notifica
         sendU16(toU16(notification.position.x));
         sendU16(toU16(notification.position.y));
         sendByte(notification.quantity);
+        sendByte(static_cast<uint8_t>(notification.zone));
+        sendByte(notification.dungeonLevel);
     }
 }
 

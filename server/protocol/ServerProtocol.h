@@ -4,12 +4,12 @@
 #include <utility>
 #include <vector>
 
-#include "ServerOperation.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
 #include "common/messages/ChatDTO.h"
 #include "common/messages/GiftDTO.h"
 #include "common/notifications/Notification.h"
+#include "common/protocolo/ServerOperation.h"
 #include "common/protocolo/protocol.h"
 #include "common/snapshots/Snapshot.h"
 class ServerProtocol: public Protocol {
@@ -21,8 +21,10 @@ private:
 public:
     explicit ServerProtocol(Socket&& skt): Protocol(std::move(skt)) {}
     void sendGameList(const std::vector<GameInfo>& games);
-    void sendGameCreated(uint16_t gameId);
-    void sendGameJoined();
+    void sendGameCreated(uint16_t gameId, const std::string& inviteCode,
+                         const std::string& sessionToken, uint8_t maxPlayers);
+    void sendGameJoined(uint16_t gameId, const std::string& sessionToken);
+    void sendOk();
     void sendError(GameResultCode code);
     std::string receiveStringPrefixed();
     void sendSnapshot(const Snapshot& snapshot);

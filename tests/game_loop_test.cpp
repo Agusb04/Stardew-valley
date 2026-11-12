@@ -127,9 +127,13 @@ TEST(GameLoopTest, AllowsAndDeniesJoiningBasedOnRules) {
     // Reconnecting connected player is invalid
     EXPECT_EQ(gameLoop.joinPlayer(4, "owner"), GameResultCode::INVALID_OPERATION);
 
-    // Disconnecting and reconnecting works
+    // Disconnecting and reconnecting works only with the player's session token
+    const std::string ownerToken = gameLoop.getSessionToken("owner");
+    ASSERT_FALSE(ownerToken.empty());
     gameLoop.onPlayerDisconnected(1);
-    EXPECT_EQ(gameLoop.joinPlayer(5, "owner"), GameResultCode::OK);
+    EXPECT_EQ(gameLoop.joinPlayer(5, "owner"), GameResultCode::INVALID_SESSION);
+    EXPECT_EQ(gameLoop.joinPlayer(5, "owner", "not-the-token"), GameResultCode::INVALID_SESSION);
+    EXPECT_EQ(gameLoop.joinPlayer(5, "owner", ownerToken), GameResultCode::OK);
 
     // Finished game rejects join
     gameLoop.finish();

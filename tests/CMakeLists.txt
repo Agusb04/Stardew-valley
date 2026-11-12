@@ -22,6 +22,21 @@ target_sources(taller_tests
     stage6_community_center_test.cpp
     thread_test.cpp
     ProtocolTest.cpp
+    client_network_test.cpp
+    security_test.cpp
+    low_findings_test.cpp
+    ../client/network/ClientProtocol.cpp
+    ../client/network/NetworkClient.cpp
+    ../server/lobby/commands/LobbyCommandFactory.cpp
+    ../server/lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.cpp
+    ../server/lobby/commands/createGame/CreateGameCommand.cpp
+    ../server/lobby/commands/joinGame/JoinGameCommand.cpp
+    ../server/lobby/commands/listGames/ListGamesCommand.cpp
+    ../server/lobby/commands/quitGame/QuitGameCommand.cpp
+    ../server/network/acceptor_thread.cpp
+    ../server/network/ClientConnection.cpp
+    ../server/network/Receiver.cpp
+    ../server/network/Sender.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
     ../server/model/community/communityCenter.cpp

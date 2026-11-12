@@ -3,26 +3,45 @@
 
 #include <QMainWindow>
 #include <QMap>
+#include <QString>
 
+#include "client/network/ServerConnection.h"
 #include "ui/screens/BaseScreen.h"
+#include "ui/screens/joinGame/CharacterConfig.h"
 
 class QStackedWidget;
+class LobbyScreen;
+class InGameScreen;
 
 class MainWindow: public QMainWindow {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget* parent = nullptr);
+    // La conexión debe vivir más que la ventana.
+    explicit MainWindow(ServerConnection& connection, QWidget* parent = nullptr);
 
 private slots:
     void onChangeScreenRequested(ScreenType nextScreen);
     void onExitAppRequested();
+    void onCharacterCreated(const CharacterConfig& config, int maxPlayers);
+    void onJoinRequested(const QString& inviteCode, const QString& playerName);
+    void onLobbyResponse(const LobbyResponseMsg& response);
+    void onSnapshotReceived(const Snapshot& snapshot);
+    void onConnectionLost(const QString& reason);
 
 private:
     void registerScreen(ScreenType type, BaseScreen* screen);
+    void enterGame(const QString& playerName, const QString& description, const QString& token);
 
+    ServerConnection& connection;
     QStackedWidget* stackedWidget;
     QMap<ScreenType, BaseScreen*> screens;
+    LobbyScreen* lobbyScreen = nullptr;
+    InGameScreen* inGameScreen = nullptr;
+    QString pendingPlayerName;
+    QString gameDescription;
+    QString sessionToken;  // para reconectarse a la partida actual
+    bool inGame = false;
 };
 
 #endif  // MAIN_WINDOW_H

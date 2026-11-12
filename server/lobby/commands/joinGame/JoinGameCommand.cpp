@@ -12,6 +12,10 @@ const char* messageFor(GameResultCode code) {
             return LobbyTexts::INVALID_OPERATION;
         case GameResultCode::GAME_CREATION_FAILED:
             return LobbyTexts::GAME_CREATION_FAILED;
+        case GameResultCode::INVALID_SESSION:
+            return LobbyTexts::INVALID_SESSION;
+        case GameResultCode::INVALID_INVITE_CODE:
+            return LobbyTexts::INVALID_INVITE_CODE;
         case GameResultCode::GAME_NOT_FOUND:
         case GameResultCode::OK:
             return LobbyTexts::GAME_NOT_FOUND;
@@ -22,9 +26,12 @@ const char* messageFor(GameResultCode code) {
 }  // namespace
 
 LobbyCommandResponse JoinGameCommand::execute(Lobby& lobby) {
-    GameResultCode result = lobby.joinGame(gameId, clientId, playerName);
-    if (result != GameResultCode::OK) {
-        return LobbyCommandResponse{false, result, messageFor(result), std::nullopt, std::nullopt};
+    const JoinGameResult result = lobby.joinGame(inviteCode, clientId, playerName, sessionToken);
+    if (result.code != GameResultCode::OK) {
+        return LobbyCommandResponse{false,        result.code,  messageFor(result.code),
+                                    std::nullopt, std::nullopt, std::nullopt,
+                                    std::nullopt};
     }
-    return LobbyCommandResponse{true, GameResultCode::OK, LobbyTexts::OK, gameId, std::nullopt};
+    return LobbyCommandResponse{true,         GameResultCode::OK, LobbyTexts::OK,     result.gameId,
+                                std::nullopt, std::nullopt,       result.sessionToken};
 }

@@ -12,7 +12,7 @@ Protocol::Protocol(Socket&& socket): skt(std::move(socket)) {}
 void Protocol::sendByte(uint8_t value) {
     int ret = skt.sendall(&value, sizeof(value));
     if (ret == 0) {
-        throw std::runtime_error("Conexión cerrada al enviar uint8_t");
+        throw ConnectionClosedError("Conexión cerrada al enviar uint8_t");
     }
 }
 
@@ -20,7 +20,7 @@ void Protocol::sendU16(uint16_t value) {
     uint16_t endianValue = htons(value);
     int ret = skt.sendall(&endianValue, sizeof(endianValue));
     if (ret == 0) {
-        throw std::runtime_error("Conexión cerrada al enviar uint16_t");
+        throw ConnectionClosedError("Conexión cerrada al enviar uint16_t");
     }
 }
 
@@ -28,7 +28,7 @@ void Protocol::sendU32(uint32_t value) {
     uint32_t endianValue = htonl(value);
     int ret = skt.sendall(&endianValue, sizeof(endianValue));
     if (ret == 0) {
-        throw std::runtime_error("Conexión cerrada al enviar uint32_t");
+        throw ConnectionClosedError("Conexión cerrada al enviar uint32_t");
     }
 }
 
@@ -36,7 +36,7 @@ uint8_t Protocol::receiveByte() {
     uint8_t value;
     int ret = skt.recvall(&value, sizeof(value));
     if (ret == 0) {
-        throw std::runtime_error("Conexión cerrada por el peer");
+        throw ConnectionClosedError("Conexión cerrada por el peer");
     }
     return value;
 }
@@ -45,7 +45,7 @@ uint16_t Protocol::receiveU16() {
     uint16_t value;
     int ret = skt.recvall(&value, sizeof(value));
     if (ret == 0) {
-        throw std::runtime_error("Conexión cerrada por el peer");
+        throw ConnectionClosedError("Conexión cerrada por el peer");
     }
     return ntohs(value);
 }
@@ -54,7 +54,7 @@ uint32_t Protocol::receiveU32() {
     uint32_t value;
     int ret = skt.recvall(&value, sizeof(value));
     if (ret == 0) {
-        throw std::runtime_error("Conexión cerrada por el peer");
+        throw ConnectionClosedError("Conexión cerrada por el peer");
     }
     return ntohl(value);
 }
@@ -67,7 +67,7 @@ void Protocol::sendString(const std::string& str) {
     }
     int ret = skt.sendall(str.data(), length);
     if (ret == 0) {
-        throw std::runtime_error("Conexión cerrada al enviar string");
+        throw ConnectionClosedError("Conexión cerrada al enviar string");
     }
 }
 
@@ -78,7 +78,7 @@ std::string Protocol::receiveString(uint16_t size) {
     }
     int ret = skt.recvall(str.data(), size);
     if (ret == 0) {
-        throw std::runtime_error("Conexión cerrada por el peer");
+        throw ConnectionClosedError("Conexión cerrada por el peer");
     }
     return str;
 }

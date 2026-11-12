@@ -5,9 +5,11 @@ target_sources(taller_server
     gameLoop.cpp
     lobby/Lobby.cpp
     lobby/commands/LobbyCommandFactory.cpp
+    lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.cpp
     lobby/commands/createGame/CreateGameCommand.cpp
     lobby/commands/joinGame/JoinGameCommand.cpp
     lobby/commands/listGames/ListGamesCommand.cpp
+    lobby/commands/quitGame/QuitGameCommand.cpp
     model/community/communityCenter.cpp
     model/dungeon/dungeon.cpp
     model/dungeon/dungeonLevel.cpp
@@ -44,9 +46,11 @@ target_sources(taller_server
     lobby/Lobby.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h
+    lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.h
     lobby/commands/createGame/CreateGameCommand.h
     lobby/commands/joinGame/JoinGameCommand.h
     lobby/commands/listGames/ListGamesCommand.h
+    lobby/commands/quitGame/QuitGameCommand.h
     model/community/communityCenter.h
     model/dungeon/dungeon.h
     model/dungeon/dungeonLevel.h
@@ -60,7 +64,6 @@ target_sources(taller_server
     model/entities/vampire.h
     model/farming/animal.h
     model/farming/crop.h
-    model/farming/cropTypes.h
     model/farming/farm.h
     model/farming/farmTile.h
     model/gameWorld.h
@@ -83,6 +86,8 @@ target_sources(taller_server
     model/social/giftService.h
     network/acceptor_thread.h
     network/ClientConnection.h
+    network/NetworkLimits.h
+    network/RateLimiter.h
     network/Receiver.h
     network/Sender.h
     network/SenderMessages/ChatMessage.h
@@ -92,6 +97,5 @@ target_sources(taller_server
     network/SenderMessages/NotificationMessage.h
     network/SenderMessages/OutGoingMessages.h
     network/SenderMessages/SnapshotMessage.h
-    protocol/ServerOperation.h
     protocol/ServerProtocol.h
 )

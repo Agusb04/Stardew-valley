@@ -8,6 +8,8 @@ enum class GameResultCode : uint8_t {
     GAME_FULL = 0x02,
     PLAYER_NOT_FOUND = 0x03,
     INVALID_OPERATION = 0x04,
-    GAME_CREATION_FAILED = 0x05
+    GAME_CREATION_FAILED = 0x05,
+    INVALID_SESSION = 0x06,
+    INVALID_INVITE_CODE = 0x07
 };
 #endif

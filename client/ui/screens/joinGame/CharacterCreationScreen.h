@@ -3,6 +3,7 @@
 
 #include <QLabel>
 #include <QResizeEvent>
+#include <QSpinBox>
 #include <vector>
 
 #include "CharacterConfig.h"
@@ -21,7 +22,8 @@ public:
     ~CharacterCreationScreen() override = default;
 
 signals:
-    void characterCreated(const CharacterConfig& config);
+    // maxPlayers es lo que pide el jugador; el servidor lo acota a su propio límite.
+    void characterCreated(const CharacterConfig& config, int maxPlayers);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -39,6 +41,7 @@ private:
     // UI Controls
     SpriteLineEdit* nameInput = nullptr;
     QLabel* previewLabel = nullptr;
+    QSpinBox* maxPlayersInput = nullptr;
     SpriteButton* confirmButton = nullptr;
 
     ValueSelectorWidget* hairSelector = nullptr;

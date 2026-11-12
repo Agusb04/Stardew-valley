@@ -8,6 +8,7 @@ echo "==> Compilando cliente"
 cmake -S "${ROOT_DIR}" -B "${ROOT_DIR}/build" \
   -DTALLER_CLIENT=ON \
   -DTALLER_EDITOR=ON \
+  -DTALLER_REQUIRE_GUI=ON \
   -DTALLER_SERVER=OFF \
   -DTALLER_TESTS=OFF
 cmake --build "${ROOT_DIR}/build" -j"${JOBS}"
