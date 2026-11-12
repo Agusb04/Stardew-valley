@@ -109,6 +109,38 @@ TEST(GameLoopTest, SendsSnapshotsToConnectedPlayers) {
     EXPECT_NE(message, nullptr);
 }
 
+TEST(GameLoopTest, CanRestartAfterStopping) {
+    constexpr uint16_t PLAYER_ID = 40;
+    constexpr uint16_t OTHER_PLAYER_ID = 41;
+
+    const GameConfig config = makeTestConfig();
+    GameInfo info;
+    info.id = 1;
+    info.gameName = "test-game";
+    info.ownerName = "player-one";
+    info.maxPlayers = 4;
+
+    GameLoop gameLoop(config, info);
+    ASSERT_TRUE(gameLoop.addPlayer(PLAYER_ID, "player-one"));
+    gameLoop.start();
+    gameLoop.stop();
+    gameLoop.join();
+    ASSERT_FALSE(gameLoop.is_alive());
+
+    std::promise<bool> routingResult;
+    std::future<bool> routingFuture = routingResult.get_future();
+    ASSERT_TRUE(gameLoop.pushCommand(std::make_unique<RoutingProbeCommand>(
+            PLAYER_ID, PLAYER_ID, OTHER_PLAYER_ID, routingResult)));
+
+    gameLoop.start();
+    const std::future_status status = routingFuture.wait_for(std::chrono::milliseconds(500));
+    gameLoop.stop();
+    gameLoop.join();
+
+    ASSERT_EQ(status, std::future_status::ready);
+    EXPECT_TRUE(routingFuture.get());
+}
+
 TEST(GameLoopTest, AllowsAndDeniesJoiningBasedOnRules) {
     const GameConfig config = makeTestConfig();
     GameInfo info;

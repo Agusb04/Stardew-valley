@@ -35,8 +35,10 @@ public:
     Lobby& operator=(const Lobby&) = delete;
 
     void removePlayer(uint16_t clientId);
+    void disconnectPlayer(uint16_t clientId);
 
 private:
+    void leaveGameLocked(uint16_t clientId);
     std::string generateInviteCode();
     static std::string normalizeInviteCode(std::string code);
 

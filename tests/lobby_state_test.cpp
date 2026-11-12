@@ -175,6 +175,64 @@ TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
     EXPECT_EQ(reconnected->getMapPosition(), position);
 }
 
+TEST(LobbyStateTest, LastPlayerLeavingStopsTheGameLoop) {
+    const GameConfig config = makeTestConfig();
+    Lobby lobby(config, /*autoStartGameLoops=*/true);
+
+    const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
+    ASSERT_EQ(created.code, GameResultCode::OK);
+
+    GameLoop* game = lobby.getGameLoop(created.gameId);
+    ASSERT_NE(game, nullptr);
+    ASSERT_TRUE(game->is_alive());
+
+    EXPECT_EQ(lobby.quitGame(ALICE_ID), GameResultCode::OK);
+    EXPECT_FALSE(game->is_alive());
+    EXPECT_EQ(game->getState(), GameState::PAUSED);
+    EXPECT_NE(game->getPlayer(ALICE_ID), nullptr);
+}
+
+TEST(LobbyStateTest, ReconnectingRestartsTheGameLoop) {
+    const GameConfig config = makeTestConfig();
+    Lobby lobby(config, /*autoStartGameLoops=*/true);
+
+    const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
+    ASSERT_EQ(created.code, GameResultCode::OK);
+    GameLoop* game = lobby.getGameLoop(created.gameId);
+    ASSERT_NE(game, nullptr);
+    ASSERT_EQ(lobby.quitGame(ALICE_ID), GameResultCode::OK);
+    ASSERT_FALSE(game->is_alive());
+
+    const JoinGameResult rejoined =
+            lobby.joinGame(created.inviteCode, ALICE_RECONNECTED_ID, "alice", created.sessionToken);
+    ASSERT_EQ(rejoined.code, GameResultCode::OK);
+    EXPECT_TRUE(game->is_alive());
+    EXPECT_EQ(game->getState(), GameState::ACTIVE);
+    EXPECT_TRUE(game->isPlayerConnected(ALICE_RECONNECTED_ID));
+}
+
+TEST(LobbyStateTest, GameWithConnectedPlayersKeepsTheLoopAlive) {
+    const GameConfig config = makeTestConfig();
+    Lobby lobby(config, /*autoStartGameLoops=*/true);
+
+    const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
+    ASSERT_EQ(created.code, GameResultCode::OK);
+    ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
+
+    GameLoop* game = lobby.getGameLoop(created.gameId);
+    ASSERT_NE(game, nullptr);
+    ASSERT_TRUE(game->is_alive());
+
+    EXPECT_EQ(lobby.quitGame(ALICE_ID), GameResultCode::OK);
+    EXPECT_TRUE(game->is_alive());
+    EXPECT_EQ(game->getState(), GameState::ACTIVE);
+    EXPECT_TRUE(game->isPlayerConnected(BOB_ID));
+
+    EXPECT_EQ(lobby.quitGame(BOB_ID), GameResultCode::OK);
+    EXPECT_FALSE(game->is_alive());
+    EXPECT_EQ(game->getState(), GameState::PAUSED);
+}
+
 TEST(LobbyStateTest, PausedGameRejectsUnknownPlayer) {
     const GameConfig config = makeTestConfig();
     Lobby lobby(config);

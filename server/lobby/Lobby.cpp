@@ -61,6 +61,29 @@ void Lobby::removePlayer(uint16_t clientId) {
     playerGames.erase(clientId);
 }
 
+void Lobby::disconnectPlayer(uint16_t clientId) {
+    std::lock_guard<std::mutex> lock(lobbyMtx);
+    leaveGameLocked(clientId);
+}
+
+void Lobby::leaveGameLocked(uint16_t clientId) {
+    const auto playerIt = playerGames.find(clientId);
+    if (playerIt == playerGames.end()) {
+        return;
+    }
+
+    const auto gameIt = games.find(playerIt->second);
+    if (gameIt != games.end() && gameIt->second) {
+        GameLoop& gameLoop = *gameIt->second;
+        if (gameLoop.onPlayerDisconnected(clientId)) {
+            gameLoop.stop();
+            gameLoop.join();
+        }
+    }
+
+    playerGames.erase(playerIt);
+}
+
 CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerName,
                                    const std::string& gameName, uint8_t maxPlayers) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
@@ -127,6 +150,9 @@ JoinGameResult Lobby::joinGame(const std::string& inviteCode, uint16_t playerId,
     }
 
     playerGames[playerId] = gameId;
+    if (autoStartGameLoops && !gameLoop.is_alive()) {
+        gameLoop.start();
+    }
     return JoinGameResult{GameResultCode::OK, gameId, gameLoop.getSessionToken(playerName)};
 }
 
@@ -145,15 +171,10 @@ GameResultCode Lobby::convertToMultiplayer(uint16_t clientId) {
 
 GameResultCode Lobby::quitGame(uint16_t clientId) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
-    const auto playerIt = playerGames.find(clientId);
-    if (playerIt == playerGames.end()) {
+    if (playerGames.find(clientId) == playerGames.end()) {
         return GameResultCode::INVALID_OPERATION;
     }
-    const auto gameIt = games.find(playerIt->second);
-    if (gameIt != games.end()) {
-        gameIt->second->onPlayerDisconnected(clientId);
-    }
-    playerGames.erase(playerIt);
+    leaveGameLocked(clientId);
     return GameResultCode::OK;
 }
 

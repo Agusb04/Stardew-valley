@@ -293,7 +293,7 @@ GameResultCode GameLoop::convertToMultiplayer(uint16_t clientId) {
     return GameResultCode::OK;
 }
 
-void GameLoop::onPlayerDisconnected(uint16_t clientId) {
+bool GameLoop::onPlayerDisconnected(uint16_t clientId) {
     std::lock_guard<std::mutex> lock(loopMtx);
     senders.erase(clientId);
     gameWorld.disconnectPlayer(clientId);
@@ -303,6 +303,7 @@ void GameLoop::onPlayerDisconnected(uint16_t clientId) {
         gameWorld.pause();
         gameWorld.setLastSnapshot(gameWorld.makeSnapshot());
     }
+    return !gameWorld.hasConnectedPlayers();
 }
 
 bool GameLoop::executeGameCommand(uint16_t clientId, GameCommand& command) {
@@ -374,14 +375,21 @@ GameWorld& GameLoop::getGameWorld() { return gameWorld; }
 
 const GameWorld& GameLoop::getGameWorld() const { return gameWorld; }
 
+void GameLoop::start() {
+    stopped.store(false);
+    try {
+        Thread::start();
+    } catch (...) {
+        stopped.store(true);
+        throw;
+    }
+}
+
 void GameLoop::stop() {
     if (stopped.exchange(true)) {
         return;
     }
     Thread::stop();
-    try {
-        commandQueue.close();
-    } catch (...) {}
 }
 
 void GameLoop::run() {

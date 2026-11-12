@@ -34,11 +34,7 @@ void ClientConnection::stop() {
     receiver.stop();
     sender.stop();
 
-    GameLoop* gameLoop = receiver.getGameLoop();
-    if (gameLoop) {
-        gameLoop->onPlayerDisconnected(clientId);
-    }
-    lobby.removePlayer(clientId);
+    lobby.disconnectPlayer(clientId);
 
     outgoingQueue->close();  // despierta al Sender bloqueado en pop()
     try {

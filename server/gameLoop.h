@@ -64,7 +64,8 @@ public:
                               const std::string& sessionToken = {},
                               std::shared_ptr<OutgoingQueue> sender = nullptr);
     std::string getSessionToken(const std::string& playerName) const;
-    void onPlayerDisconnected(uint16_t clientId);
+    // Devuelve true si la partida quedó sin jugadores conectados.
+    bool onPlayerDisconnected(uint16_t clientId);
     // Pasa la partida a modo multijugador. Solo el dueño (el creador) puede hacerlo.
     GameResultCode convertToMultiplayer(uint16_t clientId);
 
@@ -86,6 +87,7 @@ public:
     GameWorld& getGameWorld();
     const GameWorld& getGameWorld() const;
 
+    void start() override;
     void run() override;
     void stop() override;
 };
