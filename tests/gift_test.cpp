@@ -227,7 +227,8 @@ TEST(GiftServiceTest, OrphansItemWhenSenderCannotReceiveItBack) {
 }
 
 TEST(GiftWorldTest, OffersAndAcceptsGiftBetweenNearbyPlayers) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
 
@@ -257,7 +258,8 @@ TEST(GiftWorldTest, OffersAndAcceptsGiftBetweenNearbyPlayers) {
 }
 
 TEST(GiftWorldTest, RequiresProximity) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
 
@@ -279,7 +281,8 @@ TEST(GiftWorldTest, RequiresProximity) {
 }
 
 TEST(GiftWorldTest, CannotGiftToDisconnectedRecipient) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
 
@@ -302,7 +305,8 @@ TEST(GiftWorldTest, CannotGiftToDisconnectedRecipient) {
 }
 
 TEST(GiftWorldTest, CannotGiftInitialTool) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
 
@@ -317,7 +321,8 @@ TEST(GiftWorldTest, CannotGiftInitialTool) {
 }
 
 TEST(GiftWorldTest, DropsOrphanedGiftWhenSenderIsFull) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
 
@@ -343,7 +348,8 @@ TEST(GiftWorldTest, DropsOrphanedGiftWhenSenderIsFull) {
 }
 
 TEST(GiftWorldTest, DisconnectCancelsPendingGift) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
 
