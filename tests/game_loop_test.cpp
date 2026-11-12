@@ -55,9 +55,8 @@ TEST(GameLoopTest, RoutesCommandOnlyToPlayersGame) {
     GameLoop gameLoop(config, info);
     ASSERT_TRUE(gameLoop.addPlayer(FIRST_PLAYER_ID, "player-one"));
 
-    Player* player = gameLoop.getPlayer(FIRST_PLAYER_ID);
-    ASSERT_NE(player, nullptr);
-    player->setReadyForNextDay(true);
+    ASSERT_TRUE(gameLoop.withPlayer(FIRST_PLAYER_ID,
+                                    [](Player& player) { player.setReadyForNextDay(true); }));
 
     std::promise<bool> routingResult;
     std::future<bool> routingFuture = routingResult.get_future();
@@ -109,6 +108,38 @@ TEST(GameLoopTest, SendsSnapshotsToConnectedPlayers) {
     EXPECT_NE(message, nullptr);
 }
 
+TEST(GameLoopTest, CanRestartAfterStopping) {
+    constexpr uint16_t PLAYER_ID = 40;
+    constexpr uint16_t OTHER_PLAYER_ID = 41;
+
+    const GameConfig config = makeTestConfig();
+    GameInfo info;
+    info.id = 1;
+    info.gameName = "test-game";
+    info.ownerName = "player-one";
+    info.maxPlayers = 4;
+
+    GameLoop gameLoop(config, info);
+    ASSERT_TRUE(gameLoop.addPlayer(PLAYER_ID, "player-one"));
+    gameLoop.start();
+    gameLoop.stop();
+    gameLoop.join();
+    ASSERT_FALSE(gameLoop.is_alive());
+
+    std::promise<bool> routingResult;
+    std::future<bool> routingFuture = routingResult.get_future();
+    ASSERT_TRUE(gameLoop.pushCommand(std::make_unique<RoutingProbeCommand>(
+            PLAYER_ID, PLAYER_ID, OTHER_PLAYER_ID, routingResult)));
+
+    gameLoop.start();
+    const std::future_status status = routingFuture.wait_for(std::chrono::milliseconds(500));
+    gameLoop.stop();
+    gameLoop.join();
+
+    ASSERT_EQ(status, std::future_status::ready);
+    EXPECT_TRUE(routingFuture.get());
+}
+
 TEST(GameLoopTest, AllowsAndDeniesJoiningBasedOnRules) {
     const GameConfig config = makeTestConfig();
     GameInfo info;
@@ -127,9 +158,13 @@ TEST(GameLoopTest, AllowsAndDeniesJoiningBasedOnRules) {
     // Reconnecting connected player is invalid
     EXPECT_EQ(gameLoop.joinPlayer(4, "owner"), GameResultCode::INVALID_OPERATION);
 
-    // Disconnecting and reconnecting works
+    // Disconnecting and reconnecting works only with the player's session token
+    const std::string ownerToken = gameLoop.getSessionToken("owner");
+    ASSERT_FALSE(ownerToken.empty());
     gameLoop.onPlayerDisconnected(1);
-    EXPECT_EQ(gameLoop.joinPlayer(5, "owner"), GameResultCode::OK);
+    EXPECT_EQ(gameLoop.joinPlayer(5, "owner"), GameResultCode::INVALID_SESSION);
+    EXPECT_EQ(gameLoop.joinPlayer(5, "owner", "not-the-token"), GameResultCode::INVALID_SESSION);
+    EXPECT_EQ(gameLoop.joinPlayer(5, "owner", ownerToken), GameResultCode::OK);
 
     // Finished game rejects join
     gameLoop.finish();

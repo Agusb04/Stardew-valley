@@ -76,7 +76,8 @@ TEST(ChatServiceTest, TruncatesLongMessages) {
 }
 
 TEST(ChatWorldTest, BroadcastsChatFromConnectedPlayer) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
 
@@ -91,7 +92,8 @@ TEST(ChatWorldTest, BroadcastsChatFromConnectedPlayer) {
 }
 
 TEST(ChatWorldTest, RoutesPrivateChatByUsername) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
 
@@ -106,7 +108,8 @@ TEST(ChatWorldTest, RoutesPrivateChatByUsername) {
 }
 
 TEST(ChatWorldTest, IgnoresPrivateChatToUnknownPlayer) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
 
     EXPECT_FALSE(world.sendChat(1, "@nadie hola"));
@@ -114,7 +117,8 @@ TEST(ChatWorldTest, IgnoresPrivateChatToUnknownPlayer) {
 }
 
 TEST(ChatWorldTest, IgnoresChatFromDisconnectedPlayer) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
     world.disconnectPlayer(1);
@@ -124,7 +128,8 @@ TEST(ChatWorldTest, IgnoresChatFromDisconnectedPlayer) {
 }
 
 TEST(ChatWorldTest, SupportsExplicitPrivateChat) {
-    GameWorld world(makeTestConfig());
+    const GameConfig config = makeTestConfig();
+    GameWorld world(config);
     ASSERT_TRUE(world.addPlayer(1, "juan"));
     ASSERT_TRUE(world.addPlayer(2, "ana"));
 

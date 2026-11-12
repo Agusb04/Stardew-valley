@@ -415,10 +415,12 @@ TEST(CommunityCenterGameWorldTest, MoneyRewardActivatesNextDayMarketDiscount) {
 
     player->setReadyForNextDay(true);
     world.updateTick(TICK_SECONDS);
+    world.updateTick(TICK_SECONDS);
     EXPECT_EQ(world.getCurrentDay(), SECOND_DAY);
     EXPECT_TRUE(world.isMarketRewardActive());
 
     player->setReadyForNextDay(true);
+    world.updateTick(TICK_SECONDS);
     world.updateTick(TICK_SECONDS);
     EXPECT_EQ(world.getCurrentDay(), THIRD_DAY);
     EXPECT_FALSE(world.isMarketRewardActive());

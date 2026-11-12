@@ -1,26 +1,43 @@
 #include "LobbyScreen.h"
 
-#include <QDebug>
 #include <QHBoxLayout>
+#include <QListWidget>
+#include <QPushButton>
 #include <QVBoxLayout>
+#include <vector>
 
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteLineEdit.h"
 #include "ui/utils/SpriteUtils.h"
 
+namespace LobbyScreenConstants {
+constexpr int MAX_LENGTH_NAME = 20;
+constexpr int MAX_LENGTH_INVITE_CODE = 10;
+constexpr int GAMES_LIST_MAX_WIDTH = 520;
+}  // namespace LobbyScreenConstants
+
 LobbyScreen::LobbyScreen(QWidget* parent): BaseScreen(parent) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
+    nameInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, this);
+    nameInput->setPlaceholderText("NOMBRE DE JUGADOR");
+    nameInput->setMaxLength(LobbyScreenConstants::MAX_LENGTH_NAME);
+    nameInput->setAlignment(Qt::AlignCenter);
+    nameInput->setFocusPolicy(Qt::StrongFocus);
 
+    // Las partidas se unen con el código de invitación que muestra quien la creó.
     codeInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, this);
-
-    // Configuración para poder escribir cómodamente
-    codeInput->setPlaceholderText("CÓDIGO");
-    codeInput->setMaxLength(10);
+    codeInput->setPlaceholderText("CÓDIGO DE INVITACIÓN");
+    codeInput->setMaxLength(LobbyScreenConstants::MAX_LENGTH_INVITE_CODE);
     codeInput->setAlignment(Qt::AlignCenter);
     codeInput->setFocusPolicy(Qt::StrongFocus);
 
+    gamesList = new QListWidget(this);
+    gamesList->setMaximumWidth(LobbyScreenConstants::GAMES_LIST_MAX_WIDTH);
+    gamesList->setMinimumHeight(120);
+
+    refreshButton = new QPushButton("Actualizar lista", this);
 
     QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
     SpriteUtils::ButtonStateRects joinRects =
@@ -30,42 +47,55 @@ LobbyScreen::LobbyScreen(QWidget* parent): BaseScreen(parent) {
                                   joinRects.pressed, joinRects.disabled, this);
     joinButton->setFixedSize(290, 58);
 
-    // 4. Layout Central (Centra el input y el botón en pantalla)
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(40, 40, 40, 40);
 
-    mainLayout->addStretch(2);
+    mainLayout->addStretch(1);
 
     QVBoxLayout* centerLayout = new QVBoxLayout();
     centerLayout->setSpacing(20);
+    centerLayout->addWidget(gamesList, 0, Qt::AlignCenter);
+    centerLayout->addWidget(refreshButton, 0, Qt::AlignCenter);
+    centerLayout->addWidget(nameInput, 0, Qt::AlignCenter);
     centerLayout->addWidget(codeInput, 0, Qt::AlignCenter);
     centerLayout->addWidget(joinButton, 0, Qt::AlignCenter);
 
     mainLayout->addLayout(centerLayout);
-    mainLayout->addStretch(2);
-
+    mainLayout->addStretch(1);
 
     addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
 
-
     connect(joinButton, &QPushButton::clicked, this, &LobbyScreen::joinGame);
-
-
     connect(codeInput, &QLineEdit::returnPressed, this, &LobbyScreen::joinGame);
+    connect(refreshButton, &QPushButton::clicked, this, &LobbyScreen::refreshRequested);
+}
+
+void LobbyScreen::onEnter() {
+    emit refreshRequested();
+    nameInput->setFocus(Qt::OtherFocusReason);
+}
+
+void LobbyScreen::setGames(const std::vector<GameInfo>& games) {
+    gamesList->clear();
+    for (const GameInfo& game: games) {
+        const QString text = QString("%1  (%2)  %3/%4 jugadores")
+                                     .arg(QString::fromStdString(game.gameName))
+                                     .arg(QString::fromStdString(game.ownerName))
+                                     .arg(game.currentPlayers)
+                                     .arg(game.maxPlayers);
+        gamesList->addItem(text);
+    }
 }
 
 void LobbyScreen::joinGame() {
-    // Obtener el texto que escribió el usuario sin espacios extras
-    QString roomCode = codeInput->text().trimmed();
+    const QString playerName = nameInput->text().trimmed();
+    nameInput->setErrorState(playerName.isEmpty());
 
-    if (roomCode.isEmpty()) {
-        // Muestra el sprite rojo/resaltado de error si no escribió nada
-        codeInput->setErrorState(true);
+    const QString inviteCode = codeInput->text().trimmed();
+    codeInput->setErrorState(inviteCode.isEmpty());
+
+    if (playerName.isEmpty() || inviteCode.isEmpty()) {
         return;
     }
-
-    // Quitar estado de error si el código es válido
-    codeInput->setErrorState(false);
-
-    qDebug() << "Uniéndose a la sala con el código:" << roomCode;
+    emit joinRequested(inviteCode, playerName);
 }

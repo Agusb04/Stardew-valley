@@ -11,7 +11,7 @@
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteUtils.h"
 
-enum class ScreenType { MainMenu, Lobby, CreateGame, Settings };
+enum class ScreenType { MainMenu, Lobby, CreateGame, Settings, InGame };
 
 class BaseScreen: public QWidget {
     Q_OBJECT

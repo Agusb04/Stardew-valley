@@ -3,6 +3,6 @@
 
 #include <cstdint>
 
-enum class GameState : uint8_t { ACTIVE, PAUSED, FINISHED };
+enum class GameState : uint8_t { ACTIVE, DAY_ENDING, PAUSED, FINISHED };
 
 #endif

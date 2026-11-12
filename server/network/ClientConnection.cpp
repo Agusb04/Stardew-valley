@@ -1,6 +1,5 @@
 #include "ClientConnection.h"
 
-#include <iostream>
 #include <utility>
 
 #include "server/lobby/Lobby.h"
@@ -18,7 +17,7 @@ ClientConnection::ClientConnection(Socket&& socket, const GameCommandFactory& ga
         lobby(lobby),
         receiver(protocol, outgoingQueue, game_factory, lobby_command_factory, lobby, client_id,
                  [this]() { stop(); }),
-        sender(protocol, *outgoingQueue, [this]() { stop(); }),
+        sender(protocol, outgoingQueue, [this]() { stop(); }),
         clientId(client_id),
         onDisconnect(std::move(on_disconnect)) {}
 
@@ -35,17 +34,13 @@ void ClientConnection::stop() {
     receiver.stop();
     sender.stop();
 
-    GameLoop* gameLoop = receiver.getGameLoop();
-    if (gameLoop) {
-        gameLoop->onPlayerDisconnected(clientId);
-    }
-    lobby.removePlayer(clientId);
+    lobby.disconnectPlayer(clientId);
 
     outgoingQueue->close();  // despierta al Sender bloqueado en pop()
     try {
         protocol.shutdown();  // despierta al Receiver bloqueado en recv()
-    } catch (const std::exception& e) {
-        std::cerr << "Error shutting down socket: " << e.what() << std::endl;
+    } catch (const std::exception&) {
+        // El peer ya cerró el socket (ENOTCONN): no hay nada que despertar.
     }
 
     if (onDisconnect) {

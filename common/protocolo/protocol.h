@@ -2,9 +2,16 @@
 #define PROTOCOLO_H
 
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 
 #include "../networking/socket.h"
+
+// El peer cerró la conexión: es una condición esperada, no un error del protocolo.
+class ConnectionClosedError: public std::runtime_error {
+public:
+    explicit ConnectionClosedError(const std::string& what): std::runtime_error(what) {}
+};
 
 class Protocol {
 protected:

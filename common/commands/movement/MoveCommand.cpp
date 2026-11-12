@@ -20,5 +20,5 @@ void MoveCommand::execute(GameWorld& world) {
             break;
     }
 
-    world.movePlayer(clientId, dx, dy, 1.0f);
+    world.movePlayerByCommand(clientId, dx, dy);
 }

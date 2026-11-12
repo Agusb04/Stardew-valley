@@ -14,6 +14,9 @@
 
 namespace CreateGameScreenConstants {
 constexpr int_fast64_t MAX_LENGTH_NAME = 20;
+constexpr int MIN_PLAYERS = 1;
+constexpr int MAX_PLAYERS = 8;
+constexpr int DEFAULT_PLAYERS = 4;
 }  // namespace CreateGameScreenConstants
 
 // Lista de índices válidos (no transparentes) en la textura Hairstyles.png
@@ -61,6 +64,13 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
         updatePreview();
     });
 
+    // Tamaño de la partida que se va a crear (el servidor puede acotarlo)
+    maxPlayersInput = new QSpinBox(this);
+    maxPlayersInput->setRange(CreateGameScreenConstants::MIN_PLAYERS,
+                              CreateGameScreenConstants::MAX_PLAYERS);
+    maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
+    maxPlayersInput->setPrefix("Jugadores máx.: ");
+
     // 3. Cuadro de Previsualización (con tamaño dinámico)
     previewLabel = new QLabel(this);
     previewLabel->setMinimumSize(200, 200);
@@ -77,6 +87,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     formLayout->addWidget(pantsSelector, 0, Qt::AlignCenter);
     formLayout->addWidget(hatSelector, 0, Qt::AlignCenter);
     formLayout->addWidget(accessorySelector, 0, Qt::AlignCenter);
+    formLayout->addWidget(maxPlayersInput, 0, Qt::AlignCenter);
 
     // 5. Botón de Confirmación
     QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
@@ -110,6 +121,8 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     updatePreview();
 }
 
+void CharacterCreationScreen::onEnter() { nameInput->setFocus(Qt::OtherFocusReason); }
+
 void CharacterCreationScreen::resizeEvent(QResizeEvent* event) {
     BaseScreen::resizeEvent(event);
     updatePreview();
@@ -138,6 +151,5 @@ void CharacterCreationScreen::confirm() {
     }
 
     nameInput->setErrorState(false);
-    emit characterCreated(config);
-    emit requestScreenChange(ScreenType::Lobby);
+    emit characterCreated(config, maxPlayersInput->value());
 }

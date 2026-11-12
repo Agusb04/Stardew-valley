@@ -2,11 +2,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <random>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -22,17 +22,26 @@
 #include "common/snapshots/Snapshot.h"
 #include "server/gameMode.h"
 #include "server/gameState.h"
-#include "server/model/community/communityCenter.h"
+#include "server/model/community/communityCenterService.h"
 #include "server/model/dungeon/dungeon.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
-#include "server/model/items/groundItem.h"
+#include "server/model/items/groundItemService.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/merchants/npcInteractionService.h"
+#include "server/model/notifications/notificationBus.h"
+#include "server/model/players/playerActionService.h"
+#include "server/model/players/playerService.h"
 #include "server/model/social/chatService.h"
 #include "server/model/social/giftService.h"
+#include "server/model/social/socialService.h"
+#include "server/model/world/worldClock.h"
+#include "server/model/world/worldProgressionService.h"
 
 class GameWorld {
+public:
+    using DayEndSaveCallback = std::function<void(const Snapshot&)>;
+
 private:
     // La config vive fuera del mundo (en el main del servidor) y debe sobrevivirlo.
     const GameConfig& config;
@@ -44,48 +53,28 @@ private:
     Farm farm;
     Dungeon dungeon;
     GameMap gameMap;
+    PlayerService playerService;
     NpcInteractionService npcInteractions;
-    CommunityCenter communityCenter;
 
-    std::unordered_map<uint16_t, Player> players;
-    std::unordered_set<uint16_t> connectedPlayers;
-    std::vector<GroundItem> groundItems;
-    std::vector<Notification> pendingNotifications;
+    GroundItemService groundItems;
+    NotificationBus notifications;
     ChatService chat;
-    GiftService gifts;
+    CommunityCenterService communityCenterService;
+    SocialService social;
     std::mt19937 rng{std::random_device{}()};
+    PlayerActionService playerActions;
 
     // Reloj del juego. La duracion del dia sale de GameRulesConfig.
-    float dayDurationSeconds;
-    float currentDayTimeSeconds{0.0f};
-    uint32_t currentDay{1};
+    WorldClock clock;
+    WorldProgressionService progression;
     uint32_t snapshotTickId{0};
-    bool marketRewardPending{false};
-    bool marketRewardActive{false};
-    uint32_t marketRewardDay{0};
 
     std::optional<Snapshot> lastSnapshot;
+    DayEndSaveCallback dayEndSaveCallback;
 
-    bool checkAllPlayersReady() const;
-    void advanceToNextDay();
-    void updateEnemyCombat(float deltaTime);
     void collectFarmNotifications();
-    void dropItem(const ItemStack& stack, const MapPosition& position);
-    void drainOrphanedGiftItems();
-    float getSecondsPerGameHour() const { return dayDurationSeconds / GAME_HOURS_PER_DAY; }
 
-    bool isNearCommunityCenter(const Player& player) const;
-    void notifyCommunityCenter(uint16_t playerId, const std::string& message);
-    void notifyCommunityCenterToAll(const std::string& message);
-    void applyBundleReward(BundleId id);
     void handleBundleEvent(BundleId id, const BundleEvent& event);
-    void giveItemToAll(const ItemStack& stack);
-    void giveGoldToAll(uint32_t amount);
-    void giveAnimalReward();
-    void updateMarketModifiers();
-    bool levelHasSkull(uint8_t dungeonLevel);
-    BundleEvent registerEnemyDefeat(const Enemy& enemy, uint8_t dungeonLevel);
-    std::string communityCenterStatus() const;
 
 public:
     explicit GameWorld(const GameConfig& config);
@@ -94,25 +83,31 @@ public:
     GameWorld(const GameWorld&) = delete;
     GameWorld& operator=(const GameWorld&) = delete;
 
-    GameWorld(GameWorld&&) = default;
-    GameWorld& operator=(GameWorld&&) = default;
+    GameWorld(GameWorld&&) = delete;
+    GameWorld& operator=(GameWorld&&) = delete;
 
     // Crea al jugador con la config, el spawn de la granja y el oro inicial aleatorio.
     // Devuelve false si la partida esta llena (game.max_players) o el id ya existe.
-    bool addPlayer(uint16_t id, const std::string& name);
+    bool addPlayer(uint16_t id, const std::string& name,
+                   const CharacterAppearance& appearance = {});
     void removePlayer(uint16_t id);
     void disconnectPlayer(uint16_t id);
     bool reconnectPlayer(uint16_t oldId, uint16_t newId);
     Player* getPlayer(uint16_t id);
     const Player* getPlayer(uint16_t id) const;
     std::optional<uint16_t> findPlayerByName(const std::string& name) const;
-    const std::unordered_map<uint16_t, Player>& getPlayers() const { return players; }
+    const std::unordered_map<uint16_t, Player>& getPlayers() const {
+        return playerService.getPlayers();
+    }
 
     bool isPlayerConnected(uint16_t id) const;
-    bool hasConnectedPlayers() const { return !connectedPlayers.empty(); }
-    std::size_t getConnectedPlayerCount() const { return connectedPlayers.size(); }
+    bool hasConnectedPlayers() const { return playerService.hasConnectedPlayers(); }
+    std::size_t getConnectedPlayerCount() const {
+        return playerService.getConnectedPlayerCount();
+    }
 
     GameState getState() const { return state; }
+    bool isDayEnding() const { return state == GameState::DAY_ENDING; }
     GameMode getMode() const { return mode; }
     void setMode(GameMode newMode) { mode = newMode; }
     void activate() { state = GameState::ACTIVE; }
@@ -130,22 +125,29 @@ public:
     const GameMap& getGameMap() const { return gameMap; }
     NpcInteractionService& getNpcInteractions() { return npcInteractions; }
     const NpcInteractionService& getNpcInteractions() const { return npcInteractions; }
-    CommunityCenter& getCommunityCenter() { return communityCenter; }
-    const CommunityCenter& getCommunityCenter() const { return communityCenter; }
-    bool isMarketRewardActive() const { return marketRewardActive; }
+    CommunityCenter& getCommunityCenter() { return communityCenterService.getCommunityCenter(); }
+    const CommunityCenter& getCommunityCenter() const {
+        return communityCenterService.getCommunityCenter();
+    }
+    bool isMarketRewardActive() const { return communityCenterService.isMarketRewardActive(); }
 
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).
-    const std::vector<GroundItem>& getGroundItems() const { return groundItems; }
+    const std::vector<GroundItem>& getGroundItems() const { return groundItems.getItems(); }
 
     // Notificaciones pendientes de enviar al cliente.
-    const std::vector<Notification>& getNotifications() const { return pendingNotifications; }
+    const std::vector<Notification>& getNotifications() const { return notifications.getPending(); }
     std::vector<Notification> takeNotifications();
+    // Encola una notificación para los jugadores que estén en su zona y nivel.
+    void queueNotification(const Notification& notification);
 
     // Avance de la simulacion (llamado en cada tick del Game Loop)
     void updateTick(float deltaTime);
 
     // Movimiento y cambio de zona sincronizados con GameMap.
     bool movePlayer(uint16_t id, float dx, float dy, float deltaTime);
+    // Movimiento pedido por un cliente: avanza un paso fijo, pero solo si el jugador acumuló
+    // tiempo de movimiento suficiente. Limita la velocidad sin importar cuántos comandos lleguen.
+    bool movePlayerByCommand(uint16_t id, float dx, float dy);
     bool changePlayerZone(uint16_t id, const MapPosition& destination);
 
     // Planta en el tile inmediatamente delante del jugador, según su orientación,
@@ -153,6 +155,7 @@ public:
     bool plantCrop(uint16_t playerId, CropSpecies species);
 
     // Acciones de los comandos de juego.
+    bool selectSlot(uint16_t playerId, uint8_t slot);
     bool useTool(uint16_t playerId, Tools tool);
     bool harvestCrop(uint16_t playerId);
     bool collectAnimalProduct(uint16_t playerId);
@@ -182,13 +185,15 @@ public:
     std::vector<PendingGiftResult> takePendingGiftResults();
 
     // Getters del estado del mundo
-    uint32_t getCurrentDay() const { return currentDay; }
-    float getDayTimeSeconds() const { return currentDayTimeSeconds; }
-    uint8_t getHour() const;
-    uint8_t getMinute() const;
+    uint32_t getCurrentDay() const { return clock.getCurrentDay(); }
+    float getDayTimeSeconds() const { return clock.getDayTimeSeconds(); }
+    uint8_t getHour() const { return clock.getHour(); }
+    uint8_t getMinute() const { return clock.getMinute(); }
 
     Snapshot makeSnapshot(std::optional<uint16_t> viewerId = std::nullopt,
                           bool includeDisconnected = true) const;
+    // Se invoca una sola vez por transición de fin de día, antes de avanzar al día siguiente.
+    void setDayEndSaveCallback(DayEndSaveCallback callback);
     void setLastSnapshot(Snapshot snapshot);
     const std::optional<Snapshot>& getLastSnapshot() const { return lastSnapshot; }
 

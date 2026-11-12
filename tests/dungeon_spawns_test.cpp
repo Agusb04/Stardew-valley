@@ -1,6 +1,15 @@
+#include <type_traits>
+
 #include "gtest/gtest.h"
 #include "server/model/dungeon/dungeon.h"
 #include "server/model/gameWorld.h"
+
+static_assert(!std::is_copy_constructible_v<Dungeon>);
+static_assert(!std::is_move_constructible_v<Dungeon>);
+static_assert(!std::is_copy_constructible_v<GameWorld>);
+static_assert(!std::is_move_constructible_v<GameWorld>);
+static_assert(!std::is_copy_constructible_v<Farm>);
+static_assert(!std::is_move_constructible_v<Farm>);
 
 TEST(DungeonSpawnsTest, EmptyConfigProducesNoSpawnsAndDoesNotThrow) {
     const GameConfig config;

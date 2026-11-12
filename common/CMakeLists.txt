@@ -7,6 +7,7 @@ target_sources(taller_common
     commands/action/CollectAnimalProductCommand.cpp
     commands/action/HarvestCropCommand.cpp
     commands/action/PlantCropCommand.cpp
+    commands/action/SelectSlotCommand.cpp
     commands/action/UseToolCommand.cpp
     commands/chat/ChatCommand.cpp
     commands/community/AcceptEndDayCommand.cpp
@@ -33,6 +34,7 @@ target_sources(taller_common
     commands/action/CollectAnimalProductCommand.h
     commands/action/HarvestCropCommand.h
     commands/action/PlantCropCommand.h
+    commands/action/SelectSlotCommand.h
     commands/action/UseToolCommand.h
     commands/chat/ChatCommand.h
     commands/community/AcceptEndDayCommand.h
@@ -46,22 +48,28 @@ target_sources(taller_common
     constants/lobby/GameInfo.h
     constants/lobby/GameResultCode.h
     constants/lobby/LobbyOperation.h
+    constants/lobby/JoinGameResult.h
     constants/lobby/LobbyResponses.h
     constants/lobby/LobbyTexts.h
     constants/model/AnimalType.h
     constants/model/BundleId.h
+    constants/model/CharacterAppearance.h
     constants/model/CropSpecies.h
     constants/model/CropState.h
     constants/model/Direction.h
     constants/model/DungeonLimits.h
     constants/model/EnemyType.h
+    constants/model/EntityType.h
     constants/model/ItemType.h
     constants/model/MapZone.h
     constants/model/MineralType.h
     constants/model/NotificationType.h
     constants/model/PlayerState.h
     constants/model/PointOfInterest.h
+    constants/model/MapLayout.h
+    constants/model/MovementLimits.h
     constants/model/Position.h
+    constants/model/StartingLoadout.h
     constants/model/QualityLevel.h
     constants/model/SoilState.h
     constants/model/Tools.h
@@ -77,9 +85,11 @@ target_sources(taller_common
     networking/socket.h
     notifications/Notification.h
     protocolo/protocol.h
+    protocolo/ServerOperation.h
     queue.h
     snapshots/CommunityCenterDTO.h
     snapshots/EntityDTO.h
+    snapshots/GroundItemDTO.h
     snapshots/ItemDTO.h
     snapshots/PlayerDTO.h
     snapshots/Snapshot.h

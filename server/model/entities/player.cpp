@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
+#include "common/constants/model/StartingLoadout.h"
 #include "common/items/ItemCatalog.h"
 
 namespace {
@@ -15,10 +17,21 @@ constexpr float LOW_HEALTH_RATIO = 0.20f;          // Vida <= 20% -> mitad de ef
 constexpr float PENALIZED_MULTIPLIER = 0.5f;       // Mitad de velocidad / efectividad
 constexpr float NOT_IN_BED_RECOVERY_RATIO = 0.5f;  // Sin dormir en la cama: recupera la mitad
 
+// Toma nombre y tipo del catálogo para que el id, el nombre y el tipo nunca queden desalineados.
+ItemStack makeStartingTool(ItemId id) {
+    const ItemDefinition* definition = ItemCatalog::getInstance().getDefinition(id);
+    if (definition == nullptr) {
+        throw std::logic_error("Herramienta inicial ausente del catálogo de ítems");
+    }
+    return ItemStack{
+            {static_cast<uint16_t>(id), definition->name, definition->type, true, QualityLevel{}}};
+}
+
 }  // namespace
 
 Player::Player(uint16_t id, std::string name, Position startingPosition,
-               uint32_t startingGoldenCoins, const PlayerConfig& config):
+               uint32_t startingGoldenCoins, const PlayerConfig& config,
+               CharacterAppearance appearance):
         id(id),
         name(std::move(name)),
         mapPosition{startingPosition, MapZone::FARM, 0},
@@ -28,12 +41,11 @@ Player::Player(uint16_t id, std::string name, Position startingPosition,
         currentEnergy(config.initial_energy),
         weaponDamage(config.weapon_damage),
         movementSpeed(config.movement_speed),
-        goldenCoins(startingGoldenCoins) {
-    inventory.addItem(ItemStack{{1, "Pico", ItemType::TOOL_PICKAXE, true, QualityLevel{}}});
-    inventory.addItem(
-            ItemStack{{2, "Regadera", ItemType::TOOL_WATERING_CAN, true, QualityLevel{}}});
-    inventory.addItem(ItemStack{{3, "Pala", ItemType::TOOL_SHOVEL, true, QualityLevel{}}});
-    inventory.addItem(ItemStack{{4, "Espada", ItemType::TOOL_SWORD, true, QualityLevel{}}});
+        goldenCoins(startingGoldenCoins),
+        appearance(appearance) {
+    for (const ItemId toolId: STARTING_TOOLS) {
+        inventory.addItem(makeStartingTool(toolId));
+    }
 }
 
 void Player::updateStates() {
@@ -132,7 +144,15 @@ void Player::startNewDay(bool sleptInBed) {
 
 void Player::setReadyForNextDay(bool ready) { readyForNextDay = ready; }
 
-bool Player::isReadyForNextDay() const { return readyForNextDay || isUnconscious; }
+bool Player::isReadyForNextDay() const { return readyForNextDay; }
+
+bool Player::selectSlot(uint8_t slot) {
+    if (slot >= INVENTORY_CAPACITY) {
+        return false;
+    }
+    selectedSlot = slot;
+    return true;
+}
 
 void Player::addGoldenCoins(uint32_t amount) {
     const uint64_t total = static_cast<uint64_t>(goldenCoins) + amount;

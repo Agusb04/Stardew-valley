@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "ItemDTO.h"
+#include "common/constants/model/CharacterAppearance.h"
 // DTO para representar a los jugadores conectados
 struct PlayerDTO {
     uint16_t id{0};
@@ -20,5 +21,8 @@ struct PlayerDTO {
     uint32_t gold{0};
     uint8_t selectedSlot{0};         // Slot de la hotbar actualmente seleccionado (0 a 8)
     std::vector<ItemDTO> inventory;  // Se completa únicamente para el jugador dueño de este cliente
+    CharacterAppearance appearance;
+    uint8_t zone{0};          // Mapeado a MapZone.h
+    uint8_t dungeonLevel{0};  // Nivel actual si zone == DUNGEON
 };
 #endif  // PLAYER_DTO_H

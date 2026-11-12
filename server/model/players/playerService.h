@@ -1,0 +1,52 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <random>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+
+#include "common/config/game_config.h"
+#include "common/constants/model/CharacterAppearance.h"
+#include "server/model/entities/player.h"
+#include "server/model/map/gameMap.h"
+
+class PlayerService {
+public:
+    PlayerService(const GameConfig& config, GameMap& gameMap);
+
+    bool addPlayer(uint16_t id, const std::string& name, const CharacterAppearance& appearance,
+                   std::size_t maxPlayers);
+    void removePlayer(uint16_t id);
+    void disconnectPlayer(uint16_t id);
+    bool reconnectPlayer(uint16_t oldId, uint16_t newId);
+
+    Player* getPlayer(uint16_t id);
+    const Player* getPlayer(uint16_t id) const;
+    std::optional<uint16_t> findPlayerByName(const std::string& name) const;
+
+    std::unordered_map<uint16_t, Player>& getPlayers() { return players; }
+    const std::unordered_map<uint16_t, Player>& getPlayers() const { return players; }
+    const std::unordered_set<uint16_t>& getConnectedPlayers() const { return connectedPlayers; }
+
+    bool isPlayerConnected(uint16_t id) const;
+    bool hasConnectedPlayers() const { return !connectedPlayers.empty(); }
+    std::size_t getConnectedPlayerCount() const { return connectedPlayers.size(); }
+
+    bool movePlayer(uint16_t id, float dx, float dy, float deltaTime);
+    bool movePlayerByCommand(uint16_t id, float dx, float dy);
+    void advanceMoveBudgets(float deltaTime);
+
+    bool selectSlot(uint16_t id, uint8_t slot);
+    bool acceptEndDay(uint16_t id);
+
+private:
+    const GameConfig& config;
+    GameMap& gameMap;
+    std::unordered_map<uint16_t, Player> players;
+    std::unordered_map<uint16_t, float> moveBudgetSeconds;
+    std::unordered_set<uint16_t> connectedPlayers;
+    std::mt19937 rng{std::random_device{}()};
+};

@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -15,6 +16,7 @@
 #include "common/config/game_config.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
+#include "common/constants/model/CharacterAppearance.h"
 #include "common/queue.h"
 #include "common/snapshots/Snapshot.h"
 #include "common/thread.h"
@@ -30,7 +32,9 @@ private:
     std::atomic<bool> stopped{false};
     GameWorld gameWorld;
     Queue<std::unique_ptr<GameCommand>> commandQueue;
+    std::unordered_map<std::string, std::string> sessionTokens;  // nombre -> token
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
+    GameState lastDayEndState{GameState::ACTIVE};
 
 public:
     GameLoop(const GameConfig& config, const GameInfo& info);
@@ -44,10 +48,12 @@ public:
     void addSender(uint16_t clientId, std::shared_ptr<OutgoingQueue> sender);
     void removeSender(uint16_t clientId);
 
-    void pushCommand(std::unique_ptr<GameCommand> command);
+    // Devuelve false si la cola de comandos está llena (el comando se descarta).
+    bool pushCommand(std::unique_ptr<GameCommand> command);
     bool processPendingCommands();
 
     void updateTick(float deltaTime);
+    void sendDayEndMessages();
     void sendSnapshots();
     void sendNotifications();
     void sendChatMessages();
@@ -55,10 +61,19 @@ public:
     std::vector<std::pair<uint16_t, Snapshot>> makeSnapshots() const;
 
     bool addPlayer(uint16_t playerId, const std::string& playerName,
-                   std::shared_ptr<OutgoingQueue> sender = nullptr);
+                   std::shared_ptr<OutgoingQueue> sender = nullptr,
+                   const CharacterAppearance& appearance = {});
+    // Un jugador nuevo recibe un token de sesión (ver getSessionToken). Para reconectarse a un
+    // jugador desconectado hay que presentar ese token.
     GameResultCode joinPlayer(uint16_t playerId, const std::string& playerName,
-                              std::shared_ptr<OutgoingQueue> sender = nullptr);
-    void onPlayerDisconnected(uint16_t clientId);
+                              const std::string& sessionToken = {},
+                              std::shared_ptr<OutgoingQueue> sender = nullptr,
+                              const CharacterAppearance& appearance = {});
+    std::string getSessionToken(const std::string& playerName) const;
+    // Devuelve true si la partida quedó sin jugadores conectados.
+    bool onPlayerDisconnected(uint16_t clientId);
+    // Pasa la partida a modo multijugador. Solo el dueño (el creador) puede hacerlo.
+    GameResultCode convertToMultiplayer(uint16_t clientId);
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);
 
@@ -70,14 +85,15 @@ public:
     bool isPlayerConnected(uint16_t id) const;
     bool hasConnectedPlayers() const;
     uint32_t getCurrentDay() const;
-    Player* getPlayer(uint16_t id);
-    const Player* getPlayer(uint16_t id) const;
+    std::optional<Player> getPlayerCopy(uint16_t id) const;
+    bool withPlayer(uint16_t id, const std::function<void(Player&)>& fn);
     void finish();
-    const std::optional<Snapshot>& getLastSnapshot() const;
+    std::optional<Snapshot> getLastSnapshot() const;
 
-    GameWorld& getGameWorld();
-    const GameWorld& getGameWorld() const;
+    void withGameWorld(const std::function<void(GameWorld&)>& fn);
+    void withConstGameWorld(const std::function<void(const GameWorld&)>& fn) const;
 
+    void start() override;
     void run() override;
     void stop() override;
 };

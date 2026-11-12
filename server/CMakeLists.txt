@@ -5,10 +5,13 @@ target_sources(taller_server
     gameLoop.cpp
     lobby/Lobby.cpp
     lobby/commands/LobbyCommandFactory.cpp
+    lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.cpp
     lobby/commands/createGame/CreateGameCommand.cpp
     lobby/commands/joinGame/JoinGameCommand.cpp
     lobby/commands/listGames/ListGamesCommand.cpp
+    lobby/commands/quitGame/QuitGameCommand.cpp
     model/community/communityCenter.cpp
+    model/community/communityCenterService.cpp
     model/dungeon/dungeon.cpp
     model/dungeon/dungeonLevel.cpp
     model/entities/enemy.cpp
@@ -19,6 +22,7 @@ target_sources(taller_server
     model/farming/farm.cpp
     model/farming/farmTile.cpp
     model/gameWorld.cpp
+    model/items/groundItemService.cpp
     model/items/itemFactory.cpp
     model/map/gameMap.cpp
     model/merchants/marketCatalog.cpp
@@ -29,8 +33,15 @@ target_sources(taller_server
     model/merchants/tradeMessages.cpp
     model/merchants/tradePriceResolver.cpp
     model/mining/rockNode.cpp
+    model/notifications/notificationBus.cpp
+    model/players/playerActionService.cpp
+    model/players/playerService.cpp
+    model/snapshots/snapshotBuilder.cpp
     model/social/chatService.cpp
     model/social/giftService.cpp
+    model/social/socialService.cpp
+    model/world/worldClock.cpp
+    model/world/worldProgressionService.cpp
     network/acceptor_thread.cpp
     network/ClientConnection.cpp
     network/Receiver.cpp
@@ -44,10 +55,13 @@ target_sources(taller_server
     lobby/Lobby.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h
+    lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.h
     lobby/commands/createGame/CreateGameCommand.h
     lobby/commands/joinGame/JoinGameCommand.h
     lobby/commands/listGames/ListGamesCommand.h
+    lobby/commands/quitGame/QuitGameCommand.h
     model/community/communityCenter.h
+    model/community/communityCenterService.h
     model/dungeon/dungeon.h
     model/dungeon/dungeonLevel.h
     model/entities/enemy.h
@@ -60,12 +74,12 @@ target_sources(taller_server
     model/entities/vampire.h
     model/farming/animal.h
     model/farming/crop.h
-    model/farming/cropTypes.h
     model/farming/farm.h
     model/farming/farmTile.h
     model/gameWorld.h
-    model/items/itemFactory.h
     model/items/groundItem.h
+    model/items/groundItemService.h
+    model/items/itemFactory.h
     model/map/gameMap.h
     model/map/mapTypes.h
     model/merchants/marketCatalog.h
@@ -79,19 +93,28 @@ target_sources(taller_server
     model/merchants/tradeResult.h
     model/mining/rockNode.h
     model/mining/rockTypes.h
+    model/notifications/notificationBus.h
+    model/players/playerActionService.h
+    model/players/playerService.h
+    model/snapshots/snapshotBuilder.h
     model/social/chatService.h
     model/social/giftService.h
+    model/social/socialService.h
+    model/world/worldClock.h
+    model/world/worldProgressionService.h
     network/acceptor_thread.h
     network/ClientConnection.h
+    network/NetworkLimits.h
+    network/RateLimiter.h
     network/Receiver.h
     network/Sender.h
     network/SenderMessages/ChatMessage.h
+    network/SenderMessages/DayEndMessages.h
     network/SenderMessages/GiftOfferMessage.h
     network/SenderMessages/GiftResultMessage.h
     network/SenderMessages/LobbyResponseMessage.h
     network/SenderMessages/NotificationMessage.h
     network/SenderMessages/OutGoingMessages.h
     network/SenderMessages/SnapshotMessage.h
-    protocol/ServerOperation.h
     protocol/ServerProtocol.h
 )

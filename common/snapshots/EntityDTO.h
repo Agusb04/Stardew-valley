@@ -10,5 +10,7 @@ struct EntityDTO {
     uint16_t y{0};
     uint8_t subType{0};
     uint8_t state{0};
+    uint8_t zone{0};          // Mapeado a MapZone.h
+    uint8_t dungeonLevel{0};  // Nivel actual si zone == DUNGEON
 };
 #endif  // ENTITY_DTO_H

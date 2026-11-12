@@ -1,23 +1,31 @@
 #include "server/model/map/gameMap.h"
 
+#include <stdexcept>
 #include <unordered_map>
 
-GameMap::GameMap() { initializeDefaultPois(); }
-// por ahora harcodeadas mas adelante GameMap leera las posiciones directamente desde el archivo de
-// Configuracion/Mapa(.tom o formato editor)
-void GameMap::initializeDefaultPois() {
-    pointsOfInterest[PointOfInterest::FARM_HOUSE] = {{100.0f, 100.0f}, MapZone::FARM, 0};
-    pointsOfInterest[PointOfInterest::PLAYER_BED] = {{105.0f, 105.0f}, MapZone::FARM, 0};
+#include "common/constants/model/DungeonLimits.h"
+#include "common/constants/model/MapLayout.h"
 
-    pointsOfInterest[PointOfInterest::MARKET_PIERRE] = {{200.0f, 300.0f}, MapZone::TOWN_MARKET, 0};
-    pointsOfInterest[PointOfInterest::MARKET_CLINT] = {{250.0f, 300.0f}, MapZone::TOWN_MARKET, 0};
-    pointsOfInterest[PointOfInterest::MARKET_MARNIE] = {{200.0f, 350.0f}, MapZone::TOWN_MARKET, 0};
-    pointsOfInterest[PointOfInterest::MARKET_ROBIN] = {{250.0f, 350.0f}, MapZone::TOWN_MARKET, 0};
+GameMap::GameMap() { initializeDefaultPois(); }
+// Posiciones provisorias (ver MapLayout): más adelante GameMap las leerá de un archivo de mapa.
+void GameMap::initializeDefaultPois() {
+    pointsOfInterest[PointOfInterest::FARM_HOUSE] = {MapLayout::FARM_HOUSE, MapZone::FARM, 0};
+    pointsOfInterest[PointOfInterest::PLAYER_BED] = {MapLayout::PLAYER_BED, MapZone::FARM, 0};
+
+    pointsOfInterest[PointOfInterest::MARKET_PIERRE] = {MapLayout::MARKET_PIERRE,
+                                                        MapZone::TOWN_MARKET, 0};
+    pointsOfInterest[PointOfInterest::MARKET_CLINT] = {MapLayout::MARKET_CLINT,
+                                                       MapZone::TOWN_MARKET, 0};
+    pointsOfInterest[PointOfInterest::MARKET_MARNIE] = {MapLayout::MARKET_MARNIE,
+                                                        MapZone::TOWN_MARKET, 0};
+    pointsOfInterest[PointOfInterest::MARKET_ROBIN] = {MapLayout::MARKET_ROBIN,
+                                                       MapZone::TOWN_MARKET, 0};
 
     pointsOfInterest[PointOfInterest::COMMUNITY_CENTER_ENTRANCE] = {
-            {400.0f, 150.0f}, MapZone::COMMUNITY_CENTER, 0};
+            MapLayout::COMMUNITY_CENTER_ENTRANCE, MapZone::COMMUNITY_CENTER, 0};
 
-    pointsOfInterest[PointOfInterest::DUNGEON_ENTRANCE] = {{50.0f, 50.0f}, MapZone::DUNGEON, 1};
+    pointsOfInterest[PointOfInterest::DUNGEON_ENTRANCE] = {MapLayout::DUNGEON_ENTRANCE,
+                                                           MapZone::DUNGEON, DUNGEON_MIN_LEVEL};
 }
 
 void GameMap::updatePlayerPosition(uint16_t playerId, const MapPosition& newPos) {
@@ -35,7 +43,9 @@ MapPosition GameMap::getPoiPosition(PointOfInterest poi) const {
     if (it != pointsOfInterest.end()) {
         return it->second;
     }
-    return {{0.0f, 0.0f}, MapZone::FARM, 1};
+    // Todos los POI se registran en initializeDefaultPois: llegar acá es un error de programación
+    // y no conviene ocultarlo devolviendo una posición cualquiera.
+    throw std::out_of_range("Punto de interés no registrado en el mapa");
 }
 
 bool GameMap::isPositionWalkable(const MapPosition& pos) {
@@ -45,14 +55,17 @@ bool GameMap::isPositionWalkable(const MapPosition& pos) {
 
     switch (pos.zone) {
         case MapZone::FARM:
-            return pos.position.x <= 1000.0f && pos.position.y <= 1000.0f;
+            return pos.position.x <= MapLayout::FARM_SIZE && pos.position.y <= MapLayout::FARM_SIZE;
         case MapZone::TOWN_MARKET:
-            return pos.position.x <= 800.0f && pos.position.y <= 800.0f;
+            return pos.position.x <= MapLayout::TOWN_MARKET_SIZE &&
+                   pos.position.y <= MapLayout::TOWN_MARKET_SIZE;
         case MapZone::COMMUNITY_CENTER:
-            return pos.position.x <= 600.0f && pos.position.y <= 600.0f;
+            return pos.position.x <= MapLayout::COMMUNITY_CENTER_SIZE &&
+                   pos.position.y <= MapLayout::COMMUNITY_CENTER_SIZE;
         case MapZone::DUNGEON:
-            return pos.position.x <= 500.0f && pos.position.y <= 500.0f &&
-                   (pos.dungeonLevel >= 1 && pos.dungeonLevel <= 10);
+            return pos.position.x <= MapLayout::DUNGEON_SIZE &&
+                   pos.position.y <= MapLayout::DUNGEON_SIZE &&
+                   (pos.dungeonLevel >= DUNGEON_MIN_LEVEL && pos.dungeonLevel <= DUNGEON_MAX_LEVEL);
     }
     return false;
 }

@@ -11,11 +11,6 @@ endif()
 set(CMAKE_CXX_EXTENSIONS ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON) # Genera compile_commands.json para VS Code
 
-# Qt MOC/UIC/RCC auto-generation
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTOUIC ON)
-set(CMAKE_AUTORCC ON)
-
 project(taller_tp
     VERSION 1.0
     HOMEPAGE_URL "https://github.com/URL-HERE"
@@ -27,6 +22,7 @@ option(TALLER_CLIENT "Enable / disable client program." ON)
 option(TALLER_SERVER "Enable / disable server program." ON)
 option(TALLER_EDITOR "Enable / disable editor program." ON)
 option(TALLER_MAKE_WARNINGS_AS_ERRORS "Enable / disable warnings as errors." ON)
+option(TALLER_REQUIRE_GUI "Fail if Qt is missing instead of disabling the client and the editor." OFF)
 
 message(STATUS "CXX Compiler: ${CMAKE_CXX_COMPILER_ID}")
 
@@ -63,7 +59,45 @@ set_project_warnings(taller_common ${TALLER_MAKE_WARNINGS_AS_ERRORS} FALSE)
 
 target_include_directories(taller_common PUBLIC .)
 
-# SDL2 y Qt (cliente y editor)
+# Qt (cliente y editor): el servidor y los tests no lo necesitan. Si Qt no está instalado se
+# deshabilitan el cliente y el editor con un aviso, salvo que se pida lo contrario con
+# -DTALLER_REQUIRE_GUI=ON (lo usan scripts/build.sh y el CI para que la falta de Qt sea un error).
+if(TALLER_CLIENT OR TALLER_EDITOR)
+    # Qt6 con fallback a Qt5
+    find_package(Qt6 COMPONENTS Core Widgets QUIET
+        HINTS /usr/lib/x86_64-linux-gnu/cmake/Qt6
+    )
+    if(Qt6_FOUND)
+        message(STATUS "Using Qt6")
+        set(QT_LIBRARIES Qt6::Core Qt6::Widgets)
+    else()
+        find_package(Qt5 COMPONENTS Core Widgets QUIET
+            HINTS /usr/lib/x86_64-linux-gnu/cmake/Qt5
+        )
+        if(Qt5_FOUND)
+            message(STATUS "Using Qt5")
+            set(QT_LIBRARIES Qt5::Core Qt5::Widgets)
+        endif()
+    endif()
+
+    if(NOT Qt6_FOUND AND NOT Qt5_FOUND)
+        if(TALLER_REQUIRE_GUI)
+            message(FATAL_ERROR "Qt no encontrado (instalar qtbase5-dev o Qt6) y TALLER_REQUIRE_GUI=ON.")
+        endif()
+        message(WARNING "Qt no encontrado: se deshabilitan el cliente y el editor. "
+                        "Instalá qtbase5-dev (o Qt6), o pasá -DTALLER_CLIENT=OFF -DTALLER_EDITOR=OFF "
+                        "para no ver este aviso.")
+        set(TALLER_CLIENT OFF)
+        set(TALLER_EDITOR OFF)
+    else()
+        # Qt MOC/UIC/RCC auto-generation (solo si hay Qt; antes de crear los targets que lo usan)
+        set(CMAKE_AUTOMOC ON)
+        set(CMAKE_AUTOUIC ON)
+        set(CMAKE_AUTORCC ON)
+    endif()
+endif()
+
+# SDL2 (cliente y editor)
 if(TALLER_CLIENT OR TALLER_EDITOR)
     include(FetchContent)
 
@@ -115,21 +149,6 @@ if(TALLER_CLIENT OR TALLER_EDITOR)
     )
 
     FetchContent_MakeAvailable(SDL2 SDL2_image SDL2_mixer SDL2_ttf libSDL2pp)
-
-    # Qt6 con fallback a Qt5
-    find_package(Qt6 COMPONENTS Core Widgets QUIET
-        HINTS /usr/lib/x86_64-linux-gnu/cmake/Qt6
-    )
-    if(Qt6_FOUND)
-        message(STATUS "Using Qt6")
-        set(QT_LIBRARIES Qt6::Core Qt6::Widgets)
-    else()
-        find_package(Qt5 COMPONENTS Core Widgets REQUIRED
-            HINTS /usr/lib/x86_64-linux-gnu/cmake/Qt5
-        )
-        message(STATUS "Using Qt5")
-        set(QT_LIBRARIES Qt5::Core Qt5::Widgets)
-    endif()
 endif()
 
 # Cliente

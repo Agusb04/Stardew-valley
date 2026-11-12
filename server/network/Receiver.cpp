@@ -25,17 +25,26 @@ void Receiver::run() {
     while (should_keep_running()) {
         try {
             const uint8_t operation = protocol.receiveByte();
+            if (!rateLimiter.allow()) {
+                std::cerr << "Client " << clientId << " exceeded the command rate limit. Closing."
+                          << std::endl;
+                break;
+            }
             const auto lobbyOperation = static_cast<LobbyOperation>(operation);
 
             auto lobbyCommand = lobbyFactory.createCommand(clientId, lobbyOperation, protocol);
             if (lobbyCommand) {
                 LobbyCommandResponse response = lobbyCommand->execute(lobby);
                 if (response.success && response.gameId.has_value()) {
-                    GameLoop* loop = lobby.getGameLoop(*response.gameId);
+                    const std::shared_ptr<GameLoop> loop = lobby.getGameLoop(*response.gameId);
                     if (loop) {
                         loop->addSender(clientId, outgoingQueue);
-                        activeGameLoop.store(loop);
+                        activeGameLoop = loop;
                     }
+                }
+                if (response.success && lobbyOperation == LobbyOperation::QUIT_GAME) {
+                    // Ya no pertenece a la partida: sus comandos de juego dejan de enrutarse.
+                    activeGameLoop.reset();
                 }
                 outgoingQueue->push(std::make_unique<LobbyResponseMessage>(lobbyOperation,
                                                                            std::move(response)));
@@ -50,16 +59,21 @@ void Receiver::run() {
                 break;
             }
 
-            GameLoop* gameLoop = activeGameLoop.load();
+            const std::shared_ptr<GameLoop> gameLoop = activeGameLoop.lock();
             if (gameLoop) {
-                gameLoop->pushCommand(std::move(gameCommand));
+                if (!gameLoop->pushCommand(std::move(gameCommand))) {
+                    std::cerr << "Command queue full, closing client " << clientId << "."
+                              << std::endl;
+                    break;
+                }
             } else {
                 std::cerr << "Could not push command for client " << clientId
                           << " (not in a game?)." << std::endl;
             }
-        } catch (const ClosedQueue& e) {
-            std::cerr << "Command queue is closed. Stopping receiver." << std::endl;
-            break;
+        } catch (const ClosedQueue&) {
+            break;  // cierre ordenado: la partida o la conexión se están deteniendo
+        } catch (const ConnectionClosedError&) {
+            break;  // el cliente se desconectó
         } catch (const std::exception& e) {
             std::cerr << "Error receiving command: " << e.what() << std::endl;
             break;
