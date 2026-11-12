@@ -43,16 +43,22 @@ std::string Lobby::generateInviteCode() {
 }
 
 void Lobby::stopAll() {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-    for (auto& [id, loop]: games) {
-        if (loop) {
-            loop->stop();
+    std::vector<std::shared_ptr<GameLoop>> gamesToStop;
+    {
+        std::lock_guard<std::mutex> lock(lobbyMtx);
+        gamesToStop.reserve(games.size());
+        for (const auto& [id, loop]: games) {
+            if (loop) {
+                gamesToStop.push_back(loop);
+            }
         }
     }
-    for (auto& [id, loop]: games) {
-        if (loop) {
-            loop->join();
-        }
+
+    for (const auto& loop: gamesToStop) {
+        loop->stop();
+    }
+    for (const auto& loop: gamesToStop) {
+        loop->join();
     }
 }
 
@@ -61,27 +67,29 @@ void Lobby::removePlayer(uint16_t clientId) {
     playerGames.erase(clientId);
 }
 
-void Lobby::disconnectPlayer(uint16_t clientId) {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-    leaveGameLocked(clientId);
-}
+void Lobby::disconnectPlayer(uint16_t clientId) { leaveGame(clientId); }
 
-void Lobby::leaveGameLocked(uint16_t clientId) {
-    const auto playerIt = playerGames.find(clientId);
-    if (playerIt == playerGames.end()) {
-        return;
-    }
-
-    const auto gameIt = games.find(playerIt->second);
-    if (gameIt != games.end() && gameIt->second) {
-        GameLoop& gameLoop = *gameIt->second;
-        if (gameLoop.onPlayerDisconnected(clientId)) {
-            gameLoop.stop();
-            gameLoop.join();
+bool Lobby::leaveGame(uint16_t clientId) {
+    std::shared_ptr<GameLoop> game;
+    {
+        std::lock_guard<std::mutex> lock(lobbyMtx);
+        const auto playerIt = playerGames.find(clientId);
+        if (playerIt == playerGames.end()) {
+            return false;
         }
+
+        const auto gameIt = games.find(playerIt->second);
+        if (gameIt != games.end()) {
+            game = gameIt->second;
+        }
+        playerGames.erase(playerIt);
     }
 
-    playerGames.erase(playerIt);
+    if (game && game->onPlayerDisconnected(clientId)) {
+        game->stop();
+        game->join();
+    }
+    return true;
 }
 
 CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerName,
@@ -109,7 +117,7 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     info.maxPlayers = clampedMaxPlayers;
     info.mapId = mapId.empty() ? "default" : mapId;
 
-    auto newGameLoop = std::make_unique<GameLoop>(config, info);
+    auto newGameLoop = std::make_shared<GameLoop>(config, info);
     if (!newGameLoop->addPlayer(playerId, playerName, nullptr, appearance)) {
         return CreateGameResult{GameResultCode::GAME_CREATION_FAILED, id, {}, {}, 0};
     }
@@ -120,7 +128,7 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
 
     const std::string sessionToken = newGameLoop->getSessionToken(playerName);
     const std::string inviteCode = generateInviteCode();
-    games.emplace(id, std::move(newGameLoop));
+    games.emplace(id, newGameLoop);
     gamesByInviteCode.emplace(inviteCode, id);
     playerGames[playerId] = id;
 
@@ -147,18 +155,18 @@ JoinGameResult Lobby::joinGame(const std::string& inviteCode, uint16_t playerId,
         return JoinGameResult{GameResultCode::GAME_NOT_FOUND, 0, {}};
     }
 
-    GameLoop& gameLoop = *it->second;
+    const std::shared_ptr<GameLoop> gameLoop = it->second;
     const GameResultCode result =
-            gameLoop.joinPlayer(playerId, playerName, sessionToken, nullptr, appearance);
+            gameLoop->joinPlayer(playerId, playerName, sessionToken, nullptr, appearance);
     if (result != GameResultCode::OK) {
         return JoinGameResult{result, 0, {}};
     }
 
     playerGames[playerId] = gameId;
-    if (autoStartGameLoops && !gameLoop.is_alive()) {
-        gameLoop.start();
+    if (autoStartGameLoops && !gameLoop->is_alive()) {
+        gameLoop->start();
     }
-    return JoinGameResult{GameResultCode::OK, gameId, gameLoop.getSessionToken(playerName)};
+    return JoinGameResult{GameResultCode::OK, gameId, gameLoop->getSessionToken(playerName)};
 }
 
 GameResultCode Lobby::convertToMultiplayer(uint16_t clientId) {
@@ -175,12 +183,7 @@ GameResultCode Lobby::convertToMultiplayer(uint16_t clientId) {
 }
 
 GameResultCode Lobby::quitGame(uint16_t clientId) {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-    if (playerGames.find(clientId) == playerGames.end()) {
-        return GameResultCode::INVALID_OPERATION;
-    }
-    leaveGameLocked(clientId);
-    return GameResultCode::OK;
+    return leaveGame(clientId) ? GameResultCode::OK : GameResultCode::INVALID_OPERATION;
 }
 
 std::vector<GameInfo> Lobby::getListGames() const {
@@ -196,17 +199,17 @@ std::vector<GameInfo> Lobby::getListGames() const {
     return list;
 }
 
-GameLoop* Lobby::getGameLoop(uint16_t gameId) {
+std::shared_ptr<GameLoop> Lobby::getGameLoop(uint16_t gameId) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
 
     auto it = games.find(gameId);
     if (it == games.end()) {
         return nullptr;
     }
-    return it->second.get();
+    return it->second;
 }
 
-GameLoop* Lobby::getGameForPlayer(uint16_t clientId) {
+std::shared_ptr<GameLoop> Lobby::getGameForPlayer(uint16_t clientId) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
 
     auto it = playerGames.find(clientId);
@@ -219,5 +222,5 @@ GameLoop* Lobby::getGameForPlayer(uint16_t clientId) {
         return nullptr;
     }
 
-    return gameIt->second.get();
+    return gameIt->second;
 }

@@ -4,13 +4,14 @@
 #include <memory>
 #include <utility>
 
-Sender::Sender(ServerProtocol& protocol, OutgoingQueue& outgoingQueue,
+Sender::Sender(ServerProtocol& protocol, std::shared_ptr<OutgoingQueue> outgoingQueue,
                std::function<void()> onFinished):
-        protocol(protocol), outgoingQueue(outgoingQueue), onFinished(std::move(onFinished)) {}
+        protocol(protocol), outgoingQueue(std::move(outgoingQueue)),
+        onFinished(std::move(onFinished)) {}
 
 void Sender::sendMessage() {
     std::unique_ptr<OutGoingMessage> message =
-            outgoingQueue.pop();  // bloquea; ClosedQueue al cerrar
+            outgoingQueue->pop();  // bloquea; ClosedQueue al cerrar
     message->send(protocol);
 }
 

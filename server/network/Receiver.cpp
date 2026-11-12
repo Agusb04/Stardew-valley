@@ -36,15 +36,15 @@ void Receiver::run() {
             if (lobbyCommand) {
                 LobbyCommandResponse response = lobbyCommand->execute(lobby);
                 if (response.success && response.gameId.has_value()) {
-                    GameLoop* loop = lobby.getGameLoop(*response.gameId);
+                    const std::shared_ptr<GameLoop> loop = lobby.getGameLoop(*response.gameId);
                     if (loop) {
                         loop->addSender(clientId, outgoingQueue);
-                        activeGameLoop.store(loop);
+                        activeGameLoop = loop;
                     }
                 }
                 if (response.success && lobbyOperation == LobbyOperation::QUIT_GAME) {
                     // Ya no pertenece a la partida: sus comandos de juego dejan de enrutarse.
-                    activeGameLoop.store(nullptr);
+                    activeGameLoop.reset();
                 }
                 outgoingQueue->push(std::make_unique<LobbyResponseMessage>(lobbyOperation,
                                                                            std::move(response)));
@@ -59,7 +59,7 @@ void Receiver::run() {
                 break;
             }
 
-            GameLoop* gameLoop = activeGameLoop.load();
+            const std::shared_ptr<GameLoop> gameLoop = activeGameLoop.lock();
             if (gameLoop) {
                 if (!gameLoop->pushCommand(std::move(gameCommand))) {
                     std::cerr << "Command queue full, closing client " << clientId << "."

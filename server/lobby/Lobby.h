@@ -21,7 +21,7 @@
 class Lobby {
 private:
     mutable std::mutex lobbyMtx;
-    std::unordered_map<uint16_t, std::unique_ptr<GameLoop>> games;
+    std::unordered_map<uint16_t, std::shared_ptr<GameLoop>> games;
     std::unordered_map<uint16_t, uint16_t> playerGames;
     std::unordered_map<std::string, uint16_t> gamesByInviteCode;
     uint16_t nextId{1};
@@ -34,12 +34,14 @@ public:
 
     Lobby(const Lobby&) = delete;
     Lobby& operator=(const Lobby&) = delete;
+    Lobby(Lobby&&) = delete;
+    Lobby& operator=(Lobby&&) = delete;
 
     void removePlayer(uint16_t clientId);
     void disconnectPlayer(uint16_t clientId);
 
 private:
-    void leaveGameLocked(uint16_t clientId);
+    bool leaveGame(uint16_t clientId);
     std::string generateInviteCode();
     static std::string normalizeInviteCode(std::string code);
 
@@ -64,8 +66,8 @@ public:
 
     std::vector<GameInfo> getListGames() const;
 
-    GameLoop* getGameLoop(uint16_t gameId);
-    GameLoop* getGameForPlayer(uint16_t clientId);
+    std::shared_ptr<GameLoop> getGameLoop(uint16_t gameId);
+    std::shared_ptr<GameLoop> getGameForPlayer(uint16_t clientId);
 
     void stopAll();
 };

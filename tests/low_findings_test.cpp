@@ -119,7 +119,7 @@ TEST(LowFindingsTest, OnlyTheOwnerCanConvertTheGameToMultiplayer) {
     ASSERT_EQ(created.code, GameResultCode::OK);
     ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
 
-    const GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<const GameLoop> game = lobby.getGameLoop(created.gameId);
     EXPECT_EQ(lobby.convertToMultiplayer(BOB_ID), GameResultCode::INVALID_OPERATION);
     EXPECT_EQ(lobby.convertToMultiplayer(CAROL_ID), GameResultCode::INVALID_OPERATION);
 
@@ -132,7 +132,7 @@ TEST(LowFindingsTest, ConvertingASinglePlayerGameMarksItMultiplayer) {
     const GameConfig config = makeTestConfig();
     Lobby lobby(config);
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
-    const GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<const GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_EQ(game->getMode(), GameMode::SINGLE_PLAYER);
 
     EXPECT_EQ(lobby.convertToMultiplayer(ALICE_ID), GameResultCode::OK);
@@ -144,7 +144,7 @@ TEST(LowFindingsTest, QuittingFreesThePlayerAndKeepsTheirState) {
     Lobby lobby(config);
     const CreateGameResult first = lobby.createGame(ALICE_ID, "alice", "first", 4);
     ASSERT_EQ(first.code, GameResultCode::OK);
-    GameLoop* firstGame = lobby.getGameLoop(first.gameId);
+    std::shared_ptr<GameLoop> firstGame = lobby.getGameLoop(first.gameId);
 
     EXPECT_EQ(lobby.quitGame(ALICE_ID), GameResultCode::OK);
     EXPECT_FALSE(firstGame->isPlayerConnected(ALICE_ID));

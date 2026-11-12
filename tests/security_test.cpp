@@ -169,7 +169,7 @@ TEST(LobbySecurityTest, ReconnectingByNameRequiresTheSessionToken) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     game->onPlayerDisconnected(ALICE_ID);
     lobby.removePlayer(ALICE_ID);
 

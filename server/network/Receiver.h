@@ -1,7 +1,6 @@
 #ifndef RECEIVER_H
 #define RECEIVER_H
 
-#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -30,7 +29,7 @@ private:
     uint16_t clientId;
     ServerProtocol& protocol;
     std::function<void()> onFinished;
-    std::atomic<GameLoop*> activeGameLoop{nullptr};
+    std::weak_ptr<GameLoop> activeGameLoop;
     RateLimiter rateLimiter{NetworkLimits::COMMAND_BURST, NetworkLimits::COMMANDS_PER_SECOND};
 
 public:
@@ -38,7 +37,6 @@ public:
              const GameCommandFactory& gameFactory, const LobbyCommandFactory& lobbyFactory,
              Lobby& lobby, uint16_t clientId, std::function<void()> onFinished);
 
-    GameLoop* getGameLoop() const { return activeGameLoop.load(); }
     void run() override;
 };
 

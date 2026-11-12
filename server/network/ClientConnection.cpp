@@ -17,7 +17,7 @@ ClientConnection::ClientConnection(Socket&& socket, const GameCommandFactory& ga
         lobby(lobby),
         receiver(protocol, outgoingQueue, game_factory, lobby_command_factory, lobby, client_id,
                  [this]() { stop(); }),
-        sender(protocol, *outgoingQueue, [this]() { stop(); }),
+        sender(protocol, outgoingQueue, [this]() { stop(); }),
         clientId(client_id),
         onDisconnect(std::move(on_disconnect)) {}
 

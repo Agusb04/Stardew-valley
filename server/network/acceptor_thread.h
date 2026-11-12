@@ -17,6 +17,7 @@ public:
     using ClientConnectionCreator = std::function<std::unique_ptr<ClientConnection>(Socket&&)>;
 
     AcceptorThread(const std::string& service, ClientConnectionCreator create_client_connection);
+    ~AcceptorThread() override;
 
     void run() override;
     void stop() override;

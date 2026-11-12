@@ -2,6 +2,7 @@
 #define SENDER_H
 
 #include <functional>
+#include <memory>
 
 #include "common/networking/socket.h"
 #include "common/queue.h"
@@ -13,12 +14,12 @@
 class Sender: public Thread {
 private:
     ServerProtocol& protocol;
-    OutgoingQueue& outgoingQueue;
+    std::shared_ptr<OutgoingQueue> outgoingQueue;
     std::function<void()> onFinished;
     void sendMessage();
 
 public:
-    Sender(ServerProtocol& protocol, OutgoingQueue& outgoingQueue,
+    Sender(ServerProtocol& protocol, std::shared_ptr<OutgoingQueue> outgoingQueue,
            std::function<void()> onFinished);
 
     void run() override;

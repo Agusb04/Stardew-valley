@@ -10,6 +10,11 @@ AcceptorThread::AcceptorThread(const std::string& service,
         acceptor_socket(service.c_str()),
         create_client_connection(std::move(create_client_connection)) {}
 
+AcceptorThread::~AcceptorThread() {
+    stop();
+    join();
+}
+
 void AcceptorThread::run() {
     try {
         while (should_keep_running()) {

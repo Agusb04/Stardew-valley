@@ -20,7 +20,7 @@ TEST(LobbyStateTest, CreateGameStartsActiveAndSinglePlayer) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     EXPECT_EQ(game->getState(), GameState::ACTIVE);
     EXPECT_EQ(game->getMode(), GameMode::SINGLE_PLAYER);
@@ -36,7 +36,7 @@ TEST(LobbyStateTest, SecondConnectedPlayerSwitchesToMultiplayer) {
 
     ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     EXPECT_EQ(game->getMode(), GameMode::MULTIPLAYER);
     EXPECT_EQ(game->getConnectedPlayerCount(), 2u);
@@ -50,7 +50,7 @@ TEST(LobbyStateTest, DisconnectedPlayerDoesNotBlockDayAdvance) {
     ASSERT_EQ(created.code, GameResultCode::OK);
     ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     ASSERT_TRUE(game->withPlayer(ALICE_ID,
                                  [](Player& player) { player.setReadyForNextDay(true); }));
@@ -95,7 +95,7 @@ TEST(LobbyStateTest, MakeSnapshotsIncludesOnlyConnectedPlayers) {
     ASSERT_EQ(created.code, GameResultCode::OK);
     ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     game->onPlayerDisconnected(BOB_ID);
     lobby.removePlayer(BOB_ID);
@@ -115,7 +115,7 @@ TEST(LobbyStateTest, ReconnectingWithSameClientIdResumesGame) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     game->onPlayerDisconnected(ALICE_ID);
     lobby.removePlayer(ALICE_ID);
@@ -135,7 +135,7 @@ TEST(LobbyStateTest, LastDisconnectPausesAndReconnectingSamePlayerResumes) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     MapPosition position;
     float health = 0.0f;
@@ -185,7 +185,7 @@ TEST(LobbyStateTest, LastPlayerLeavingStopsTheGameLoop) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     ASSERT_TRUE(game->is_alive());
 
@@ -201,7 +201,7 @@ TEST(LobbyStateTest, ReconnectingRestartsTheGameLoop) {
 
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     ASSERT_EQ(lobby.quitGame(ALICE_ID), GameResultCode::OK);
     ASSERT_FALSE(game->is_alive());
@@ -222,7 +222,7 @@ TEST(LobbyStateTest, GameWithConnectedPlayersKeepsTheLoopAlive) {
     ASSERT_EQ(created.code, GameResultCode::OK);
     ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob").code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     ASSERT_TRUE(game->is_alive());
 
@@ -242,7 +242,7 @@ TEST(LobbyStateTest, PausedGameRejectsUnknownPlayer) {
 
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     game->onPlayerDisconnected(ALICE_ID);
     lobby.removePlayer(ALICE_ID);
@@ -260,7 +260,7 @@ TEST(LobbyStateTest, FinishedGameRejectsReconnection) {
     const CreateGameResult created = lobby.createGame(ALICE_ID, "alice", "farm", 4);
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     game->finish();
     game->onPlayerDisconnected(ALICE_ID);
@@ -282,7 +282,7 @@ TEST(LobbyStateTest, CreateAndJoinPropagateAppearanceAndMapId) {
             lobby.createGame(ALICE_ID, "alice", "farm", 4, aliceAppearance, "mapa-granja");
     ASSERT_EQ(created.code, GameResultCode::OK);
 
-    GameLoop* game = lobby.getGameLoop(created.gameId);
+    std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
     const std::optional<Player> alice = game->getPlayerCopy(ALICE_ID);
     ASSERT_TRUE(alice.has_value());
