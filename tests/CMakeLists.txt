@@ -67,6 +67,7 @@ target_sources(taller_tests
     ../server/model/snapshots/snapshotBuilder.cpp
     ../server/model/social/chatService.cpp
     ../server/model/social/giftService.cpp
+    ../server/model/social/socialService.cpp
     ../server/model/world/worldClock.cpp
     ../server/protocol/ServerProtocol.cpp
 )

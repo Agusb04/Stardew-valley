@@ -34,6 +34,7 @@
 #include "server/model/players/playerService.h"
 #include "server/model/social/chatService.h"
 #include "server/model/social/giftService.h"
+#include "server/model/social/socialService.h"
 #include "server/model/world/worldClock.h"
 
 class GameWorld {
@@ -58,7 +59,7 @@ private:
     GroundItemService groundItems;
     NotificationBus notifications;
     ChatService chat;
-    GiftService gifts;
+    SocialService social;
     std::mt19937 rng{std::random_device{}()};
     PlayerActionService playerActions;
 
@@ -76,7 +77,6 @@ private:
     void advanceToNextDay();
     void updateEnemyCombat(float deltaTime);
     void collectFarmNotifications();
-    void drainOrphanedGiftItems();
 
     bool isNearCommunityCenter(const Player& player) const;
     void notifyCommunityCenter(uint16_t playerId, const std::string& message);

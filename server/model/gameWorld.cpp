@@ -18,11 +18,8 @@ namespace {
 // Radio alrededor de PLAYER_BED dentro del cual se considera que el jugador durmió en la cama.
 constexpr float BED_INTERACTION_RADIUS = 5.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
-constexpr float GIFT_INTERACTION_RADIUS = 3.0f;
 constexpr float COMMUNITY_CENTER_INTERACTION_RADIUS = 5.0f;
-// Los mensajes de los NPC viajan por el mismo canal de chat privado.
 constexpr uint16_t NPC_SENDER_ID = 0;
-constexpr const char* SYSTEM_SENDER_NAME = "Sistema";
 constexpr const char* COMMUNITY_CENTER_SENDER_NAME = "Centro comunitario";
 constexpr uint8_t CROP_SEED_REWARD_QUANTITY = 5;
 constexpr uint32_t METALS_REWARD_GOLD = 500;
@@ -85,6 +82,7 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo)
         dungeon(config),
         playerService(config, gameMap),
         npcInteractions(config),
+        social(playerService, chat, npcInteractions, gameMap, groundItems),
         playerActions(config, playerService, farm, dungeon, groundItems, communityCenter, rng),
         clock(config.game.day_duration_seconds()) {}
 
@@ -97,12 +95,12 @@ bool GameWorld::addPlayer(uint16_t id, const std::string& name,
 
 void GameWorld::removePlayer(uint16_t id) {
     playerService.removePlayer(id);
-    npcInteractions.closeChat(id);
+    social.closeNpcChat(id);
 }
 
 void GameWorld::disconnectPlayer(uint16_t id) {
     playerService.disconnectPlayer(id);
-    npcInteractions.closeChat(id);
+    social.closeNpcChat(id);
 }
 
 bool GameWorld::reconnectPlayer(uint16_t oldId, uint16_t newId) {
@@ -203,26 +201,14 @@ bool GameWorld::interactWithNpc(uint16_t playerId, PointOfInterest poi) {
         return true;
     }
 
-    const NpcInteractionResult result = npcInteractions.interact(playerId, *player, gameMap, poi);
-    const std::string senderName = result.npcName.empty() ? SYSTEM_SENDER_NAME : result.npcName;
-    chat.addPrivate(NPC_SENDER_ID, senderName, playerId, result.message);
-    return result.succeeded();
+    return social.interactWithMerchant(playerId, poi);
 }
 
 bool GameWorld::sendNpcChat(uint16_t playerId, const std::string& text) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr || !isPlayerConnected(playerId)) {
-        return false;
-    }
-
-    const NpcInteractionResult result =
-            npcInteractions.handleCommand(playerId, *player, gameMap, text);
-    const std::string senderName = result.npcName.empty() ? SYSTEM_SENDER_NAME : result.npcName;
-    chat.addPrivate(NPC_SENDER_ID, senderName, playerId, result.message);
-    return result.succeeded();
+    return social.sendNpcChat(playerId, text);
 }
 
-void GameWorld::closeNpcChat(uint16_t playerId) { npcInteractions.closeChat(playerId); }
+void GameWorld::closeNpcChat(uint16_t playerId) { social.closeNpcChat(playerId); }
 
 bool GameWorld::isNearCommunityCenter(const Player& player) const {
     const MapPosition position = player.getMapPosition();
@@ -345,141 +331,36 @@ bool GameWorld::acceptEndDay(uint16_t playerId) {
 }
 
 bool GameWorld::sendChat(uint16_t senderId, const std::string& text) {
-    const Player* sender = getPlayer(senderId);
-    if (sender == nullptr || !isPlayerConnected(senderId)) {
-        return false;
-    }
-
-    // Mientras haya una conversación abierta, los comandos con "/" van al comerciante.
-    if (npcInteractions.hasActiveChat(senderId) && !text.empty() && text.front() == '/') {
-        return sendNpcChat(senderId, text);
-    }
-
-    const auto parsed = ChatService::parse(text);
-    if (!parsed.has_value()) {
-        return false;
-    }
-
-    if (!parsed->isPrivate) {
-        return chat.addBroadcast(senderId, sender->getName(), parsed->body);
-    }
-
-    const auto recipientId = findPlayerByName(parsed->target);
-    if (!recipientId.has_value() || !isPlayerConnected(*recipientId)) {
-        return false;
-    }
-
-    return chat.addPrivate(senderId, sender->getName(), *recipientId, parsed->body);
+    return social.sendChat(senderId, text);
 }
 
 bool GameWorld::sendBroadcastChat(uint16_t senderId, const std::string& text) {
-    const Player* sender = getPlayer(senderId);
-    if (sender == nullptr || !isPlayerConnected(senderId)) {
-        return false;
-    }
-    return chat.addBroadcast(senderId, sender->getName(), text);
+    return social.sendBroadcastChat(senderId, text);
 }
 
 bool GameWorld::sendPrivateChat(uint16_t senderId, const std::string& recipientName,
                                 const std::string& text) {
-    const Player* sender = getPlayer(senderId);
-    if (sender == nullptr || !isPlayerConnected(senderId)) {
-        return false;
-    }
-
-    const auto recipientId = findPlayerByName(recipientName);
-    if (!recipientId.has_value() || !isPlayerConnected(*recipientId)) {
-        return false;
-    }
-
-    return chat.addPrivate(senderId, sender->getName(), *recipientId, text);
+    return social.sendPrivateChat(senderId, recipientName, text);
 }
 
 bool GameWorld::offerGift(uint16_t senderId, uint16_t recipientId, uint8_t slot, uint8_t quantity) {
-    Player* sender = getPlayer(senderId);
-    if (sender == nullptr || !isPlayerConnected(senderId)) {
-        return false;
-    }
-
-    const auto stack = sender->getInventorySlot(slot);
-    std::optional<ItemStack> requestedStack;
-    const ItemStack* stackPtr = nullptr;
-    if (stack.has_value()) {
-        stackPtr = &*stack;
-        if (quantity > 0 && quantity <= stack->quantity) {
-            requestedStack = ItemStack{stack->item, quantity};
-            stackPtr = &*requestedStack;
-        }
-    }
-
-    const Player* recipient = getPlayer(recipientId);
-    if (recipient == nullptr || !isPlayerConnected(recipientId)) {
-        gifts.enqueueOfferFailure(senderId, recipientId, stackPtr,
-                                  GiftOfferError::PLAYER_UNAVAILABLE);
-        return false;
-    }
-
-    if (senderId == recipientId) {
-        gifts.enqueueOfferFailure(senderId, recipientId, stackPtr, GiftOfferError::SELF_GIFT);
-        return false;
-    }
-
-    if (!GameMap::isInInteractionRange(sender->getMapPosition(), recipient->getMapPosition(),
-                                       GIFT_INTERACTION_RADIUS)) {
-        gifts.enqueueOfferFailure(senderId, recipientId, stackPtr, GiftOfferError::OUT_OF_RANGE);
-        return false;
-    }
-
-    const bool offered = gifts.offer(*sender, *recipient, slot, quantity);
-    drainOrphanedGiftItems();
-    return offered;
+    return social.offerGift(senderId, recipientId, slot, quantity);
 }
 
 bool GameWorld::respondToGift(uint16_t recipientId, uint32_t giftId, bool accept) {
-    Player* recipient = getPlayer(recipientId);
-    if (recipient == nullptr || !isPlayerConnected(recipientId)) {
-        return false;
-    }
-
-    const auto senderId = gifts.senderOf(giftId);
-    if (!senderId.has_value() || !isPlayerConnected(*senderId)) {
-        return false;
-    }
-
-    Player* sender = getPlayer(*senderId);
-    if (sender == nullptr) {
-        return false;
-    }
-
-    const bool responded = gifts.respond(*recipient, *sender, giftId, accept);
-    drainOrphanedGiftItems();
-    return responded;
+    return social.respondToGift(recipientId, giftId, accept);
 }
 
-void GameWorld::cancelGiftsFor(uint16_t playerId) {
-    gifts.cancelFor(playerId, [this](uint16_t id) { return getPlayer(id); });
-    drainOrphanedGiftItems();
-}
+void GameWorld::cancelGiftsFor(uint16_t playerId) { social.cancelGiftsFor(playerId); }
 
-std::vector<PendingChat> GameWorld::takePendingChats() { return chat.takePending(); }
+std::vector<PendingChat> GameWorld::takePendingChats() { return social.takePendingChats(); }
 
 std::vector<PendingGiftOffer> GameWorld::takePendingGiftOffers() {
-    return gifts.takePendingOffers();
+    return social.takePendingGiftOffers();
 }
 
 std::vector<PendingGiftResult> GameWorld::takePendingGiftResults() {
-    return gifts.takePendingResults();
-}
-
-void GameWorld::drainOrphanedGiftItems() {
-    for (const auto& orphan: gifts.takeOrphanedItems()) {
-        const Player* player = getPlayer(orphan.playerId);
-        if (player != nullptr) {
-            groundItems.drop(orphan.stack, player->getMapPosition());
-        } else {
-            groundItems.drop(orphan.stack, gameMap.getPoiPosition(PointOfInterest::PLAYER_BED));
-        }
-    }
+    return social.takePendingGiftResults();
 }
 
 bool GameWorld::checkAllPlayersReady() const {

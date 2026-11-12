@@ -38,6 +38,7 @@ target_sources(taller_server
     model/snapshots/snapshotBuilder.cpp
     model/social/chatService.cpp
     model/social/giftService.cpp
+    model/social/socialService.cpp
     model/world/worldClock.cpp
     network/acceptor_thread.cpp
     network/ClientConnection.cpp
@@ -95,6 +96,7 @@ target_sources(taller_server
     model/snapshots/snapshotBuilder.h
     model/social/chatService.h
     model/social/giftService.h
+    model/social/socialService.h
     model/world/worldClock.h
     network/acceptor_thread.h
     network/ClientConnection.h
