@@ -4,6 +4,8 @@
 #include <QMainWindow>
 #include <QMap>
 #include <QString>
+#include <cstdint>
+#include <optional>
 
 #include "client/network/ServerConnection.h"
 #include "ui/screens/BaseScreen.h"
@@ -34,7 +36,8 @@ private slots:
 
 private:
     void registerScreen(ScreenType type, BaseScreen* screen);
-    void enterGame(const QString& playerName, const QString& description, const QString& token);
+    void enterGame(const QString& playerName, const QString& description, const QString& token,
+                   std::optional<uint16_t> playerId);
 
     ServerConnection& connection;
     QStackedWidget* stackedWidget;
@@ -44,6 +47,7 @@ private:
     QString pendingPlayerName;
     QString gameDescription;
     QString sessionToken;  // para reconectarse a la partida actual
+    std::optional<uint16_t> ownPlayerId;
     bool inGame = false;
 };
 

@@ -74,6 +74,7 @@ target_sources(taller_common
     constants/model/SoilState.h
     constants/model/Tools.h
     constants/model/cropTypes.h
+    constants/model/ChatMode.h
     GameOperation.h
     items/ItemCatalog.h
     items/ItemDefinition.h

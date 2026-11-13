@@ -4,6 +4,7 @@
 #include <QMessageBox>
 #include <QScreen>
 #include <QStackedWidget>
+#include <utility>
 
 #include "common/constants/lobby/GameResultCode.h"
 #include "common/constants/lobby/LobbyTexts.h"
@@ -147,21 +148,23 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
             }
             return;
         case LobbyOperation::CREATE_GAME:
-            if (response.ok() && response.gameId.has_value()) {
+            if (response.ok() && response.gameId.has_value() && response.playerId.has_value()) {
                 const QString description =
                         QString("Partida %1 (código de invitación: %2, hasta %3 jugadores)")
                                 .arg(*response.gameId)
                                 .arg(QString::fromStdString(response.inviteCode.value_or("")))
                                 .arg(response.maxPlayers.value_or(0));
                 enterGame(pendingPlayerName, description,
-                          QString::fromStdString(response.sessionToken.value_or("")));
+                          QString::fromStdString(response.sessionToken.value_or("")),
+                          response.playerId);
                 return;
             }
             break;
         case LobbyOperation::JOIN_GAME:
-            if (response.ok()) {
+            if (response.ok() && response.gameId.has_value() && response.playerId.has_value()) {
                 enterGame(pendingPlayerName, QString("Partida %1").arg(response.gameId.value_or(0)),
-                          QString::fromStdString(response.sessionToken.value_or("")));
+                          QString::fromStdString(response.sessionToken.value_or("")),
+                          response.playerId);
                 return;
             }
             break;
@@ -172,10 +175,11 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
 }
 
 void MainWindow::enterGame(const QString& playerName, const QString& description,
-                           const QString& token) {
+                           const QString& token, std::optional<uint16_t> playerId) {
     inGame = true;
     gameDescription = description;
     sessionToken = token;
+    ownPlayerId = playerId;
     inGameScreen->setStatus(QString("%1 — jugando como %2").arg(description, playerName));
     onChangeScreenRequested(ScreenType::InGame);
 }
