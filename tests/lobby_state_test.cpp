@@ -1,3 +1,7 @@
+#include <memory>
+#include <set>
+#include <string>
+
 #include "gtest/gtest.h"
 #include "server/gameLoop.h"
 #include "server/gameMode.h"
@@ -52,8 +56,8 @@ TEST(LobbyStateTest, DisconnectedPlayerDoesNotBlockDayAdvance) {
 
     std::shared_ptr<GameLoop> game = lobby.getGameLoop(created.gameId);
     ASSERT_NE(game, nullptr);
-    ASSERT_TRUE(game->withPlayer(ALICE_ID,
-                                 [](Player& player) { player.setReadyForNextDay(true); }));
+    ASSERT_TRUE(
+            game->withPlayer(ALICE_ID, [](Player& player) { player.setReadyForNextDay(true); }));
 
     const uint32_t dayBeforeDisconnect = game->getCurrentDay();
     game->onPlayerDisconnected(BOB_ID);
@@ -288,9 +292,8 @@ TEST(LobbyStateTest, CreateAndJoinPropagateAppearanceAndMapId) {
     ASSERT_TRUE(alice.has_value());
     EXPECT_EQ(alice->getAppearance().shirtIndex, 3);
     EXPECT_EQ(game->toGameInfo().mapId, "mapa-granja");
-    game->withConstGameWorld([&](const GameWorld& world) {
-        EXPECT_EQ(world.makeSnapshot().mapId, "mapa-granja");
-    });
+    game->withConstGameWorld(
+            [&](const GameWorld& world) { EXPECT_EQ(world.makeSnapshot().mapId, "mapa-granja"); });
 
     const CharacterAppearance bobAppearance{7, 8, 9, 10, 11, 12};
     ASSERT_EQ(lobby.joinGame(created.inviteCode, BOB_ID, "bob", {}, bobAppearance).code,
@@ -299,4 +302,51 @@ TEST(LobbyStateTest, CreateAndJoinPropagateAppearanceAndMapId) {
     ASSERT_TRUE(bob.has_value());
     EXPECT_EQ(bob->getAppearance().skinIndex, 7);
     EXPECT_EQ(bob->getAppearance().accessoryIndex, 12);
+}
+
+// ------------------------------------------------------------------------- H7: límites
+
+TEST(LobbyLimitsTest, CreateGameFailsWhenTheGameLimitIsReached) {
+    const GameConfig config = makeTestConfig();
+    LobbyLimits limits;
+    limits.maxGames = 2;
+    Lobby lobby(config, false, limits);
+
+    EXPECT_EQ(lobby.createGame(1, "alice", "a", 4).code, GameResultCode::OK);
+    EXPECT_EQ(lobby.createGame(2, "bob", "b", 4).code, GameResultCode::OK);
+    EXPECT_EQ(lobby.createGame(3, "carol", "c", 4).code, GameResultCode::GAME_CREATION_FAILED);
+    EXPECT_EQ(lobby.getListGames().size(), 2u);
+}
+
+TEST(LobbyLimitsTest, GameIdsAreUniqueAndNeverZero) {
+    const GameConfig config = makeTestConfig();
+    Lobby lobby(config);
+
+    std::set<uint16_t> ids;
+    for (uint16_t player = 1; player <= 20; ++player) {
+        const CreateGameResult created =
+                lobby.createGame(player, "p" + std::to_string(player), "g", 2);
+        ASSERT_EQ(created.code, GameResultCode::OK);
+        EXPECT_NE(created.gameId, 0);
+        EXPECT_TRUE(ids.insert(created.gameId).second);
+    }
+}
+
+TEST(LobbyLimitsTest, AbandonedGameIsKeptCountsTowardTheLimitAndAllowsReconnecting) {
+    const GameConfig config = makeTestConfig();
+    LobbyLimits limits;
+    limits.maxGames = 1;
+    Lobby lobby(config, false, limits);
+
+    const CreateGameResult first = lobby.createGame(ALICE_ID, "alice", "farm", 4);
+    ASSERT_EQ(first.code, GameResultCode::OK);
+    ASSERT_EQ(lobby.quitGame(ALICE_ID), GameResultCode::OK);
+
+    // Sin jugadores conectados la partida no se borra: ocupa lugar y se puede retomar.
+    EXPECT_NE(lobby.getGameLoop(first.gameId), nullptr);
+    EXPECT_EQ(lobby.createGame(BOB_ID, "bob", "farm2", 4).code,
+              GameResultCode::GAME_CREATION_FAILED);
+    EXPECT_EQ(lobby.joinGame(first.inviteCode, ALICE_RECONNECTED_ID, "alice", first.sessionToken)
+                      .code,
+              GameResultCode::OK);
 }

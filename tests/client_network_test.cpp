@@ -3,6 +3,7 @@
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
@@ -24,6 +25,7 @@
 #include "server/lobby/Lobby.h"
 #include "server/lobby/commands/LobbyCommandFactory.h"
 #include "server/network/ClientConnection.h"
+#include "server/network/NetworkLimits.h"
 #include "server/network/SenderMessages/LobbyResponseMessage.h"
 #include "server/network/acceptor_thread.h"
 #include "server/protocol/ServerProtocol.h"
@@ -317,6 +319,86 @@ TEST(ClientProtocolTest, GameRequestsAreParsedByGameFactory) {
                 << "payload inválido en el comando #" << i;
     }
 }
+TEST(ClientProtocolTest, LobbyFactoryAcceptsStringsAtTheLimit) {
+    ProtocolPair pair = ProtocolPair::make();
+    const LobbyCommandFactory factory;
+
+    pair.client.sendCreateGame(std::string(NetworkLimits::MAX_GAME_NAME_LENGTH, 'g'),
+                               std::string(NetworkLimits::MAX_PLAYER_NAME_LENGTH, 'p'), 4);
+
+    const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
+    EXPECT_NE(factory.createCommand(1, operation, pair.server), nullptr);
+}
+
+TEST(ClientProtocolTest, LobbyFactoryRejectsOversizedStrings) {
+    const LobbyCommandFactory factory;
+    const std::string tooLongName(NetworkLimits::MAX_PLAYER_NAME_LENGTH + 1, 'a');
+    const std::string tooLongGame(NetworkLimits::MAX_GAME_NAME_LENGTH + 1, 'g');
+    const std::string tooLongCode(NetworkLimits::MAX_INVITE_CODE_LENGTH + 1, 'C');
+    const std::string tooLongToken(NetworkLimits::MAX_SESSION_TOKEN_LENGTH + 1, 't');
+
+    {
+        ProtocolPair pair = ProtocolPair::make();
+        pair.client.sendCreateGame("granja", tooLongName, 4);
+        const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
+        EXPECT_THROW(factory.createCommand(1, operation, pair.server), std::length_error);
+    }
+    {
+        ProtocolPair pair = ProtocolPair::make();
+        pair.client.sendCreateGame(tooLongGame, "alice", 4);
+        const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
+        EXPECT_THROW(factory.createCommand(1, operation, pair.server), std::length_error);
+    }
+    {
+        ProtocolPair pair = ProtocolPair::make();
+        pair.client.sendJoinGame(tooLongCode, "bob", "token");
+        const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
+        EXPECT_THROW(factory.createCommand(1, operation, pair.server), std::length_error);
+    }
+    {
+        ProtocolPair pair = ProtocolPair::make();
+        pair.client.sendJoinGame("ABC234", "bob", tooLongToken);
+        const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
+        EXPECT_THROW(factory.createCommand(1, operation, pair.server), std::length_error);
+    }
+}
+
+TEST(ClientProtocolTest, LobbyFactoryAcceptsValidUtf8AndRejectsInvalidBytes) {
+    const LobbyCommandFactory factory;
+
+    {
+        ProtocolPair pair = ProtocolPair::make();
+        pair.client.sendCreateGame("granja ñandú", "Jos\xc3\xa9 \xe6\x97\xa5", 4);  // UTF-8 válido
+        const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
+        EXPECT_NE(factory.createCommand(1, operation, pair.server), nullptr);
+    }
+    for (const char* invalid: {"Jos\xe9", "A\xff", "\xc3", "\xc0\xaf", "\xed\xa0\x80"}) {
+        ProtocolPair pair = ProtocolPair::make();
+        pair.client.sendCreateGame("granja", invalid,
+                                   4);  // Latin-1, truncado, sobrelargo, sustituto
+        const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
+        EXPECT_THROW(factory.createCommand(1, operation, pair.server), std::invalid_argument)
+                << invalid;
+    }
+}
+
+TEST(ClientProtocolTest, LobbyFactoryRejectsControlCharacters) {
+    const LobbyCommandFactory factory;
+
+    {
+        ProtocolPair pair = ProtocolPair::make();
+        pair.client.sendCreateGame("granja", "al\nice", 4);
+        const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
+        EXPECT_THROW(factory.createCommand(1, operation, pair.server), std::invalid_argument);
+    }
+    {
+        ProtocolPair pair = ProtocolPair::make();
+        pair.client.sendJoinGame("ABC234", std::string("bo\0b", 4), "token");
+        const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
+        EXPECT_THROW(factory.createCommand(1, operation, pair.server), std::invalid_argument);
+    }
+}
+
 // Servidor real (lobby + aceptador) escuchando en SERVER_PORT durante la vida del objeto.
 class TestServer {
 private:

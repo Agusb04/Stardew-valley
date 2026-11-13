@@ -1,9 +1,14 @@
+#include <pthread.h>
+#include <unistd.h>
+
+#include <csignal>
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <memory>
 #include <string>
+#include <thread>
 #include <utility>
 
 #include "common/commands/GameCommandFactory.h"
@@ -12,6 +17,7 @@
 #include "server/lobby/commands/LobbyCommandFactory.h"
 #include "server/network/ClientConnection.h"
 #include "server/network/acceptor_thread.h"
+#include "server/persistence/SaveStore.h"
 
 namespace {
 constexpr const char* CONFIG_PATH = "config/game.toml";
@@ -27,9 +33,20 @@ int main(int argc, const char* argv[]) {
         // La configuracion se carga una sola vez. Lobby y los GameLoop que crea
         // conservan referencias a este objeto, por lo que debe vivir durante
         // toda la ejecucion del servidor.
+        // SIGINT y SIGTERM se bloquean antes de crear ningún hilo (todos heredan la máscara) y los
+        // recibe un sigwait del hilo principal: Ctrl+C y kill apagan con guardado, no matan el
+        // proceso.
+        sigset_t shutdownSignals;
+        sigemptyset(&shutdownSignals);
+        sigaddset(&shutdownSignals, SIGINT);
+        sigaddset(&shutdownSignals, SIGTERM);
+        pthread_sigmask(SIG_BLOCK, &shutdownSignals, nullptr);
+
         const GameConfig config = ConfigLoader::load(CONFIG_PATH);
 
-        Lobby lobby(config, /*autoStartGameLoops=*/true);
+        // El store debe vivir más que el Lobby: las partidas lo usan hasta que se detienen.
+        SaveStore saveStore(config.persistence.save_dir);
+        Lobby lobby(config, /*autoStartGameLoops=*/true, LobbyLimits{}, &saveStore);
         const GameCommandFactory commandFactory;
         const LobbyCommandFactory lobbyCommandFactory;
 
@@ -42,17 +59,29 @@ int main(int argc, const char* argv[]) {
 
         acceptor.start();
 
-        std::cout << "Server running on port " << argv[1] << ". Enter q to quit.\n";
+        std::cout << "Server running on port " << argv[1]
+                  << ". Enter q (or press Ctrl+C) to quit.\n";
 
-        std::string input;
-        while (std::getline(std::cin, input)) {
-            if (input == "q") {
-                break;
+        // Escribir `q` (o cerrar stdin) se convierte en un SIGTERM al propio proceso, así los tres
+        // caminos de apagado (q, Ctrl+C, kill) terminan en el mismo sigwait.
+        std::thread([]() {
+            std::string input;
+            while (std::getline(std::cin, input)) {
+                if (input == "q") {
+                    break;
+                }
             }
-        }
+            ::kill(::getpid(), SIGTERM);
+        }).detach();
+
+        int received = 0;
+        sigwait(&shutdownSignals, &received);
+        std::cout << "Shutting down...\n";
 
         acceptor.stop();
         acceptor.join();
+        // Se guarda antes de detener los loops: así no se pierde el progreso del día en curso.
+        lobby.saveAll();
         lobby.stopAll();
 
         return EXIT_SUCCESS;

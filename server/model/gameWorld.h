@@ -41,6 +41,8 @@
 class GameWorld {
 public:
     using DayEndSaveCallback = std::function<void(const Snapshot&)>;
+    // Igual que DayEndSaveCallback pero recibe el mundo, para guardar su estado interno.
+    using DayEndPersistHook = std::function<void(const GameWorld&)>;
 
 private:
     // La config vive fuera del mundo (en el main del servidor) y debe sobrevivirlo.
@@ -71,6 +73,7 @@ private:
 
     std::optional<Snapshot> lastSnapshot;
     DayEndSaveCallback dayEndSaveCallback;
+    DayEndPersistHook dayEndPersistHook;
 
     void collectFarmNotifications();
 
@@ -102,9 +105,7 @@ public:
 
     bool isPlayerConnected(uint16_t id) const;
     bool hasConnectedPlayers() const { return playerService.hasConnectedPlayers(); }
-    std::size_t getConnectedPlayerCount() const {
-        return playerService.getConnectedPlayerCount();
-    }
+    std::size_t getConnectedPlayerCount() const { return playerService.getConnectedPlayerCount(); }
 
     GameState getState() const { return state; }
     bool isDayEnding() const { return state == GameState::DAY_ENDING; }
@@ -194,7 +195,18 @@ public:
                           bool includeDisconnected = true) const;
     // Se invoca una sola vez por transición de fin de día, antes de avanzar al día siguiente.
     void setDayEndSaveCallback(DayEndSaveCallback callback);
+    void setDayEndPersistHook(DayEndPersistHook hook);
     void setLastSnapshot(Snapshot snapshot);
+
+    // Persistencia. captureState guarda el estado interno de la partida (jugadores por nombre,
+    // granja, centro comunitario, reloj, ítems del suelo); NO guarda la mazmorra (se regenera), el
+    // chat, los regalos ni las notificaciones, y deja vacíos el código de invitación y los tokens
+    // (los completa quien conoce la partida: Lobby/GameLoop).
+    SaveData captureState() const;
+    // Restaura sobre un mundo recién creado (sin jugadores). Los jugadores quedan desconectados con
+    // IDs provisorios (se remapean al reconectar por nombre) y la partida queda en pausa. Lanza
+    // SaveError ante datos inválidos: en ese caso el mundo queda a medias y hay que descartarlo.
+    void restoreState(const SaveData& save);
     const std::optional<Snapshot>& getLastSnapshot() const { return lastSnapshot; }
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <utility>
 
 #include "common/constants/model/MovementLimits.h"
@@ -46,6 +47,23 @@ bool PlayerService::addPlayer(uint16_t id, const std::string& name,
     playerIt->second.setMapPosition(spawn);
     gameMap.updatePlayerPosition(id, spawn);
     connectedPlayers.insert(id);
+    return true;
+}
+
+bool PlayerService::restorePlayer(uint16_t id, const PlayerSave& save) {
+    if (players.count(id) != 0) {
+        return false;
+    }
+    const MapPosition spawn = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
+    Player player(id, save.name, spawn.position, 0, config.player);
+    player.restore(save);  // puede lanzar SaveError: todavía no se tocó nada del servicio
+    if (player.getMapPosition().zone == MapZone::DUNGEON) {
+        // La mazmorra se regenera al cargar: quien estaba adentro vuelve a la granja.
+        player.setMapPosition(spawn);
+    }
+    const MapPosition finalPosition = player.getMapPosition();
+    players.emplace(id, std::move(player));
+    gameMap.updatePlayerPosition(id, finalPosition);
     return true;
 }
 

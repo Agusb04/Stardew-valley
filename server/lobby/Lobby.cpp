@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <iostream>
 #include <iterator>
 #include <limits>
 #include <memory>
@@ -9,16 +10,18 @@
 #include <utility>
 #include <vector>
 
-Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops):
-        config(config), autoStartGameLoops(autoStartGameLoops) {}
+#include "server/lobby/InviteCodeFormat.h"
+#include "server/persistence/SaveStore.h"
+
+Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops, LobbyLimits limits,
+             SaveStore* store):
+        config(config), autoStartGameLoops(autoStartGameLoops), limits(limits), store(store) {
+    // Los IDs son de 16 bits y 0 no es válido: nunca puede haber más de 65535 partidas vivas.
+    this->limits.maxGames =
+            std::min<std::size_t>(this->limits.maxGames, std::numeric_limits<uint16_t>::max() - 1);
+}
 
 Lobby::~Lobby() { stopAll(); }
-
-namespace {
-// Sin 0/O ni 1/I/L para que el código se pueda dictar sin confusiones.
-constexpr char INVITE_CODE_ALPHABET[] = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-constexpr std::size_t INVITE_CODE_LENGTH = 6;
-}  // namespace
 
 std::string Lobby::normalizeInviteCode(std::string code) {
     std::transform(code.begin(), code.end(), code.begin(),
@@ -31,15 +34,100 @@ std::string Lobby::generateInviteCode() {
     // Entropía del sistema en cada código: un mt19937 sembrado una vez permitiría predecir los
     // códigos siguientes a partir de los ya vistos.
     std::random_device entropy;
-    std::uniform_int_distribution<std::size_t> pick(0, sizeof(INVITE_CODE_ALPHABET) - 2);
+    std::uniform_int_distribution<std::size_t> pick(0, InviteCodeFormat::ALPHABET.size() - 1);
     std::string code;
     do {
-        code.clear();
-        for (std::size_t i = 0; i < INVITE_CODE_LENGTH; ++i) {
-            code.push_back(INVITE_CODE_ALPHABET[pick(entropy)]);
+        if (inviteCodeSource) {
+            code = inviteCodeSource();
+            continue;
         }
-    } while (gamesByInviteCode.count(code) != 0);
+        code.clear();
+        for (std::size_t i = 0; i < InviteCodeFormat::LENGTH; ++i) {
+            code.push_back(InviteCodeFormat::ALPHABET[pick(entropy)]);
+        }
+        // Tampoco se reutiliza el código de una partida guardada que no está cargada: su primer
+        // guardado pisaría el archivo viejo.
+    } while (gamesByInviteCode.count(code) != 0 || (store != nullptr && store->exists(code)));
     return code;
+}
+
+std::optional<uint16_t> Lobby::allocateGameId() {
+    if (games.size() >= limits.maxGames) {
+        return std::nullopt;
+    }
+    // maxGames < 65535, así que siempre hay un ID libre y el bucle termina.
+    for (;;) {
+        const uint16_t candidate = nextId;
+        nextId = (nextId == std::numeric_limits<uint16_t>::max()) ? 1 : nextId + 1;
+        if (games.find(candidate) == games.end()) {
+            return candidate;
+        }
+    }
+}
+
+void Lobby::setInviteCodeSource(std::function<std::string()> source) {
+    std::lock_guard<std::mutex> lock(lobbyMtx);
+    inviteCodeSource = std::move(source);
+}
+
+void Lobby::saveAll() {
+    if (store == nullptr) {
+        return;
+    }
+    // Se copian los punteros bajo el lock y se guarda afuera: guardar toca el disco.
+    std::vector<std::shared_ptr<GameLoop>> toSave;
+    {
+        std::lock_guard<std::mutex> lock(lobbyMtx);
+        for (const auto& [id, loop]: games) {
+            if (loop) {
+                toSave.push_back(loop);
+            }
+        }
+    }
+    for (const auto& loop: toSave) {
+        loop->saveNow();  // si falla, ya lo logueó: se sigue con las demás
+    }
+}
+
+GameResultCode Lobby::loadSavedGame(const std::string& inviteCode) {
+    if (store == nullptr || !store->exists(inviteCode)) {
+        return GameResultCode::INVALID_INVITE_CODE;
+    }
+
+    std::optional<SaveData> saved;
+    try {
+        saved = store->load(inviteCode);
+    } catch (const std::exception& error) {
+        std::cerr << "No se pudo cargar la partida " << inviteCode << ": " << error.what()
+                  << std::endl;
+        return GameResultCode::GAME_NOT_FOUND;
+    }
+    if (!saved.has_value()) {
+        return GameResultCode::INVALID_INVITE_CODE;
+    }
+
+    const std::optional<uint16_t> id = allocateGameId();
+    if (!id.has_value()) {
+        return GameResultCode::GAME_CREATION_FAILED;
+    }
+
+    GameInfo info;
+    info.id = *id;
+    info.gameName = saved->game.gameName;
+    info.ownerName = saved->game.ownerName;
+    info.mapId = saved->game.mapId;
+    auto loop = std::make_shared<GameLoop>(config, info);
+    try {
+        loop->restoreFromSave(*saved);
+    } catch (const std::exception& error) {
+        std::cerr << "Partida " << inviteCode << " inválida: " << error.what() << std::endl;
+        return GameResultCode::GAME_NOT_FOUND;
+    }
+
+    loop->enablePersistence(store, inviteCode);
+    games.emplace(*id, loop);
+    gamesByInviteCode.emplace(inviteCode, *id);
+    return GameResultCode::OK;
 }
 
 void Lobby::stopAll() {
@@ -66,6 +154,31 @@ void Lobby::removePlayer(uint16_t clientId) {
 
 void Lobby::disconnectPlayer(uint16_t clientId) { leaveGame(clientId); }
 
+// Con persistencia, una partida sin jugadores conectados se guarda y sale de memoria (se vuelve a
+// cargar con JOIN_GAME). Así no ocupa un lugar del tope ni un hilo. Si no se pudo guardar se
+// conserva: descargarla perdería el progreso.
+void Lobby::unloadIfEmpty(const std::shared_ptr<GameLoop>& game) {
+    if (store == nullptr || game->hasConnectedPlayers() || !game->saveNow()) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(lobbyMtx);
+    // Se vuelve a mirar con el lock: alguien pudo reconectarse mientras se guardaba (joinGame
+    // trabaja bajo este mismo lock).
+    if (game->hasConnectedPlayers()) {
+        return;
+    }
+    const auto it = std::find_if(games.begin(), games.end(),
+                                 [&game](const auto& entry) { return entry.second == game; });
+    if (it == games.end()) {
+        return;
+    }
+    for (auto codeIt = gamesByInviteCode.begin(); codeIt != gamesByInviteCode.end();) {
+        codeIt =
+                (codeIt->second == it->first) ? gamesByInviteCode.erase(codeIt) : std::next(codeIt);
+    }
+    games.erase(it);
+}
+
 bool Lobby::leaveGame(uint16_t clientId) {
     std::shared_ptr<GameLoop> game;
     {
@@ -84,6 +197,7 @@ bool Lobby::leaveGame(uint16_t clientId) {
 
     if (game) {
         game->disconnectAndStopIfEmpty(clientId);
+        unloadIfEmpty(game);
     }
     return true;
 }
@@ -98,7 +212,11 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
         return CreateGameResult{GameResultCode::GAME_CREATION_FAILED, 0, {}, {}, 0};
     }
 
-    const uint16_t id = nextId++;
+    const std::optional<uint16_t> allocatedId = allocateGameId();
+    if (!allocatedId.has_value()) {
+        return CreateGameResult{GameResultCode::GAME_CREATION_FAILED, 0, {}, {}, 0};
+    }
+    const uint16_t id = *allocatedId;
 
     // El cliente no decide el tamaño de la partida más allá del límite del servidor.
     const auto serverLimit = static_cast<uint8_t>(
@@ -124,6 +242,9 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
 
     const std::string sessionToken = newGameLoop->getSessionToken(playerName);
     const std::string inviteCode = generateInviteCode();
+    if (store != nullptr) {
+        newGameLoop->enablePersistence(store, inviteCode);
+    }
     games.emplace(id, newGameLoop);
     gamesByInviteCode.emplace(inviteCode, id);
     playerGames[playerId] = id;
@@ -140,9 +261,15 @@ JoinGameResult Lobby::joinGame(const std::string& inviteCode, uint16_t playerId,
         return JoinGameResult{GameResultCode::INVALID_OPERATION, 0, {}};
     }
 
-    const auto codeIt = gamesByInviteCode.find(normalizeInviteCode(inviteCode));
+    const std::string code = normalizeInviteCode(inviteCode);
+    auto codeIt = gamesByInviteCode.find(code);
     if (codeIt == gamesByInviteCode.end()) {
-        return JoinGameResult{GameResultCode::INVALID_INVITE_CODE, 0, {}};
+        // No está en memoria: puede ser una partida guardada en disco.
+        const GameResultCode loaded = loadSavedGame(code);
+        if (loaded != GameResultCode::OK) {
+            return JoinGameResult{loaded, 0, {}};
+        }
+        codeIt = gamesByInviteCode.find(code);
     }
     const uint16_t gameId = codeIt->second;
 

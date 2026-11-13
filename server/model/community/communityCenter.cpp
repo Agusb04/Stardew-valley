@@ -1,11 +1,15 @@
 #include "server/model/community/communityCenter.h"
 
 #include <algorithm>
+#include <map>
 #include <numeric>
+#include <set>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
+#include "server/persistence/SaveError.h"
 
 namespace {
 
@@ -317,4 +321,72 @@ CommunityCenterDTO CommunityCenter::toDTO() const {
     }
     dto.allCompleted = allCompleted();
     return dto;
+}
+
+CommunityCenterSave CommunityCenter::toSave() const {
+    CommunityCenterSave save;
+    for (const BundleState& state: bundles) {
+        BundleSave bundleSave;
+        bundleSave.id = static_cast<uint8_t>(state.id);
+        bundleSave.completed = state.completed;
+        bundleSave.progress = state.progress;
+        for (const BundleRequirement& requirement: state.requirements) {
+            bundleSave.donated.push_back(requirement.donated);
+        }
+        save.bundles.push_back(std::move(bundleSave));
+    }
+    save.skeletonLevels.assign(skeletonLevels.begin(), skeletonLevels.end());
+    for (const auto& [key, progress]: vampirePairs) {
+        save.vampirePairs.push_back(VampirePairSave{std::get<0>(key), std::get<1>(key),
+                                                    std::get<2>(key), progress.male,
+                                                    progress.female});
+    }
+    for (const auto& [hordeId, kills]: orcKillsByHorde) {
+        save.orcKills.push_back(HordeKillsSave{hordeId, kills});
+    }
+    std::sort(
+            save.orcKills.begin(), save.orcKills.end(),
+            [](const HordeKillsSave& a, const HordeKillsSave& b) { return a.hordeId < b.hordeId; });
+    save.skullSurvived = skullSurvived;
+    return save;
+}
+
+void CommunityCenter::restore(const CommunityCenterSave& save) {
+    // Se valida y arma todo aparte; recién al final se reemplaza el estado.
+    auto restoredBundles = bundles;
+    std::set<uint8_t> seen;
+    for (const BundleSave& bundleSave: save.bundles) {
+        if (bundleSave.id >= BUNDLE_COUNT || !seen.insert(bundleSave.id).second) {
+            throw SaveError("Guardado inválido: bundle desconocido o repetido");
+        }
+        BundleState& state = restoredBundles[bundleSave.id];
+        if (bundleSave.donated.size() != state.requirements.size()) {
+            throw SaveError("Guardado inválido: requisitos de bundle no coinciden");
+        }
+        for (std::size_t i = 0; i < state.requirements.size(); ++i) {
+            if (bundleSave.donated[i] > state.requirements[i].required) {
+                throw SaveError("Guardado inválido: donación mayor a lo requerido");
+            }
+            state.requirements[i].donated = bundleSave.donated[i];
+        }
+        state.completed = bundleSave.completed;
+        state.progress = bundleSave.progress;
+    }
+
+    std::map<VampirePairKey, VampirePairProgress> restoredPairs;
+    for (const VampirePairSave& pair: save.vampirePairs) {
+        restoredPairs[VampirePairKey{pair.level, pair.idA, pair.idB}] =
+                VampirePairProgress{pair.male, pair.female};
+    }
+    std::unordered_map<uint16_t, uint8_t> restoredOrcs;
+    for (const HordeKillsSave& horde: save.orcKills) {
+        restoredOrcs[horde.hordeId] = horde.kills;
+    }
+
+    bundles = restoredBundles;
+    skeletonLevels = std::set<uint8_t>(save.skeletonLevels.begin(), save.skeletonLevels.end());
+    vampirePairs = std::move(restoredPairs);
+    orcKillsByHorde = std::move(restoredOrcs);
+    skullSurvived = save.skullSurvived;
+    attempts.clear();
 }

@@ -1,5 +1,9 @@
 #include "server/model/farming/farmTile.h"
 
+#include <unordered_map>
+
+#include "server/persistence/SaveError.h"
+
 FarmTile::FarmTile(float x, float y): position({x, y}) {}
 
 bool FarmTile::till() {
@@ -65,4 +69,34 @@ bool FarmTile::needsWater() const {
         return currentCrop->needsWater();
     }
     return false;
+}
+
+TileSave FarmTile::toSave() const {
+    TileSave save;
+    save.x = position.x;
+    save.y = position.y;
+    save.soil = static_cast<uint8_t>(soilState);
+    if (currentCrop.has_value()) {
+        save.crop = currentCrop->toSave();
+    }
+    return save;
+}
+
+void FarmTile::restore(const TileSave& save,
+                       const std::unordered_map<CropSpecies, CropConfig>& cropConfigs) {
+    if (save.soil > static_cast<uint8_t>(SoilState::TILLED)) {
+        throw SaveError("Guardado inválido: estado de tierra desconocido");
+    }
+    soilState = static_cast<SoilState>(save.soil);
+    currentCrop.reset();
+    if (!save.crop.has_value()) {
+        return;
+    }
+    const auto species = static_cast<CropSpecies>(save.crop->species);
+    const auto configIt = cropConfigs.find(species);
+    if (configIt == cropConfigs.end()) {
+        throw SaveError("Guardado inválido: especie de cultivo desconocida");
+    }
+    currentCrop.emplace(save.crop->id, species, configIt->second);
+    currentCrop->restoreProgress(*save.crop);
 }

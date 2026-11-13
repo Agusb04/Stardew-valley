@@ -389,3 +389,23 @@ TEST(ConfigLoaderTest, RejectsMissingQualityThreshold) {
 
     EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
 }
+
+TEST(ConfigLoaderTest, SaveDirDefaultsWhenThePersistenceSectionIsMissing) {
+    const TemporaryToml file("tpg_config_loader_default_save_dir.toml", valid_toml());
+
+    EXPECT_EQ(ConfigLoader::load(file.get_path()).persistence.save_dir, "saves");
+}
+
+TEST(ConfigLoaderTest, LoadsCustomSaveDir) {
+    const std::string contents = valid_toml() + "\n[persistence]\nsave_dir = \"mis_partidas\"\n";
+    const TemporaryToml file("tpg_config_loader_custom_save_dir.toml", contents);
+
+    EXPECT_EQ(ConfigLoader::load(file.get_path()).persistence.save_dir, "mis_partidas");
+}
+
+TEST(ConfigLoaderTest, RejectsAnEmptySaveDir) {
+    const std::string contents = valid_toml() + "\n[persistence]\nsave_dir = \"\"\n";
+    const TemporaryToml file("tpg_config_loader_empty_save_dir.toml", contents);
+
+    EXPECT_THROW(ConfigLoader::load(file.get_path()), std::runtime_error);
+}

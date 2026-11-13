@@ -26,6 +26,9 @@
 #include "server/model/gameWorld.h"
 #include "server/network/SenderMessages/OutGoingMessages.h"
 
+class SaveStore;
+struct SaveData;
+
 class GameLoop final: public Thread {
 private:
     mutable std::mutex loopMtx;
@@ -36,6 +39,11 @@ private:
     std::unordered_map<std::string, std::string> sessionTokens;  // nombre -> token
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
     GameState lastDayEndState{GameState::ACTIVE};
+    SaveStore* saveStore{nullptr};  // no es dueño; vive más que la partida (lo posee main)
+    std::string saveInviteCode;
+
+    // Guarda la partida. Requiere loopMtx tomado. Loguea y devuelve false si falla.
+    bool writeSaveLocked() const;
 
     void startLocked();
     void requestStop();
@@ -81,6 +89,15 @@ public:
     GameResultCode convertToMultiplayer(uint16_t clientId);
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);
+
+    // Persistencia. Con un store configurado, la partida se guarda sola al cerrar cada día; el
+    // código de invitación nombra el archivo.
+    void enablePersistence(SaveStore* store, std::string inviteCode);
+    // Guarda ahora (al apagar el servidor). false si no hay persistencia o falló el guardado.
+    bool saveNow();
+    // Restaura el estado y los tokens de sesión desde un guardado. Lanza SaveError si es inválido;
+    // en ese caso la partida queda a medias y hay que descartarla.
+    void restoreFromSave(const SaveData& save);
 
     GameInfo toGameInfo() const;
     uint8_t getConnectedPlayerCount() const;

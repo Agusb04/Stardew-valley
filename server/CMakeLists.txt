@@ -46,6 +46,8 @@ target_sources(taller_server
     network/ClientConnection.cpp
     network/Receiver.cpp
     network/Sender.cpp
+    persistence/SaveCodec.cpp
+    persistence/SaveStore.cpp
     protocol/ServerProtocol.cpp
     PUBLIC
     # .h files
@@ -53,6 +55,10 @@ target_sources(taller_server
     gameMode.h
     gameState.h
     lobby/Lobby.h
+    persistence/SaveCodec.h
+    persistence/SaveData.h
+    persistence/SaveStore.h
+    lobby/InviteCodeFormat.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h
     lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.h

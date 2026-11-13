@@ -15,6 +15,10 @@ public:
     uint8_t getHour() const;
     uint8_t getMinute() const;
 
+    // Persistencia: restaura el día y el segundo del día.
+    // Lanza SaveError si el día es 0 o el segundo del día no está en [0, duración del día].
+    void restore(uint32_t day, float dayTimeSeconds);
+
 private:
     float getSecondsPerGameHour() const;
 
