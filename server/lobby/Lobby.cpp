@@ -2,15 +2,33 @@
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
 #include <iterator>
 #include <limits>
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
-Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops):
-        config(config), autoStartGameLoops(autoStartGameLoops) {}
+#include "server/persistence/saveManager.h"
+
+Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops, std::filesystem::path saveRoot):
+        config(config), autoStartGameLoops(autoStartGameLoops) {
+    if (saveRoot.empty()) {
+        return;
+    }
+
+    saveManager = std::make_unique<SaveManager>(std::move(saveRoot));
+    for (const SavedGameMetadata& saved: saveManager->listSavedGames()) {
+        if (!saved.inviteCode.empty()) {
+            reservedInviteCodes.insert(normalizeInviteCode(saved.inviteCode));
+        }
+        if (saved.info.id >= nextId && saved.info.id < std::numeric_limits<uint16_t>::max()) {
+            nextId = static_cast<uint16_t>(saved.info.id + 1);
+        }
+    }
+}
 
 Lobby::~Lobby() { stopAll(); }
 
@@ -38,7 +56,7 @@ std::string Lobby::generateInviteCode() {
         for (std::size_t i = 0; i < INVITE_CODE_LENGTH; ++i) {
             code.push_back(INVITE_CODE_ALPHABET[pick(entropy)]);
         }
-    } while (gamesByInviteCode.count(code) != 0);
+    } while (gamesByInviteCode.count(code) != 0 || reservedInviteCodes.count(code) != 0);
     return code;
 }
 
@@ -183,15 +201,30 @@ GameResultCode Lobby::quitGame(uint16_t clientId) {
 }
 
 std::vector<GameInfo> Lobby::getListGames() const {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-
     std::vector<GameInfo> list;
-    list.reserve(games.size());
+    std::unordered_set<uint16_t> activeGameIds;
 
-    for (const auto& [id, gameLoop]: games) {
-        list.push_back(gameLoop->toGameInfo());
+    {
+        std::lock_guard<std::mutex> lock(lobbyMtx);
+        list.reserve(games.size());
+        activeGameIds.reserve(games.size());
+        for (const auto& [id, gameLoop]: games) {
+            list.push_back(gameLoop->toGameInfo());
+            activeGameIds.insert(id);
+        }
     }
 
+    if (saveManager) {
+        const std::vector<SavedGameMetadata> savedGames = saveManager->listSavedGames();
+        for (const SavedGameMetadata& saved: savedGames) {
+            if (activeGameIds.count(saved.info.id) == 0) {
+                list.push_back(saved.info);
+            }
+        }
+    }
+
+    std::sort(list.begin(), list.end(),
+              [](const GameInfo& left, const GameInfo& right) { return left.id < right.id; });
     return list;
 }
 

@@ -2,11 +2,13 @@
 #define LOBBY_H
 
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <random>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -18,18 +20,23 @@
 #include "common/constants/model/CharacterAppearance.h"
 #include "server/gameLoop.h"
 
+class SaveManager;
+
 class Lobby {
 private:
     mutable std::mutex lobbyMtx;
     std::unordered_map<uint16_t, std::shared_ptr<GameLoop>> games;
     std::unordered_map<uint16_t, uint16_t> playerGames;
     std::unordered_map<std::string, uint16_t> gamesByInviteCode;
+    std::unordered_set<std::string> reservedInviteCodes;
     uint16_t nextId{1};
     const GameConfig& config;
     bool autoStartGameLoops;
+    std::unique_ptr<SaveManager> saveManager;
 
 public:
-    explicit Lobby(const GameConfig& config, bool autoStartGameLoops = false);
+    explicit Lobby(const GameConfig& config, bool autoStartGameLoops = false,
+                   std::filesystem::path saveRoot = {});
     ~Lobby();
 
     Lobby(const Lobby&) = delete;

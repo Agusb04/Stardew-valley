@@ -47,6 +47,7 @@ target_sources(taller_server
     network/Receiver.cpp
     network/Sender.cpp
     protocol/ServerProtocol.cpp
+    persistence/saveManager.cpp
     PUBLIC
     # .h files
     gameLoop.h
@@ -117,4 +118,6 @@ target_sources(taller_server
     network/SenderMessages/OutGoingMessages.h
     network/SenderMessages/SnapshotMessage.h
     protocol/ServerProtocol.h
+    persistence/saveFormat.h
+    persistence/saveManager.h
 )

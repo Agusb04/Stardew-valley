@@ -20,6 +20,7 @@ target_sources(taller_tests
     stage4_npc_interaction_test.cpp
     stage5_market_test.cpp
     stage6_community_center_test.cpp
+    stage8_persistence_test.cpp
     thread_test.cpp
     ProtocolTest.cpp
     client_network_test.cpp
@@ -72,4 +73,5 @@ target_sources(taller_tests
     ../server/model/world/worldClock.cpp
     ../server/model/world/worldProgressionService.cpp
     ../server/protocol/ServerProtocol.cpp
+    ../server/persistence/saveManager.cpp
 )
