@@ -12,7 +12,6 @@
 #include "common/constants/lobby/GameResultCode.h"
 #include "gtest/gtest.h"
 #include "server/lobby/Lobby.h"
-#include "server/persistence/saveFormat.h"
 #include "server/persistence/saveManager.h"
 #include "tests/test_config.h"
 
@@ -52,20 +51,24 @@ SavedGameMetadata sampleMetadata(std::uint16_t id = 7) {
 
 }  // namespace
 
-TEST(SaveManagerTest, InitializesVersionedMultiFileLayout) {
+TEST(SaveManagerTest, UsesExactlyOneFilePerSavedGame) {
     TemporarySaveDirectory directory;
     SaveManager manager(directory.get());
     const SavedGameMetadata metadata = sampleMetadata();
 
-    manager.initializeSave(metadata);
+    manager.rewriteSave(metadata);
 
-    const std::filesystem::path gameDirectory = directory.get() / "game_7";
-    const std::filesystem::path mainFile = gameDirectory / SaveFormat::MAIN_FILE;
-    ASSERT_TRUE(std::filesystem::is_regular_file(mainFile));
+    const std::filesystem::path saveFile = directory.get() / "game_7.save";
+    ASSERT_TRUE(std::filesystem::is_regular_file(saveFile));
 
-    for (const auto& component: SaveFormat::COMPONENT_FILES) {
-        EXPECT_TRUE(std::filesystem::is_regular_file(gameDirectory / component.fileName));
+    std::size_t regularFiles = 0;
+    for (const auto& entry: std::filesystem::directory_iterator(directory.get())) {
+        if (entry.is_regular_file()) {
+            ++regularFiles;
+        }
+        EXPECT_FALSE(entry.is_directory());
     }
+    EXPECT_EQ(regularFiles, 1u);
 
     const std::optional<SavedGameMetadata> loaded = manager.loadMetadata(7);
     ASSERT_TRUE(loaded.has_value());
@@ -73,30 +76,25 @@ TEST(SaveManagerTest, InitializesVersionedMultiFileLayout) {
     EXPECT_EQ(loaded->info.gameName, "Granja de prueba");
     EXPECT_EQ(loaded->info.ownerName, "alice");
     EXPECT_EQ(loaded->dayNumber, 3u);
-
-    std::ifstream input(mainFile);
-    const std::string contents((std::istreambuf_iterator<char>(input)),
-                               std::istreambuf_iterator<char>());
-    EXPECT_NE(contents.find("file \"players\" \"players.save\""), std::string::npos);
 }
 
-TEST(SaveManagerTest, RewriteMainFileReplacesTheWholePreviousFile) {
+TEST(SaveManagerTest, RewriteSaveReplacesTheWholePreviousFile) {
     TemporarySaveDirectory directory;
     SaveManager manager(directory.get());
     SavedGameMetadata metadata = sampleMetadata();
-    manager.initializeSave(metadata);
+    manager.rewriteSave(metadata);
 
-    const std::filesystem::path mainFile = directory.get() / "game_7" / SaveFormat::MAIN_FILE;
+    const std::filesystem::path saveFile = directory.get() / "game_7.save";
     {
-        std::ofstream append(mainFile, std::ios::app);
+        std::ofstream append(saveFile, std::ios::app);
         append << "\nstale_marker true\n";
     }
 
     metadata.info.gameName = "Partida actualizada";
     metadata.dayNumber = 8;
-    manager.rewriteMainFile(metadata);
+    manager.rewriteSave(metadata);
 
-    std::ifstream input(mainFile);
+    std::ifstream input(saveFile);
     const std::string contents((std::istreambuf_iterator<char>(input)),
                                std::istreambuf_iterator<char>());
     EXPECT_EQ(contents.find("stale_marker"), std::string::npos);
@@ -107,10 +105,28 @@ TEST(SaveManagerTest, RewriteMainFileReplacesTheWholePreviousFile) {
     EXPECT_EQ(loaded->dayNumber, 8u);
 }
 
+TEST(SaveManagerTest, MetadataReaderIgnoresFutureStateFieldsInTheSameFile) {
+    TemporarySaveDirectory directory;
+    SaveManager manager(directory.get());
+    manager.rewriteSave(sampleMetadata());
+
+    const std::filesystem::path saveFile = directory.get() / "game_7.save";
+    {
+        std::ofstream append(saveFile, std::ios::app);
+        append << "player_state future_payload\n";
+        append << "farm_state future_payload\n";
+    }
+
+    const std::optional<SavedGameMetadata> loaded = manager.loadMetadata(7);
+    ASSERT_TRUE(loaded.has_value());
+    EXPECT_EQ(loaded->info.id, 7);
+    EXPECT_EQ(loaded->info.gameName, "Granja de prueba");
+}
+
 TEST(LobbyPersistenceTest, ListsSavedGameWithoutAnActiveCreatorOrGameLoop) {
     TemporarySaveDirectory directory;
     SaveManager manager(directory.get());
-    manager.initializeSave(sampleMetadata());
+    manager.rewriteSave(sampleMetadata());
 
     const GameConfig config = makeTestConfig();
     Lobby lobby(config, false, directory.get());
@@ -128,7 +144,7 @@ TEST(LobbyPersistenceTest, ListsSavedGameWithoutAnActiveCreatorOrGameLoop) {
 TEST(LobbyPersistenceTest, KeepsSavedIdsReservedWhenCreatingANewGame) {
     TemporarySaveDirectory directory;
     SaveManager manager(directory.get());
-    manager.initializeSave(sampleMetadata());
+    manager.rewriteSave(sampleMetadata());
 
     const GameConfig config = makeTestConfig();
     Lobby lobby(config, false, directory.get());

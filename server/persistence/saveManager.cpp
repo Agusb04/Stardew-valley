@@ -13,7 +13,6 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -21,8 +20,21 @@
 
 namespace {
 
-std::filesystem::path makeGameDirectoryName(std::uint16_t gameId) {
-    return "game_" + std::to_string(gameId);
+std::string makeSaveFileName(std::uint16_t gameId) {
+    return std::string(SaveFormat::FILE_PREFIX) + std::to_string(gameId) +
+           std::string(SaveFormat::FILE_EXTENSION);
+}
+
+bool isSaveFile(const std::filesystem::path& path) {
+    if (!std::filesystem::is_regular_file(path)) {
+        return false;
+    }
+
+    const std::string fileName = path.filename().string();
+    const std::string prefix(SaveFormat::FILE_PREFIX);
+    const std::string extension(SaveFormat::FILE_EXTENSION);
+    return fileName.size() > prefix.size() + extension.size() && fileName.starts_with(prefix) &&
+           fileName.ends_with(extension);
 }
 
 void requireGood(const std::ofstream& output, const std::filesystem::path& path) {
@@ -31,19 +43,7 @@ void requireGood(const std::ofstream& output, const std::filesystem::path& path)
     }
 }
 
-void writeComponentFile(const std::filesystem::path& path, std::string_view component) {
-    std::ofstream output(path, std::ios::binary | std::ios::trunc);
-    if (!output.is_open()) {
-        throw std::runtime_error("Could not open save file: " + path.string());
-    }
-
-    output << "schema_version " << SaveFormat::SCHEMA_VERSION << '\n';
-    output << "component " << std::quoted(std::string(component)) << '\n';
-    output.flush();
-    requireGood(output, path);
-}
-
-void writeMainFile(const std::filesystem::path& path, const SavedGameMetadata& metadata) {
+void writeSaveFile(const std::filesystem::path& path, const SavedGameMetadata& metadata) {
     std::ofstream output(path, std::ios::binary | std::ios::trunc);
     if (!output.is_open()) {
         throw std::runtime_error("Could not open save file: " + path.string());
@@ -58,15 +58,11 @@ void writeMainFile(const std::filesystem::path& path, const SavedGameMetadata& m
     output << "max_players " << static_cast<unsigned int>(metadata.info.maxPlayers) << '\n';
     output << "map_id " << std::quoted(metadata.info.mapId) << '\n';
     output << "day_number " << metadata.dayNumber << '\n';
-    for (const auto& component: SaveFormat::COMPONENT_FILES) {
-        output << "file " << std::quoted(std::string(component.key)) << ' '
-               << std::quoted(std::string(component.fileName)) << '\n';
-    }
     output.flush();
     requireGood(output, path);
 }
 
-struct ParsedMainFile {
+struct ParsedSaveFile {
     std::optional<std::uint32_t> schemaVersion;
     std::optional<std::uint16_t> gameId;
     std::optional<std::string> gameName;
@@ -92,33 +88,39 @@ bool parseUnsigned(const std::string& token, std::uint64_t maximum, std::uint64_
     }
 }
 
-bool parseLine(const std::string& line, ParsedMainFile& parsed) {
+bool parseQuotedField(std::istringstream& input, std::optional<std::string>& destination) {
+    std::string value;
+    if (!(input >> std::quoted(value))) {
+        return false;
+    }
+    destination = std::move(value);
+    return true;
+}
+
+bool parseLine(const std::string& line, ParsedSaveFile& parsed) {
     std::istringstream input(line);
     std::string key;
     if (!(input >> key)) {
         return true;
     }
 
-    if (key == "file") {
-        std::string component;
-        std::string fileName;
-        return static_cast<bool>(input >> std::quoted(component) >> std::quoted(fileName));
+    if (key == "game_name") {
+        return parseQuotedField(input, parsed.gameName);
+    }
+    if (key == "owner_name") {
+        return parseQuotedField(input, parsed.ownerName);
+    }
+    if (key == "invite_code") {
+        return parseQuotedField(input, parsed.inviteCode);
+    }
+    if (key == "map_id") {
+        return parseQuotedField(input, parsed.mapId);
     }
 
-    if (key == "game_name" || key == "owner_name" || key == "invite_code" || key == "map_id") {
-        std::string value;
-        if (!(input >> std::quoted(value))) {
-            return false;
-        }
-        if (key == "game_name") {
-            parsed.gameName = std::move(value);
-        } else if (key == "owner_name") {
-            parsed.ownerName = std::move(value);
-        } else if (key == "invite_code") {
-            parsed.inviteCode = std::move(value);
-        } else {
-            parsed.mapId = std::move(value);
-        }
+    if (key != "schema_version" && key != "game_id" && key != "is_multiplayer" &&
+        key != "max_players" && key != "day_number") {
+        // Las cards siguientes agregan el estado completo al mismo archivo. El lector de
+        // metadata ignora campos que todavía no conoce para poder seguir listando partidas.
         return true;
     }
 
@@ -127,7 +129,6 @@ bool parseLine(const std::string& line, ParsedMainFile& parsed) {
         return false;
     }
 
-    std::uint64_t value = 0;
     if (key == "is_multiplayer") {
         if (token == "0") {
             parsed.isMultiplayer = false;
@@ -140,6 +141,7 @@ bool parseLine(const std::string& line, ParsedMainFile& parsed) {
         return false;
     }
 
+    std::uint64_t value = 0;
     if (key == "schema_version") {
         if (!parseUnsigned(token, std::numeric_limits<std::uint32_t>::max(), value)) {
             return false;
@@ -164,8 +166,8 @@ bool parseLine(const std::string& line, ParsedMainFile& parsed) {
     return true;
 }
 
-std::optional<SavedGameMetadata> parseMainFile(std::istream& input) {
-    ParsedMainFile parsed;
+std::optional<SavedGameMetadata> parseSaveFile(std::istream& input) {
+    ParsedSaveFile parsed;
     std::string line;
     while (std::getline(input, line)) {
         if (!parseLine(line, parsed)) {
@@ -204,40 +206,22 @@ SaveManager::SaveManager(std::filesystem::path rootDirectory):
     std::filesystem::create_directories(this->rootDirectory);
 }
 
-std::filesystem::path SaveManager::gameDirectory(std::uint16_t gameId) const {
-    return rootDirectory / makeGameDirectoryName(gameId);
+std::filesystem::path SaveManager::saveFilePath(std::uint16_t gameId) const {
+    return rootDirectory / makeSaveFileName(gameId);
 }
 
-void SaveManager::ensureComponentFiles(const std::filesystem::path& directory) const {
-    for (const auto& component: SaveFormat::COMPONENT_FILES) {
-        const std::filesystem::path path = directory / component.fileName;
-        if (!std::filesystem::exists(path)) {
-            writeComponentFile(path, component.key);
-        }
-    }
+void SaveManager::rewriteSave(const SavedGameMetadata& metadata) const {
+    std::filesystem::create_directories(rootDirectory);
+    writeSaveFile(saveFilePath(metadata.info.id), metadata);
 }
 
-void SaveManager::initializeSave(const SavedGameMetadata& metadata) const {
-    const std::filesystem::path directory = gameDirectory(metadata.info.id);
-    std::filesystem::create_directories(directory);
-    ensureComponentFiles(directory);
-    rewriteMainFile(metadata);
-}
-
-void SaveManager::rewriteMainFile(const SavedGameMetadata& metadata) const {
-    const std::filesystem::path directory = gameDirectory(metadata.info.id);
-    std::filesystem::create_directories(directory);
-    ensureComponentFiles(directory);
-    writeMainFile(directory / SaveFormat::MAIN_FILE, metadata);
-}
-
-std::optional<SavedGameMetadata> SaveManager::readMainFile(
+std::optional<SavedGameMetadata> SaveManager::readSaveFile(
         const std::filesystem::path& path) const {
     std::ifstream input(path, std::ios::binary);
     if (!input.is_open()) {
         return std::nullopt;
     }
-    return parseMainFile(input);
+    return parseSaveFile(input);
 }
 
 std::vector<SavedGameMetadata> SaveManager::listSavedGames() const {
@@ -247,16 +231,11 @@ std::vector<SavedGameMetadata> SaveManager::listSavedGames() const {
     }
 
     for (const auto& entry: std::filesystem::directory_iterator(rootDirectory)) {
-        if (!entry.is_directory()) {
+        if (!isSaveFile(entry.path())) {
             continue;
         }
 
-        const std::filesystem::path mainFile = entry.path() / SaveFormat::MAIN_FILE;
-        if (!std::filesystem::is_regular_file(mainFile)) {
-            continue;
-        }
-
-        const std::optional<SavedGameMetadata> metadata = readMainFile(mainFile);
+        const std::optional<SavedGameMetadata> metadata = readSaveFile(entry.path());
         if (metadata.has_value()) {
             games.push_back(*metadata);
         }
@@ -270,5 +249,5 @@ std::vector<SavedGameMetadata> SaveManager::listSavedGames() const {
 }
 
 std::optional<SavedGameMetadata> SaveManager::loadMetadata(std::uint16_t gameId) const {
-    return readMainFile(gameDirectory(gameId) / SaveFormat::MAIN_FILE);
+    return readSaveFile(saveFilePath(gameId));
 }

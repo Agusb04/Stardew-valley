@@ -18,19 +18,16 @@ class SaveManager {
 private:
     std::filesystem::path rootDirectory;
 
-    std::filesystem::path gameDirectory(std::uint16_t gameId) const;
-    void ensureComponentFiles(const std::filesystem::path& directory) const;
-    std::optional<SavedGameMetadata> readMainFile(const std::filesystem::path& path) const;
+    std::filesystem::path saveFilePath(std::uint16_t gameId) const;
+    std::optional<SavedGameMetadata> readSaveFile(const std::filesystem::path& path) const;
 
 public:
     explicit SaveManager(std::filesystem::path rootDirectory);
 
-    // Prepara el layout multiarchivo de una partida y escribe su archivo principal.
-    // No serializa todavía el estado completo de los componentes.
-    void initializeSave(const SavedGameMetadata& metadata) const;
-
-    // Reescribe game.save desde cero; nunca agrega contenido al archivo anterior.
-    void rewriteMainFile(const SavedGameMetadata& metadata) const;
+    // Cada partida vive en un único archivo. Cada guardado reemplaza por completo
+    // el contenido anterior; la serialización completa del estado se agrega en la
+    // card correspondiente sin cambiar este layout.
+    void rewriteSave(const SavedGameMetadata& metadata) const;
 
     std::vector<SavedGameMetadata> listSavedGames() const;
     std::optional<SavedGameMetadata> loadMetadata(std::uint16_t gameId) const;
