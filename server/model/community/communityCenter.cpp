@@ -228,7 +228,7 @@ BundleEvent CommunityCenter::registerSkeletonKill(uint8_t dungeonLevel) {
 
 BundleEvent CommunityCenter::registerVampireKill(uint8_t dungeonLevel, uint16_t enemyId,
                                                  uint16_t partnerId, EnemyType type) {
-    BundleState& state = bundle(BundleId::COMBAT);
+    const BundleState& state = bundle(BundleId::COMBAT);
     if (state.completed || !isVampire(type)) {
         return eventFor(false);
     }
@@ -247,7 +247,7 @@ BundleEvent CommunityCenter::registerVampireKill(uint8_t dungeonLevel, uint16_t 
 }
 
 BundleEvent CommunityCenter::registerOrcKill(uint16_t hordeId) {
-    BundleState& state = bundle(BundleId::COMBAT);
+    const BundleState& state = bundle(BundleId::COMBAT);
     if (state.completed) {
         return eventFor(false);
     }

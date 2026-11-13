@@ -8,7 +8,7 @@
 namespace ItemConversion {
 
 inline ItemSave toSave(const ItemStack& stack) {
-    ItemSave save;
+    ItemSave save{};
     save.id = stack.item.id;
     save.name = stack.item.name;
     save.type = static_cast<uint8_t>(stack.item.type);
@@ -23,7 +23,7 @@ inline ItemStack fromSave(const ItemSave& save) {
     if (save.quantity == 0 || save.quantity > ItemStack::MAX_STACK) {
         throw SaveError("Guardado inválido: cantidad de ítem fuera de rango");
     }
-    ItemStack stack;
+    ItemStack stack{};
     stack.item.id = save.id;
     stack.item.name = save.name;
     stack.item.type = static_cast<decltype(stack.item.type)>(save.type);

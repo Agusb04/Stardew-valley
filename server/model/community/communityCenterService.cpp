@@ -1,6 +1,7 @@
 #include "server/model/community/communityCenterService.h"
 
 #include <algorithm>
+#include <string>
 
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/PointOfInterest.h"
@@ -125,8 +126,10 @@ bool CommunityCenterService::inspectCommunityCenter(uint16_t playerId) {
     return true;
 }
 
-CommunityCenterService::DonationOutcome CommunityCenterService::donateBundleItem(
-        uint16_t playerId, BundleId bundle, uint8_t slot, uint8_t quantity) {
+CommunityCenterService::DonationOutcome CommunityCenterService::donateBundleItem(uint16_t playerId,
+                                                                                 BundleId bundle,
+                                                                                 uint8_t slot,
+                                                                                 uint8_t quantity) {
     Player* player = playerService.getPlayer(playerId);
     if (player == nullptr || !playerService.isPlayerConnected(playerId) || quantity == 0 ||
         static_cast<uint8_t>(bundle) >= BUNDLE_COUNT) {
@@ -160,14 +163,14 @@ CommunityCenterService::DonationOutcome CommunityCenterService::donateBundleItem
         return {};
     }
 
-    notifyPlayer(playerId, "Donaste " + std::to_string(donation.consumed) + " " + stack->item.name +
-                                   ".");
+    notifyPlayer(playerId,
+                 "Donaste " + std::to_string(donation.consumed) + " " + stack->item.name + ".");
     const bool allCompleted = handleBundleEvent(bundle, donation.event);
     return {true, allCompleted};
 }
 
 CommunityCenterService::DonationOutcome CommunityCenterService::donateMoney(uint16_t playerId,
-                                                                           uint32_t amount) {
+                                                                            uint32_t amount) {
     Player* player = playerService.getPlayer(playerId);
     if (player == nullptr || !playerService.isPlayerConnected(playerId) || amount == 0) {
         return {};
@@ -215,9 +218,8 @@ void CommunityCenterService::onDayAdvanced(uint32_t day) {
     updateMarketModifiers();
 }
 
-void CommunityCenterService::restoreMarketRewardState(bool pending, bool active,
-                                                       uint32_t rewardDay,
-                                                       uint32_t currentDay) {
+void CommunityCenterService::restoreMarketRewardState(bool pending, bool active, uint32_t rewardDay,
+                                                      uint32_t currentDay) {
     if (pending && active) {
         throw SaveError("Guardado inválido: recompensa de mercado pendiente y activa a la vez");
     }
@@ -232,7 +234,8 @@ void CommunityCenterService::restoreMarketRewardState(bool pending, bool active,
 }
 
 void CommunityCenterService::giveItemToAll(const ItemStack& stack) {
-    for (auto& [id, player]: playerService.getPlayers()) {
+    for (auto& entry: playerService.getPlayers()) {
+        Player& player = entry.second;
         if (!player.addItem(stack)) {
             groundItems.drop(stack, player.getMapPosition());
         }
@@ -240,8 +243,8 @@ void CommunityCenterService::giveItemToAll(const ItemStack& stack) {
 }
 
 void CommunityCenterService::giveGoldToAll(uint32_t amount) {
-    for (auto& [id, player]: playerService.getPlayers()) {
-        player.addGoldenCoins(amount);
+    for (auto& entry: playerService.getPlayers()) {
+        entry.second.addGoldenCoins(amount);
     }
 }
 
@@ -282,8 +285,8 @@ void CommunityCenterService::applyBundleReward(BundleId id) {
             giveAnimalReward();
             return;
         case BundleId::COMBAT:
-            for (auto& [playerId, player]: playerService.getPlayers()) {
-                player.applyPermanentVitalBuff(COMBAT_REWARD_VITAL_BUFF);
+            for (auto& entry: playerService.getPlayers()) {
+                entry.second.applyPermanentVitalBuff(COMBAT_REWARD_VITAL_BUFF);
             }
             return;
         case BundleId::MONEY:

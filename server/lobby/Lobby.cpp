@@ -39,6 +39,9 @@ std::string Lobby::generateInviteCode() {
     std::uniform_int_distribution<std::size_t> pick(0, InviteCodeFormat::ALPHABET.size() - 1);
     std::string code;
     do {
+        // `inviteCodeSource` es un seam de tests y cppcheck no ve sus asignaciones desde otros
+        // translation units. La condición es intencional.
+        // cppcheck-suppress knownConditionTrueFalse
         if (inviteCodeSource) {
             code = inviteCodeSource();
             continue;
@@ -80,7 +83,8 @@ void Lobby::saveAll() {
     std::vector<std::shared_ptr<GameLoop>> toSave;
     {
         std::lock_guard<std::mutex> lock(lobbyMtx);
-        for (const auto& [id, loop]: games) {
+        for (const auto& entry: games) {
+            const auto& loop = entry.second;
             if (loop) {
                 toSave.push_back(loop);
             }
@@ -137,7 +141,8 @@ void Lobby::stopAll() {
     {
         std::lock_guard<std::mutex> lock(lobbyMtx);
         gamesToStop.reserve(games.size());
-        for (const auto& [id, loop]: games) {
+        for (const auto& entry: games) {
+            const auto& loop = entry.second;
             if (loop) {
                 gamesToStop.push_back(loop);
             }
@@ -319,12 +324,11 @@ std::vector<GameInfo> Lobby::getListGames() const {
         std::lock_guard<std::mutex> lock(lobbyMtx);
         list.reserve(games.size());
         activeInviteCodes.reserve(gamesByInviteCode.size());
-
-        for (const auto& [id, gameLoop]: games) {
-            list.push_back(gameLoop->toGameInfo());
-        }
-        for (const auto& [inviteCode, id]: gamesByInviteCode) {
-            activeInviteCodes.insert(inviteCode);
+        // cppcheck-suppress useStlAlgorithm
+        std::transform(games.begin(), games.end(), std::back_inserter(list),
+                       [](const auto& entry) { return entry.second->toGameInfo(); });
+        for (const auto& entry: gamesByInviteCode) {
+            activeInviteCodes.insert(entry.first);
         }
     }
 
