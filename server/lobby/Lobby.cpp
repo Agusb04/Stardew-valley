@@ -55,10 +55,7 @@ void Lobby::stopAll() {
     }
 
     for (const auto& loop: gamesToStop) {
-        loop->stop();
-    }
-    for (const auto& loop: gamesToStop) {
-        loop->join();
+        loop->stopAndJoin();
     }
 }
 
@@ -85,9 +82,8 @@ bool Lobby::leaveGame(uint16_t clientId) {
         playerGames.erase(playerIt);
     }
 
-    if (game && game->onPlayerDisconnected(clientId)) {
-        game->stop();
-        game->join();
+    if (game) {
+        game->disconnectAndStopIfEmpty(clientId);
     }
     return true;
 }
@@ -123,7 +119,7 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     }
 
     if (autoStartGameLoops) {
-        newGameLoop->start();
+        newGameLoop->startIfNeeded();
     }
 
     const std::string sessionToken = newGameLoop->getSessionToken(playerName);
@@ -163,8 +159,8 @@ JoinGameResult Lobby::joinGame(const std::string& inviteCode, uint16_t playerId,
     }
 
     playerGames[playerId] = gameId;
-    if (autoStartGameLoops && !gameLoop->is_alive()) {
-        gameLoop->start();
+    if (autoStartGameLoops) {
+        gameLoop->startIfNeeded();
     }
     return JoinGameResult{GameResultCode::OK, gameId, gameLoop->getSessionToken(playerName)};
 }
