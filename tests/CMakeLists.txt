@@ -20,12 +20,12 @@ target_sources(taller_tests
     stage4_npc_interaction_test.cpp
     stage5_market_test.cpp
     stage6_community_center_test.cpp
-    stage8_persistence_test.cpp
     thread_test.cpp
     ProtocolTest.cpp
     client_network_test.cpp
     security_test.cpp
     low_findings_test.cpp
+    persistence_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
     ../server/lobby/commands/LobbyCommandFactory.cpp
@@ -40,6 +40,8 @@ target_sources(taller_tests
     ../server/network/Sender.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
+    ../server/persistence/SaveCodec.cpp
+    ../server/persistence/SaveStore.cpp
     ../server/model/community/communityCenter.cpp
     ../server/model/community/communityCenterService.cpp
     ../server/model/dungeon/dungeon.cpp
@@ -73,5 +75,4 @@ target_sources(taller_tests
     ../server/model/world/worldClock.cpp
     ../server/model/world/worldProgressionService.cpp
     ../server/protocol/ServerProtocol.cpp
-    ../server/persistence/saveManager.cpp
 )

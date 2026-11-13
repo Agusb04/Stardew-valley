@@ -13,6 +13,7 @@
 #include "server/model/merchants/npcInteractionService.h"
 #include "server/model/players/playerService.h"
 #include "server/model/social/chatService.h"
+#include "server/persistence/SaveError.h"
 
 namespace {
 
@@ -211,6 +212,22 @@ void CommunityCenterService::onDayAdvanced(uint32_t day) {
     } else if (marketRewardActive && day != marketRewardDay) {
         marketRewardActive = false;
     }
+    updateMarketModifiers();
+}
+
+void CommunityCenterService::restoreMarketRewardState(bool pending, bool active,
+                                                       uint32_t rewardDay,
+                                                       uint32_t currentDay) {
+    if (pending && active) {
+        throw SaveError("Guardado inválido: recompensa de mercado pendiente y activa a la vez");
+    }
+    if (active && rewardDay != currentDay) {
+        throw SaveError("Guardado inválido: día de recompensa de mercado inconsistente");
+    }
+
+    marketRewardPending = pending;
+    marketRewardActive = active;
+    marketRewardDay = rewardDay;
     updateMarketModifiers();
 }
 

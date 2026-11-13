@@ -14,6 +14,7 @@
 #include "common/constants/model/QualityLevel.h"
 #include "common/items/ItemId.h"
 #include "common/snapshots/CommunityCenterDTO.h"
+#include "server/persistence/SaveData.h"
 
 struct BundleRequirement {
     ItemId itemId;
@@ -103,6 +104,12 @@ public:
     bool allCompleted() const;
     const BundleState& getBundle(BundleId id) const;
     CommunityCenterDTO toDTO() const;
+
+    // Persistencia. Los intentos de mazmorra en curso (`attempts`) son transitorios y no se
+    // guardan.
+    CommunityCenterSave toSave() const;
+    // Reemplaza el progreso. Lanza SaveError ante datos inválidos (el estado queda como estaba).
+    void restore(const CommunityCenterSave& save);
 };
 
 #endif  // COMMUNITY_CENTER_H

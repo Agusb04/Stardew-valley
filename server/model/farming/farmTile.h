@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <unordered_map>
 
 #include "common/config/game_config.h"
 #include "common/constants/model/Position.h"
@@ -41,4 +42,9 @@ public:
     const Position& getPosition() const { return position; }
 
     bool needsWater() const;
+
+    // Persistencia
+    TileSave toSave() const;
+    void restore(const TileSave& save,
+                 const std::unordered_map<CropSpecies, CropConfig>& cropConfigs);
 };

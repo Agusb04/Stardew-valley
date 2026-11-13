@@ -8,6 +8,8 @@
 
 #include "common/constants/model/StartingLoadout.h"
 #include "common/items/ItemCatalog.h"
+#include "server/persistence/ItemConversion.h"
+#include "server/persistence/SaveError.h"
 
 namespace {
 
@@ -220,4 +222,72 @@ void Player::applyPermanentVitalBuff(float percentage) {
     maxEnergy *= (1.0f + percentage);
     currentHealth = maxHealth;
     currentEnergy = maxEnergy;
+}
+
+PlayerSave Player::toSave() const {
+    PlayerSave save;
+    save.name = name;
+    save.zone = static_cast<uint8_t>(mapPosition.zone);
+    save.dungeonLevel = mapPosition.dungeonLevel;
+    save.x = mapPosition.position.x;
+    save.y = mapPosition.position.y;
+    save.maxHealth = maxHealth;
+    save.health = currentHealth;
+    save.maxEnergy = maxEnergy;
+    save.energy = currentEnergy;
+    save.weaponDamage = weaponDamage;
+    save.movementSpeed = movementSpeed;
+    save.facing = static_cast<uint8_t>(facingDirection);
+    save.gold = goldenCoins;
+    save.skinIndex = appearance.skinIndex;
+    save.hairIndex = appearance.hairIndex;
+    save.shirtIndex = appearance.shirtIndex;
+    save.pantsIndex = appearance.pantsIndex;
+    save.hatIndex = appearance.hatIndex;
+    save.accessoryIndex = appearance.accessoryIndex;
+    save.selectedSlot = selectedSlot;
+    save.unconscious = isUnconscious;
+    save.readyForNextDay = readyForNextDay;
+    for (uint8_t slot = 0; slot < inventory.getCapacity(); ++slot) {
+        const std::optional<ItemStack> stack = inventory.getSlot(slot);
+        if (stack.has_value()) {
+            save.inventory.push_back({slot, ItemConversion::toSave(*stack)});
+        }
+    }
+    return save;
+}
+
+void Player::restore(const PlayerSave& save) {
+    if (save.zone > static_cast<uint8_t>(MapZone::DUNGEON) || save.facing > 3 ||
+        save.selectedSlot >= inventory.getCapacity()) {
+        throw SaveError("Guardado inválido: jugador '" + save.name +
+                        "' con valores fuera de rango");
+    }
+    // Primero se valida todo el inventario, así un guardado inválido no deja al jugador a medias.
+    Inventory restored(inventory.getCapacity());
+    const bool invalidSlot = std::any_of(
+            save.inventory.begin(), save.inventory.end(),
+            [&restored](const InventorySlotSave& slot) {
+                return !restored.setSlot(slot.slot, ItemConversion::fromSave(slot.item));
+            });
+    if (invalidSlot) {
+        throw SaveError("Guardado inválido: slot de inventario fuera de rango");
+    }
+
+    mapPosition = MapPosition{Position{save.x, save.y}, static_cast<MapZone>(save.zone),
+                              save.dungeonLevel};
+    maxHealth = save.maxHealth;
+    currentHealth = save.health;
+    maxEnergy = save.maxEnergy;
+    currentEnergy = save.energy;
+    weaponDamage = save.weaponDamage;
+    movementSpeed = save.movementSpeed;
+    facingDirection = static_cast<Direction>(save.facing);
+    goldenCoins = save.gold;
+    appearance = CharacterAppearance{save.skinIndex,  save.hairIndex, save.shirtIndex,
+                                     save.pantsIndex, save.hatIndex,  save.accessoryIndex};
+    selectedSlot = save.selectedSlot;
+    isUnconscious = save.unconscious;
+    readyForNextDay = save.readyForNextDay;
+    inventory = std::move(restored);
 }

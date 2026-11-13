@@ -12,6 +12,7 @@
 #include "common/constants/model/Position.h"
 #include "server/model/entities/inventory.h"
 #include "server/model/map/mapTypes.h"
+#include "server/persistence/SaveData.h"
 
 class Player {
 private:
@@ -113,4 +114,9 @@ public:
     void setHealth(float value);
     void setEnergy(float value);
     void applyPermanentVitalBuff(float percentage);  // Recompensa del Set de Pelea (+25%)
+
+    // Persistencia: estado completo del jugador (sin el id, que cambia al reconectar).
+    PlayerSave toSave() const;
+    // Reemplaza el estado por el guardado. Lanza SaveError si algo es inválido.
+    void restore(const PlayerSave& save);
 };

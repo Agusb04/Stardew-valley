@@ -5,6 +5,7 @@
 #include "common/config/game_config.h"
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/Position.h"
+#include "server/persistence/SaveData.h"
 
 class FarmAnimal {
 private:
@@ -36,4 +37,8 @@ public:
     Position getPosition() const { return position; }
     uint8_t getProductQuantity() const { return productQuantity; }
     bool isProductReady() const { return hasProductReady; }
+
+    // Persistencia: la producción sale de la config, se guarda solo el progreso.
+    AnimalSave toSave() const;
+    void restoreProgress(uint8_t daysSinceProduction, bool productReady);
 };

@@ -68,6 +68,12 @@ struct PlayerConfig {
     std::uint32_t initial_gold_max{100};
 };
 
+// Persistencia de partidas en disco (server).
+struct PersistenceConfig {
+    // Carpeta donde el servidor guarda una partida por archivo (`<CODIGO>.toml`).
+    std::string save_dir{"saves"};
+};
+
 struct AudioConfig {
     std::uint8_t sound_volume{100};
     std::uint8_t music_volume{100};
@@ -118,6 +124,7 @@ struct GameConfig {
     GameRulesConfig game;
     PlayerConfig player;
     AudioConfig audio;
+    PersistenceConfig persistence;
 
     std::unordered_map<EnemyType, EnemyStatsConfig> enemies;
     std::unordered_map<MineralType, MaterialConfig> materials;

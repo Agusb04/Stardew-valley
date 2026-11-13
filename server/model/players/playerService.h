@@ -19,6 +19,10 @@ public:
 
     bool addPlayer(uint16_t id, const std::string& name, const CharacterAppearance& appearance,
                    std::size_t maxPlayers);
+    // Persistencia: crea un jugador desde un guardado, desconectado. Si estaba en la mazmorra
+    // reaparece en la cama de la granja. Devuelve false si el id ya existe. Lanza SaveError si el
+    // guardado es inválido.
+    bool restorePlayer(uint16_t id, const PlayerSave& save);
     void removePlayer(uint16_t id);
     void disconnectPlayer(uint16_t id);
     bool reconnectPlayer(uint16_t oldId, uint16_t newId);

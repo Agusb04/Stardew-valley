@@ -1,11 +1,15 @@
 #include "server/model/gameWorld.h"
 
 #include <algorithm>
+#include <limits>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "server/model/snapshots/snapshotBuilder.h"
+#include "server/persistence/ItemConversion.h"
+#include "server/persistence/SaveError.h"
 
 namespace {
 
@@ -67,9 +71,7 @@ std::optional<uint16_t> GameWorld::findPlayerByName(const std::string& name) con
     return playerService.findPlayerByName(name);
 }
 
-bool GameWorld::isPlayerConnected(uint16_t id) const {
-    return playerService.isPlayerConnected(id);
-}
+bool GameWorld::isPlayerConnected(uint16_t id) const { return playerService.isPlayerConnected(id); }
 
 GameInfo GameWorld::toGameInfo() const {
     GameInfo info = gameInfo;
@@ -163,9 +165,7 @@ bool GameWorld::selectSlot(uint16_t playerId, uint8_t slot) {
     return playerService.selectSlot(playerId, slot);
 }
 
-bool GameWorld::acceptEndDay(uint16_t playerId) {
-    return playerService.acceptEndDay(playerId);
-}
+bool GameWorld::acceptEndDay(uint16_t playerId) { return playerService.acceptEndDay(playerId); }
 
 bool GameWorld::sendChat(uint16_t senderId, const std::string& text) {
     return social.sendChat(senderId, text);
@@ -296,4 +296,89 @@ bool GameWorld::executeGameCommand(uint16_t clientId, GameCommand& command) {
 
     command.execute(*this);
     return true;
+}
+
+SaveData GameWorld::captureState() const {
+    SaveData save;
+    save.game.gameName = gameInfo.gameName;
+    save.game.ownerName = gameInfo.ownerName;
+    save.game.mode = static_cast<uint8_t>(mode);
+    save.game.maxPlayers =
+            gameInfo.maxPlayers == 0 ?
+                    static_cast<uint8_t>(std::min<std::uint16_t>(config.game.max_players, 255)) :
+                    gameInfo.maxPlayers;
+    save.game.mapId = gameInfo.mapId;
+    save.clock = ClockSave{clock.getCurrentDay(), clock.getDayTimeSeconds()};
+
+    for (const auto& [id, player]: playerService.getPlayers()) {
+        save.players.push_back(player.toSave());
+    }
+    std::sort(save.players.begin(), save.players.end(),
+              [](const PlayerSave& a, const PlayerSave& b) { return a.name < b.name; });
+
+    save.farm = farm.toSave();
+    save.community = getCommunityCenter().toSave();
+    save.community.marketRewardPending = communityCenterService.isMarketRewardPending();
+    save.community.marketRewardActive = communityCenterService.isMarketRewardActive();
+    save.community.marketRewardDay = communityCenterService.getMarketRewardDay();
+    for (const GroundItem& ground: groundItems.getItems()) {
+        save.groundItems.push_back(GroundItemSave{
+                ItemConversion::toSave(ground.stack), static_cast<uint8_t>(ground.position.zone),
+                ground.position.dungeonLevel, ground.position.position.x,
+                ground.position.position.y});
+    }
+    return save;
+}
+
+void GameWorld::restoreState(const SaveData& save) {
+    if (!playerService.getPlayers().empty()) {
+        throw std::logic_error("restoreState requiere un mundo sin jugadores");
+    }
+    if (save.game.mode > static_cast<uint8_t>(GameMode::MULTIPLAYER)) {
+        throw SaveError("Guardado inválido: modo de juego desconocido");
+    }
+
+    std::vector<GroundItem> restoredGround;
+    for (const GroundItemSave& ground: save.groundItems) {
+        if (ground.zone > static_cast<uint8_t>(MapZone::DUNGEON)) {
+            throw SaveError("Guardado inválido: ítem del suelo en una zona desconocida");
+        }
+        restoredGround.push_back(
+                GroundItem{ItemConversion::fromSave(ground.item),
+                           MapPosition{Position{ground.x, ground.y},
+                                       static_cast<MapZone>(ground.zone), ground.dungeonLevel}});
+    }
+
+    farm.restore(save.farm);
+    getCommunityCenter().restore(save.community);
+
+    // IDs provisorios desde arriba del rango: los IDs de cliente crecen desde 1, así que no chocan.
+    uint16_t placeholderId = std::numeric_limits<uint16_t>::max();
+    const bool repeatedPlayer = std::any_of(
+            save.players.begin(), save.players.end(), [&](const PlayerSave& playerSave) {
+                return playerService.findPlayerByName(playerSave.name).has_value() ||
+                       !playerService.restorePlayer(placeholderId--, playerSave);
+            });
+    if (repeatedPlayer) {
+        throw SaveError("Guardado inválido: jugador repetido");
+    }
+
+    groundItems.restore(std::move(restoredGround));
+    clock.restore(save.clock.day, save.clock.dayTimeSeconds);
+    npcInteractions.setDay(clock.getCurrentDay());
+    communityCenterService.restoreMarketRewardState(
+            save.community.marketRewardPending, save.community.marketRewardActive,
+            save.community.marketRewardDay, clock.getCurrentDay());
+
+    gameInfo.gameName = save.game.gameName;
+    gameInfo.ownerName = save.game.ownerName;
+    // El máximo nunca puede superar el del servidor, aunque el archivo diga otra cosa.
+    const auto serverLimit = static_cast<uint8_t>(
+            std::min<std::uint16_t>(config.game.max_players, std::numeric_limits<uint8_t>::max()));
+    gameInfo.maxPlayers =
+            std::clamp<uint8_t>(save.game.maxPlayers, 1, std::max<uint8_t>(serverLimit, 1));
+    gameInfo.mapId = save.game.mapId;
+    mode = static_cast<GameMode>(save.game.mode);
+    // Una partida cuyo centro comunitario está completo ya terminó: no se reactiva al cargarla.
+    state = getCommunityCenter().allCompleted() ? GameState::FINISHED : GameState::PAUSED;
 }

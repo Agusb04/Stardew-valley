@@ -33,3 +33,19 @@ uint8_t FarmAnimal::collectProduct() {
     hasProductReady = false;
     return productQuantity;
 }
+
+AnimalSave FarmAnimal::toSave() const {
+    AnimalSave save;
+    save.id = id;
+    save.type = static_cast<uint8_t>(type);
+    save.x = position.x;
+    save.y = position.y;
+    save.daysSinceLastProduction = daysSinceLastProduction;
+    save.productReady = hasProductReady;
+    return save;
+}
+
+void FarmAnimal::restoreProgress(uint8_t daysSinceProduction, bool productReady) {
+    daysSinceLastProduction = daysSinceProduction;
+    hasProductReady = productReady;
+}

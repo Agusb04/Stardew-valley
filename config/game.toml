@@ -39,6 +39,11 @@ initial_gold_max = 100
 sound_volume = 100
 music_volume = 100
 
+[persistence]
+# Carpeta donde el servidor guarda las partidas (un archivo <CODIGO>.toml por partida).
+# Se guarda al cerrar cada día y al apagar el servidor. Relativa al directorio de ejecución.
+save_dir = "saves"
+
 [enemies.skeleton]
 health = 40.0
 damage = 10.0

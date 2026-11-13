@@ -147,3 +147,13 @@ bool Inventory::slotCanAccept(const ItemStack& stack, uint8_t indexSlot) const {
     return slot.item.id == stack.item.id && slot.item.quality == stack.item.quality &&
            !slot.isFull();
 }
+
+void Inventory::clear() { inventorySlots.assign(capacity, std::nullopt); }
+
+bool Inventory::setSlot(uint8_t slotIndex, const ItemStack& stack) {
+    if (slotIndex >= capacity) {
+        return false;
+    }
+    inventorySlots[slotIndex] = stack;
+    return true;
+}
