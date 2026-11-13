@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 #include <toml++/toml.hpp>
 
@@ -230,6 +231,19 @@ void load_audio(const toml::table& root, GameConfig& config) {
                                               "audio.sound_volume", 0, 100);
     config.audio.music_volume = checked_uint8(require_integer(audio, "music_volume", "[audio]"),
                                               "audio.music_volume", 0, 100);
+}
+
+// Sección opcional: si falta, se usa la carpeta por defecto.
+void load_persistence(const toml::table& root, GameConfig& config) {
+    if (root.get("persistence") == nullptr) {
+        return;
+    }
+    const toml::table& persistence = require_table(root, "persistence");
+    std::string save_dir = require_string(persistence, "save_dir", "[persistence]");
+    if (save_dir.empty()) {
+        throw std::runtime_error("persistence.save_dir no puede estar vacío");
+    }
+    config.persistence.save_dir = std::move(save_dir);
 }
 
 void load_enemies(const toml::table& root, GameConfig& config) {
@@ -462,6 +476,7 @@ GameConfig ConfigLoader::load(const std::filesystem::path& path) {
         load_game_rules(root, config);
         load_player(root, config);
         load_audio(root, config);
+        load_persistence(root, config);
         load_enemies(root, config);
         load_materials(root, config);
         load_prices(root, config);

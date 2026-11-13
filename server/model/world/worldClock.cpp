@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "common/config/game_config.h"
+#include "server/persistence/SaveError.h"
 
 WorldClock::WorldClock(float dayDurationSeconds): dayDurationSeconds(dayDurationSeconds) {}
 
@@ -16,9 +17,7 @@ void WorldClock::advanceToNextDay() {
 
 bool WorldClock::isDayComplete() const { return currentDayTimeSeconds >= dayDurationSeconds; }
 
-float WorldClock::getSecondsPerGameHour() const {
-    return dayDurationSeconds / GAME_HOURS_PER_DAY;
-}
+float WorldClock::getSecondsPerGameHour() const { return dayDurationSeconds / GAME_HOURS_PER_DAY; }
 
 uint8_t WorldClock::getHour() const {
     const float secondsPerHour = getSecondsPerGameHour();
@@ -40,4 +39,13 @@ uint8_t WorldClock::getMinute() const {
     const float fractionalHour = elapsedHours - std::floor(elapsedHours);
     const int minute = static_cast<int>(fractionalHour * 60.0f);
     return static_cast<uint8_t>(std::clamp(minute, 0, 59));
+}
+
+void WorldClock::restore(uint32_t day, float dayTimeSeconds) {
+    // `!(a && b)` y no `a || b` negados: así un NaN también se rechaza.
+    if (day < 1 || !(dayTimeSeconds >= 0.0f && dayTimeSeconds <= dayDurationSeconds)) {
+        throw SaveError("Guardado inválido: reloj fuera de rango");
+    }
+    currentDay = day;
+    currentDayTimeSeconds = dayTimeSeconds;
 }

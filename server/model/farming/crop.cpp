@@ -1,5 +1,7 @@
 #include "server/model/farming/crop.h"
 
+#include "server/persistence/SaveError.h"
+
 Crop::Crop(uint16_t id, CropSpecies species, const CropConfig& config):
         id(id),
         species(species),
@@ -91,4 +93,27 @@ std::optional<QualityLevel> Crop::harvest(float luckFactor, const QualityConfig&
     }
 
     return level;
+}
+
+CropSave Crop::toSave() const {
+    CropSave save;
+    save.id = id;
+    save.species = static_cast<uint8_t>(species);
+    save.state = static_cast<uint8_t>(state);
+    save.currentWaterToday = currentWaterToday;
+    save.currentGrowthDays = currentGrowthDays;
+    save.hoursWaitingForWater = hoursWaitingForWater;
+    save.hoursWaitingForHarvest = hoursWaitingForHarvest;
+    return save;
+}
+
+void Crop::restoreProgress(const CropSave& save) {
+    if (save.state > static_cast<uint8_t>(CropState::WITHERED)) {
+        throw SaveError("Guardado inválido: estado de cultivo desconocido");
+    }
+    state = static_cast<CropState>(save.state);
+    currentWaterToday = save.currentWaterToday;
+    currentGrowthDays = save.currentGrowthDays;
+    hoursWaitingForWater = save.hoursWaitingForWater;
+    hoursWaitingForHarvest = save.hoursWaitingForHarvest;
 }

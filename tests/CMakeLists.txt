@@ -25,6 +25,7 @@ target_sources(taller_tests
     client_network_test.cpp
     security_test.cpp
     low_findings_test.cpp
+    persistence_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
     ../server/lobby/commands/LobbyCommandFactory.cpp
@@ -39,6 +40,8 @@ target_sources(taller_tests
     ../server/network/Sender.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
+    ../server/persistence/SaveCodec.cpp
+    ../server/persistence/SaveStore.cpp
     ../server/model/community/communityCenter.cpp
     ../server/model/community/communityCenterService.cpp
     ../server/model/dungeon/dungeon.cpp

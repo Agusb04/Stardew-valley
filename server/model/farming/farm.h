@@ -12,6 +12,7 @@
 #include "common/notifications/Notification.h"
 #include "server/model/farming/animal.h"
 #include "server/model/farming/farmTile.h"
+#include "server/persistence/SaveData.h"
 
 // Producto de un animal (huevos o leche): suelto en el suelo o recién recolectado.
 // El paso a Item (id, nombre, tipo) lo hace quien lo recibe.
@@ -75,4 +76,10 @@ public:
 
     // Notificaciones generadas por acciones de granja (agua, leche, huevos).
     std::vector<Notification> takeNotifications();
+
+    // Persistencia. toSave ordena los tiles por posición para que el guardado sea determinista.
+    FarmSave toSave() const;
+    // Reemplaza todo el estado de la granja. Lanza SaveError ante datos inválidos (en ese caso la
+    // granja queda como estaba).
+    void restore(const FarmSave& save);
 };

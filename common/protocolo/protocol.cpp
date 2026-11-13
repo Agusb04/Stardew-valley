@@ -3,6 +3,7 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -60,6 +61,11 @@ uint32_t Protocol::receiveU32() {
 }
 
 void Protocol::sendString(const std::string& str) {
+    // El largo viaja en 16 bits: un string más largo se truncaría en silencio y desincronizaría
+    // el stream. Se rechaza antes de enviar nada de este string.
+    if (str.size() > std::numeric_limits<uint16_t>::max()) {
+        throw std::length_error("String demasiado largo para el protocolo (máximo 65535 bytes)");
+    }
     uint16_t length = static_cast<uint16_t>(str.size());
     sendU16(length);
     if (length == 0) {

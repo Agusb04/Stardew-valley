@@ -6,6 +6,7 @@
 #include "common/config/game_config.h"
 #include "common/constants/model/CropState.h"
 #include "common/constants/model/cropTypes.h"
+#include "server/persistence/SaveData.h"
 
 class Crop {
 private:
@@ -45,4 +46,8 @@ public:
     bool needsWater() const;
     bool isReadyForHarvest() const;
     bool metWaterRequirements() const;
+
+    // Persistencia: los requisitos (agua, días) salen de la config, se guarda solo el progreso.
+    CropSave toSave() const;
+    void restoreProgress(const CropSave& save);
 };

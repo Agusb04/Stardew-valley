@@ -17,6 +17,8 @@
 #include "server/network/SenderMessages/GiftResultMessage.h"
 #include "server/network/SenderMessages/NotificationMessage.h"
 #include "server/network/SenderMessages/SnapshotMessage.h"
+#include "server/persistence/SaveData.h"
+#include "server/persistence/SaveStore.h"
 
 namespace {
 constexpr auto TICK_DURATION = std::chrono::milliseconds(5);
@@ -509,5 +511,47 @@ void GameLoop::run() {
         }
 
         std::this_thread::sleep_until(tickStart + TICK_DURATION);
+    }
+}
+
+bool GameLoop::writeSaveLocked() const {
+    if (saveStore == nullptr) {
+        return false;
+    }
+    SaveData data = gameWorld.captureState();
+    data.inviteCode = saveInviteCode;
+    for (const auto& [playerName, token]: sessionTokens) {
+        data.sessionTokens.push_back(SessionTokenSave{playerName, token});
+    }
+    std::sort(data.sessionTokens.begin(), data.sessionTokens.end(),
+              [](const SessionTokenSave& a, const SessionTokenSave& b) {
+                  return a.playerName < b.playerName;
+              });
+    return saveStore->save(data);
+}
+
+void GameLoop::enablePersistence(SaveStore* store, std::string inviteCode) {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    saveStore = store;
+    saveInviteCode = std::move(inviteCode);
+    if (saveStore == nullptr) {
+        gameWorld.setDayEndPersistHook(nullptr);
+        return;
+    }
+    // El hook corre dentro de updateTick, que ya tiene loopMtx: se usa la versión sin lock.
+    gameWorld.setDayEndPersistHook([this](const GameWorld&) { writeSaveLocked(); });
+}
+
+bool GameLoop::saveNow() {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    return writeSaveLocked();
+}
+
+void GameLoop::restoreFromSave(const SaveData& save) {
+    std::lock_guard<std::mutex> lock(loopMtx);
+    gameWorld.restoreState(save);
+    sessionTokens.clear();
+    for (const SessionTokenSave& token: save.sessionTokens) {
+        sessionTokens[token.playerName] = token.token;
     }
 }

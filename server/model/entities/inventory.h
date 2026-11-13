@@ -31,5 +31,8 @@ public:
     uint8_t countItem(const Item& item) const;
     uint32_t countItem(uint16_t itemId) const;
     bool removeItemById(const ItemStack& stackToRemove);
+    // Restauración desde un guardado: deja vacío el inventario y pone `stack` en el slot.
+    void clear();
+    bool setSlot(uint8_t slotIndex, const ItemStack& stack);
 };
 #endif

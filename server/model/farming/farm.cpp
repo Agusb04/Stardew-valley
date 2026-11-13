@@ -1,9 +1,12 @@
 #include "server/model/farming/farm.h"
 
 #include <algorithm>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "common/constants/model/TileGrid.h"
+#include "server/persistence/SaveError.h"
 
 namespace {
 
@@ -182,4 +185,73 @@ std::vector<Notification> Farm::takeNotifications() {
     std::vector<Notification> notifications;
     notifications.swap(pendingNotifications);
     return notifications;
+}
+
+FarmSave Farm::toSave() const {
+    FarmSave save;
+    save.tiles.reserve(tiles.size());
+    for (const auto& [key, tile]: tiles) {
+        save.tiles.push_back(tile.toSave());
+    }
+    std::sort(save.tiles.begin(), save.tiles.end(), [](const TileSave& a, const TileSave& b) {
+        return a.x != b.x ? a.x < b.x : a.y < b.y;
+    });
+    for (const FarmAnimal& animal: animals) {
+        save.animals.push_back(animal.toSave());
+    }
+    for (const AnimalProduct& product: droppedProducts) {
+        save.droppedProducts.push_back(DroppedProductSave{static_cast<uint8_t>(product.producer),
+                                                          product.position.x, product.position.y,
+                                                          product.quantity});
+    }
+    save.nextCropId = nextCropId;
+    save.nextAnimalId = nextAnimalId;
+    save.hourAccumulatorSeconds = hourAccumulatorSeconds;
+    return save;
+}
+
+void Farm::restore(const FarmSave& save) {
+    // El acumulador siempre queda por debajo de una hora de juego; un valor mayor (o NaN) haría
+    // girar el while de updateTick durante mucho tiempo.
+    const float secondsPerHour = config.game.day_duration_seconds() / GAME_HOURS_PER_DAY;
+    if (!(save.hourAccumulatorSeconds >= 0.0f && save.hourAccumulatorSeconds <= secondsPerHour)) {
+        throw SaveError("Guardado inválido: acumulador de la granja fuera de rango");
+    }
+    // Se arma todo aparte y recién al final se reemplaza: un guardado inválido no deja la granja a
+    // medias.
+    std::unordered_map<uint64_t, FarmTile> restoredTiles;
+    for (const TileSave& tileSave: save.tiles) {
+        FarmTile tile(tileSave.x, tileSave.y);
+        tile.restore(tileSave, config.crops);
+        restoredTiles.emplace(toKey(TileGrid::toIndex(Position{tileSave.x, tileSave.y})),
+                              std::move(tile));
+    }
+
+    std::vector<FarmAnimal> restoredAnimals;
+    for (const AnimalSave& animalSave: save.animals) {
+        const auto type = static_cast<AnimalType>(animalSave.type);
+        const auto configIt = config.animals.find(type);
+        if (configIt == config.animals.end()) {
+            throw SaveError("Guardado inválido: tipo de animal desconocido");
+        }
+        FarmAnimal animal(animalSave.id, type, Position{animalSave.x, animalSave.y},
+                          configIt->second);
+        animal.restoreProgress(animalSave.daysSinceLastProduction, animalSave.productReady);
+        restoredAnimals.push_back(animal);
+    }
+
+    std::vector<AnimalProduct> restoredProducts;
+    for (const DroppedProductSave& product: save.droppedProducts) {
+        // cppcheck-suppress useStlAlgorithm
+        restoredProducts.push_back(AnimalProduct{static_cast<AnimalType>(product.producer),
+                                                 Position{product.x, product.y}, product.quantity});
+    }
+
+    tiles = std::move(restoredTiles);
+    animals = std::move(restoredAnimals);
+    droppedProducts = std::move(restoredProducts);
+    pendingNotifications.clear();
+    nextCropId = save.nextCropId;
+    nextAnimalId = save.nextAnimalId;
+    hourAccumulatorSeconds = save.hourAccumulatorSeconds;
 }
