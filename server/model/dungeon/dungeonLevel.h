@@ -41,6 +41,7 @@ private:
     void spawnOrcs();
     void spawnVampires();
     void spawnSkeletons();
+
 public:
     DungeonLevel(uint8_t levelNumber, const GameConfig& config,
                  std::shared_ptr<HordeIdGenerator> hordeIds);

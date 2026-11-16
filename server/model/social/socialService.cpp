@@ -1,11 +1,13 @@
 #include "server/model/social/socialService.h"
 
+#include <string>
+#include <vector>
+
 #include "server/model/entities/player.h"
 #include "server/model/items/groundItemService.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/merchants/npcInteractionService.h"
 #include "server/model/players/playerService.h"
-
 namespace {
 
 constexpr float GIFT_INTERACTION_RADIUS = 3.0f;

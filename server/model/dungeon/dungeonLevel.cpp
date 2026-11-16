@@ -23,8 +23,7 @@ int DungeonLevel::chance() {
     return distribution(rng);
 }
 
-void DungeonLevel::generateNodes(){ 
-    
+void DungeonLevel::generateNodes() {
     std::uint32_t availableMaterialWeight = 0;
     for (const auto& [mineral, material]: config.materials) {
         if (material.minimum_dungeon_level <= levelNumber) {
@@ -57,8 +56,8 @@ void DungeonLevel::spawnSkulls() {
         // La calavera aparece una sola vez; la variante se elige 50/50.
         const float skullProbability = skullBlue.spawn_probability + skullGreen.spawn_probability;
         if (levelNumber >= skullMinLevel && rollChance(skullProbability)) {
-            EnemyType skullType = (chance() <= 50) ? EnemyType::SKULL_BLUE_FLAME :
-                                                        EnemyType::SKULL_GREEN_FLAME;
+            EnemyType skullType =
+                    (chance() <= 50) ? EnemyType::SKULL_BLUE_FLAME : EnemyType::SKULL_GREEN_FLAME;
             enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, {200.0f, 200.0f}));
         }
     }

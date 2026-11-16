@@ -117,13 +117,13 @@ std::vector<SaveData> SaveStore::list() const {
         }
 
         try {
-            const std::optional<SaveData> save = load(inviteCode);
-            if (save.has_value()) {
-                saves.push_back(*save);
+            const std::optional<SaveData> savedData = load(inviteCode);
+            if (savedData.has_value()) {
+                saves.push_back(*savedData);
             }
         } catch (const SaveError& saveError) {
-            std::cerr << "No se pudo listar la partida " << inviteCode << ": "
-                      << saveError.what() << std::endl;
+            std::cerr << "No se pudo listar la partida " << inviteCode << ": " << saveError.what()
+                      << std::endl;
         }
     }
 

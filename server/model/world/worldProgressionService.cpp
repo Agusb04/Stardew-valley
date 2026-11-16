@@ -25,10 +25,10 @@ float distanceBetween(const Position& a, const Position& b) {
 
 }  // namespace
 
-WorldProgressionService::WorldProgressionService(
-        WorldClock& clock, PlayerService& players, GameMap& gameMap, Farm& farm, Dungeon& dungeon,
-        NpcInteractionService& npcInteractions,
-        CommunityCenterService& communityCenterService):
+WorldProgressionService::WorldProgressionService(WorldClock& clock, PlayerService& players,
+                                                 GameMap& gameMap, Farm& farm, Dungeon& dungeon,
+                                                 NpcInteractionService& npcInteractions,
+                                                 CommunityCenterService& communityCenterService):
         clock(clock),
         players(players),
         gameMap(gameMap),

@@ -182,7 +182,7 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
 
             if (!player->addItem(*stack)) {
                 groundItems.drop(*stack, MapPosition{rock->getPosition(), mapPosition.zone,
-                                             mapPosition.dungeonLevel});
+                                                     mapPosition.dungeonLevel});
             }
             return true;
         }
@@ -286,7 +286,7 @@ PlayerActionService::AttackResult PlayerActionService::attack(uint16_t playerId,
                 const ItemStack stack{*silver, 1};
                 if (!player->addItem(stack)) {
                     groundItems.drop(stack, MapPosition{target->getPosition(), mapPosition.zone,
-                                                mapPosition.dungeonLevel});
+                                                        mapPosition.dungeonLevel});
                 }
             }
         }
