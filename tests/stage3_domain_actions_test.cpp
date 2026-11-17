@@ -62,8 +62,7 @@ TEST(Stage3DomainActionsTest, EveryValidPickaxeSwingConsumesEnergyEvenBeforeRock
     ASSERT_TRUE(world.addPlayer(1, "miner"));
 
     auto& level = world.getDungeon().getLevel(1);
-    auto& rocks = level.getRocks();
-    rocks.clear();
+    level.clearRocks();
 
     MaterialConfig coalConfig = config.materials.at(MineralType::COAL);
     coalConfig.required_hits = 2;
@@ -72,7 +71,7 @@ TEST(Stage3DomainActionsTest, EveryValidPickaxeSwingConsumesEnergyEvenBeforeRock
 
     const Position playerPosition{10.0f, 10.0f};
     const Position rockPosition{10.0f, 11.0f};
-    rocks.emplace_back(999, MineralType::COAL, rockPosition, coalConfig);
+    level.addRock(999, MineralType::COAL, rockPosition, coalConfig);
 
     ASSERT_TRUE(world.changePlayerZone(1, {playerPosition, MapZone::DUNGEON, 1}));
     Player* player = world.getPlayer(1);
@@ -83,12 +82,12 @@ TEST(Stage3DomainActionsTest, EveryValidPickaxeSwingConsumesEnergyEvenBeforeRock
     EXPECT_TRUE(world.useTool(1, Tools::PICKAXE));
     EXPECT_FLOAT_EQ(player->getEnergy(), energyBefore - config.player.action_energy_cost);
     EXPECT_EQ(player->countItem(static_cast<uint16_t>(ItemId::COAL)), 0u);
-    EXPECT_FALSE(rocks.front().getIsMined());
+    EXPECT_FALSE(level.getRocks().front().getIsMined());
 
     EXPECT_TRUE(world.useTool(1, Tools::PICKAXE));
     EXPECT_FLOAT_EQ(player->getEnergy(), energyBefore - (2.0f * config.player.action_energy_cost));
     EXPECT_EQ(player->countItem(static_cast<uint16_t>(ItemId::COAL)), 1u);
-    EXPECT_TRUE(rocks.front().getIsMined());
+    EXPECT_TRUE(level.getRocks().front().getIsMined());
 }
 
 TEST(Stage3DomainActionsTest, SilverMiningCanSpawnAnOrcHorde) {
@@ -97,8 +96,7 @@ TEST(Stage3DomainActionsTest, SilverMiningCanSpawnAnOrcHorde) {
     ASSERT_TRUE(world.addPlayer(1, "miner"));
 
     auto& level = world.getDungeon().getLevel(1);
-    auto& rocks = level.getRocks();
-    rocks.clear();
+    level.clearRocks();
 
     MaterialConfig silverConfig = config.materials.at(MineralType::SILVER);
     silverConfig.required_hits = 1;
@@ -107,7 +105,7 @@ TEST(Stage3DomainActionsTest, SilverMiningCanSpawnAnOrcHorde) {
 
     const Position playerPosition{10.0f, 10.0f};
     const Position rockPosition{10.0f, 11.0f};
-    rocks.emplace_back(1000, MineralType::SILVER, rockPosition, silverConfig);
+    level.addRock(1000, MineralType::SILVER, rockPosition, silverConfig);
     ASSERT_TRUE(world.changePlayerZone(1, {playerPosition, MapZone::DUNGEON, 1}));
 
     const std::size_t enemiesBefore = level.getEnemies().size();
@@ -198,8 +196,7 @@ TEST(Stage3DomainActionsTest, PickaxeOnlyHitsTheRockOnTheFacingTile) {
     ASSERT_TRUE(world.addPlayer(1, "miner"));
 
     auto& level = world.getDungeon().getLevel(1);
-    auto& rocks = level.getRocks();
-    rocks.clear();
+    level.clearRocks();
 
     MaterialConfig coalConfig = config.materials.at(MineralType::COAL);
     coalConfig.required_hits = 1;
@@ -207,7 +204,7 @@ TEST(Stage3DomainActionsTest, PickaxeOnlyHitsTheRockOnTheFacingTile) {
     coalConfig.orc_horde_probability = 0.0f;
 
     const Position playerPosition{10.0f, 10.0f};
-    rocks.emplace_back(2000, MineralType::COAL, playerPosition, coalConfig);
+    level.addRock(2000, MineralType::COAL, playerPosition, coalConfig);
     ASSERT_TRUE(world.changePlayerZone(1, {playerPosition, MapZone::DUNGEON, 1}));
 
     Player* player = world.getPlayer(1);
@@ -216,14 +213,14 @@ TEST(Stage3DomainActionsTest, PickaxeOnlyHitsTheRockOnTheFacingTile) {
 
     EXPECT_FALSE(world.useTool(1, Tools::PICKAXE));
     EXPECT_FLOAT_EQ(player->getEnergy(), energyBefore);
-    EXPECT_FALSE(rocks.front().getIsMined());
+    EXPECT_FALSE(level.getRocks().front().getIsMined());
 
     const Position targetTile = TileGrid::adjacent(playerPosition, Direction::DOWN);
-    rocks.emplace_back(2001, MineralType::COAL, targetTile, coalConfig);
+    level.addRock(2001, MineralType::COAL, targetTile, coalConfig);
 
     EXPECT_TRUE(world.useTool(1, Tools::PICKAXE));
-    EXPECT_FALSE(rocks.front().getIsMined());
-    EXPECT_TRUE(rocks.back().getIsMined());
+    EXPECT_FALSE(level.getRocks().front().getIsMined());
+    EXPECT_TRUE(level.getRocks().back().getIsMined());
 }
 
 TEST(Stage3DomainActionsTest, AnimalCollectionUsesOnlyTheFacingTile) {

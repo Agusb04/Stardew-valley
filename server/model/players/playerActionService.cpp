@@ -25,18 +25,6 @@ float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
 }
 
-RockNode* rockAtTile(DungeonLevel& level, const Position& tilePosition) {
-    auto& rocks = level.getRocks();
-
-    const auto rock =
-            std::find_if(rocks.begin(), rocks.end(), [&tilePosition](const RockNode& candidate) {
-                return !candidate.getIsMined() &&
-                       TileGrid::sameTile(candidate.getPosition(), tilePosition);
-            });
-
-    return rock == rocks.end() ? nullptr : &(*rock);
-}
-
 MapPosition interactionTarget(const Player& player) {
     const MapPosition current = player.getMapPosition();
     return {TileGrid::adjacent(current.position, player.getFacingDirection()), current.zone,
@@ -157,7 +145,7 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
             }
 
             RockNode* rock =
-                    rockAtTile(dungeon.getLevel(mapPosition.dungeonLevel), target.position);
+                    dungeon.getLevel(mapPosition.dungeonLevel).findUnminedRockAt(target.position);
             if (rock == nullptr) {
                 return false;
             }

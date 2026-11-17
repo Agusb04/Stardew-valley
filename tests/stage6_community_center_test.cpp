@@ -477,11 +477,11 @@ TEST(CommunityCenterGameWorldTest, CombatRewardBuffsEveryPlayer) {
         center.registerOrcKill(ORC_HORDE_D);
     }
 
-    auto& enemies = world.getDungeon().getLevel(LEVEL_ONE).getEnemies();
-    enemies.clear();
-    enemies.push_back(std::make_unique<Skull>(SKULL_ENEMY_ID, EnemyType::SKULL_BLUE_FLAME,
-                                              Position{DUNGEON_START_X, DUNGEON_START_Y},
-                                              config.enemies.at(EnemyType::SKULL_BLUE_FLAME)));
+    auto& level = world.getDungeon().getLevel(LEVEL_ONE);
+    level.clearEnemies();
+    level.addEnemy(std::make_unique<Skull>(SKULL_ENEMY_ID, EnemyType::SKULL_BLUE_FLAME,
+                                           Position{DUNGEON_START_X, DUNGEON_START_Y},
+                                           config.enemies.at(EnemyType::SKULL_BLUE_FLAME)));
     ASSERT_TRUE(world.changePlayerZone(
             1, {{DUNGEON_START_X, DUNGEON_START_Y}, MapZone::DUNGEON, LEVEL_ONE}));
     ASSERT_TRUE(world.changePlayerZone(PLAYER_ALICE_ID,

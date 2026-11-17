@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "common/constants/model/TileGrid.h"
 #include "server/model/entities/enemy_factory.h"
 
 namespace {
@@ -190,6 +191,15 @@ void DungeonLevel::updateVampireFrenzy() {
             }
         }
     }
+}
+
+RockNode* DungeonLevel::findUnminedRockAt(const Position& tilePosition) {
+    const auto rock =
+            std::find_if(rocks.begin(), rocks.end(), [&tilePosition](const RockNode& candidate) {
+                return !candidate.getIsMined() &&
+                       TileGrid::sameTile(candidate.getPosition(), tilePosition);
+            });
+    return rock == rocks.end() ? nullptr : &(*rock);
 }
 
 void DungeonLevel::notifyBloodAt(const Position& position, float radius) {

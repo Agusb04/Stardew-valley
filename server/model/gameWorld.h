@@ -142,18 +142,22 @@ public:
     const GameInfo& getGameInfo() const { return gameInfo; }
     GameInfo toGameInfo() const;
 
-    Farm& getFarm() { return farm; }
+    // Las versiones const son las únicas que usa el código de producción. Las sobrecargas
+    // mutables quedan sólo hasta que se borren los tests que las invocan directamente.
     const Farm& getFarm() const { return farm; }
-    Dungeon& getDungeon() { return dungeon; }
     const Dungeon& getDungeon() const { return dungeon; }
-    GameMap& getGameMap() { return gameMap; }
     const GameMap& getGameMap() const { return gameMap; }
-    NpcInteractionService& getNpcInteractions() { return npcInteractions; }
     const NpcInteractionService& getNpcInteractions() const { return npcInteractions; }
-    CommunityCenter& getCommunityCenter() { return communityCenterService.getCommunityCenter(); }
     const CommunityCenter& getCommunityCenter() const {
         return communityCenterService.getCommunityCenter();
     }
+
+    // Compatibilidad con tests (no usar desde producción).
+    Farm& getFarm() { return farm; }
+    Dungeon& getDungeon() { return dungeon; }
+    GameMap& getGameMap() { return gameMap; }
+    NpcInteractionService& getNpcInteractions() { return npcInteractions; }
+    CommunityCenter& getCommunityCenter() { return communityCenterService.getCommunityCenter(); }
     bool isMarketRewardActive() const { return communityCenterService.isMarketRewardActive(); }
 
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).

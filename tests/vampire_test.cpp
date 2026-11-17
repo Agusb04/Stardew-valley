@@ -35,8 +35,8 @@ TEST(VampireFrenzyTest, KillingTheFemaleDoublesTheMaleAttackDamage) {
     auto female = makeVampire(2, EnemyType::VAMPIRE_FEMALE, 1);
     Vampire* malePtr = male.get();
     Vampire* femalePtr = female.get();
-    level.getEnemies().push_back(std::move(male));
-    level.getEnemies().push_back(std::move(female));
+    level.addEnemy(std::move(male));
+    level.addEnemy(std::move(female));
 
     femalePtr->takeDamage(1000.0F);
     level.updateTick(0.016F);
@@ -53,8 +53,8 @@ TEST(VampireFrenzyTest, KillingTheMaleDoublesTheFemaleMovementSpeed) {
     auto female = makeVampire(2, EnemyType::VAMPIRE_FEMALE, 1);
     Vampire* malePtr = male.get();
     Vampire* femalePtr = female.get();
-    level.getEnemies().push_back(std::move(male));
-    level.getEnemies().push_back(std::move(female));
+    level.addEnemy(std::move(male));
+    level.addEnemy(std::move(female));
 
     malePtr->takeDamage(1000.0F);
     level.updateTick(0.016F);
@@ -70,8 +70,8 @@ TEST(VampireFrenzyTest, FrenzyIsAppliedOnlyOnceAndNeverToTheDeadPartner) {
     auto female = makeVampire(2, EnemyType::VAMPIRE_FEMALE, 1);
     Vampire* malePtr = male.get();
     Vampire* femalePtr = female.get();
-    level.getEnemies().push_back(std::move(male));
-    level.getEnemies().push_back(std::move(female));
+    level.addEnemy(std::move(male));
+    level.addEnemy(std::move(female));
 
     femalePtr->takeDamage(1000.0F);
     for (int i = 0; i < 10; ++i) {
@@ -117,8 +117,8 @@ TEST(VampireBloodReviveTest, BloodOnlyAffectsDeadVampiresInsideTheRadius) {
     auto far = makeVampire(3, EnemyType::VAMPIRE_MALE, 4, {200.0F, 200.0F});
     Vampire* nearPtr = near.get();
     Vampire* farPtr = far.get();
-    level.getEnemies().push_back(std::move(near));
-    level.getEnemies().push_back(std::move(far));
+    level.addEnemy(std::move(near));
+    level.addEnemy(std::move(far));
     nearPtr->takeDamage(1000.0F);
     farPtr->takeDamage(1000.0F);
 
@@ -139,11 +139,11 @@ TEST(VampireCombatTest, GravelyInjuredPlayerCausesNearbyDeadVampireToRevive) {
     player->setMapPosition({{10.0F, 10.0F}, MapZone::DUNGEON, TEST_LEVEL});
     player->setHealth(player->getMaxHealth() * 0.18F);
 
-    auto& enemies = world.getDungeon().getLevel(TEST_LEVEL).getEnemies();
-    enemies.push_back(makeVampire(1, EnemyType::VAMPIRE_MALE, 2));
-    Vampire* deadVampire = static_cast<Vampire*>(enemies.back().get());
+    auto& level = world.getDungeon().getLevel(TEST_LEVEL);
+    Vampire* deadVampire =
+            static_cast<Vampire*>(level.addEnemy(makeVampire(1, EnemyType::VAMPIRE_MALE, 2)));
     deadVampire->takeDamage(1000.0F);
-    enemies.push_back(makeVampire(2, EnemyType::VAMPIRE_FEMALE, 1, {10.0F, 10.0F}, 1.0F));
+    level.addEnemy(makeVampire(2, EnemyType::VAMPIRE_FEMALE, 1, {10.0F, 10.0F}, 1.0F));
 
     for (int i = 0; i < 210; ++i) {
         world.updateTick(0.016F);

@@ -58,8 +58,20 @@ public:
     void notifyBloodAt(const Position& position, float radius);
 
     uint8_t getLevelNumber() const { return levelNumber; }
-    std::vector<RockNode>& getRocks() { return rocks; }
     const std::vector<RockNode>& getRocks() const { return rocks; }
-    std::vector<std::unique_ptr<Enemy>>& getEnemies() { return enemies; }
     const std::vector<std::unique_ptr<Enemy>>& getEnemies() const { return enemies; }
+
+    // Escritura controlada: mantiene el invariante de que los enemigos se crean por el factory.
+    Enemy* addEnemy(std::unique_ptr<Enemy> enemy) {
+        Enemy* inserted = enemy.get();
+        enemies.push_back(std::move(enemy));
+        return inserted;
+    }
+    RockNode* findUnminedRockAt(const Position& tilePosition);
+    void addRock(uint16_t id, MineralType mineral, Position position,
+                 const MaterialConfig& config) {
+        rocks.emplace_back(id, mineral, position, config);
+    }
+    void clearRocks() { rocks.clear(); }
+    void clearEnemies() { enemies.clear(); }
 };
