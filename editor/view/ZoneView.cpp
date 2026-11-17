@@ -3,6 +3,7 @@
 #include <QBrush>
 #include <QColor>
 #include <QFont>
+#include <QGraphicsColorizeEffect>
 #include <QGraphicsEllipseItem>
 #include <QGraphicsPixmapItem>
 #include <QGraphicsRectItem>
@@ -16,9 +17,20 @@
 #include <QWheelEvent>
 #include <cmath>
 
+#include "common/map/SpritePlacement.h"
+#include "editor/view/SpriteImages.h"
+#include "editor/view/TileAtlas.h"
 #include "editor/view/Tileset.h"
 
 namespace {
+
+// Orden de dibujo, de abajo hacia arriba: el suelo y los objetos de tiles (0), el velo rojo de
+// colisión, los sprites y los marcadores. El velo va DEBAJO de los sprites: como todo objeto
+// bloquea el paso, si fuera encima los teñiría de rojo y no se verían bien.
+constexpr qreal Z_COLLISION = 1;
+constexpr qreal Z_SPRITE = 2;
+constexpr qreal Z_MARKER = 4;
+constexpr qreal Z_GHOST = 10;  // el fantasma va por encima de todo
 
 // Lado de cada celda dibujada, en píxeles.
 constexpr int CELL_SIZE = 24;
@@ -133,9 +145,12 @@ ZoneView::ZoneView(QWidget* parent): QGraphicsView(parent), scene(new QGraphicsS
     viewport()->setMouseTracking(true);
 }
 
-void ZoneView::showZone(const Zone& zone, const Tileset* groundTiles, const Tileset* objectTiles) {
+void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Tileset* objectTiles,
+                        const SpriteImages* spriteImages) {
     scene->clear();
     collisionItems.clear();  // scene->clear() ya borró esos dibujos
+    ghostImage = nullptr;    // ... y el fantasma también
+    ghostFootprint = nullptr;
     zoneWidth = zone.width;
     zoneHeight = zone.height;
 
@@ -173,14 +188,29 @@ void ZoneView::showZone(const Zone& zone, const Tileset* groundTiles, const Tile
                 QGraphicsRectItem* veil =
                         scene->addRect(left, top, CELL_SIZE, CELL_SIZE, QPen(Qt::NoPen),
                                        QBrush(QColor(220, 30, 30, 110)));
+                veil->setZValue(Z_COLLISION);
                 veil->setVisible(collisionVisible);
                 collisionItems.push_back(veil);
             }
         }
     }
 
-    // 4. Los marcadores van arriba de todo.
+    // 4. Los objetos grandes (sprites), encima del suelo.
+    for (const PlacedSprite& sprite: zone.sprites) {
+        addSprite(sprite, spriteImages);
+    }
+
+    // 5. Los marcadores van arriba de todo. Los comerciantes se dibujan con su sprite.
     for (const Marker& marker: zone.markers) {
+        // Un marcador que creó un sprite (una puerta, una cama, un comerciante...) ya se ve con ese
+        // sprite: no se dibuja la cajita aparte. Solo los marcadores sueltos (como los de mapas
+        // guardados antes) se dibujan: los comerciantes con su personaje y los demás con una letra.
+        if (markerHasSprite(zone, marker)) {
+            continue;
+        }
+        if (marker.type == MarkerType::NPC && addNpcSprite(marker, spriteImages)) {
+            continue;
+        }
         const MarkerLook look = markerLook(marker.type);
         const qreal left = static_cast<qreal>(marker.x) * CELL_SIZE;
         const qreal top = static_cast<qreal>(marker.y) * CELL_SIZE;
@@ -188,6 +218,7 @@ void ZoneView::showZone(const Zone& zone, const Tileset* groundTiles, const Tile
         QGraphicsRectItem* box = scene->addRect(left + 2, top + 2, CELL_SIZE - 4, CELL_SIZE - 4,
                                                 QPen(Qt::black), QBrush(look.color));
         box->setToolTip(markerDescription(marker));
+        box->setZValue(Z_MARKER);
 
         QGraphicsSimpleTextItem* letter = scene->addSimpleText(look.letter);
         QFont font = letter->font();
@@ -197,6 +228,7 @@ void ZoneView::showZone(const Zone& zone, const Tileset* groundTiles, const Tile
         letter->setPos(left + (CELL_SIZE - letter->boundingRect().width()) / 2,
                        top + (CELL_SIZE - letter->boundingRect().height()) / 2);
         letter->setToolTip(markerDescription(marker));
+        letter->setZValue(Z_MARKER);
     }
 
     setSceneRect(scene->itemsBoundingRect());
@@ -206,6 +238,122 @@ void ZoneView::setCollisionVisible(bool visible) {
     collisionVisible = visible;
     for (QGraphicsItem* item: collisionItems) {
         item->setVisible(visible);
+    }
+}
+
+void ZoneView::addSprite(const PlacedSprite& sprite, const SpriteImages* images) {
+    const qreal left = static_cast<qreal>(sprite.x) * CELL_SIZE;
+    const qreal bottom = static_cast<qreal>(sprite.y + sprite.height) * CELL_SIZE;
+    const qreal scale = static_cast<qreal>(CELL_SIZE) / SPRITE_CELL_PIXELS;
+
+    const SpriteDefinition* definition = findSprite(sprite.sprite);
+    QPixmap image;
+    if (definition != nullptr && images != nullptr) {
+        image = images->pixmap(*definition);
+    }
+
+    if (image.isNull()) {
+        // No se puede dibujar: se marca el lugar que ocuparía para que se note el problema.
+        const qreal width = static_cast<qreal>(sprite.width) * CELL_SIZE;
+        const qreal height = static_cast<qreal>(sprite.height) * CELL_SIZE;
+        QGraphicsRectItem* box =
+                scene->addRect(left, bottom - height, width, height, QPen(QColor(255, 80, 200), 2),
+                               QBrush(QColor(255, 80, 200, 70)));
+        box->setZValue(Z_SPRITE);
+        box->setToolTip(QStringLiteral("Sprite desconocido o sin imagen: %1")
+                                .arg(QString::fromStdString(sprite.sprite)));
+        return;
+    }
+
+    // El sprite se dibuja a su tamaño real (los píxeles de la imagen, agrandados igual que los
+    // tiles), con su borde de abajo apoyado en el borde de abajo de su huella.
+    QGraphicsPixmapItem* item = scene->addPixmap(image);
+    item->setScale(scale);
+    item->setPos(left, bottom - static_cast<qreal>(image.height()) * scale);
+    item->setZValue(Z_SPRITE);
+    item->setToolTip(QStringLiteral("%1 (celda %2, %3)")
+                             .arg(QString::fromStdString(definition->name))
+                             .arg(sprite.x)
+                             .arg(sprite.y));
+}
+
+bool ZoneView::addNpcSprite(const Marker& marker, const SpriteImages* images) {
+    if (!marker.npc.has_value() || images == nullptr) {
+        return false;
+    }
+    // Los sprites de los comerciantes se llaman npc_marnie, npc_clint, npc_pierre y npc_robin.
+    const SpriteDefinition* definition =
+            findSprite("npc_" + npcName(*marker.npc).toLower().toStdString());
+    if (definition == nullptr) {
+        return false;
+    }
+    const QPixmap image = images->pixmap(*definition);
+    if (image.isNull()) {
+        return false;
+    }
+
+    // El comerciante "está parado" en la celda del marcador: su sprite se apoya en el borde de
+    // abajo de esa celda y sobresale hacia arriba.
+    const qreal scale = static_cast<qreal>(CELL_SIZE) / SPRITE_CELL_PIXELS;
+    QGraphicsPixmapItem* item = scene->addPixmap(image);
+    item->setScale(scale);
+    item->setPos(static_cast<qreal>(marker.x) * CELL_SIZE,
+                 static_cast<qreal>(marker.y + 1) * CELL_SIZE -
+                         static_cast<qreal>(image.height()) * scale);
+    item->setZValue(Z_MARKER);
+    item->setToolTip(markerDescription(marker));
+    return true;
+}
+
+void ZoneView::showGhost(const QPixmap& image, int widthCells, int heightCells, int cellX,
+                         int cellY, bool valid) {
+    const qreal scale = static_cast<qreal>(CELL_SIZE) / SPRITE_CELL_PIXELS;
+    const qreal left = static_cast<qreal>(cellX) * CELL_SIZE;
+    const qreal bottom = static_cast<qreal>(cellY + 1) * CELL_SIZE;
+
+    if (ghostImage == nullptr) {
+        ghostImage = scene->addPixmap(image);
+        ghostImage->setZValue(Z_GHOST);
+        ghostImage->setOpacity(0.65);
+        ghostFootprint = scene->addRect(0, 0, 1, 1);
+        ghostFootprint->setZValue(Z_GHOST);
+        ghostWasValid = !valid;  // fuerza a pintar el estado la primera vez
+    }
+    ghostImage->setPixmap(image);
+    ghostImage->setScale(scale);
+    ghostImage->setPos(left, bottom - static_cast<qreal>(image.height()) * scale);
+
+    // El recuadro de las celdas que ocuparía el objeto.
+    const qreal width = static_cast<qreal>(widthCells) * CELL_SIZE;
+    const qreal height = static_cast<qreal>(heightCells) * CELL_SIZE;
+    ghostFootprint->setRect(left, bottom - height, width, height);
+
+    if (valid != ghostWasValid) {
+        ghostWasValid = valid;
+        if (valid) {
+            ghostImage->setGraphicsEffect(nullptr);  // el efecto anterior se borra solo
+            ghostFootprint->setPen(QPen(QColor(80, 220, 100), 2));
+            ghostFootprint->setBrush(QBrush(QColor(80, 220, 100, 35)));
+        } else {
+            // Se tiñe de rojo toda la imagen.
+            QGraphicsColorizeEffect* tint = new QGraphicsColorizeEffect();
+            tint->setColor(QColor(255, 30, 30));
+            tint->setStrength(0.85);
+            ghostImage->setGraphicsEffect(tint);
+            ghostFootprint->setPen(QPen(QColor(255, 40, 40), 2));
+            ghostFootprint->setBrush(QBrush(QColor(255, 40, 40, 90)));
+        }
+    }
+}
+
+void ZoneView::hideGhost() {
+    if (ghostImage != nullptr) {
+        scene->removeItem(ghostImage);
+        scene->removeItem(ghostFootprint);
+        delete ghostImage;
+        delete ghostFootprint;
+        ghostImage = nullptr;
+        ghostFootprint = nullptr;
     }
 }
 

@@ -4,6 +4,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPen>
+#include <utility>
 
 #include "editor/view/Tileset.h"
 
@@ -25,6 +26,11 @@ void TilePalette::setSelectedTile(int index) {
     update();  // pide volver a dibujar el panel
 }
 
+void TilePalette::setOfferedFilter(std::function<bool(int)> offered) {
+    isOffered = std::move(offered);
+    update();
+}
+
 QSize TilePalette::sizeHint() const { return enlargedSheet.size(); }
 
 void TilePalette::paintEvent(QPaintEvent* /*event*/) {
@@ -42,7 +48,24 @@ void TilePalette::paintEvent(QPaintEvent* /*event*/) {
         painter.drawLine(0, row * cell, tileset->columns() * cell, row * cell);
     }
 
-    // El tile elegido, con un borde amarillo.
+    // Los tiles que no se ofrecen, atenuados.
+    if (isOffered) {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(20, 20, 20, 190));
+        for (int row = 0; row < tileset->rows(); ++row) {
+            for (int column = 0; column < tileset->columns(); ++column) {
+                if (!isOffered(row * tileset->columns() + column + 1)) {
+                    painter.drawRect(column * cell, row * cell, cell, cell);
+                }
+            }
+        }
+    }
+
+    // El tile elegido, con un borde amarillo. Si no hay ninguno elegido en esta hoja (porque se
+    // eligió en otra), no se marca nada.
+    if (selected < 1) {
+        return;
+    }
     const int position = selected - 1;
     const int column = position % tileset->columns();
     const int row = position / tileset->columns();
@@ -60,7 +83,11 @@ void TilePalette::mousePressEvent(QMouseEvent* event) {
     if (column < 0 || row < 0 || column >= tileset->columns() || row >= tileset->rows()) {
         return;  // click fuera de la imagen
     }
-    selected = row * tileset->columns() + column + 1;
+    const int index = row * tileset->columns() + column + 1;
+    if (isOffered && !isOffered(index)) {
+        return;  // un tile que no se ofrece no se puede elegir
+    }
+    selected = index;
     update();
     emit tileSelected(selected);
 }

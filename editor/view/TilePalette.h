@@ -3,6 +3,7 @@
 #include <QPixmap>
 #include <QSize>
 #include <QWidget>
+#include <functional>
 
 class QMouseEvent;
 class QPaintEvent;
@@ -23,6 +24,12 @@ public:
     int selectedTile() const { return selected; }
     void setSelectedTile(int index);
 
+    // Para esconder tiles que no se deben poder elegir (por ejemplo, los objetos de la hoja de la
+    // mazmorra, que ahora son sprites): `offered` recibe la posición del tile en la hoja (desde 1)
+    // y dice si se ofrece. Los que no se ofrecen se ven atenuados y el click sobre ellos no hace
+    // nada.
+    void setOfferedFilter(std::function<bool(int)> offered);
+
     QSize sizeHint() const override;
 
 signals:
@@ -37,4 +44,5 @@ private:
     const Tileset* tileset;
     QPixmap enlargedSheet;  // la imagen del tileset ya agrandada, para no agrandarla en cada dibujo
     int selected = 1;
+    std::function<bool(int)> isOffered;  // vacío = se ofrecen todos
 };

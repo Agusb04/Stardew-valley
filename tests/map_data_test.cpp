@@ -61,6 +61,22 @@ TEST(MapDataTest, MarkerWithoutNpcIsEmpty) {
     EXPECT_FALSE(bed.npc.has_value());
 }
 
+TEST(MapDataTest, AZoneStartsWithoutSprites) {
+    const Zone zone = makeZone(MapZone::FARM, 4, 4);
+
+    EXPECT_TRUE(zone.sprites.empty());
+}
+
+TEST(MapDataTest, APlacedSpriteKeepsItsIdPositionAndSize) {
+    const PlacedSprite tree{"tree_a_1", 5, 6, 2, 3};
+
+    EXPECT_EQ(tree.sprite, "tree_a_1");
+    EXPECT_EQ(tree.x, 5);
+    EXPECT_EQ(tree.y, 6);
+    EXPECT_EQ(tree.width, 2);
+    EXPECT_EQ(tree.height, 3);
+}
+
 TEST(MapDataTest, DestinationLevelDefaultsToZero) {
     const Destination toFarm{
             MapZone::FARM};  // solo se da la zona: el nivel queda en su valor por defecto

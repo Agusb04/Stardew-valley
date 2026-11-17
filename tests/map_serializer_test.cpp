@@ -300,6 +300,102 @@ TEST(MapSerializerTest, TheExampleWorldSurvivesSavingAndLoadingAgain) {
     }
 }
 
+// El TOML válido de prueba con una lista de sprites agregada a la granja.
+std::string tomlWithSprites() {
+    return brokenToml("[cabin]\nname", R"toml([[farm.sprites]]
+sprite = "tree_a_1"
+x = 0
+y = 0
+width = 2
+height = 3
+
+[[farm.sprites]]
+sprite = "lamp_red"
+x = 1
+y = 1
+width = 1
+height = 2
+
+[cabin]
+name)toml");
+}
+
+TEST(MapSerializerTest, AMapWithoutSpritesStillLoads) {
+    // Los mapas guardados antes de que existieran los sprites no tienen la lista.
+    const TemporaryToml file("map_serializer_no_sprites.toml", validToml());
+
+    const WorldMap map = MapSerializer::load(file.get_path());
+
+    EXPECT_TRUE(map.farm.sprites.empty());
+    EXPECT_TRUE(map.dungeon[0].sprites.empty());
+}
+
+TEST(MapSerializerTest, ReadsThePlacedSprites) {
+    const TemporaryToml file("map_serializer_sprites.toml", tomlWithSprites());
+
+    const WorldMap map = MapSerializer::load(file.get_path());
+
+    ASSERT_EQ(map.farm.sprites.size(), 2u);
+    EXPECT_EQ(map.farm.sprites[0].sprite, "tree_a_1");
+    EXPECT_EQ(map.farm.sprites[0].x, 0);
+    EXPECT_EQ(map.farm.sprites[0].y, 0);
+    EXPECT_EQ(map.farm.sprites[0].width, 2);
+    EXPECT_EQ(map.farm.sprites[0].height, 3);
+    EXPECT_EQ(map.farm.sprites[1].sprite, "lamp_red");
+    EXPECT_EQ(map.farm.sprites[1].x, 1);
+}
+
+TEST(MapSerializerTest, SavedSpritesComeBackTheSame) {
+    const TemporaryToml original("map_serializer_sprites_in.toml", tomlWithSprites());
+    const TemporaryToml saved("map_serializer_sprites_out.toml", "");
+
+    const WorldMap first = MapSerializer::load(original.get_path());
+    MapSerializer::save(first, saved.get_path());
+    const WorldMap second = MapSerializer::load(saved.get_path());
+
+    ASSERT_EQ(second.farm.sprites.size(), 2u);
+    for (std::size_t i = 0; i < 2; ++i) {
+        EXPECT_EQ(second.farm.sprites[i].sprite, first.farm.sprites[i].sprite);
+        EXPECT_EQ(second.farm.sprites[i].x, first.farm.sprites[i].x);
+        EXPECT_EQ(second.farm.sprites[i].y, first.farm.sprites[i].y);
+        EXPECT_EQ(second.farm.sprites[i].width, first.farm.sprites[i].width);
+        EXPECT_EQ(second.farm.sprites[i].height, first.farm.sprites[i].height);
+    }
+}
+
+TEST(MapSerializerTest, FailsWhenASpriteHasNoId) {
+    const TemporaryToml file(
+            "map_serializer_sprite_no_id.toml",
+            tomlWithSprites().replace(tomlWithSprites().find("sprite = \"tree_a_1\"\n"),
+                                      std::string("sprite = \"tree_a_1\"\n").size(), ""));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenASpriteHasANegativePosition) {
+    std::string text = tomlWithSprites();
+    text.replace(text.find("x = 0"), 5, "x = -1");
+    const TemporaryToml file("map_serializer_sprite_negative.toml", text);
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenASpriteHasZeroSize) {
+    std::string text = tomlWithSprites();
+    text.replace(text.find("width = 2"), 9, "width = 0");
+    const TemporaryToml file("map_serializer_sprite_zero_size.toml", text);
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenTheSpriteListIsNotAList) {
+    const TemporaryToml file(
+            "map_serializer_sprites_not_list.toml",
+            brokenToml("[cabin]\nname", "[farm.sprites]\nsprite = \"x\"\n\n[cabin]\nname"));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
 TEST(MapSerializerTest, FailsWhenTheFileIsNotValidToml) {
     const TemporaryToml file("map_serializer_not_toml.toml", "name = [esto no es toml");
 

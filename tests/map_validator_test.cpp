@@ -291,6 +291,38 @@ TEST(MapValidatorTest, TheExampleWorldFileIsValid) {
     EXPECT_TRUE(errors.empty()) << (errors.empty() ? "" : errors.front());
 }
 
+TEST(MapValidatorTest, ASpriteThatIsNotInTheCatalogIsAnError) {
+    WorldMap map = validWorld();
+    map.farm.sprites.push_back(PlacedSprite{"sprite_inventado", 1, 1, 1, 1});
+
+    const auto errors = validate(map);
+
+    EXPECT_TRUE(hasError(errors, "sprite_inventado"));
+    EXPECT_TRUE(hasError(errors, "'granja'"));
+}
+
+TEST(MapValidatorTest, ASpriteInsideTheZoneIsFine) {
+    WorldMap map = validWorld();
+    map.farm.sprites.push_back(PlacedSprite{"tree_a_1", 0, 0, 2, 3});  // cabe en la zona de 4x4
+
+    EXPECT_TRUE(validate(map).empty());
+}
+
+TEST(MapValidatorTest, ASpriteThatSticksOutOfTheZoneIsAnError) {
+    WorldMap map = validWorld();
+    map.farm.sprites.push_back(
+            PlacedSprite{"tree_a_1", 3, 0, 2, 3});  // ocupa x = 3 y 4: la zona llega a 3
+
+    EXPECT_TRUE(hasError(validate(map), "se sale de la zona"));
+}
+
+TEST(MapValidatorTest, ASpriteWithAnImpossibleSizeIsAnError) {
+    WorldMap map = validWorld();
+    map.farm.sprites.push_back(PlacedSprite{"tree_a_1", 0, 0, 0, 3});
+
+    EXPECT_TRUE(hasError(validate(map), "tamaño"));
+}
+
 TEST(MapValidatorTest, TheCellBesideTheDoorDoesNotMatter) {
     WorldMap map = validWorld();
     // El jugador aparece debajo de la puerta, no al lado: que la celda de al lado esté bloqueada

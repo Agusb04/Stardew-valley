@@ -8,8 +8,13 @@ target_sources(taller_editor
     controller/MapEditor.cpp
     controller/MarkerCommands.cpp
     controller/NewWorld.cpp
+    controller/SpriteCommands.cpp
+    controller/SpriteTools.cpp
     controller/Tools.cpp
     view/MainWindow.cpp
+    view/SpriteImages.cpp
+    view/SpritePalette.cpp
+    view/TileAtlas.cpp
     view/TilePalette.cpp
     view/Tileset.cpp
     view/ZoneView.cpp
@@ -23,9 +28,14 @@ target_sources(taller_editor
     controller/MapEditor.h
     controller/MarkerCommands.h
     controller/NewWorld.h
+    controller/SpriteCommands.h
+    controller/SpriteTools.h
     controller/ToolHandler.h
     controller/Tools.h
     view/MainWindow.h
+    view/SpriteImages.h
+    view/SpritePalette.h
+    view/TileAtlas.h
     view/TilePalette.h
     view/Tileset.h
     view/ZoneView.h

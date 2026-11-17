@@ -40,6 +40,17 @@ inline int32_t arrivalX(const Marker& marker) { return marker.x; }
 inline int32_t arrivalY(const Marker& marker) { return marker.y + 1; }
 
 
+// Un objeto grande colocado en una zona (un árbol, una farola, una casa...), guardado como UNA
+// unidad: qué sprite es, dónde está y cuánto lugar ocupa. No son tiles sueltos: el dibujo completo
+// lo da la tabla de sprites (SpriteCatalog.h) a partir del id.
+struct PlacedSprite {
+    std::string sprite;  // id del sprite en la tabla de sprites
+    int32_t x;           // celda de arriba a la izquierda de la zona que ocupa
+    int32_t y;
+    int32_t width;   // cuántas celdas ocupa a lo ancho
+    int32_t height;  // y a lo alto
+};
+
 struct Layer {
     std::vector<uint16_t> cells;  // width * height elementos (el tamaño lo define Zone)
 };
@@ -53,6 +64,9 @@ struct Zone {
     Layer objects;    // índice de tile de los objetos encima del suelo (0 = vacío)
     Layer collision;  // 0 = caminable, 1 = bloqueado
     std::vector<Marker> markers;
+    // Objetos grandes colocados en la zona. Los mapas guardados antes de que existieran no los
+    // tienen (la lista queda vacía).
+    std::vector<PlacedSprite> sprites;
 
     size_t index(int32_t x, int32_t y) const {
         return static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x);

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
+#include "common/map/SpriteCatalog.h"
 
 namespace {
 
@@ -149,6 +150,30 @@ void checkMarkers(const Zone& zone, const std::string& label, Errors& errors) {
         }
         if (marker.type != MarkerType::NPC && marker.npc.has_value()) {
             errors.push_back(context + " tiene npc y no es de tipo NPC");
+        }
+    }
+}
+
+// Revisa los objetos grandes (sprites) de una zona: que existan en la tabla de sprites y que
+// entren dentro de la zona.
+void checkSprites(const Zone& zone, const std::string& label, Errors& errors) {
+    for (std::size_t i = 0; i < zone.sprites.size(); ++i) {
+        const PlacedSprite& sprite = zone.sprites[i];
+        const std::string context = "el objeto " + std::to_string(i + 1) + " ('" + sprite.sprite +
+                                    "') de '" + label + "'";
+
+        if (findSprite(sprite.sprite) == nullptr) {
+            errors.push_back(context + " no existe en la tabla de sprites");
+        }
+        if (sprite.width < 1 || sprite.height < 1) {
+            errors.push_back(context + " tiene un tamaño imposible (" +
+                             std::to_string(sprite.width) + " x " + std::to_string(sprite.height) +
+                             ")");
+            continue;  // sin tamaño no tiene sentido comprobar si entra en la zona
+        }
+        if (sprite.x < 0 || sprite.y < 0 || sprite.x + sprite.width > zone.width ||
+            sprite.y + sprite.height > zone.height) {
+            errors.push_back(context + " se sale de la zona");
         }
     }
 }
@@ -334,6 +359,7 @@ std::vector<std::string> MapValidator::validate(const WorldMap& map, std::size_t
     for (const NamedZone& named: allZones(map)) {
         checkLayers(*named.zone, named.label, errors);
         checkMarkers(*named.zone, named.label, errors);
+        checkSprites(*named.zone, named.label, errors);
     }
     checkDungeon(map, errors);
     checkNpcs(map, errors);

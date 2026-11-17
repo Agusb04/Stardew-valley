@@ -4,6 +4,9 @@ target_sources(taller_common
     config/config_loader.cpp
     map/MapSerializer.cpp
     map/MapValidator.cpp
+    map/SpriteCatalog.cpp
+    map/SpritePlacement.cpp
+    map/TileSheets.cpp
     commands/GameCommandFactory.cpp
     commands/action/AttackCommand.cpp
     commands/action/CollectAnimalProductCommand.cpp
@@ -99,4 +102,7 @@ target_sources(taller_common
     map/MapData.h
     map/MapSerializer.h
     map/MapValidator.h
+    map/SpriteCatalog.h
+    map/SpritePlacement.h
+    map/TileSheets.h
 )

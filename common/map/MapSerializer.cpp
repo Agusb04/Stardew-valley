@@ -238,6 +238,22 @@ Marker readMarker(const toml::table& table, const std::string& zoneName, std::si
     return marker;
 }
 
+// Lee un sprite colocado de la lista [[zona.sprites]]. index sirve solo para decir en cuál está el
+// error (empieza a contar desde 1).
+PlacedSprite readSprite(const toml::table& table, const std::string& zoneName, std::size_t index) {
+    const std::string context =
+            "el sprite " + std::to_string(index + 1) + " de la zona '" + zoneName + "'";
+    constexpr std::int64_t MAX = std::numeric_limits<std::int32_t>::max();
+
+    PlacedSprite sprite{};
+    sprite.sprite = requireString(table, "sprite", context);
+    sprite.x = static_cast<std::int32_t>(requireInteger(table, "x", 0, MAX, context));
+    sprite.y = static_cast<std::int32_t>(requireInteger(table, "y", 0, MAX, context));
+    sprite.width = static_cast<std::int32_t>(requireInteger(table, "width", 1, MAX, context));
+    sprite.height = static_cast<std::int32_t>(requireInteger(table, "height", 1, MAX, context));
+    return sprite;
+}
+
 // Lee una zona completa: nombre, tamaño, las tres capas y los marcadores.
 // type no está en el archivo: lo decide quien llama según la tabla (farm, cabin, dungeon...).
 // label es cómo se llama la zona en los mensajes de error (por ejemplo "farm" o "dungeon 2").
@@ -277,6 +293,25 @@ Zone readZone(const toml::table& table, MapZone type, const std::string& label) 
             ++index;
         }
     }
+
+    // Los sprites también son opcionales: los mapas viejos no tienen la lista "sprites".
+    const toml::node* spritesNode = table.get("sprites");
+    if (spritesNode != nullptr) {
+        const toml::array* sprites = spritesNode->as_array();
+        if (sprites == nullptr) {
+            throw std::runtime_error("'sprites' debe ser una lista [[...sprites]] en " + context);
+        }
+
+        std::size_t index = 0;
+        for (const toml::node& element: *sprites) {
+            const toml::table* spriteTable = element.as_table();
+            if (spriteTable == nullptr) {
+                throw std::runtime_error("Hay un sprite que no es una tabla en " + context);
+            }
+            zone.sprites.push_back(readSprite(*spriteTable, label, index));
+            ++index;
+        }
+    }
     return zone;
 }
 
@@ -312,6 +347,16 @@ toml::table markerToTable(const Marker& marker) {
     return table;
 }
 
+toml::table spriteToTable(const PlacedSprite& sprite) {
+    toml::table table;
+    table.insert_or_assign("sprite", sprite.sprite);
+    table.insert_or_assign("x", static_cast<std::int64_t>(sprite.x));
+    table.insert_or_assign("y", static_cast<std::int64_t>(sprite.y));
+    table.insert_or_assign("width", static_cast<std::int64_t>(sprite.width));
+    table.insert_or_assign("height", static_cast<std::int64_t>(sprite.height));
+    return table;
+}
+
 toml::table zoneToTable(const Zone& zone) {
     toml::table table;
     table.insert_or_assign("name", zone.name);
@@ -327,6 +372,13 @@ toml::table zoneToTable(const Zone& zone) {
         markers.push_back(markerToTable(marker));
     }
     table.insert_or_assign("markers", std::move(markers));
+
+    toml::array sprites;
+    for (const PlacedSprite& sprite: zone.sprites) {
+        // cppcheck-suppress useStlAlgorithm ; igual que arriba: un bucle simple se entiende mejor
+        sprites.push_back(spriteToTable(sprite));
+    }
+    table.insert_or_assign("sprites", std::move(sprites));
     return table;
 }
 

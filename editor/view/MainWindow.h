@@ -16,9 +16,13 @@ class QCloseEvent;
 class QDockWidget;
 class QListWidget;
 class QLabel;
+class SpritePalette;
+struct SpriteDefinition;
 class QTabWidget;
 class QToolBar;
 class TilePalette;
+class SpriteImages;
+class TileAtlas;
 class Tileset;
 class ZoneView;
 
@@ -26,6 +30,13 @@ class ZoneView;
 // herramienta ya armada) porque las herramientas de pintar dependen del tile que esté elegido en la
 // paleta, y ese puede cambiar entre un click y el siguiente.
 using ToolFactory = std::function<std::shared_ptr<const ToolHandler>()>;
+
+// Las herramientas de sprites que muestran un "fantasma" del objeto siguiendo al mouse.
+enum class SpriteToolMode {
+    NONE,   // cualquier otra herramienta
+    PLACE,  // colocar el sprite elegido en la paleta
+    MOVE    // mover un objeto ya colocado: se lo agarra, se lo arrastra y se lo suelta
+};
 
 // La ventana principal del editor.
 //
@@ -72,8 +83,10 @@ private:
     // Devuelve el botón, para poder dejarlo elegido desde el principio.
     // `dragPaints` indica si la herramienta se repite al arrastrar el mouse con el botón apretado
     // (pintar, borrar, bloquear: sí; balde y marcadores: no, serían un desastre).
+    // `mode` dice si es una herramienta de sprites (colocar o mover), que muestran un fantasma.
     QAction* addToolButton(QToolBar* bar, QActionGroup* group, const QString& name,
-                           const QString& help, bool dragPaints, ToolFactory factory);
+                           const QString& help, bool dragPaints, ToolFactory factory,
+                           SpriteToolMode mode = SpriteToolMode::NONE);
 
     // Abre una ventanita para elegir el archivo, y lo carga con openMap().
     void askForFileAndOpen();
@@ -114,9 +127,22 @@ private:
     // El usuario soltó el botón: termina la pasada, que queda como un solo paso para deshacer.
     void onStrokeFinished();
 
-    // Arma la herramienta de puerta o escalera. Le pregunta al usuario a dónde lleva con una lista
-    // de zonas (y de niveles de la mazmorra). Devuelve nullptr si el usuario cancela.
-    std::shared_ptr<const ToolHandler> makeLinkTool(MarkerType type);
+    // Le pregunta al usuario a dónde lleva una puerta o escalera suelta, con una lista de zonas (y
+    // de niveles de la mazmorra). Devuelve nada si el usuario cancela.
+    std::optional<Destination> askDestination(const SpriteDefinition& sprite);
+
+    // Muestra (o saca) el fantasma del sprite en la vista de la zona, según la herramienta elegida,
+    // con su esquina de abajo a la izquierda en la celda (x, y). Devuelve el motivo si la posición
+    // no es válida (y el fantasma se pinta en rojo), o un texto vacío si es válida o no hay
+    // fantasma. Con x negativo, saca el fantasma.
+    QString updateGhost(const ZoneId& id, int x, int y);
+
+    // Corta la selección de sprite: ya no hay ninguno elegido, se saca el fantasma y se desmarca la
+    // lista de la paleta. Se llama después de colocar un sprite, para no seguir colocando de más.
+    void clearSpriteSelection();
+
+    // Saca el fantasma de todas las zonas.
+    void hideAllGhosts();
 
     // Usa la herramienta elegida en esa celda y vuelve a dibujar la zona si algo cambió.
     void applyTool(const ZoneId& id, int x, int y);
@@ -153,16 +179,31 @@ private:
 
     // Las imágenes de los dibujos. Si no se encuentran los archivos, quedan sin cargar y el editor
     // dibuja colores de reemplazo.
-    std::unique_ptr<Tileset> groundTileset;
+    std::unique_ptr<TileAtlas> groundAtlas;  // todas las hojas de suelo, con numeración seguida
     std::unique_ptr<Tileset> objectTileset;
+    std::unique_ptr<SpriteImages> spriteImages;  // los dibujos de los sprites
 
-    // Los números de tile elegidos en la paleta (0 = vacío).
+    // El número de tile de suelo elegido en la paleta (0 = vacío). Es global: sirve para cualquiera
+    // de las hojas de suelo (ver TileSheets.h).
     int selectedGroundTile = 1;
-    int selectedObjectTile = 1;
 
     // Receta de la herramienta elegida en la barra, y si se repite al arrastrar.
     ToolFactory currentTool;
     bool currentToolDrags = false;
+    SpriteToolMode currentMode = SpriteToolMode::NONE;
+
+    // El sprite elegido en la paleta (su id), o vacío si todavía no se eligió ninguno.
+    QString selectedSpriteId;
+    QAction* placeSpriteAction = nullptr;        // el botón "Colocar sprite"
+    std::vector<SpritePalette*> spritePalettes;  // las pestañas de sprites, una por categoría
+    QLabel* paletteLabel = nullptr;              // el texto de abajo de la paleta (qué hay elegido)
+
+    // Para la herramienta de mover: el objeto agarrado (posición en la lista de sprites de la zona
+    // `movingZone`) y la última celda sobre la que pasó el mouse (-1 si salió de la zona).
+    std::optional<std::size_t> movingIndex;
+    ZoneId movingZone{MapZone::FARM, 0};
+    int lastCellX = -1;
+    int lastCellY = -1;
 
     // Posición (en la lista de destinos) de lo último que se eligió para una puerta o escalera:
     // sirve para ofrecer esa misma opción la próxima vez, ya que suelen ponerse varias seguidas.
