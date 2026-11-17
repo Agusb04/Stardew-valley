@@ -13,6 +13,7 @@ target_sources(taller_tests
     player_inventory_test.cpp
     player_map_position_test.cpp
     player_names_test.cpp
+    reconnect_state_test.cpp
     queue_test.cpp
     stage3_domain_actions_test.cpp
     stage4_trade_helpers_test.cpp

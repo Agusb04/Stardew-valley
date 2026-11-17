@@ -303,6 +303,19 @@ BundleEvent CommunityCenter::leaveDungeonLevel(uint16_t playerId) {
     return registerSkullSurvived();
 }
 
+void CommunityCenter::remapPlayerId(uint16_t oldId, uint16_t newId) {
+    if (oldId == newId)
+        return;
+
+    const auto it = attempts.find(oldId);
+    if (it == attempts.end())
+        return;
+
+    const DungeonAttempt attempt = it->second;
+    attempts.erase(it);
+    attempts[newId] = attempt;
+}
+
 bool CommunityCenter::isCompleted(BundleId id) const { return bundle(id).completed; }
 
 bool CommunityCenter::allCompleted() const {

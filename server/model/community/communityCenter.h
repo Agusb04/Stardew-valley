@@ -99,6 +99,8 @@ public:
     void enterDungeonLevel(uint16_t playerId, uint8_t level, bool skullPresent);
     void registerPlayerDamage(uint16_t playerId);
     BundleEvent leaveDungeonLevel(uint16_t playerId);
+    // Traslada el intento de mazmorra en curso al id que usa el jugador al reconectar.
+    void remapPlayerId(uint16_t oldId, uint16_t newId);
 
     bool isCompleted(BundleId id) const;
     bool allCompleted() const;

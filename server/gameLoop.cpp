@@ -300,6 +300,9 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
         if (!gameWorld.reconnectPlayer(*existingPlayer, playerId)) {
             return GameResultCode::INVALID_OPERATION;
         }
+        if (*existingPlayer != playerId) {
+            senders.erase(*existingPlayer);
+        }
     } else {
         if (gameWorld.getState() == GameState::PAUSED) {
             return GameResultCode::INVALID_OPERATION;

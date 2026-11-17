@@ -151,6 +151,44 @@ void GiftService::cancelFor(uint16_t playerId, const PlayerLookup& lookup) {
     }
 }
 
+void GiftService::remapPlayerId(uint16_t oldId, uint16_t newId) {
+    if (oldId == newId)
+        return;
+
+    for (auto& [giftId, gift]: pending) {
+        if (gift.senderId == oldId) {
+            gift.senderId = newId;
+        }
+        if (gift.recipientId == oldId) {
+            gift.recipientId = newId;
+        }
+    }
+    for (auto& offer: pendingOffers) {
+        if (offer.targetId == oldId) {
+            offer.targetId = newId;
+        }
+        if (offer.offer.senderId == oldId) {
+            offer.offer.senderId = newId;
+        }
+    }
+    for (auto& result: pendingResults) {
+        if (result.targetId == oldId) {
+            result.targetId = newId;
+        }
+        if (result.result.senderId == oldId) {
+            result.result.senderId = newId;
+        }
+        if (result.result.recipientId == oldId) {
+            result.result.recipientId = newId;
+        }
+    }
+    for (auto& item: orphanedItems) {
+        if (item.playerId == oldId) {
+            item.playerId = newId;
+        }
+    }
+}
+
 std::optional<uint16_t> GiftService::senderOf(uint32_t giftId) const {
     auto it = pending.find(giftId);
     if (it == pending.end()) {

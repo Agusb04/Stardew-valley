@@ -167,6 +167,11 @@ void SocialService::cancelGiftsFor(uint16_t playerId) {
     drainOrphanedGiftItems();
 }
 
+void SocialService::remapPlayerId(uint16_t oldId, uint16_t newId) {
+    chat.remapPlayerId(oldId, newId);
+    gifts.remapPlayerId(oldId, newId);
+}
+
 std::vector<PendingChat> SocialService::takePendingChats() { return chat.takePending(); }
 
 std::vector<PendingGiftOffer> SocialService::takePendingGiftOffers() {

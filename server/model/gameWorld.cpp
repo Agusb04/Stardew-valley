@@ -60,7 +60,13 @@ void GameWorld::disconnectPlayer(uint16_t id) {
 }
 
 bool GameWorld::reconnectPlayer(uint16_t oldId, uint16_t newId) {
-    return playerService.reconnectPlayer(oldId, newId);
+    if (!playerService.reconnectPlayer(oldId, newId)) {
+        return false;
+    }
+
+    communityCenterService.getCommunityCenter().remapPlayerId(oldId, newId);
+    social.remapPlayerId(oldId, newId);
+    return true;
 }
 
 Player* GameWorld::getPlayer(uint16_t id) { return playerService.getPlayer(id); }

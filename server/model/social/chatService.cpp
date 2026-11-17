@@ -90,3 +90,17 @@ std::vector<PendingChat> ChatService::takePending() {
     messages.swap(pending);
     return messages;
 }
+
+void ChatService::remapPlayerId(uint16_t oldId, uint16_t newId) {
+    if (oldId == newId)
+        return;
+
+    for (auto& message: pending) {
+        if (message.dto.senderId == oldId) {
+            message.dto.senderId = newId;
+        }
+        if (message.recipientId.has_value() && *message.recipientId == oldId) {
+            message.recipientId = newId;
+        }
+    }
+}
