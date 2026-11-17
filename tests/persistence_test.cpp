@@ -24,6 +24,7 @@
 #include "server/model/farming/farm.h"
 #include "server/model/gameWorld.h"
 #include "server/model/items/itemFactory.h"
+#include "server/model/merchants/marketCatalog.h"
 #include "server/persistence/ItemConversion.h"
 #include "server/persistence/SaveCodec.h"
 #include "server/persistence/SaveData.h"
@@ -307,6 +308,26 @@ TEST_F(SaveStoreTest, OrphanTmpFileIsNotAGame) {
     EXPECT_FALSE(store.load("ABC234").has_value());
 }
 
+TEST_F(SaveStoreTest, ListsOnlyValidSavedGames) {
+    SaveStore store(dir);
+    SaveData first = makeSampleSave();
+    first.inviteCode = "ABC234";
+    first.game.gameName = "primera";
+    SaveData second = makeSampleSave();
+    second.inviteCode = "DEF567";
+    second.game.gameName = "segunda";
+    ASSERT_TRUE(store.save(first));
+    ASSERT_TRUE(store.save(second));
+    writeFile(dir / "GHJ789.toml", "esto no es toml = = [");
+    writeFile(dir / "ABC234.toml.tmp", "temporal");
+
+    const std::vector<SaveData> saves = store.list();
+
+    ASSERT_EQ(saves.size(), 2u);
+    EXPECT_EQ(saves[0].inviteCode, "ABC234");
+    EXPECT_EQ(saves[1].inviteCode, "DEF567");
+}
+
 TEST_F(SaveStoreTest, CorruptFileThrowsAndIsNotModified) {
     std::filesystem::create_directories(dir);
     const std::string garbage = "esto no es toml = = [";
@@ -321,7 +342,7 @@ TEST_F(SaveStoreTest, UnknownVersionThrowsAndIsNotModified) {
     SaveStore store(dir);
     ASSERT_TRUE(store.save(makeSampleSave()));
     toml::table table = SaveCodec::encode(makeSampleSave());
-    table.insert_or_assign("version", 2);
+    table.insert_or_assign("version", static_cast<int64_t>(SAVE_FORMAT_VERSION + 1));
     writeFile(dir / "ABC234.toml", render(table));
     const std::string before = readFile(dir / "ABC234.toml");
 
@@ -462,6 +483,33 @@ TEST(WorldPersistenceTest, ClockFarmAndCommunityCenterAreRestored) {
     EXPECT_EQ(restored.getFarm().toSave(), original.getFarm().toSave());
     EXPECT_EQ(restored.getFarm().getAnimals().size(), 1u);
     EXPECT_EQ(restored.getCommunityCenter().toSave(), original.getCommunityCenter().toSave());
+}
+
+TEST(WorldPersistenceTest, RestoresRobinDayAndMarketRewardState) {
+    const GameConfig config = makeTestConfig();
+    GameWorld original(config, GameMode::SINGLE_PLAYER, makeGameInfo());
+    SaveData saved = original.captureState();
+    saved.clock.day = 8;
+    saved.community.marketRewardPending = false;
+    saved.community.marketRewardActive = true;
+    saved.community.marketRewardDay = 8;
+
+    GameWorld restored(config, GameMode::SINGLE_PLAYER, makeGameInfo());
+    restored.restoreState(saved);
+
+    const SaveData roundTrip = restored.captureState();
+    EXPECT_TRUE(roundTrip.community.marketRewardActive);
+    EXPECT_FALSE(roundTrip.community.marketRewardPending);
+    EXPECT_EQ(roundTrip.community.marketRewardDay, 8u);
+
+    const Merchant* robin =
+            restored.getNpcInteractions().findMerchant(PointOfInterest::MARKET_ROBIN);
+    ASSERT_NE(robin, nullptr);
+    const Merchant expected = MarketCatalog::robin(8);
+    ASSERT_EQ(robin->getOffers().size(), expected.getOffers().size());
+    for (std::size_t i = 0; i < expected.getOffers().size(); ++i) {
+        EXPECT_EQ(robin->getOffers()[i].productKey, expected.getOffers()[i].productKey);
+    }
 }
 
 TEST(WorldPersistenceTest, GroundItemsAreRestored) {
@@ -651,8 +699,12 @@ TEST_F(LobbyPersistenceTest, JoinWithASavedCodeLoadsTheGameAndReconnects) {
         first.saveAll();
     }
 
-    Lobby second(config, false, LobbyLimits{}, &store);  // "reinicio": no conoce la partida
-    EXPECT_TRUE(second.getListGames().empty());
+    Lobby second(config, false, LobbyLimits{}, &store);  // "reinicio": la descubre desde disco
+    const std::vector<GameInfo> persistedGames = second.getListGames();
+    ASSERT_EQ(persistedGames.size(), 1u);
+    EXPECT_EQ(persistedGames[0].gameName, "granja");
+    EXPECT_EQ(persistedGames[0].ownerName, "alice");
+    EXPECT_EQ(persistedGames[0].currentPlayers, 0);
 
     const JoinGameResult joined =
             second.joinGame(created.inviteCode, NEW_CLIENT_ID, "alice", created.sessionToken);
@@ -723,7 +775,7 @@ TEST_F(LobbyPersistenceTest, LoadingRespectsTheGameLimit) {
     EXPECT_EQ(
             second.joinGame(created.inviteCode, NEW_CLIENT_ID, "alice", created.sessionToken).code,
             GameResultCode::GAME_CREATION_FAILED);
-    EXPECT_EQ(second.getListGames().size(), 1u);
+    EXPECT_EQ(second.getListGames().size(), 2u);
 }
 
 TEST_F(LobbyPersistenceTest, CorruptSavedGameIsNotFoundAndTheFileIsKept) {
@@ -779,7 +831,10 @@ TEST_F(LobbyPersistenceTest, EmptyGameIsSavedAndUnloadedFromMemory) {
     ASSERT_EQ(lobby.quitGame(ALICE_ID), GameResultCode::OK);
 
     EXPECT_EQ(lobby.getGameLoop(created.gameId), nullptr);
-    EXPECT_TRUE(lobby.getListGames().empty());
+    const std::vector<GameInfo> persistedGames = lobby.getListGames();
+    ASSERT_EQ(persistedGames.size(), 1u);
+    EXPECT_EQ(persistedGames[0].gameName, "granja");
+    EXPECT_EQ(persistedGames[0].currentPlayers, 0);
     ASSERT_TRUE(store.exists(created.inviteCode));
     EXPECT_GE(store.load(created.inviteCode)->players[0].gold, 321u);  // se guardó el estado actual
 }

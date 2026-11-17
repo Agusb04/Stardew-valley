@@ -323,6 +323,9 @@ FarmSave decodeFarm(const toml::table& table) {
 toml::table encodeCommunity(const CommunityCenterSave& community) {
     toml::table table;
     put(table, "skull_survived", community.skullSurvived);
+    put(table, "market_reward_pending", community.marketRewardPending);
+    put(table, "market_reward_active", community.marketRewardActive);
+    put(table, "market_reward_day", community.marketRewardDay);
     putList(table, "bundles", community.bundles, [](const BundleSave& bundle) {
         toml::table entry;
         put(entry, "id", bundle.id);
@@ -366,6 +369,9 @@ CommunityCenterSave decodeCommunity(const toml::table& table) {
     const std::string context = "centro comunitario";
     CommunityCenterSave community;
     community.skullSurvived = requireBool(table, "skull_survived", context);
+    community.marketRewardPending = requireBool(table, "market_reward_pending", context);
+    community.marketRewardActive = requireBool(table, "market_reward_active", context);
+    community.marketRewardDay = requireInt<uint32_t>(table, "market_reward_day", context);
     forEachTable(table, "bundles", context, [&](const toml::table& entry) {
         BundleSave bundle;
         bundle.id = requireInt<uint8_t>(entry, "id", context);

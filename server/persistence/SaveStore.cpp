@@ -7,8 +7,10 @@
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 #include "server/lobby/InviteCodeFormat.h"
+#include "server/persistence/SaveError.h"
 
 namespace {
 constexpr const char* SAVE_EXTENSION = ".toml";
@@ -91,4 +93,42 @@ std::optional<SaveData> SaveStore::load(const std::string& inviteCode) const {
         throw SaveError("Guardado inconsistente: el código del archivo no coincide con su nombre");
     }
     return data;
+}
+
+std::vector<SaveData> SaveStore::list() const {
+    std::vector<SaveData> saves;
+    std::error_code error;
+    if (!std::filesystem::is_directory(dir, error)) {
+        return saves;
+    }
+
+    for (const std::filesystem::directory_entry& entry:
+         std::filesystem::directory_iterator(dir, error)) {
+        if (error) {
+            break;
+        }
+        if (!entry.is_regular_file() || entry.path().extension() != SAVE_EXTENSION) {
+            continue;
+        }
+
+        const std::string inviteCode = entry.path().stem().string();
+        if (!isValidInviteCode(inviteCode)) {
+            continue;
+        }
+
+        try {
+            const std::optional<SaveData> savedData = load(inviteCode);
+            if (savedData.has_value()) {
+                saves.push_back(*savedData);
+            }
+        } catch (const SaveError& saveError) {
+            std::cerr << "No se pudo listar la partida " << inviteCode << ": " << saveError.what()
+                      << std::endl;
+        }
+    }
+
+    std::sort(saves.begin(), saves.end(), [](const SaveData& left, const SaveData& right) {
+        return left.inviteCode < right.inviteCode;
+    });
+    return saves;
 }

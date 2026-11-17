@@ -538,11 +538,12 @@ void GameLoop::enablePersistence(SaveStore* store, std::string inviteCode) {
     saveStore = store;
     saveInviteCode = std::move(inviteCode);
     if (saveStore == nullptr) {
-        gameWorld.setDayEndPersistHook(nullptr);
+        gameWorld.setDayEndSaveCallback(nullptr);
         return;
     }
-    // El hook corre dentro de updateTick, que ya tiene loopMtx: se usa la versión sin lock.
-    gameWorld.setDayEndPersistHook([this](const GameWorld&) { writeSaveLocked(); });
+    // El callback de fin de día ya existía antes de la persistencia. Corre dentro de updateTick,
+    // que ya tiene loopMtx: se reutiliza ese punto de extensión y se usa la versión sin lock.
+    gameWorld.setDayEndSaveCallback([this](const Snapshot&) { writeSaveLocked(); });
 }
 
 bool GameLoop::saveNow() {

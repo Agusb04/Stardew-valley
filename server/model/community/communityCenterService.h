@@ -37,7 +37,11 @@ public:
 
     bool handleBundleEvent(BundleId id, const BundleEvent& event);
     void onDayAdvanced(uint32_t day);
+    bool isMarketRewardPending() const { return marketRewardPending; }
     bool isMarketRewardActive() const { return marketRewardActive; }
+    uint32_t getMarketRewardDay() const { return marketRewardDay; }
+    void restoreMarketRewardState(bool pending, bool active, uint32_t rewardDay,
+                                  uint32_t currentDay);
 
 private:
     const GameConfig& config;

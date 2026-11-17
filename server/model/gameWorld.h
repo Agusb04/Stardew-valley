@@ -50,7 +50,6 @@ class GameWorld {
 public:
     using DayEndSaveCallback = std::function<void(const Snapshot&)>;
     // Igual que DayEndSaveCallback pero recibe el mundo, para guardar su estado interno.
-    using DayEndPersistHook = std::function<void(const GameWorld&)>;
 
 private:
     // La config vive fuera del mundo (en el main del servidor) y debe sobrevivirlo.
@@ -85,7 +84,6 @@ private:
 
     std::optional<Snapshot> lastSnapshot;
     DayEndSaveCallback dayEndSaveCallback;
-    DayEndPersistHook dayEndPersistHook;
 
     void collectFarmNotifications();
 
@@ -218,7 +216,6 @@ public:
                           bool includeDisconnected = true) const;
     // Se invoca una sola vez por transición de fin de día, antes de avanzar al día siguiente.
     void setDayEndSaveCallback(DayEndSaveCallback callback);
-    void setDayEndPersistHook(DayEndPersistHook hook);
     void setLastSnapshot(Snapshot snapshot);
 
     // Persistencia. captureState guarda el estado interno de la partida (jugadores por nombre,

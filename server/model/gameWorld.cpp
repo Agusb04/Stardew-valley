@@ -215,9 +215,6 @@ void GameWorld::updateTick(float deltaTime) {
     }
 
     if (state == GameState::DAY_ENDING) {
-        if (dayEndPersistHook) {
-            dayEndPersistHook(*this);
-        }
         if (dayEndSaveCallback) {
             dayEndSaveCallback(makeSnapshot(std::nullopt, true));
         }
@@ -413,10 +410,6 @@ void GameWorld::setDayEndSaveCallback(DayEndSaveCallback callback) {
     dayEndSaveCallback = std::move(callback);
 }
 
-void GameWorld::setDayEndPersistHook(DayEndPersistHook hook) {
-    dayEndPersistHook = std::move(hook);
-}
-
 void GameWorld::setLastSnapshot(Snapshot snapshot) { lastSnapshot = std::move(snapshot); }
 
 bool GameWorld::executeGameCommand(uint16_t clientId, GameCommand& command) {
@@ -452,6 +445,9 @@ SaveData GameWorld::captureState() const {
 
     save.farm = farm.toSave();
     save.community = getCommunityCenter().toSave();
+    save.community.marketRewardPending = communityCenterService.isMarketRewardPending();
+    save.community.marketRewardActive = communityCenterService.isMarketRewardActive();
+    save.community.marketRewardDay = communityCenterService.getMarketRewardDay();
     for (const GroundItem& ground: groundItems.getItems()) {
         save.groundItems.push_back(GroundItemSave{
                 ItemConversion::toSave(ground.stack), static_cast<uint8_t>(ground.position.zone),
@@ -523,6 +519,10 @@ void GameWorld::restoreState(const SaveData& save) {
 
     groundItems.restore(std::move(restoredGround));
     clock.restore(save.clock.day, save.clock.dayTimeSeconds);
+    npcInteractions.setDay(clock.getCurrentDay());
+    communityCenterService.restoreMarketRewardState(
+            save.community.marketRewardPending, save.community.marketRewardActive,
+            save.community.marketRewardDay, clock.getCurrentDay());
 
     gameInfo.gameName = save.game.gameName;
     gameInfo.ownerName = save.game.ownerName;
