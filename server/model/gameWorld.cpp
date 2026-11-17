@@ -8,6 +8,8 @@
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
+#include "common/constants/model/ItemType.h"
+#include "common/items/ItemCatalog.h"
 #include "server/model/snapshots/snapshotBuilder.h"
 #include "server/persistence/ItemConversion.h"
 #include "server/persistence/SaveError.h"
@@ -258,6 +260,72 @@ void GameWorld::handleBundleEvent(BundleId id, const BundleEvent& event) {
     if (communityCenterService.handleBundleEvent(id, event)) {
         finish();
     }
+}
+
+uint16_t GameWorld::addChest(const Position& position) {
+    const uint16_t id = nextChestId++;
+    chests.emplace_back(id, position);
+    return id;
+}
+
+bool GameWorld::interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
+                                  uint8_t chestSlot, uint8_t quantity, bool deposit) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr || quantity == 0) {
+        return false;
+    }
+
+    const auto chestIt = std::find_if(chests.begin(), chests.end(), [chestId](const Chest& chest) {
+        return chest.getId() == chestId;
+    });
+    if (chestIt == chests.end()) {
+        return false;
+    }
+
+    Chest& chest = *chestIt;
+    if (deposit) {
+        const auto stack = player->getInventorySlot(playerSlot);
+        if (!stack.has_value() || stack->quantity < quantity) {
+            return false;
+        }
+        ItemStack moved = *stack;
+        moved.quantity = quantity;
+        if (!chest.addItem(moved)) {
+            return false;
+        }
+        return player->removeItem(playerSlot, quantity);
+    }
+
+    const auto stack = chest.getSlot(chestSlot);
+    if (!stack.has_value() || stack->quantity < quantity) {
+        return false;
+    }
+    ItemStack moved = *stack;
+    moved.quantity = quantity;
+    if (!player->addItem(moved)) {
+        return false;
+    }
+    return chest.removeItem(chestSlot, quantity);
+}
+
+bool GameWorld::placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr) {
+        return false;
+    }
+
+    const auto stack = player->getInventorySlot(slot);
+    if (!stack.has_value()) {
+        return false;
+    }
+    const auto* definition =
+            ItemCatalog::getInstance().getDefinition(static_cast<ItemId>(stack->item.id));
+    if (definition == nullptr || definition->type != ItemType::DECORATION) {
+        return false;
+    }
+
+    decorations.push_back(PlacedDecoration{nextDecorationId++, stack->item.id, position});
+    return player->removeItem(slot, 1);
 }
 
 void GameWorld::applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount) {

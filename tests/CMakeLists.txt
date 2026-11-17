@@ -2,6 +2,7 @@ target_sources(taller_tests
     PRIVATE
     chat_test.cpp
     cheat_test.cpp
+    chest_decoration_test.cpp
     config_loader_test.cpp
     dungeon_spawns_test.cpp
     farm_tick_test.cpp

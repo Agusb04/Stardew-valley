@@ -673,3 +673,27 @@ TEST(GameCommandFactoryTest, ParsesCheatCodeOperation) {
     ASSERT_NE(command, nullptr);
     EXPECT_EQ(command->getClientId(), CLIENT_ID);
 }
+
+TEST(GameCommandFactoryTest, ParsesPlaceDecorationAndInteractChestOperations) {
+    ProtocolPair pair = ProtocolPair::make();
+    GameCommandFactory factory;
+    constexpr uint16_t CLIENT_ID = 1;
+
+    pair.client.sendByte(static_cast<uint8_t>(GameOperation::PLACE_DECORATION));
+    pair.client.sendByte(2);
+    pair.client.sendU32(10);
+    pair.client.sendU32(20);
+    const auto decoration =
+            factory.createCommand(CLIENT_ID, GameOperation::PLACE_DECORATION, pair.server);
+    ASSERT_NE(decoration, nullptr);
+
+    pair.client.sendByte(static_cast<uint8_t>(GameOperation::INTERACT_CHEST));
+    pair.client.sendU16(7);
+    pair.client.sendByte(0);
+    pair.client.sendByte(0);
+    pair.client.sendByte(2);
+    pair.client.sendByte(0);
+    const auto chest = factory.createCommand(CLIENT_ID, GameOperation::INTERACT_CHEST, pair.server);
+    ASSERT_NE(chest, nullptr);
+    EXPECT_EQ(chest->getClientId(), CLIENT_ID);
+}

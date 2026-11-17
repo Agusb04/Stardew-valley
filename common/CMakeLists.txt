@@ -21,7 +21,9 @@ target_sources(taller_common
     commands/community/DonateMoneyCommand.cpp
     commands/gift/GiveGiftCommand.cpp
     commands/gift/RespondGiftCommand.cpp
+    commands/interaction/InteractChestCommand.cpp
     commands/interaction/InteractNpcCommand.cpp
+    commands/interaction/PlaceDecorationCommand.cpp
     commands/movement/MoveCommand.cpp
     items/ItemCatalog.cpp
     networking/liberror.cpp
@@ -49,7 +51,9 @@ target_sources(taller_common
     commands/community/DonateMoneyCommand.h
     commands/gift/GiveGiftCommand.h
     commands/gift/RespondGiftCommand.h
+    commands/interaction/InteractChestCommand.h
     commands/interaction/InteractNpcCommand.h
+    commands/interaction/PlaceDecorationCommand.h
     commands/movement/MoveCommand.h
     constants/lobby/CreateGameResult.h
     constants/lobby/GameInfo.h
