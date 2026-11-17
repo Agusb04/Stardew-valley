@@ -25,11 +25,6 @@ void Receiver::run() {
     while (should_keep_running()) {
         try {
             const uint8_t operation = protocol.receiveByte();
-            if (!rateLimiter.allow()) {
-                std::cerr << "Client " << clientId << " exceeded the command rate limit. Closing."
-                          << std::endl;
-                break;
-            }
             const auto lobbyOperation = static_cast<LobbyOperation>(operation);
 
             auto lobbyCommand = lobbyFactory.createCommand(clientId, lobbyOperation, protocol);

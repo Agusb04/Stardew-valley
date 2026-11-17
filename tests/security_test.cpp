@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -14,13 +13,9 @@
 #include "server/lobby/Lobby.h"
 #include "server/model/gameWorld.h"
 #include "server/network/NetworkLimits.h"
-#include "server/network/RateLimiter.h"
 #include "tests/test_config.h"
 
 namespace {
-
-using std::chrono::milliseconds;
-using std::chrono::seconds;
 
 constexpr uint16_t ALICE_ID = 1;
 constexpr uint16_t BOB_ID = 2;
@@ -42,51 +37,6 @@ GameInfo makeInfo(uint8_t maxPlayers) {
 }
 
 }  // namespace
-
-// ---------------------------------------------------------------- RateLimiter
-
-TEST(RateLimiterTest, AllowsABurstUpToCapacityThenRejects) {
-    const auto start = RateLimiter::Clock::now();
-    RateLimiter limiter(5.0, 10.0, start);
-
-    for (int i = 0; i < 5; ++i) {
-        EXPECT_TRUE(limiter.allow(start)) << "operación " << i;
-    }
-    EXPECT_FALSE(limiter.allow(start));
-}
-
-TEST(RateLimiterTest, RefillsOverTime) {
-    const auto start = RateLimiter::Clock::now();
-    RateLimiter limiter(2.0, 10.0, start);
-    ASSERT_TRUE(limiter.allow(start));
-    ASSERT_TRUE(limiter.allow(start));
-    ASSERT_FALSE(limiter.allow(start));
-
-    // 100 ms a 10 por segundo = 1 token.
-    EXPECT_TRUE(limiter.allow(start + milliseconds(100)));
-    EXPECT_FALSE(limiter.allow(start + milliseconds(100)));
-}
-
-TEST(RateLimiterTest, NeverAccumulatesMoreThanCapacity) {
-    const auto start = RateLimiter::Clock::now();
-    RateLimiter limiter(3.0, 100.0, start);
-
-    const auto later = start + seconds(60);
-    EXPECT_TRUE(limiter.allow(later));
-    EXPECT_TRUE(limiter.allow(later));
-    EXPECT_TRUE(limiter.allow(later));
-    EXPECT_FALSE(limiter.allow(later));
-}
-
-TEST(RateLimiterTest, SustainedRateBelowTheLimitIsNeverRejected) {
-    const auto start = RateLimiter::Clock::now();
-    RateLimiter limiter(NetworkLimits::COMMAND_BURST, NetworkLimits::COMMANDS_PER_SECOND, start);
-
-    // 60 comandos por segundo (un cliente que mueve a 60 Hz) es la mitad del límite.
-    for (int i = 0; i < 600; ++i) {
-        EXPECT_TRUE(limiter.allow(start + milliseconds(i * 1000 / 60)));
-    }
-}
 
 // ----------------------------------------------------------------- Command queue
 

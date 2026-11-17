@@ -111,7 +111,6 @@ target_sources(taller_server
     network/acceptor_thread.h
     network/ClientConnection.h
     network/NetworkLimits.h
-    network/RateLimiter.h
     network/Receiver.h
     network/Sender.h
     network/SenderMessages/ChatMessage.h

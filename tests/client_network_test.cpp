@@ -497,24 +497,6 @@ TEST(NetworkClientTest, ReconnectingRequiresTheSessionToken) {
     EXPECT_EQ(rejoined->code, GameResultCode::OK);
 }
 
-TEST(NetworkClientTest, FloodingClientIsDisconnected) {
-    TestServer server;
-    NetworkClient flooder(LOCALHOST, SERVER_PORT);
-
-    // Mucho más que la ráfaga permitida, sin pausas.
-    for (int i = 0; i < 2000; ++i) {
-        flooder.listGames();
-    }
-
-    const auto closed = waitFor<ConnectionClosedMsg>(flooder);
-    EXPECT_TRUE(closed.has_value());
-
-    // El servidor sigue atendiendo a clientes que se portan bien.
-    NetworkClient polite(LOCALHOST, SERVER_PORT);
-    polite.listGames();
-    EXPECT_TRUE(waitFor<LobbyResponseMsg>(polite).has_value());
-}
-
 TEST(NetworkClientTest, ReportsConnectionLossWhenServerDisappears) {
     Socket listener(SERVER_PORT);
     NetworkClient client(LOCALHOST, SERVER_PORT);
