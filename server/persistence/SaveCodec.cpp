@@ -447,6 +447,14 @@ toml::table encode(const SaveData& data) {
         put(entry, "y", ground.y);
         return entry;
     });
+    putList(root, "placed_objects", data.placedObjects, [](const PlacedObjectSave& object) {
+        toml::table entry;
+        put(entry, "id", object.id);
+        put(entry, "item_id", object.itemId);
+        put(entry, "x", object.x);
+        put(entry, "y", object.y);
+        return entry;
+    });
     putList(root, "session_tokens", data.sessionTokens, [](const SessionTokenSave& token) {
         toml::table entry;
         put(entry, "player", token.playerName);
@@ -488,6 +496,14 @@ SaveData decode(const toml::table& table) {
         ground.x = requireFloat(entry, "x", "ítem del suelo");
         ground.y = requireFloat(entry, "y", "ítem del suelo");
         data.groundItems.push_back(std::move(ground));
+    });
+    forEachTable(table, "placed_objects", context, [&](const toml::table& entry) {
+        PlacedObjectSave object;
+        object.id = requireInt<uint16_t>(entry, "id", "objeto colocado");
+        object.itemId = requireInt<uint16_t>(entry, "item_id", "objeto colocado");
+        object.x = requireFloat(entry, "x", "objeto colocado");
+        object.y = requireFloat(entry, "y", "objeto colocado");
+        data.placedObjects.push_back(std::move(object));
     });
     forEachTable(table, "session_tokens", context, [&](const toml::table& entry) {
         SessionTokenSave token;

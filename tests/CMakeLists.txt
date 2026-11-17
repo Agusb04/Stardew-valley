@@ -1,5 +1,6 @@
 target_sources(taller_tests
     PRIVATE
+    animal_trade_test.cpp
     chat_test.cpp
     cheat_test.cpp
     chest_decoration_test.cpp

@@ -35,7 +35,7 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo)
         farm(config),
         dungeon(config),
         playerService(config, gameMap),
-        npcInteractions(config),
+        npcInteractions(config, &farm),
         communityCenterService(config, playerService, farm, gameMap, groundItems, chat,
                                npcInteractions),
         social(playerService, chat, npcInteractions, gameMap, groundItems),
@@ -403,7 +403,9 @@ Snapshot GameWorld::makeSnapshot(std::optional<uint16_t> viewerId, bool includeD
                             playerService.getConnectedPlayers(),
                             farm,
                             dungeon,
-                            groundItems.getItems()};
+                            groundItems.getItems(),
+                            chests,
+                            decorations};
     return SnapshotBuilder(std::move(context)).build(viewerId, includeDisconnected);
 }
 
@@ -456,6 +458,15 @@ SaveData GameWorld::captureState() const {
                 ground.position.dungeonLevel, ground.position.position.x,
                 ground.position.position.y});
     }
+    for (const Chest& chest: chests) {
+        save.placedObjects.push_back(
+                PlacedObjectSave{chest.getId(), static_cast<uint16_t>(ItemId::CHEST),
+                                 chest.getPosition().x, chest.getPosition().y});
+    }
+    for (const PlacedDecoration& decoration: decorations) {
+        save.placedObjects.push_back(PlacedObjectSave{
+                decoration.id, decoration.itemId, decoration.position.x, decoration.position.y});
+    }
     return save;
 }
 
@@ -480,6 +491,24 @@ void GameWorld::restoreState(const SaveData& save) {
 
     farm.restore(save.farm);
     getCommunityCenter().restore(save.community);
+
+    chests.clear();
+    decorations.clear();
+    nextChestId = 1;
+    nextDecorationId = 1;
+    for (const PlacedObjectSave& object: save.placedObjects) {
+        if (object.id == 0 || object.itemId == 0) {
+            throw SaveError("Guardado inválido: objeto colocado sin id o ítem");
+        }
+        if (object.itemId == static_cast<uint16_t>(ItemId::CHEST)) {
+            chests.emplace_back(object.id, Position{object.x, object.y});
+            nextChestId = std::max(nextChestId, static_cast<uint16_t>(object.id + 1u));
+        } else {
+            decorations.push_back(
+                    PlacedDecoration{object.id, object.itemId, Position{object.x, object.y}});
+            nextDecorationId = std::max(nextDecorationId, static_cast<uint16_t>(object.id + 1u));
+        }
+    }
 
     // IDs provisorios desde arriba del rango: los IDs de cliente crecen desde 1, así que no chocan.
     uint16_t placeholderId = std::numeric_limits<uint16_t>::max();

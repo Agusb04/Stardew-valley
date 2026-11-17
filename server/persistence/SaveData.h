@@ -157,6 +157,16 @@ struct GroundItemSave {
     bool operator==(const GroundItemSave&) const = default;
 };
 
+// Cofres y decoraciones: itemId == CHEST identifica al cofre.
+struct PlacedObjectSave {
+    uint16_t id{0};
+    uint16_t itemId{0};
+    float x{0.0f};
+    float y{0.0f};
+
+    bool operator==(const PlacedObjectSave&) const = default;
+};
+
 struct GameMetaSave {
     std::string gameName;
     std::string ownerName;
@@ -190,6 +200,7 @@ struct SaveData {
     FarmSave farm;
     CommunityCenterSave community;
     std::vector<GroundItemSave> groundItems;
+    std::vector<PlacedObjectSave> placedObjects;
     std::vector<SessionTokenSave> sessionTokens;
 
     bool operator==(const SaveData&) const = default;

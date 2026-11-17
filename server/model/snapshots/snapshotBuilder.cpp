@@ -148,6 +148,26 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
         }
     }
 
+    for (const Chest& chest: context.chests) {
+        EntityDTO dto;
+        dto.id = chest.getId();
+        dto.entityType = static_cast<uint8_t>(EntityType::CHEST);
+        dto.x = toU16(chest.getPosition().x);
+        dto.y = toU16(chest.getPosition().y);
+        dto.zone = static_cast<uint8_t>(MapZone::FARM);
+        snapshot.entities.push_back(dto);
+    }
+    for (const PlacedDecoration& decoration: context.decorations) {
+        EntityDTO dto;
+        dto.id = decoration.id;
+        dto.entityType = static_cast<uint8_t>(EntityType::DECORATION);
+        dto.x = toU16(decoration.position.x);
+        dto.y = toU16(decoration.position.y);
+        dto.subType = static_cast<uint8_t>(decoration.itemId);
+        dto.zone = static_cast<uint8_t>(MapZone::FARM);
+        snapshot.entities.push_back(dto);
+    }
+
     for (const GroundItem& ground: context.groundItems) {
         appendGroundItem(ground.stack, ground.position);
     }

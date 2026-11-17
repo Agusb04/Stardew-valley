@@ -181,6 +181,17 @@ void Farm::advanceDay() {
     }
 }
 
+bool Farm::removeAnimal(AnimalType type) {
+    const auto it = std::find_if(animals.begin(), animals.end(), [type](const FarmAnimal& animal) {
+        return animal.getType() == type;
+    });
+    if (it == animals.end()) {
+        return false;
+    }
+    animals.erase(it);
+    return true;
+}
+
 void Farm::careAllCrops() {
     for (auto& entry: tiles) {
         FarmTile& tile = entry.second;

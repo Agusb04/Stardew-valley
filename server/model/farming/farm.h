@@ -58,6 +58,9 @@ public:
     // Animales. Devuelve false si se alcanzó max_per_farm de ese tipo.
     bool addAnimal(AnimalType type, const Position& position);
 
+    // Venta de animales: quita el primero del tipo indicado.
+    bool removeAnimal(AnimalType type);
+
     // Levanta un producto suelto ubicado en el tile objetivo (huevos).
     std::optional<AnimalProduct> pickUpDroppedProductAt(const Position& tilePosition);
 
