@@ -40,10 +40,12 @@
 #include "server/model/world/cheatService.h"
 #include "server/model/world/worldClock.h"
 #include "server/model/world/worldObjectService.h"
+#include "server/model/world/worldPersistenceService.h"
 #include "server/model/world/worldProgressionService.h"
 
 class GameWorld {
     friend class CheatService;
+    friend class WorldPersistenceService;
 
 public:
     using DayEndSaveCallback = std::function<void(const Snapshot&)>;
@@ -245,11 +247,11 @@ public:
     // granja, centro comunitario, reloj, ítems del suelo); NO guarda la mazmorra (se regenera), el
     // chat, los regalos ni las notificaciones, y deja vacíos el código de invitación y los tokens
     // (los completa quien conoce la partida: Lobby/GameLoop).
-    SaveData captureState() const;
+    SaveData captureState() const { return WorldPersistenceService::capture(*this); }
     // Restaura sobre un mundo recién creado (sin jugadores). Los jugadores quedan desconectados con
     // IDs provisorios (se remapean al reconectar por nombre) y la partida queda en pausa. Lanza
     // SaveError ante datos inválidos: en ese caso el mundo queda a medias y hay que descartarlo.
-    void restoreState(const SaveData& save);
+    void restoreState(const SaveData& save) { WorldPersistenceService::restore(*this, save); }
     const std::optional<Snapshot>& getLastSnapshot() const { return lastSnapshot; }
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);

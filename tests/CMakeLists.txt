@@ -99,6 +99,7 @@ target_sources(taller_tests
     ../server/model/world/cheatService.cpp
     ../server/model/world/worldClock.cpp
     ../server/model/world/worldObjectService.cpp
+    ../server/model/world/worldPersistenceService.cpp
     ../server/model/world/worldProgressionService.cpp
     ../server/protocol/ServerProtocol.cpp
 )

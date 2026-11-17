@@ -43,6 +43,7 @@ target_sources(taller_server
     model/world/cheatService.cpp
     model/world/worldClock.cpp
     model/world/worldObjectService.cpp
+    model/world/worldPersistenceService.cpp
     model/world/worldProgressionService.cpp
     network/acceptor_thread.cpp
     network/ClientConnection.cpp
@@ -111,6 +112,7 @@ target_sources(taller_server
     model/world/cheatService.h
     model/world/worldClock.h
     model/world/worldObjectService.h
+    model/world/worldPersistenceService.h
     model/world/worldProgressionService.h
     network/acceptor_thread.h
     network/ClientConnection.h
