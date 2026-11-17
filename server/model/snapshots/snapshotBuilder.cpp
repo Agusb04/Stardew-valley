@@ -4,6 +4,7 @@
 
 #include "common/constants/model/DungeonLimits.h"
 #include "common/constants/model/EntityType.h"
+#include "common/constants/model/MapZone.h"
 #include "common/constants/model/PlayerState.h"
 #include "server/model/items/itemFactory.h"
 
@@ -14,6 +15,20 @@ uint16_t toU16(float value) {
         return static_cast<uint16_t>(0);
     }
     return static_cast<uint16_t>(value);
+}
+
+EntityDTO makeEntity(uint16_t id, EntityType type, const Position& position, uint8_t subType,
+                     uint8_t state, MapZone zone, uint8_t dungeonLevel = 0) {
+    EntityDTO dto;
+    dto.id = id;
+    dto.entityType = static_cast<uint8_t>(type);
+    dto.x = toU16(position.x);
+    dto.y = toU16(position.y);
+    dto.subType = subType;
+    dto.state = state;
+    dto.zone = static_cast<uint8_t>(zone);
+    dto.dungeonLevel = dungeonLevel;
+    return dto;
 }
 
 PlayerState playerStateOf(const Player& player) {
@@ -97,75 +112,43 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
         if (crop == nullptr) {
             continue;
         }
-        EntityDTO dto;
-        dto.id = crop->getId();
-        dto.entityType = static_cast<uint8_t>(EntityType::CROP);
-        dto.x = toU16(tile.getPosition().x);
-        dto.y = toU16(tile.getPosition().y);
-        dto.subType = static_cast<uint8_t>(crop->getSpecies());
-        dto.state = static_cast<uint8_t>(crop->getState());
-        dto.zone = static_cast<uint8_t>(MapZone::FARM);
-        snapshot.entities.push_back(dto);
+        snapshot.entities.push_back(makeEntity(crop->getId(), EntityType::CROP, tile.getPosition(),
+                                               static_cast<uint8_t>(crop->getSpecies()),
+                                               static_cast<uint8_t>(crop->getState()),
+                                               MapZone::FARM));
     }
 
     for (const FarmAnimal& animal: context.farm.getAnimals()) {
-        EntityDTO dto;
-        dto.id = animal.getId();
-        dto.entityType = static_cast<uint8_t>(EntityType::ANIMAL);
-        dto.x = toU16(animal.getPosition().x);
-        dto.y = toU16(animal.getPosition().y);
-        dto.subType = static_cast<uint8_t>(animal.getType());
-        dto.state = animal.isProductReady() ? 1 : 0;
-        dto.zone = static_cast<uint8_t>(MapZone::FARM);
-        snapshot.entities.push_back(dto);
+        snapshot.entities.push_back(makeEntity(animal.getId(), EntityType::ANIMAL,
+                                               animal.getPosition(),
+                                               static_cast<uint8_t>(animal.getType()),
+                                               animal.isProductReady() ? 1 : 0, MapZone::FARM));
     }
 
     for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
         const DungeonLevel& dungeonLevel = context.dungeon.getLevel(level);
         for (const RockNode& rock: dungeonLevel.getRocks()) {
-            EntityDTO dto;
-            dto.id = rock.getId();
-            dto.entityType = static_cast<uint8_t>(EntityType::ROCK);
-            dto.x = toU16(rock.getPosition().x);
-            dto.y = toU16(rock.getPosition().y);
-            dto.subType = static_cast<uint8_t>(rock.getMineralType());
-            dto.state = rock.getIsMined() ? 1 : 0;
-            dto.zone = static_cast<uint8_t>(MapZone::DUNGEON);
-            dto.dungeonLevel = level;
-            snapshot.entities.push_back(dto);
+            snapshot.entities.push_back(
+                    makeEntity(rock.getId(), EntityType::ROCK, rock.getPosition(),
+                               static_cast<uint8_t>(rock.getMineralType()),
+                               rock.getIsMined() ? 1 : 0, MapZone::DUNGEON, level));
         }
         for (const auto& enemy: dungeonLevel.getEnemies()) {
-            EntityDTO dto;
-            dto.id = enemy->getId();
-            dto.entityType = static_cast<uint8_t>(EntityType::ENEMY);
-            dto.x = toU16(enemy->getPosition().x);
-            dto.y = toU16(enemy->getPosition().y);
-            dto.subType = static_cast<uint8_t>(enemy->getType());
-            dto.state = enemy->getIsDead() ? 1 : 0;
-            dto.zone = static_cast<uint8_t>(MapZone::DUNGEON);
-            dto.dungeonLevel = level;
-            snapshot.entities.push_back(dto);
+            snapshot.entities.push_back(
+                    makeEntity(enemy->getId(), EntityType::ENEMY, enemy->getPosition(),
+                               static_cast<uint8_t>(enemy->getType()), enemy->getIsDead() ? 1 : 0,
+                               MapZone::DUNGEON, level));
         }
     }
 
     for (const Chest& chest: context.chests) {
-        EntityDTO dto;
-        dto.id = chest.getId();
-        dto.entityType = static_cast<uint8_t>(EntityType::CHEST);
-        dto.x = toU16(chest.getPosition().x);
-        dto.y = toU16(chest.getPosition().y);
-        dto.zone = static_cast<uint8_t>(MapZone::FARM);
-        snapshot.entities.push_back(dto);
+        snapshot.entities.push_back(makeEntity(chest.getId(), EntityType::CHEST,
+                                               chest.getPosition(), 0, 0, MapZone::FARM));
     }
     for (const PlacedDecoration& decoration: context.decorations) {
-        EntityDTO dto;
-        dto.id = decoration.id;
-        dto.entityType = static_cast<uint8_t>(EntityType::DECORATION);
-        dto.x = toU16(decoration.position.x);
-        dto.y = toU16(decoration.position.y);
-        dto.subType = static_cast<uint8_t>(decoration.itemId);
-        dto.zone = static_cast<uint8_t>(MapZone::FARM);
-        snapshot.entities.push_back(dto);
+        snapshot.entities.push_back(
+                makeEntity(decoration.id, EntityType::DECORATION, decoration.position,
+                           static_cast<uint8_t>(decoration.itemId), 0, MapZone::FARM));
     }
 
     for (const GroundItem& ground: context.groundItems) {

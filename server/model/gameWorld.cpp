@@ -385,21 +385,21 @@ void GameWorld::queueNotification(const Notification& notification) {
 std::vector<Notification> GameWorld::takeNotifications() { return notifications.takePending(); }
 
 Snapshot GameWorld::makeSnapshot(std::optional<uint16_t> viewerId, bool includeDisconnected) const {
-    SnapshotContext context{snapshotTickId,
-                            static_cast<uint16_t>(clock.getCurrentDay()),
-                            clock.getHour(),
-                            clock.getMinute(),
-                            gameInfo.mapId,
-                            state == GameState::DAY_ENDING,
-                            state == GameState::FINISHED,
-                            communityCenterService.getCommunityCenter(),
-                            playerService.getPlayers(),
-                            playerService.getConnectedPlayers(),
-                            farm,
-                            dungeon,
-                            groundItems.getItems(),
-                            chests,
-                            decorations};
+    SnapshotContext context{.tickId = snapshotTickId,
+                            .dayNumber = static_cast<uint16_t>(clock.getCurrentDay()),
+                            .hour = clock.getHour(),
+                            .minute = clock.getMinute(),
+                            .mapId = gameInfo.mapId,
+                            .isDayEnding = state == GameState::DAY_ENDING,
+                            .isGameWon = state == GameState::FINISHED,
+                            .communityCenter = communityCenterService.getCommunityCenter(),
+                            .players = playerService.getPlayers(),
+                            .connectedPlayers = playerService.getConnectedPlayers(),
+                            .farm = farm,
+                            .dungeon = dungeon,
+                            .groundItems = groundItems.getItems(),
+                            .chests = chests,
+                            .decorations = decorations};
     return SnapshotBuilder(std::move(context)).build(viewerId, includeDisconnected);
 }
 
