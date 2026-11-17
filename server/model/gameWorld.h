@@ -30,6 +30,7 @@
 #include "server/model/farming/farm.h"
 #include "server/model/items/groundItemService.h"
 #include "server/model/map/gameMap.h"
+#include "server/model/merchants/animalTradeService.h"
 #include "server/model/merchants/npcInteractionService.h"
 #include "server/model/notifications/notificationBus.h"
 #include "server/model/players/playerActionService.h"
@@ -63,6 +64,7 @@ private:
     Dungeon dungeon;
     GameMap gameMap;
     PlayerService playerService;
+    AnimalTradeService animalTrades;
     NpcInteractionService npcInteractions;
 
     GroundItemService groundItems;

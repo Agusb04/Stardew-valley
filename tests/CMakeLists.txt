@@ -82,6 +82,7 @@ target_sources(taller_tests
     ../editor/controller/SpriteCommands.cpp
     ../editor/controller/SpriteTools.cpp
     ../server/model/merchants/marketCatalog.cpp
+    ../server/model/merchants/animalTradeService.cpp
     ../server/model/merchants/merchant.cpp
     ../server/model/merchants/merchantCommandParser.cpp
     ../server/model/merchants/merchantManager.cpp

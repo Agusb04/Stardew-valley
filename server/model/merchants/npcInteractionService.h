@@ -14,7 +14,7 @@
 #include "server/model/merchants/merchantManager.h"
 #include "server/model/merchants/tradePriceResolver.h"
 
-class Farm;
+class AnimalTradeService;
 
 enum class NpcInteractionStatus : uint8_t {
     SUCCESS,
@@ -40,7 +40,8 @@ class NpcInteractionService {
 public:
     static constexpr float INTERACTION_RADIUS = 5.0F;
 
-    explicit NpcInteractionService(const GameConfig& config, Farm* farm = nullptr);
+    explicit NpcInteractionService(const GameConfig& config,
+                                   AnimalTradeService* animalTrades = nullptr);
 
     void setMerchant(PointOfInterest poi, Merchant merchant);
     const Merchant* findMerchant(PointOfInterest poi) const;
@@ -62,14 +63,12 @@ private:
     const GameConfig& config;
     TradePriceResolver priceResolver;
     MerchantManager manager;
-    Farm* farm;
+    AnimalTradeService* animalTrades;
     std::unordered_map<PointOfInterest, Merchant> merchants;
     std::unordered_map<uint16_t, PointOfInterest> activeChats;
     uint32_t currentDay{1};
 
     bool isInRange(const Player& player, const GameMap& map, PointOfInterest poi) const;
-    NpcInteractionResult buyAnimal(Player& player, AnimalType type, uint32_t quantity) const;
-    NpcInteractionResult sellAnimal(Player& player, AnimalType type, uint32_t quantity) const;
 };
 
 #endif  // NPC_INTERACTION_SERVICE_H
