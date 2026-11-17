@@ -2,11 +2,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <random>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 #include "common/config/game_config.h"
 #include "common/constants/model/CharacterAppearance.h"
@@ -27,11 +29,47 @@ public:
     void disconnectPlayer(uint16_t id);
     bool reconnectPlayer(uint16_t oldId, uint16_t newId);
 
+    // Acceso con lifetime explícito: el callback recibe una referencia válida sólo dentro
+    // de la llamada. Devuelve false si el jugador no existe.
+    template <typename F>
+    bool withPlayer(uint16_t id, F&& action) {
+        const auto it = players.find(id);
+        if (it == players.end()) {
+            return false;
+        }
+        std::forward<F>(action)(it->second);
+        return true;
+    }
+
+    template <typename F>
+    bool withPlayer(uint16_t id, F&& action) const {
+        const auto it = players.find(id);
+        if (it == players.end()) {
+            return false;
+        }
+        std::forward<F>(action)(it->second);
+        return true;
+    }
+
+    template <typename F>
+    void forEachPlayer(F&& action) {
+        for (auto& entry: players) {
+            std::forward<F>(action)(entry.first, entry.second);
+        }
+    }
+
+    template <typename F>
+    void forEachPlayer(F&& action) const {
+        for (const auto& entry: players) {
+            std::forward<F>(action)(entry.first, entry.second);
+        }
+    }
+
+    bool hasPlayer(uint16_t id) const { return players.count(id) != 0; }
     Player* getPlayer(uint16_t id);
     const Player* getPlayer(uint16_t id) const;
     std::optional<uint16_t> findPlayerByName(const std::string& name) const;
 
-    std::unordered_map<uint16_t, Player>& getPlayers() { return players; }
     const std::unordered_map<uint16_t, Player>& getPlayers() const { return players; }
     const std::unordered_set<uint16_t>& getConnectedPlayers() const { return connectedPlayers; }
 

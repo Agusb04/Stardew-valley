@@ -67,16 +67,16 @@ bool WorldProgressionService::advanceToNextDay() {
     farm.advanceDay();
     dungeon.resetSpawns();
 
-    for (auto& [id, player]: players.getPlayers()) {
+    players.forEachPlayer([this, &allBundlesCompleted](uint16_t id, Player& player) {
         if (player.getMapPosition().zone == MapZone::DUNGEON) {
             allBundlesCompleted |= handleBundleEvent(
                     BundleId::COMBAT,
                     communityCenterService.getCommunityCenter().leaveDungeonLevel(id));
         }
-    }
+    });
 
     const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
-    for (auto& [id, player]: players.getPlayers()) {
+    players.forEachPlayer([this, &bed](uint16_t id, Player& player) {
         // Solo recupera el 100% si confirmó que quiere terminar el día, estaba consciente y en la
         // cama antes de terminar el día.
         const bool sleptInBed =
@@ -85,7 +85,7 @@ bool WorldProgressionService::advanceToNextDay() {
         player.startNewDay(sleptInBed);
         player.setMapPosition(bed);
         gameMap.updatePlayerPosition(id, bed);
-    }
+    });
 
     return allBundlesCompleted;
 }
@@ -134,13 +134,13 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
             // Busca el jugador consciente y conectado mas cercano en este nivel.
             Player* target = nullptr;
             float nearestDistance = 0.0f;
-            for (auto& [id, player]: players.getPlayers()) {
+            players.forEachPlayer([&](uint16_t id, Player& player) {
                 if (!players.isPlayerConnected(id) || player.getIsUnconscious()) {
-                    continue;
+                    return;
                 }
                 const MapPosition& position = player.getMapPosition();
                 if (position.zone != MapZone::DUNGEON || position.dungeonLevel != level) {
-                    continue;
+                    return;
                 }
 
                 const float distance = distanceBetween(enemy->getPosition(), position.position);
@@ -148,7 +148,7 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
                     target = &player;
                     nearestDistance = distance;
                 }
-            }
+            });
 
             if (target == nullptr) {
                 continue;

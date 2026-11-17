@@ -106,8 +106,22 @@ public:
     void removePlayer(uint16_t id);
     void disconnectPlayer(uint16_t id);
     bool reconnectPlayer(uint16_t oldId, uint16_t newId);
-    Player* getPlayer(uint16_t id);
-    const Player* getPlayer(uint16_t id) const;
+    bool hasPlayer(uint16_t id) const { return playerService.hasPlayer(id); }
+
+    // Sólo compatibilidad con los tests actuales: el código de producción usa withPlayer.
+    Player* getPlayer(uint16_t id) { return playerService.getPlayer(id); }
+    const Player* getPlayer(uint16_t id) const { return playerService.getPlayer(id); }
+
+    template <typename F>
+    bool withPlayer(uint16_t id, F&& action) {
+        return playerService.withPlayer(id, std::forward<F>(action));
+    }
+
+    template <typename F>
+    bool withPlayer(uint16_t id, F&& action) const {
+        return playerService.withPlayer(id, std::forward<F>(action));
+    }
+
     std::optional<uint16_t> findPlayerByName(const std::string& name) const;
     const std::unordered_map<uint16_t, Player>& getPlayers() const {
         return playerService.getPlayers();

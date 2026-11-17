@@ -72,10 +72,6 @@ bool GameWorld::reconnectPlayer(uint16_t oldId, uint16_t newId) {
     return true;
 }
 
-Player* GameWorld::getPlayer(uint16_t id) { return playerService.getPlayer(id); }
-
-const Player* GameWorld::getPlayer(uint16_t id) const { return playerService.getPlayer(id); }
-
 std::optional<uint16_t> GameWorld::findPlayerByName(const std::string& name) const {
     return playerService.findPlayerByName(name);
 }
@@ -133,8 +129,7 @@ bool GameWorld::attack(uint16_t playerId, Direction direction) {
 }
 
 bool GameWorld::interactWithNpc(uint16_t playerId, PointOfInterest poi) {
-    const Player* player = getPlayer(playerId);
-    if (player == nullptr || !isPlayerConnected(playerId)) {
+    if (!hasPlayer(playerId) || !isPlayerConnected(playerId)) {
         return false;
     }
 
@@ -267,11 +262,9 @@ uint16_t GameWorld::addChest(const Position& position) {
 
 bool GameWorld::interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
                                   uint8_t chestSlot, uint8_t quantity, bool deposit) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr || quantity == 0) {
+    if (quantity == 0) {
         return false;
     }
-
     const auto chestIt = std::find_if(chests.begin(), chests.end(), [chestId](const Chest& chest) {
         return chest.getId() == chestId;
     });
@@ -280,99 +273,103 @@ bool GameWorld::interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t p
     }
 
     Chest& chest = *chestIt;
-    if (deposit) {
-        const auto stack = player->getInventorySlot(playerSlot);
+    bool result = false;
+    withPlayer(playerId, [&](Player& player) {
+        if (deposit) {
+            const auto stack = player.getInventorySlot(playerSlot);
+            if (!stack.has_value() || stack->quantity < quantity) {
+                return;
+            }
+            ItemStack moved = *stack;
+            moved.quantity = quantity;
+            if (!chest.addItem(moved)) {
+                return;
+            }
+            result = player.removeItem(playerSlot, quantity);
+            return;
+        }
+
+        const auto stack = chest.getSlot(chestSlot);
         if (!stack.has_value() || stack->quantity < quantity) {
-            return false;
+            return;
         }
         ItemStack moved = *stack;
         moved.quantity = quantity;
-        if (!chest.addItem(moved)) {
-            return false;
+        if (!player.addItem(moved)) {
+            return;
         }
-        return player->removeItem(playerSlot, quantity);
-    }
-
-    const auto stack = chest.getSlot(chestSlot);
-    if (!stack.has_value() || stack->quantity < quantity) {
-        return false;
-    }
-    ItemStack moved = *stack;
-    moved.quantity = quantity;
-    if (!player->addItem(moved)) {
-        return false;
-    }
-    return chest.removeItem(chestSlot, quantity);
+        result = chest.removeItem(chestSlot, quantity);
+    });
+    return result;
 }
 
 bool GameWorld::placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr) {
-        return false;
-    }
+    bool result = false;
+    withPlayer(playerId, [&](Player& player) {
+        const auto stack = player.getInventorySlot(slot);
+        if (!stack.has_value()) {
+            return;
+        }
+        const auto* definition =
+                ItemCatalog::getInstance().getDefinition(static_cast<ItemId>(stack->item.id));
+        if (definition == nullptr || definition->type != ItemType::DECORATION) {
+            return;
+        }
 
-    const auto stack = player->getInventorySlot(slot);
-    if (!stack.has_value()) {
-        return false;
-    }
-    const auto* definition =
-            ItemCatalog::getInstance().getDefinition(static_cast<ItemId>(stack->item.id));
-    if (definition == nullptr || definition->type != ItemType::DECORATION) {
-        return false;
-    }
-
-    decorations.push_back(PlacedDecoration{nextDecorationId++, stack->item.id, position});
-    return player->removeItem(slot, 1);
+        decorations.push_back(PlacedDecoration{nextDecorationId++, stack->item.id, position});
+        result = player.removeItem(slot, 1);
+    });
+    return result;
 }
 
 void GameWorld::applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount) {
-    Player* player = getPlayer(playerId);
-    if (player == nullptr) {
-        return;
-    }
-
-    switch (code) {
-        case CheatCode::SET_HEALTH:
-            player->setHealth(std::clamp(static_cast<float>(amount), 0.0F, player->getMaxHealth()));
-            break;
-        case CheatCode::SET_ENERGY:
-            player->setEnergy(std::clamp(static_cast<float>(amount), 0.0F, player->getMaxEnergy()));
-            break;
-        case CheatCode::ADD_GOLD:
-            if (amount >= 0) {
-                player->addGoldenCoins(static_cast<uint32_t>(amount));
-            } else {
-                player->deductGoldenCoins(static_cast<uint32_t>(-static_cast<int64_t>(amount)));
-            }
-            break;
-        case CheatCode::COMPLETE_BUNDLE:
-            if (bundle < BUNDLE_COUNT) {
-                const BundleId id = static_cast<BundleId>(bundle);
-                handleBundleEvent(id, getCommunityCenter().forceCompleteBundle(id));
-            }
-            break;
-        case CheatCode::COMPLETE_ALL_BUNDLES:
-            for (uint8_t i = 0; i < BUNDLE_COUNT; ++i) {
-                const BundleId id = static_cast<BundleId>(i);
-                handleBundleEvent(id, getCommunityCenter().forceCompleteBundle(id));
-            }
-            break;
-        case CheatCode::NEXT_DUNGEON_LEVEL: {
-            const MapPosition& current = player->getMapPosition();
-            if (current.zone != MapZone::DUNGEON || current.dungeonLevel >= DUNGEON_MAX_LEVEL) {
+    withPlayer(playerId, [&](Player& player) {
+        switch (code) {
+            case CheatCode::SET_HEALTH:
+                player.setHealth(
+                        std::clamp(static_cast<float>(amount), 0.0F, player.getMaxHealth()));
+                break;
+            case CheatCode::SET_ENERGY:
+                player.setEnergy(
+                        std::clamp(static_cast<float>(amount), 0.0F, player.getMaxEnergy()));
+                break;
+            case CheatCode::ADD_GOLD:
+                if (amount >= 0) {
+                    player.addGoldenCoins(static_cast<uint32_t>(amount));
+                } else {
+                    player.deductGoldenCoins(static_cast<uint32_t>(-static_cast<int64_t>(amount)));
+                }
+                break;
+            case CheatCode::COMPLETE_BUNDLE:
+                if (bundle < BUNDLE_COUNT) {
+                    const BundleId id = static_cast<BundleId>(bundle);
+                    handleBundleEvent(id, getCommunityCenter().forceCompleteBundle(id));
+                }
+                break;
+            case CheatCode::COMPLETE_ALL_BUNDLES:
+                for (uint8_t i = 0; i < BUNDLE_COUNT; ++i) {
+                    const BundleId id = static_cast<BundleId>(i);
+                    handleBundleEvent(id, getCommunityCenter().forceCompleteBundle(id));
+                }
+                break;
+            case CheatCode::NEXT_DUNGEON_LEVEL: {
+                const MapPosition& current = player.getMapPosition();
+                if (current.zone != MapZone::DUNGEON || current.dungeonLevel >= DUNGEON_MAX_LEVEL) {
+                    break;
+                }
+                changePlayerZone(playerId,
+                                 MapPosition{current.position, MapZone::DUNGEON,
+                                             static_cast<uint8_t>(current.dungeonLevel + 1)});
                 break;
             }
-            changePlayerZone(playerId, MapPosition{current.position, MapZone::DUNGEON,
-                                                   static_cast<uint8_t>(current.dungeonLevel + 1)});
-            break;
+            case CheatCode::CARE_ALL_CROPS:
+                farm.careAllCrops();
+                break;
+            case CheatCode::CARE_ALL_ANIMALS:
+                farm.careAllAnimals();
+                break;
         }
-        case CheatCode::CARE_ALL_CROPS:
-            farm.careAllCrops();
-            break;
-        case CheatCode::CARE_ALL_ANIMALS:
-            farm.careAllAnimals();
-            break;
-    }
+    });
 }
 
 void GameWorld::collectFarmNotifications() {
@@ -417,7 +414,7 @@ bool GameWorld::executeGameCommand(uint16_t clientId, GameCommand& command) {
         return false;
     }
 
-    if (getPlayer(clientId) == nullptr || !isPlayerConnected(clientId)) {
+    if (!hasPlayer(clientId) || !isPlayerConnected(clientId)) {
         return false;
     }
 

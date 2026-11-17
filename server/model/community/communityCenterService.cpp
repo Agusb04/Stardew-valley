@@ -234,18 +234,16 @@ void CommunityCenterService::restoreMarketRewardState(bool pending, bool active,
 }
 
 void CommunityCenterService::giveItemToAll(const ItemStack& stack) {
-    for (auto& entry: playerService.getPlayers()) {
-        Player& player = entry.second;
+    playerService.forEachPlayer([this, &stack](uint16_t, Player& player) {
         if (!player.addItem(stack)) {
             groundItems.drop(stack, player.getMapPosition());
         }
-    }
+    });
 }
 
 void CommunityCenterService::giveGoldToAll(uint32_t amount) {
-    for (auto& entry: playerService.getPlayers()) {
-        entry.second.addGoldenCoins(amount);
-    }
+    playerService.forEachPlayer(
+            [amount](uint16_t, Player& player) { player.addGoldenCoins(amount); });
 }
 
 void CommunityCenterService::giveAnimalReward() {
@@ -285,9 +283,9 @@ void CommunityCenterService::applyBundleReward(BundleId id) {
             giveAnimalReward();
             return;
         case BundleId::COMBAT:
-            for (auto& entry: playerService.getPlayers()) {
-                entry.second.applyPermanentVitalBuff(COMBAT_REWARD_VITAL_BUFF);
-            }
+            playerService.forEachPlayer([](uint16_t, Player& player) {
+                player.applyPermanentVitalBuff(COMBAT_REWARD_VITAL_BUFF);
+            });
             return;
         case BundleId::MONEY:
             marketRewardPending = true;
