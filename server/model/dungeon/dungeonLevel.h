@@ -41,6 +41,8 @@ private:
     void spawnOrcs();
     void spawnVampires();
     void spawnSkeletons();
+    void updateVampireFrenzy();
+
 public:
     DungeonLevel(uint8_t levelNumber, const GameConfig& config,
                  std::shared_ptr<HordeIdGenerator> hordeIds);
@@ -53,6 +55,8 @@ public:
     void populateSpawns();
     void updateTick(float deltaTime);
     void spawnOrcHorde(const Position& center);
+    // Avisa de sangre derramada en una posición: los vampiros muertos cerca reviven.
+    void notifyBloodAt(const Position& position, float radius);
 
     uint8_t getLevelNumber() const { return levelNumber; }
     std::vector<RockNode>& getRocks() { return rocks; }

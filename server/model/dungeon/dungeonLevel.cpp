@@ -8,6 +8,14 @@
 
 #include "server/model/entities/enemy_factory.h"
 
+namespace {
+
+bool isVampire(EnemyType type) {
+    return type == EnemyType::VAMPIRE_MALE || type == EnemyType::VAMPIRE_FEMALE;
+}
+
+}  // namespace
+
 DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config,
                            std::shared_ptr<HordeIdGenerator> hordeIds):
         levelNumber(levelNumber),
@@ -23,8 +31,7 @@ int DungeonLevel::chance() {
     return distribution(rng);
 }
 
-void DungeonLevel::generateNodes(){ 
-    
+void DungeonLevel::generateNodes() {
     std::uint32_t availableMaterialWeight = 0;
     for (const auto& [mineral, material]: config.materials) {
         if (material.minimum_dungeon_level <= levelNumber) {
@@ -57,8 +64,8 @@ void DungeonLevel::spawnSkulls() {
         // La calavera aparece una sola vez; la variante se elige 50/50.
         const float skullProbability = skullBlue.spawn_probability + skullGreen.spawn_probability;
         if (levelNumber >= skullMinLevel && rollChance(skullProbability)) {
-            EnemyType skullType = (chance() <= 50) ? EnemyType::SKULL_BLUE_FLAME :
-                                                        EnemyType::SKULL_GREEN_FLAME;
+            EnemyType skullType =
+                    (chance() <= 50) ? EnemyType::SKULL_BLUE_FLAME : EnemyType::SKULL_GREEN_FLAME;
             enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, {200.0f, 200.0f}));
         }
     }
@@ -161,6 +168,43 @@ void DungeonLevel::spawnOrcHorde(const Position& center) {
 void DungeonLevel::updateTick(float deltaTime) {
     for (auto& enemy: enemies) {
         enemy->updateTick(deltaTime);
+    }
+    updateVampireFrenzy();
+}
+
+void DungeonLevel::updateVampireFrenzy() {
+    for (const auto& enemy: enemies) {
+        if (!isVampire(enemy->getType()) || !enemy->getIsDead()) {
+            continue;
+        }
+
+        const auto* vampire = static_cast<const Vampire*>(enemy.get());
+        for (auto& candidate: enemies) {
+            if (candidate.get() == enemy.get() || !isVampire(candidate->getType())) {
+                continue;
+            }
+
+            auto* partner = static_cast<Vampire*>(candidate.get());
+            if (partner->getId() == vampire->getPartnerId() && !partner->getIsDead()) {
+                partner->enterFrenzy();
+            }
+        }
+    }
+}
+
+void DungeonLevel::notifyBloodAt(const Position& position, float radius) {
+    const float radiusSquared = radius * radius;
+    for (auto& enemy: enemies) {
+        if (!isVampire(enemy->getType()) || !enemy->getIsDead()) {
+            continue;
+        }
+
+        const Position enemyPosition = enemy->getPosition();
+        const float dx = enemyPosition.x - position.x;
+        const float dy = enemyPosition.y - position.y;
+        if (dx * dx + dy * dy <= radiusSquared) {
+            static_cast<Vampire*>(enemy.get())->notifyBloodNearby();
+        }
     }
 }
 

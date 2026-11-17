@@ -63,6 +63,7 @@ public:
     EnemyType getType() const { return type; }
     Position getPosition() const { return position; }
     float getAttackDamage() const { return attackDamage; }
+    float getMovementSpeed() const { return movementSpeed; }
     float getCurrentHealth() const { return currentHealth; }
     float getMaxHealth() const { return maxHealth; }
     bool getIsDead() const { return isDead; }

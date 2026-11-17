@@ -20,6 +20,7 @@ target_sources(taller_tests
     stage4_npc_interaction_test.cpp
     stage5_market_test.cpp
     stage6_community_center_test.cpp
+    vampire_test.cpp
     thread_test.cpp
     ProtocolTest.cpp
     client_network_test.cpp
