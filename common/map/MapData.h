@@ -3,15 +3,21 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "common/constants/model/DungeonLimits.h"
 #include "common/constants/model/MapZone.h"
 
 enum class MarkerType : uint8_t { CABIN, BED, NPC, DOOR, STAIRS };
 
+// Los 4 comerciantes del pueblo (los fija el enunciado). Un marcador NPC dice cuál es.
+enum class NpcType : uint8_t { MARNIE, CLINT, PIERRE, ROBIN };
+
 // A dónde lleva una puerta o una escalera. El nivel solo importa en la mazmorra: el resto de las
-// zonas (granja, mercado, centro comunitario) es nivel 0. El jugador aparece al lado del marcador
-// de la zona/nivel de destino que vuelve (celda x + 1), por eso acá no se guarda ninguna celda.
+// zonas (granja, mercado, centro comunitario) es nivel 0. El jugador aparece al frente del marcador
+// de la zona/nivel de destino que vuelve (ver arrivalX y arrivalY más abajo), por eso acá no se
+// guarda ninguna celda.
 struct Destination {
     MapZone zone;
     uint8_t level = 0;
@@ -22,7 +28,16 @@ struct Marker {
     int32_t x;
     int32_t y;
     std::optional<Destination> destination;
+    std::optional<NpcType> npc;  // solo en marcadores de tipo NPC
 };
+
+// La celda donde aparece el jugador al llegar a una zona por una puerta o escalera: el "frente" del
+// marcador por el que vuelve, que es la celda de abajo (la misma columna, una fila más abajo). Así
+// se ve en pantalla: las puertas se dibujan mirando hacia abajo. Por eso una puerta no puede estar
+// en la última fila de su zona, y la celda de abajo tiene que ser caminable. La regla vive acá, en
+// un solo lugar, para que el editor, el validador y el servidor usen la misma.
+inline int32_t arrivalX(const Marker& marker) { return marker.x; }
+inline int32_t arrivalY(const Marker& marker) { return marker.y + 1; }
 
 
 struct Layer {
@@ -51,4 +66,34 @@ struct WorldMap {
     Zone townMarket;
     Zone communityCenter;
     std::vector<Zone> dungeon;  // el nivel N (desde 1) está en la posición N - 1
+
+    // La zona de ese tipo y nivel, o nullptr si no existe. Fuera de la mazmorra el nivel es 0.
+    const Zone* findZone(MapZone type, uint8_t level) const {
+        if (type == MapZone::DUNGEON) {
+            if (level < DUNGEON_MIN_LEVEL || level > dungeon.size()) {
+                return nullptr;
+            }
+            return &dungeon[static_cast<size_t>(level) - 1];
+        }
+        if (level != 0) {
+            return nullptr;
+        }
+        switch (type) {
+            case MapZone::FARM:
+                return &farm;
+            case MapZone::CABIN:
+                return &cabin;
+            case MapZone::TOWN_MARKET:
+                return &townMarket;
+            case MapZone::COMMUNITY_CENTER:
+                return &communityCenter;
+            case MapZone::DUNGEON:
+                break;
+        }
+        return nullptr;
+    }
+
+    Zone* findZone(MapZone type, uint8_t level) {
+        return const_cast<Zone*>(std::as_const(*this).findZone(type, level));
+    }
 };

@@ -2,8 +2,8 @@ name = "Mi mundo"
 
 # Reglas del ejemplo:
 # - Cada capa se escribe con una fila de la grilla por línea (3 filas de 3 celdas).
-# - El jugador aparece en la celda x + 1 del marcador de destino, así que ninguna puerta ni
-#   escalera puede estar en la última columna.
+# - El jugador aparece en la celda de abajo (y + 1) del marcador de destino, así que ninguna
+#   puerta ni escalera puede estar en la última fila.
 # - Fuera de la mazmorra el nivel es 0; los niveles de la mazmorra empiezan en 1, igual que en
 #   el servidor (el nivel N está en la posición N - 1 de la lista [[dungeon]]).
 
@@ -121,6 +121,7 @@ destination = { zone = "COMMUNITY_CENTER", level = 0 }
 
 [[townMarket.markers]]
 type = "NPC"
+npc = "MARNIE"
 x = 2
 y = 2
 

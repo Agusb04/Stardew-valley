@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <optional>
 
 #include "common/constants/model/MapZone.h"
 #include "common/map/MapData.h"
@@ -49,17 +50,20 @@ TEST(MapDataTest, WritingACellDoesNotTouchItsNeighbours) {
 }
 
 TEST(MapDataTest, MarkerWithoutDestinationIsEmpty) {
-    Marker bed{};
-    bed.type = MarkerType::BED;
-    bed.x = 2;
-    bed.y = 3;
+    const Marker bed{MarkerType::BED, 2, 3, std::nullopt, std::nullopt};
 
     EXPECT_FALSE(bed.destination.has_value());
 }
 
+TEST(MapDataTest, MarkerWithoutNpcIsEmpty) {
+    const Marker bed{MarkerType::BED, 2, 3, std::nullopt, std::nullopt};
+
+    EXPECT_FALSE(bed.npc.has_value());
+}
+
 TEST(MapDataTest, DestinationLevelDefaultsToZero) {
-    Destination toFarm{};
-    toFarm.zone = MapZone::FARM;
+    const Destination toFarm{
+            MapZone::FARM};  // solo se da la zona: el nivel queda en su valor por defecto
 
     EXPECT_EQ(toFarm.level, 0);
 }

@@ -2,6 +2,31 @@ target_sources(taller_editor
     PRIVATE
     # .cpp files
     main.cpp
+    controller/CellCommand.cpp
+    controller/CommandStack.cpp
+    controller/CompositeCommand.cpp
+    controller/MapEditor.cpp
+    controller/MarkerCommands.cpp
+    controller/NewWorld.cpp
+    controller/Tools.cpp
+    view/MainWindow.cpp
+    view/TilePalette.cpp
+    view/Tileset.cpp
+    view/ZoneView.cpp
     PUBLIC
     # .h files
+    controller/CellCommand.h
+    controller/Command.h
+    controller/CommandStack.h
+    controller/CompositeCommand.h
+    controller/LayerId.h
+    controller/MapEditor.h
+    controller/MarkerCommands.h
+    controller/NewWorld.h
+    controller/ToolHandler.h
+    controller/Tools.h
+    view/MainWindow.h
+    view/TilePalette.h
+    view/Tileset.h
+    view/ZoneView.h
     )

@@ -3,6 +3,7 @@ target_sources(taller_common
     # .cpp files
     config/config_loader.cpp
     map/MapSerializer.cpp
+    map/MapValidator.cpp
     commands/GameCommandFactory.cpp
     commands/action/AttackCommand.cpp
     commands/action/CollectAnimalProductCommand.cpp
@@ -97,4 +98,5 @@ target_sources(taller_common
     thread.h
     map/MapData.h
     map/MapSerializer.h
+    map/MapValidator.h
 )

@@ -27,6 +27,9 @@ target_sources(taller_tests
     low_findings_test.cpp
     map_data_test.cpp
     map_serializer_test.cpp
+    map_validator_test.cpp
+    map_editor_test.cpp
+    new_world_test.cpp
     persistence_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
@@ -59,6 +62,13 @@ target_sources(taller_tests
     ../server/model/items/groundItemService.cpp
     ../server/model/items/itemFactory.cpp
     ../server/model/map/gameMap.cpp
+    ../editor/controller/CommandStack.cpp
+    ../editor/controller/CompositeCommand.cpp
+    ../editor/controller/CellCommand.cpp
+    ../editor/controller/MarkerCommands.cpp
+    ../editor/controller/Tools.cpp
+    ../editor/controller/MapEditor.cpp
+    ../editor/controller/NewWorld.cpp
     ../server/model/merchants/marketCatalog.cpp
     ../server/model/merchants/merchant.cpp
     ../server/model/merchants/merchantCommandParser.cpp

@@ -55,6 +55,36 @@ std::string markerTypeToString(MarkerType type) {
     throw std::runtime_error("Tipo de marcador inválido");
 }
 
+NpcType npcTypeFromString(const std::string& text) {
+    if (text == "MARNIE") {
+        return NpcType::MARNIE;
+    }
+    if (text == "CLINT") {
+        return NpcType::CLINT;
+    }
+    if (text == "PIERRE") {
+        return NpcType::PIERRE;
+    }
+    if (text == "ROBIN") {
+        return NpcType::ROBIN;
+    }
+    throw std::runtime_error("NPC desconocido: " + text);
+}
+
+std::string npcTypeToString(NpcType npc) {
+    switch (npc) {
+        case NpcType::MARNIE:
+            return "MARNIE";
+        case NpcType::CLINT:
+            return "CLINT";
+        case NpcType::PIERRE:
+            return "PIERRE";
+        case NpcType::ROBIN:
+            return "ROBIN";
+    }
+    throw std::runtime_error("NPC inválido");
+}
+
 MapZone mapZoneFromString(const std::string& text) {
     if (text == "FARM") {
         return MapZone::FARM;
@@ -198,6 +228,13 @@ Marker readMarker(const toml::table& table, const std::string& zoneName, std::si
     marker.y = static_cast<std::int32_t>(
             requireInteger(table, "y", 0, std::numeric_limits<std::int32_t>::max(), context));
     marker.destination = readDestination(table, context);
+
+    // "npc" es obligatorio en un marcador NPC y no tiene sentido en los demás.
+    if (marker.type == MarkerType::NPC) {
+        marker.npc = npcTypeFromString(requireString(table, "npc", context));
+    } else if (table.contains("npc")) {
+        throw std::runtime_error("'npc' solo se permite en marcadores de tipo NPC, en " + context);
+    }
     return marker;
 }
 
@@ -248,6 +285,8 @@ Zone readZone(const toml::table& table, MapZone type, const std::string& label) 
 toml::array layerToArray(const Layer& layer) {
     toml::array array;
     for (const std::uint16_t cell: layer.cells) {
+        // cppcheck-suppress useStlAlgorithm ; toml::array no es un contenedor estándar: un bucle
+        // simple se entiende mejor
         array.push_back(static_cast<std::int64_t>(cell));
     }
     return array;
@@ -258,6 +297,10 @@ toml::table markerToTable(const Marker& marker) {
     table.insert_or_assign("type", markerTypeToString(marker.type));
     table.insert_or_assign("x", static_cast<std::int64_t>(marker.x));
     table.insert_or_assign("y", static_cast<std::int64_t>(marker.y));
+
+    if (marker.npc.has_value()) {
+        table.insert_or_assign("npc", npcTypeToString(*marker.npc));
+    }
 
     if (marker.destination.has_value()) {
         toml::table destination;
@@ -280,6 +323,7 @@ toml::table zoneToTable(const Zone& zone) {
 
     toml::array markers;
     for (const Marker& marker: zone.markers) {
+        // cppcheck-suppress useStlAlgorithm ; igual que arriba
         markers.push_back(markerToTable(marker));
     }
     table.insert_or_assign("markers", std::move(markers));
@@ -296,8 +340,8 @@ WorldMap MapSerializer::load(const std::filesystem::path& path) {
         map.name = requireString(root, "name", "el mapa");
         map.farm = readZone(requireTable(root, "farm"), MapZone::FARM, "farm");
         map.cabin = readZone(requireTable(root, "cabin"), MapZone::CABIN, "cabin");
-        map.townMarket = readZone(requireTable(root, "townMarket"), MapZone::TOWN_MARKET,
-                                  "townMarket");
+        map.townMarket =
+                readZone(requireTable(root, "townMarket"), MapZone::TOWN_MARKET, "townMarket");
         map.communityCenter = readZone(requireTable(root, "communityCenter"),
                                        MapZone::COMMUNITY_CENTER, "communityCenter");
 
@@ -334,6 +378,7 @@ void MapSerializer::save(const WorldMap& map, const std::filesystem::path& path)
 
     toml::array dungeon;
     for (const Zone& level: map.dungeon) {
+        // cppcheck-suppress useStlAlgorithm ; igual que arriba
         dungeon.push_back(zoneToTable(level));
     }
     root.insert_or_assign("dungeon", std::move(dungeon));

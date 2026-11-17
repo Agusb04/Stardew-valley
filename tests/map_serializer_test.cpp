@@ -1,5 +1,3 @@
-#include "common/map/MapSerializer.h"
-
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -7,8 +5,10 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
+#include "common/map/MapSerializer.h"
 #include "gtest/gtest.h"
 
 namespace {
@@ -82,6 +82,12 @@ ground = [1, 1, 1, 1]
 objects = [0, 0, 0, 0]
 collision = [0, 0, 0, 0]
 
+[[townMarket.markers]]
+type = "NPC"
+npc = "MARNIE"
+x = 1
+y = 1
+
 [communityCenter]
 name = "Centro comunitario"
 width = 2
@@ -148,6 +154,7 @@ void expectSameZone(const Zone& expected, const Zone& actual) {
         EXPECT_EQ(a.type, b.type);
         EXPECT_EQ(a.x, b.x);
         EXPECT_EQ(a.y, b.y);
+        EXPECT_EQ(a.npc, b.npc);
         ASSERT_EQ(a.destination.has_value(), b.destination.has_value());
         if (a.destination.has_value()) {
             EXPECT_EQ(a.destination->zone, b.destination->zone);
@@ -260,10 +267,9 @@ TEST(MapSerializerTest, FailsWithAnUnknownDestinationZone) {
 }
 
 TEST(MapSerializerTest, FailsWhenTheDestinationIsMissingItsLevel) {
-    const TemporaryToml file(
-            "map_serializer_half_destination.toml",
-            brokenToml("destination = { zone = \"CABIN\", level = 0 }",
-                       "destination = { zone = \"CABIN\" }"));
+    const TemporaryToml file("map_serializer_half_destination.toml",
+                             brokenToml("destination = { zone = \"CABIN\", level = 0 }",
+                                        "destination = { zone = \"CABIN\" }"));
 
     EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
 }
@@ -274,8 +280,74 @@ TEST(MapSerializerTest, FailsWhenAZoneTableIsMissing) {
     EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
 }
 
+TEST(MapSerializerTest, TheExampleWorldSurvivesSavingAndLoadingAgain) {
+    const std::filesystem::path source =
+            std::filesystem::path(TALLER_SOURCE_DIR) / "common" / "map" / "mundo_ejemplo.toml";
+    const WorldMap original = MapSerializer::load(source);
+    const TemporaryToml savedCopy("map_serializer_example_copy.toml", "");
+
+    MapSerializer::save(original, savedCopy.get_path());
+    const WorldMap reloaded = MapSerializer::load(savedCopy.get_path());
+
+    EXPECT_EQ(reloaded.name, original.name);
+    expectSameZone(original.farm, reloaded.farm);
+    expectSameZone(original.cabin, reloaded.cabin);
+    expectSameZone(original.townMarket, reloaded.townMarket);
+    expectSameZone(original.communityCenter, reloaded.communityCenter);
+    ASSERT_EQ(original.dungeon.size(), reloaded.dungeon.size());
+    for (std::size_t i = 0; i < original.dungeon.size(); ++i) {
+        expectSameZone(original.dungeon[i], reloaded.dungeon[i]);
+    }
+}
+
 TEST(MapSerializerTest, FailsWhenTheFileIsNotValidToml) {
     const TemporaryToml file("map_serializer_not_toml.toml", "name = [esto no es toml");
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, ReadsTheNpcOfAnNpcMarker) {
+    const TemporaryToml file("map_serializer_npc.toml", validToml());
+
+    const WorldMap map = MapSerializer::load(file.get_path());
+
+    ASSERT_EQ(map.townMarket.markers.size(), 1u);
+    EXPECT_EQ(map.townMarket.markers[0].type, MarkerType::NPC);
+    ASSERT_TRUE(map.townMarket.markers[0].npc.has_value());
+    EXPECT_EQ(*map.townMarket.markers[0].npc, NpcType::MARNIE);
+    EXPECT_FALSE(map.farm.markers[0].npc.has_value());
+}
+
+TEST(MapSerializerTest, ReadsEveryNpcType) {
+    const std::vector<std::pair<std::string, NpcType>> cases = {{"MARNIE", NpcType::MARNIE},
+                                                                {"CLINT", NpcType::CLINT},
+                                                                {"PIERRE", NpcType::PIERRE},
+                                                                {"ROBIN", NpcType::ROBIN}};
+    for (const auto& [text, expected]: cases) {
+        const TemporaryToml file("map_serializer_npc_each.toml",
+                                 brokenToml("npc = \"MARNIE\"", "npc = \"" + text + "\""));
+        const WorldMap map = MapSerializer::load(file.get_path());
+        EXPECT_EQ(*map.townMarket.markers[0].npc, expected) << text;
+    }
+}
+
+TEST(MapSerializerTest, FailsWhenAnNpcMarkerHasNoNpc) {
+    const TemporaryToml file("map_serializer_npc_missing.toml",
+                             brokenToml("npc = \"MARNIE\"\n", ""));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWithAnUnknownNpc) {
+    const TemporaryToml file("map_serializer_npc_unknown.toml",
+                             brokenToml("npc = \"MARNIE\"", "npc = \"SHANE\""));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenANonNpcMarkerHasAnNpc) {
+    const TemporaryToml file("map_serializer_npc_on_bed.toml",
+                             brokenToml("type = \"BED\"", "type = \"BED\"\nnpc = \"CLINT\""));
 
     EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
 }
