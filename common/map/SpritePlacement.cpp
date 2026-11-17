@@ -31,7 +31,7 @@ std::vector<SpriteMarkerCell> spriteMarkerCells(const SpriteDefinition& sprite,
 
     // La puerta (o la escalera): en la celda de la puerta del dibujo.
     if (sprite.hasDoor()) {
-        if (sprite.doorLeadsTo.has_value()) {
+        if (sprite.leadsToBuilding) {
             cells.push_back({MarkerType::DOOR, footprint.left + sprite.doorCellX,
                              footprint.top + sprite.doorCellY});
         } else if (sprite.createsMarker.has_value()) {

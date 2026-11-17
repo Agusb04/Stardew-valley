@@ -476,7 +476,7 @@ void GameWorld::restoreState(const SaveData& save) {
 
     std::vector<GroundItem> restoredGround;
     for (const GroundItemSave& ground: save.groundItems) {
-        if (ground.zone > static_cast<uint8_t>(MapZone::CABIN)) {
+        if (ground.zone > static_cast<uint8_t>(MapZone::ROBIN_SHOP)) {
             throw SaveError("Guardado inválido: ítem del suelo en una zona desconocida");
         }
         restoredGround.push_back(

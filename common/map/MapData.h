@@ -73,13 +73,22 @@ struct Zone {
     }
 };
 
+// Dónde está colocada una zona exterior en el mapa mundi: la celda de su esquina de arriba a la
+// izquierda. Dos zonas exteriores que se tocan por un lado forman un mundo por el que se camina.
+struct Placement {
+    MapZone zone;
+    int32_t x;
+    int32_t y;
+};
+
 struct WorldMap {
     std::string name;
-    Zone farm;
-    Zone cabin;  // interior de la cabaña
-    Zone townMarket;
-    Zone communityCenter;
+    // Las 13 zonas que no son la mazmorra, en el orden de zoneCatalog() (ZoneCatalog.h): las 7
+    // exteriores y después las 6 interiores. Hay una por cada valor de MapZone del catálogo.
+    std::vector<Zone> zones;
     std::vector<Zone> dungeon;  // el nivel N (desde 1) está en la posición N - 1
+    // Una posición por cada zona exterior. Las zonas interiores no se colocan: se entran por puerta.
+    std::vector<Placement> layout;
 
     // La zona de ese tipo y nivel, o nullptr si no existe. Fuera de la mazmorra el nivel es 0.
     const Zone* findZone(MapZone type, uint8_t level) const {
@@ -92,22 +101,29 @@ struct WorldMap {
         if (level != 0) {
             return nullptr;
         }
-        switch (type) {
-            case MapZone::FARM:
-                return &farm;
-            case MapZone::CABIN:
-                return &cabin;
-            case MapZone::TOWN_MARKET:
-                return &townMarket;
-            case MapZone::COMMUNITY_CENTER:
-                return &communityCenter;
-            case MapZone::DUNGEON:
-                break;
+        for (const Zone& zone: zones) {
+            if (zone.type == type) {
+                return &zone;
+            }
         }
         return nullptr;
     }
 
     Zone* findZone(MapZone type, uint8_t level) {
         return const_cast<Zone*>(std::as_const(*this).findZone(type, level));
+    }
+
+    // La posición de esa zona exterior en el mapa mundi, o nullptr si no está colocada.
+    const Placement* findPlacement(MapZone type) const {
+        for (const Placement& placement: layout) {
+            if (placement.zone == type) {
+                return &placement;
+            }
+        }
+        return nullptr;
+    }
+
+    Placement* findPlacement(MapZone type) {
+        return const_cast<Placement*>(std::as_const(*this).findPlacement(type));
     }
 };

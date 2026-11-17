@@ -67,7 +67,17 @@ bool GameMap::isPositionWalkable(const MapPosition& pos) {
                    pos.position.y <= MapLayout::DUNGEON_SIZE &&
                    (pos.dungeonLevel >= DUNGEON_MIN_LEVEL && pos.dungeonLevel <= DUNGEON_MAX_LEVEL);
         case MapZone::CABIN:
-            // Provisorio: el servidor todavía no usa el interior de la cabaña.
+        case MapZone::PIERRE_LAND:
+        case MapZone::CLINT_LAND:
+        case MapZone::MARNIE_LAND:
+        case MapZone::ROBIN_LAND:
+        case MapZone::COMMUNITY_CENTER_LAND:
+        case MapZone::DUNGEON_LAND:
+        case MapZone::PIERRE_SHOP:
+        case MapZone::CLINT_SHOP:
+        case MapZone::MARNIE_SHOP:
+        case MapZone::ROBIN_SHOP:
+            // Provisorio: el servidor todavía no usa las zonas del mapa mundi del editor.
             return false;
     }
     return false;

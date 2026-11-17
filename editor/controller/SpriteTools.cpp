@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/map/ZoneCatalog.h"
 #include "editor/controller/CellCommand.h"
 #include "editor/controller/CompositeCommand.h"
 #include "editor/controller/MarkerCommands.h"
@@ -106,10 +107,15 @@ std::unique_ptr<Command> PlaceSpriteHandler::use(const WorldMap& map, const Zone
         marker.x = cell.x;
         marker.y = cell.y;
         if (cell.type == MarkerType::DOOR || cell.type == MarkerType::STAIRS) {
-            // Un edificio sabe a dónde lleva su puerta; una puerta o escalera suelta, no: hay que
+            // La puerta de un edificio entra al interior del edificio de esta zona (según el
+            // catálogo de zonas); una puerta o escalera suelta no sabe a dónde lleva: hay que
             // decírselo. Sin destino no se coloca nada (ni siquiera el sprite).
-            if (sprite->doorLeadsTo.has_value()) {
-                marker.destination = Destination{*sprite->doorLeadsTo, 0};
+            if (sprite->leadsToBuilding) {
+                const ZoneInfo* info = findZoneInfo(zoneId.zone);
+                if (info == nullptr || !info->building.has_value()) {
+                    return nullptr;  // esta zona no tiene un edificio al que entrar
+                }
+                marker.destination = Destination{*info->building, 0};
             } else if (destination.has_value()) {
                 marker.destination = destination;
             } else {

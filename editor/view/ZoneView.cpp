@@ -18,6 +18,7 @@
 #include <cmath>
 
 #include "common/map/SpritePlacement.h"
+#include "common/map/ZoneCatalog.h"
 #include "editor/view/SpriteImages.h"
 #include "editor/view/TileAtlas.h"
 #include "editor/view/Tileset.h"
@@ -54,19 +55,7 @@ QColor groundColor(uint16_t tile) {
 
 // Nombre de una zona para mostrar en los textos (por ejemplo "Mazmorra, nivel 3").
 QString zoneName(MapZone zone, uint8_t level) {
-    switch (zone) {
-        case MapZone::FARM:
-            return QStringLiteral("la granja");
-        case MapZone::CABIN:
-            return QStringLiteral("la cabaña");
-        case MapZone::TOWN_MARKET:
-            return QStringLiteral("el mercado");
-        case MapZone::COMMUNITY_CENTER:
-            return QStringLiteral("el centro comunitario");
-        case MapZone::DUNGEON:
-            return QStringLiteral("la mazmorra (nivel %1)").arg(level);
-    }
-    return QStringLiteral("?");
+    return QString::fromStdString(zoneLabel(zone, level));
 }
 
 QString npcName(NpcType npc) {

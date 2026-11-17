@@ -11,6 +11,8 @@
 
 #include <toml++/toml.hpp>
 
+#include "common/map/ZoneCatalog.h"
+
 namespace {
 
 // ---------------------------------------------------------------------------------------------
@@ -85,39 +87,17 @@ std::string npcTypeToString(NpcType npc) {
     throw std::runtime_error("NPC inválido");
 }
 
+// Los nombres de las zonas salen del catálogo (ZoneCatalog.h), que es el único que los conoce.
 MapZone mapZoneFromString(const std::string& text) {
-    if (text == "FARM") {
-        return MapZone::FARM;
+    const std::optional<MapZone> zone = mapZoneFromName(text);
+    if (!zone.has_value()) {
+        throw std::runtime_error("Zona desconocida: " + text);
     }
-    if (text == "TOWN_MARKET") {
-        return MapZone::TOWN_MARKET;
-    }
-    if (text == "COMMUNITY_CENTER") {
-        return MapZone::COMMUNITY_CENTER;
-    }
-    if (text == "DUNGEON") {
-        return MapZone::DUNGEON;
-    }
-    if (text == "CABIN") {
-        return MapZone::CABIN;
-    }
-    throw std::runtime_error("Zona desconocida: " + text);
+    return *zone;
 }
 
 std::string mapZoneToString(MapZone zone) {
-    switch (zone) {
-        case MapZone::FARM:
-            return "FARM";
-        case MapZone::TOWN_MARKET:
-            return "TOWN_MARKET";
-        case MapZone::COMMUNITY_CENTER:
-            return "COMMUNITY_CENTER";
-        case MapZone::DUNGEON:
-            return "DUNGEON";
-        case MapZone::CABIN:
-            return "CABIN";
-    }
-    throw std::runtime_error("Zona inválida");
+    return mapZoneName(zone);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -388,14 +368,45 @@ WorldMap MapSerializer::load(const std::filesystem::path& path) {
     try {
         const toml::table root = toml::parse_file(path.string());
 
+        // Los mundos de otra versión (o sin versión) se rechazan: no hay migración.
+        const toml::value<std::int64_t>* format = root["format"].as_integer();
+        if (format == nullptr || format->get() != MapSerializer::FORMAT_VERSION) {
+            throw std::runtime_error("Formato de mundo no soportado: se esperaba format = " +
+                                     std::to_string(MapSerializer::FORMAT_VERSION));
+        }
+
         WorldMap map;
         map.name = requireString(root, "name", "el mapa");
-        map.farm = readZone(requireTable(root, "farm"), MapZone::FARM, "farm");
-        map.cabin = readZone(requireTable(root, "cabin"), MapZone::CABIN, "cabin");
-        map.townMarket =
-                readZone(requireTable(root, "townMarket"), MapZone::TOWN_MARKET, "townMarket");
-        map.communityCenter = readZone(requireTable(root, "communityCenter"),
-                                       MapZone::COMMUNITY_CENTER, "communityCenter");
+
+        // Una tabla por zona del catálogo, con el nombre de la tabla que dice el catálogo.
+        for (const ZoneInfo& info: zoneCatalog()) {
+            map.zones.push_back(
+                    readZone(requireTable(root, info.tomlKey), info.type, info.tomlKey));
+        }
+
+        // El mapa mundi: una posición por cada zona exterior, en la lista [[layout]].
+        const toml::array* placements = root["layout"].as_array();
+        if (placements == nullptr) {
+            throw std::runtime_error("Falta la lista [[layout]]");
+        }
+        std::size_t placementIndex = 0;
+        for (const toml::node& node: *placements) {
+            const toml::table* placementTable = node.as_table();
+            const std::string context = "la posición " + std::to_string(placementIndex + 1) +
+                                        " del mapa mundi";
+            if (placementTable == nullptr) {
+                throw std::runtime_error("Hay una posición del mapa mundi que no es una tabla");
+            }
+            constexpr std::int64_t MAX_COORDINATE = std::numeric_limits<std::int32_t>::max();
+            Placement placement{};
+            placement.zone = mapZoneFromString(requireString(*placementTable, "zone", context));
+            placement.x = static_cast<std::int32_t>(
+                    requireInteger(*placementTable, "x", 0, MAX_COORDINATE, context));
+            placement.y = static_cast<std::int32_t>(
+                    requireInteger(*placementTable, "y", 0, MAX_COORDINATE, context));
+            map.layout.push_back(placement);
+            ++placementIndex;
+        }
 
         // La mazmorra es una lista [[dungeon]]: un bloque por nivel, en orden.
         const toml::array* levels = root["dungeon"].as_array();
@@ -422,11 +433,26 @@ WorldMap MapSerializer::load(const std::filesystem::path& path) {
 
 void MapSerializer::save(const WorldMap& map, const std::filesystem::path& path) {
     toml::table root;
+    root.insert_or_assign("format", static_cast<std::int64_t>(MapSerializer::FORMAT_VERSION));
     root.insert_or_assign("name", map.name);
-    root.insert_or_assign("farm", zoneToTable(map.farm));
-    root.insert_or_assign("cabin", zoneToTable(map.cabin));
-    root.insert_or_assign("townMarket", zoneToTable(map.townMarket));
-    root.insert_or_assign("communityCenter", zoneToTable(map.communityCenter));
+    for (const Zone& zone: map.zones) {
+        const ZoneInfo* info = findZoneInfo(zone.type);
+        if (info == nullptr) {
+            throw std::runtime_error("La zona '" + zone.name + "' no es de un tipo que se guarde");
+        }
+        root.insert_or_assign(info->tomlKey, zoneToTable(zone));
+    }
+
+    toml::array layout;
+    for (const Placement& placement: map.layout) {
+        toml::table table;
+        table.insert_or_assign("zone", mapZoneToString(placement.zone));
+        table.insert_or_assign("x", static_cast<std::int64_t>(placement.x));
+        table.insert_or_assign("y", static_cast<std::int64_t>(placement.y));
+        // cppcheck-suppress useStlAlgorithm ; igual que arriba
+        layout.push_back(std::move(table));
+    }
+    root.insert_or_assign("layout", std::move(layout));
 
     toml::array dungeon;
     for (const Zone& level: map.dungeon) {
