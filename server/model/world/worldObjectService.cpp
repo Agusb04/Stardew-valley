@@ -1,0 +1,110 @@
+#include "server/model/world/worldObjectService.h"
+
+#include <algorithm>
+
+#include "common/constants/model/ItemType.h"
+#include "common/items/ItemCatalog.h"
+#include "server/model/players/playerService.h"
+#include "server/persistence/SaveError.h"
+
+WorldObjectService::WorldObjectService(PlayerService& players): players(players) {}
+
+uint16_t WorldObjectService::addChest(const Position& position) {
+    const uint16_t id = nextChestId++;
+    chests.emplace_back(id, position);
+    return id;
+}
+
+bool WorldObjectService::interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
+                                           uint8_t chestSlot, uint8_t quantity, bool deposit) {
+    if (quantity == 0) {
+        return false;
+    }
+    const auto chestIt = std::find_if(chests.begin(), chests.end(), [chestId](const Chest& chest) {
+        return chest.getId() == chestId;
+    });
+    if (chestIt == chests.end()) {
+        return false;
+    }
+
+    Chest& chest = *chestIt;
+    bool result = false;
+    players.withPlayer(playerId, [&](Player& player) {
+        if (deposit) {
+            const auto stack = player.getInventorySlot(playerSlot);
+            if (!stack.has_value() || stack->quantity < quantity) {
+                return;
+            }
+            ItemStack moved = *stack;
+            moved.quantity = quantity;
+            if (!chest.addItem(moved)) {
+                return;
+            }
+            result = player.removeItem(playerSlot, quantity);
+            return;
+        }
+
+        const auto stack = chest.getSlot(chestSlot);
+        if (!stack.has_value() || stack->quantity < quantity) {
+            return;
+        }
+        ItemStack moved = *stack;
+        moved.quantity = quantity;
+        if (!player.addItem(moved)) {
+            return;
+        }
+        result = chest.removeItem(chestSlot, quantity);
+    });
+    return result;
+}
+
+bool WorldObjectService::placeDecoration(uint16_t playerId, uint8_t slot,
+                                         const Position& position) {
+    bool result = false;
+    players.withPlayer(playerId, [&](Player& player) {
+        const auto stack = player.getInventorySlot(slot);
+        if (!stack.has_value()) {
+            return;
+        }
+        const auto* definition =
+                ItemCatalog::getInstance().getDefinition(static_cast<ItemId>(stack->item.id));
+        if (definition == nullptr || definition->type != ItemType::DECORATION) {
+            return;
+        }
+
+        decorations.push_back(PlacedDecoration{nextDecorationId++, stack->item.id, position});
+        result = player.removeItem(slot, 1);
+    });
+    return result;
+}
+
+void WorldObjectService::collectPlacedObjects(std::vector<PlacedObjectSave>& out) const {
+    for (const Chest& chest: chests) {
+        out.push_back(PlacedObjectSave{chest.getId(), static_cast<uint16_t>(ItemId::CHEST),
+                                       chest.getPosition().x, chest.getPosition().y});
+    }
+    for (const PlacedDecoration& decoration: decorations) {
+        out.push_back(PlacedObjectSave{decoration.id, decoration.itemId, decoration.position.x,
+                                       decoration.position.y});
+    }
+}
+
+void WorldObjectService::restore(const std::vector<PlacedObjectSave>& objects) {
+    chests.clear();
+    decorations.clear();
+    nextChestId = 1;
+    nextDecorationId = 1;
+    for (const PlacedObjectSave& object: objects) {
+        if (object.id == 0 || object.itemId == 0) {
+            throw SaveError("Guardado inválido: objeto colocado sin id o ítem");
+        }
+        if (object.itemId == static_cast<uint16_t>(ItemId::CHEST)) {
+            chests.emplace_back(object.id, Position{object.x, object.y});
+            nextChestId = std::max(nextChestId, static_cast<uint16_t>(object.id + 1u));
+        } else {
+            decorations.push_back(
+                    PlacedDecoration{object.id, object.itemId, Position{object.x, object.y}});
+            nextDecorationId = std::max(nextDecorationId, static_cast<uint16_t>(object.id + 1u));
+        }
+    }
+}

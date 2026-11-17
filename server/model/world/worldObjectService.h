@@ -1,0 +1,41 @@
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include "common/constants/model/Position.h"
+#include "server/model/entities/chest.h"
+#include "server/persistence/SaveData.h"
+
+class PlayerService;
+
+struct PlacedDecoration {
+    uint16_t id;
+    uint16_t itemId;
+    Position position;
+};
+
+// Dueño de los objetos colocados en el mundo: cofres y decoraciones.
+class WorldObjectService {
+private:
+    PlayerService& players;
+    std::vector<Chest> chests;
+    std::vector<PlacedDecoration> decorations;
+    uint16_t nextChestId{1};
+    uint16_t nextDecorationId{1};
+
+public:
+    explicit WorldObjectService(PlayerService& players);
+
+    uint16_t addChest(const Position& position);
+    const std::vector<Chest>& getChests() const { return chests; }
+    const std::vector<PlacedDecoration>& getDecorations() const { return decorations; }
+
+    bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
+                           uint8_t chestSlot, uint8_t quantity, bool deposit);
+    bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position);
+
+    // Persistencia: un itemId == CHEST identifica al cofre.
+    void collectPlacedObjects(std::vector<PlacedObjectSave>& out) const;
+    void restore(const std::vector<PlacedObjectSave>& objects);
+};

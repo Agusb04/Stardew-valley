@@ -37,16 +37,14 @@
 #include "server/model/social/chatService.h"
 #include "server/model/social/giftService.h"
 #include "server/model/social/socialService.h"
+#include "server/model/world/cheatService.h"
 #include "server/model/world/worldClock.h"
+#include "server/model/world/worldObjectService.h"
 #include "server/model/world/worldProgressionService.h"
 
-struct PlacedDecoration {
-    uint16_t id;
-    uint16_t itemId;
-    Position position;
-};
-
 class GameWorld {
+    friend class CheatService;
+
 public:
     using DayEndSaveCallback = std::function<void(const Snapshot&)>;
     // Igual que DayEndSaveCallback pero recibe el mundo, para guardar su estado interno.
@@ -66,13 +64,11 @@ private:
     NpcInteractionService npcInteractions;
 
     GroundItemService groundItems;
-    std::vector<Chest> chests;
-    std::vector<PlacedDecoration> decorations;
-    uint16_t nextChestId{1};
-    uint16_t nextDecorationId{1};
+    WorldObjectService worldObjects;
     NotificationBus notifications;
     ChatService chat;
     CommunityCenterService communityCenterService;
+    CheatService cheats;
     SocialService social;
     std::mt19937 rng{std::random_device{}()};
     PlayerActionService playerActions;
@@ -163,13 +159,20 @@ public:
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).
     const std::vector<GroundItem>& getGroundItems() const { return groundItems.getItems(); }
 
-    // Cofres y decoraciones colocadas en el mundo.
-    uint16_t addChest(const Position& position);
-    const std::vector<Chest>& getChests() const { return chests; }
-    const std::vector<PlacedDecoration>& getDecorations() const { return decorations; }
+    // Cofres y decoraciones: delegados a WorldObjectService.
+    uint16_t addChest(const Position& position) { return worldObjects.addChest(position); }
+    const std::vector<Chest>& getChests() const { return worldObjects.getChests(); }
+    const std::vector<PlacedDecoration>& getDecorations() const {
+        return worldObjects.getDecorations();
+    }
     bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
-                           uint8_t chestSlot, uint8_t quantity, bool deposit);
-    bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position);
+                           uint8_t chestSlot, uint8_t quantity, bool deposit) {
+        return worldObjects.interactWithChest(playerId, chestId, playerSlot, chestSlot, quantity,
+                                              deposit);
+    }
+    bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
+        return worldObjects.placeDecoration(playerId, slot, position);
+    }
 
     // Notificaciones pendientes de enviar al cliente.
     const std::vector<Notification>& getNotifications() const { return notifications.getPending(); }
@@ -209,7 +212,9 @@ public:
     bool acceptEndDay(uint16_t playerId);
 
     // Cheats pedidos por el enunciado: se aplican siempre en el servidor.
-    void applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount);
+    void applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount) {
+        cheats.apply(playerId, code, bundle, amount);
+    }
 
     // Chat y regalos
     bool sendChat(uint16_t senderId, const std::string& text);
