@@ -33,6 +33,11 @@ bool PlayerService::addPlayer(uint16_t id, const std::string& name,
         return false;
     }
 
+    // El nombre identifica al jugador en tokens de sesión, chat privado, regalos y guardados.
+    if (findPlayerByName(name).has_value()) {
+        return false;
+    }
+
     std::uniform_int_distribution<uint32_t> goldDist(config.player.initial_gold_min,
                                                      config.player.initial_gold_max);
     const uint32_t initialGold = goldDist(rng);
