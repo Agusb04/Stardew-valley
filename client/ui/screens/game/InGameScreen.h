@@ -2,23 +2,54 @@
 #define IN_GAME_SCREEN_H
 
 #include <QLabel>
-#include <QString>
+#include <QPushButton>
+#include <QSet>
+#include <QTimer>
+#include <QVector>
+#include <optional>
 
+#include "GameView.h"
+#include "common/snapshots/Snapshot.h"
 #include "ui/screens/BaseScreen.h"
 
-// Pantalla provisoria mientras no exista la vista de juego (SDL2): muestra el
-// estado de la partida a partir de los snapshots del servidor.
 class InGameScreen: public BaseScreen {
     Q_OBJECT
 
 public:
     explicit InGameScreen(QWidget* parent = nullptr);
-    ~InGameScreen() override = default;
 
     void setStatus(const QString& text);
+    void updateSnapshot(const Snapshot& snapshot);
+    void setOwnPlayerId(std::optional<uint16_t> id);
+    void onEnter() override;
+    void onExit() override;
+
+signals:
+    void moveRequested(uint8_t direction);
+    void selectSlotRequested(uint8_t slot);
+    void leaveRequested();
 
 private:
-    QLabel* statusLabel;
+    void keyPressEvent(QKeyEvent* event) override;
+    void keyReleaseEvent(QKeyEvent* event) override;
+    void sendMovement();
+
+    QLabel* statusLabel = nullptr;
+    GameView* gameView = nullptr;
+
+    // HUD
+    QLabel* dayLabel = nullptr;
+    QLabel* goldLabel = nullptr;
+    QLabel* energyLabel = nullptr;
+    QLabel* slotLabel = nullptr;
+    QLabel* nameLabel = nullptr;
+    QPushButton* leaveButton = nullptr;
+    QVector<QLabel*> hotbarSlots;
+
+    // Estado
+    std::optional<uint16_t> ownPlayerId;
+    QSet<int> pressedKeys;
+    QTimer* moveTimer = nullptr;
 };
 
 #endif  // IN_GAME_SCREEN_H

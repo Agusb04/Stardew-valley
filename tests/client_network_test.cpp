@@ -494,6 +494,25 @@ TEST(NetworkClientTest, ConnectsCreatesListsAndJoinsAgainstRealServer) {
     EXPECT_EQ(aliceIt->id, *created.playerId);
 }
 
+TEST(NetworkClientTest, MoveCommandMovesThePlayerOnTheServer) {
+    TestServer server;
+
+    NetworkClient alice(LOCALHOST, SERVER_PORT);
+    ASSERT_TRUE(createGameAs(alice, "alice").ok());
+
+    const auto before = waitFor<SnapshotMsg>(
+            alice, [](const SnapshotMsg& msg) { return msg.snapshot.players.size() == 1; });
+    ASSERT_TRUE(before.has_value());
+    const uint16_t startY = before->snapshot.players[0].y;
+
+    // DOWN => dy = +1 en MoveCommand, y el servidor avanza ~5 px por comando (100 px/s * 0.05 s).
+    alice.move(static_cast<uint8_t>(Direction::DOWN));
+
+    const auto after = waitFor<SnapshotMsg>(alice, [startY](const SnapshotMsg& msg) {
+        return !msg.snapshot.players.empty() && msg.snapshot.players[0].y > startY;
+    });
+    ASSERT_TRUE(after.has_value()) << "el jugador no se movió después de MOVE";
+}
 TEST(NetworkClientTest, JoiningWithAnUnknownInviteCodeIsRejected) {
     TestServer server;
     NetworkClient alice(LOCALHOST, SERVER_PORT);

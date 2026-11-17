@@ -67,6 +67,7 @@ target_sources(taller_common
     constants/model/PlayerState.h
     constants/model/PointOfInterest.h
     constants/model/MapLayout.h
+    constants/model/TileMap.h
     constants/model/MovementLimits.h
     constants/model/Position.h
     constants/model/StartingLoadout.h

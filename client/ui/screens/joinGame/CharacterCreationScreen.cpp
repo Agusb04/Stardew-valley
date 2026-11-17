@@ -19,7 +19,6 @@ constexpr int MAX_PLAYERS = 8;
 constexpr int DEFAULT_PLAYERS = 4;
 }  // namespace CreateGameScreenConstants
 
-// Lista de índices válidos (no transparentes) en la textura Hairstyles.png
 const std::vector<int> CharacterCreationScreen::VALID_HAIR_STYLES = {
         0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15, 16, 17,  18,  19, 20, 21,
         22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39,  40,  41, 42, 43,
@@ -70,7 +69,18 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
                               CreateGameScreenConstants::MAX_PLAYERS);
     maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
     maxPlayersInput->setPrefix("Jugadores máx.: ");
+    multiplayerCheck = new QCheckBox("Partida multijugador", this);
+    multiplayerCheck->setChecked(false);
+    maxPlayersInput->setEnabled(false);  // deshabilitado si no es multiplayer
 
+    connect(multiplayerCheck, &QCheckBox::toggled, this, [this](bool checked) {
+        maxPlayersInput->setEnabled(checked);
+        if (!checked) {
+            maxPlayersInput->setValue(1);  // single player = 1 jugador
+        } else {
+            maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
+        }
+    });
     // 3. Cuadro de Previsualización (con tamaño dinámico)
     previewLabel = new QLabel(this);
     previewLabel->setMinimumSize(200, 200);
@@ -88,6 +98,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     formLayout->addWidget(hatSelector, 0, Qt::AlignCenter);
     formLayout->addWidget(accessorySelector, 0, Qt::AlignCenter);
     formLayout->addWidget(maxPlayersInput, 0, Qt::AlignCenter);
+    formLayout->addWidget(multiplayerCheck, 0, Qt::AlignCenter);
 
     // 5. Botón de Confirmación
     QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
@@ -121,8 +132,43 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     updatePreview();
 }
 
-void CharacterCreationScreen::onEnter() { nameInput->setFocus(Qt::OtherFocusReason); }
+void CharacterCreationScreen::onEnter() {
+    config = CharacterConfig{};
+    nameInput->setErrorState(false);
+    hairSelector->setValue(0);
+    shirtSelector->setValue(0);
+    pantsSelector->setValue(0);
+    hatSelector->setValue(0);
+    accessorySelector->setValue(0);
+    updatePreview();
 
+    if (joinMode) {
+        nameInput->setText(joinPlayerName);
+        nameInput->setReadOnly(true);
+        multiplayerCheck->setVisible(false);
+        maxPlayersInput->setVisible(false);
+    } else {
+        nameInput->setText("");
+        nameInput->setReadOnly(false);
+        multiplayerCheck->setVisible(true);
+        maxPlayersInput->setVisible(true);
+        multiplayerCheck->setChecked(false);
+        maxPlayersInput->setEnabled(false);
+        maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
+    }
+    nameInput->setFocus(Qt::OtherFocusReason);
+}
+
+void CharacterCreationScreen::setJoinMode(const QString& playerName) {
+    joinMode = true;
+    joinPlayerName = playerName;
+}
+
+void CharacterCreationScreen::setCreateMode() {
+    joinMode = false;
+    joinPlayerName.clear();
+}
+void CharacterCreationScreen::onExit() { config = CharacterConfig{}; }
 void CharacterCreationScreen::resizeEvent(QResizeEvent* event) {
     BaseScreen::resizeEvent(event);
     updatePreview();
@@ -151,5 +197,5 @@ void CharacterCreationScreen::confirm() {
     }
 
     nameInput->setErrorState(false);
-    emit characterCreated(config, maxPlayersInput->value());
+    emit characterCreated(config, maxPlayersInput->value(), multiplayerCheck->isChecked());
 }

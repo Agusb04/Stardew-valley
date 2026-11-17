@@ -1,10 +1,12 @@
 #include "server/model/map/gameMap.h"
 
+#include <cmath>
 #include <stdexcept>
 #include <unordered_map>
 
 #include "common/constants/model/DungeonLimits.h"
 #include "common/constants/model/MapLayout.h"
+#include "common/constants/model/TileMap.h"
 
 GameMap::GameMap() { initializeDefaultPois(); }
 // Posiciones provisorias (ver MapLayout): más adelante GameMap las leerá de un archivo de mapa.
@@ -49,25 +51,31 @@ MapPosition GameMap::getPoiPosition(PointOfInterest poi) const {
 }
 
 bool GameMap::isPositionWalkable(const MapPosition& pos) {
-    if (pos.position.x < 0.0f || pos.position.y < 0.0f) {
-        return false;
+    if (pos.zone != MapZone::FARM) {
+        // Para zonas no-farm, usar los límites existentes
+        if (pos.position.x < 0.0f || pos.position.y < 0.0f)
+            return false;
+        switch (pos.zone) {
+            case MapZone::TOWN_MARKET:
+                return pos.position.x <= MapLayout::TOWN_MARKET_SIZE &&
+                       pos.position.y <= MapLayout::TOWN_MARKET_SIZE;
+            case MapZone::COMMUNITY_CENTER:
+                return pos.position.x <= MapLayout::COMMUNITY_CENTER_SIZE &&
+                       pos.position.y <= MapLayout::COMMUNITY_CENTER_SIZE;
+            case MapZone::DUNGEON:
+                return pos.position.x <= MapLayout::DUNGEON_SIZE &&
+                       pos.position.y <= MapLayout::DUNGEON_SIZE &&
+                       (pos.dungeonLevel >= DUNGEON_MIN_LEVEL &&
+                        pos.dungeonLevel <= DUNGEON_MAX_LEVEL);
+            default:
+                return false;
+        }
     }
 
-    switch (pos.zone) {
-        case MapZone::FARM:
-            return pos.position.x <= MapLayout::FARM_SIZE && pos.position.y <= MapLayout::FARM_SIZE;
-        case MapZone::TOWN_MARKET:
-            return pos.position.x <= MapLayout::TOWN_MARKET_SIZE &&
-                   pos.position.y <= MapLayout::TOWN_MARKET_SIZE;
-        case MapZone::COMMUNITY_CENTER:
-            return pos.position.x <= MapLayout::COMMUNITY_CENTER_SIZE &&
-                   pos.position.y <= MapLayout::COMMUNITY_CENTER_SIZE;
-        case MapZone::DUNGEON:
-            return pos.position.x <= MapLayout::DUNGEON_SIZE &&
-                   pos.position.y <= MapLayout::DUNGEON_SIZE &&
-                   (pos.dungeonLevel >= DUNGEON_MIN_LEVEL && pos.dungeonLevel <= DUNGEON_MAX_LEVEL);
-    }
-    return false;
+    // Para FARM, usar el tilemap
+    int tileX = static_cast<int>(std::floor(pos.position.x));
+    int tileY = static_cast<int>(std::floor(pos.position.y));
+    return TileMap::isWalkable(TileMap::getTileId(tileX, tileY));
 }
 
 bool GameMap::isInInteractionRange(const MapPosition& pos1, const MapPosition& pos2,

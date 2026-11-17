@@ -10,10 +10,12 @@
 #include "client/network/ServerConnection.h"
 #include "ui/screens/BaseScreen.h"
 #include "ui/screens/joinGame/CharacterConfig.h"
+#include "ui/screens/joinGame/CharacterCreationScreen.h"
 
 class QStackedWidget;
 class LobbyScreen;
 class InGameScreen;
+class SettingsScreen;
 
 class MainWindow: public QMainWindow {
     Q_OBJECT
@@ -28,11 +30,13 @@ public:
 private slots:
     void onChangeScreenRequested(ScreenType nextScreen);
     void onExitAppRequested();
-    void onCharacterCreated(const CharacterConfig& config, int maxPlayers);
+    void onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer);
     void onJoinRequested(const QString& inviteCode, const QString& playerName);
     void onLobbyResponse(const LobbyResponseMsg& response);
     void onSnapshotReceived(const Snapshot& snapshot);
     void onConnectionLost(const QString& reason);
+    void onLeaveGame();
+    void onFullscreenToggled(bool fullscreen);
 
 private:
     void registerScreen(ScreenType type, BaseScreen* screen);
@@ -44,11 +48,15 @@ private:
     QMap<ScreenType, BaseScreen*> screens;
     LobbyScreen* lobbyScreen = nullptr;
     InGameScreen* inGameScreen = nullptr;
+    SettingsScreen* settingsScreen = nullptr;
+    CharacterCreationScreen* characterScreen = nullptr;
     QString pendingPlayerName;
+    QString pendingInviteCode;
     QString gameDescription;
     QString sessionToken;  // para reconectarse a la partida actual
     std::optional<uint16_t> ownPlayerId;
     bool inGame = false;
+    bool joiningGame = false;
 };
 
 #endif  // MAIN_WINDOW_H

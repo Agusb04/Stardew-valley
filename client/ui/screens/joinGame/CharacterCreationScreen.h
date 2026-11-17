@@ -1,6 +1,7 @@
 #ifndef CHARACTER_CREATION_SCREEN_H
 #define CHARACTER_CREATION_SCREEN_H
 
+#include <QCheckBox>
 #include <QLabel>
 #include <QResizeEvent>
 #include <QSpinBox>
@@ -22,10 +23,14 @@ public:
     ~CharacterCreationScreen() override = default;
 
     void onEnter() override;
+    void onExit() override;
 
+    // Modo join: pre-llena el nombre y oculta opciones de creación
+    void setJoinMode(const QString& playerName);
+    void setCreateMode();
 signals:
     // maxPlayers es lo que pide el jugador; el servidor lo acota a su propio límite.
-    void characterCreated(const CharacterConfig& config, int maxPlayers);
+    void characterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -34,6 +39,9 @@ private slots:
     void confirm();
 
 private:
+    QCheckBox* multiplayerCheck = nullptr;
+    bool joinMode = false;
+    QString joinPlayerName;
     void updatePreview();
     QPixmap generateCompositeSprite();
 
