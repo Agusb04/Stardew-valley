@@ -428,3 +428,6 @@ FodyWeavers.xsd
 #*.lscache
 build/
 build-server/
+
+auditoria_agus.md
+EDITOR_PROGRESO.md
