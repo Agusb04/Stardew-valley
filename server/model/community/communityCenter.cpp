@@ -76,6 +76,9 @@ BundleEvent CommunityCenter::eventFor(bool justCompleted) const {
 }
 
 void CommunityCenter::refreshItemProgress(BundleState& state) {
+    if (state.completed)
+        return;
+
     uint32_t donated = 0;
     uint32_t required = 0;
     for (const BundleRequirement& requirement: state.requirements) {
@@ -90,6 +93,10 @@ void CommunityCenter::refreshItemProgress(BundleState& state) {
 }
 
 void CommunityCenter::refreshCombatProgress() {
+    BundleState& state = bundle(BundleId::COMBAT);
+    if (state.completed)
+        return;
+
     uint8_t completed = 0;
     if (hasConsecutiveSkeletons()) {
         ++completed;
@@ -104,7 +111,6 @@ void CommunityCenter::refreshCombatProgress() {
         ++completed;
     }
 
-    BundleState& state = bundle(BundleId::COMBAT);
     state.progress = completed;
     state.required = COMBAT_CONDITIONS_REQUIRED;
     state.completed = completed >= COMBAT_CONDITIONS_REQUIRED;
@@ -112,6 +118,9 @@ void CommunityCenter::refreshCombatProgress() {
 
 void CommunityCenter::refreshMoneyProgress() {
     BundleState& state = bundle(BundleId::MONEY);
+    if (state.completed)
+        return;
+
     state.required = MONEY_REQUIRED;
     state.completed = state.progress >= MONEY_REQUIRED;
 }
@@ -308,29 +317,10 @@ BundleEvent CommunityCenter::forceCompleteBundle(BundleId id) {
     const bool wasCompleted = state.completed;
 
     if (!wasCompleted) {
-        switch (id) {
-            case BundleId::CROPS:
-            case BundleId::METALS:
-            case BundleId::ANIMAL_PRODUCTS:
-                for (BundleRequirement& requirement: state.requirements) {
-                    requirement.donated = requirement.required;
-                }
-                refreshItemProgress(state);
-                break;
-            case BundleId::COMBAT:
-                skullSurvived = true;
-                for (uint8_t offset = 0; offset < SKELETON_STREAK_REQUIRED; ++offset) {
-                    skeletonLevels.insert(static_cast<uint8_t>(DUNGEON_MIN_LEVEL + offset));
-                }
-                vampirePairs[VampirePairKey{DUNGEON_MIN_LEVEL, 1, 2}] = {true, true};
-                orcKillsByHorde[1] = ORC_HORDE_KILLS_REQUIRED;
-                refreshCombatProgress();
-                break;
-            case BundleId::MONEY:
-                state.progress = MONEY_REQUIRED;
-                refreshMoneyProgress();
-                break;
-        }
+        // El cheat marca el bundle directamente: no falsifica eventos de combate ni
+        // donaciones. Los refresh* respetan un bundle ya completo.
+        state.progress = state.required;
+        state.completed = true;
     }
 
     return eventFor(!wasCompleted);
