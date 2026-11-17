@@ -15,6 +15,7 @@ target_sources(taller_common
     commands/action/SelectSlotCommand.cpp
     commands/action/UseToolCommand.cpp
     commands/chat/ChatCommand.cpp
+    commands/cheat/CheatCommand.cpp
     commands/community/AcceptEndDayCommand.cpp
     commands/community/DonateBundleItemCommand.cpp
     commands/community/DonateMoneyCommand.cpp
@@ -42,6 +43,7 @@ target_sources(taller_common
     commands/action/SelectSlotCommand.h
     commands/action/UseToolCommand.h
     commands/chat/ChatCommand.h
+    commands/cheat/CheatCommand.h
     commands/community/AcceptEndDayCommand.h
     commands/community/DonateBundleItemCommand.h
     commands/community/DonateMoneyCommand.h
@@ -58,6 +60,7 @@ target_sources(taller_common
     constants/lobby/LobbyTexts.h
     constants/model/AnimalType.h
     constants/model/BundleId.h
+    constants/model/CheatCode.h
     constants/model/CharacterAppearance.h
     constants/model/CropSpecies.h
     constants/model/CropState.h

@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/constants/model/DungeonLimits.h"
 #include "server/model/snapshots/snapshotBuilder.h"
 #include "server/persistence/ItemConversion.h"
 #include "server/persistence/SaveError.h"
@@ -256,6 +257,56 @@ void GameWorld::updateTick(float deltaTime) {
 void GameWorld::handleBundleEvent(BundleId id, const BundleEvent& event) {
     if (communityCenterService.handleBundleEvent(id, event)) {
         finish();
+    }
+}
+
+void GameWorld::applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr) {
+        return;
+    }
+
+    switch (code) {
+        case CheatCode::SET_HEALTH:
+            player->setHealth(std::clamp(static_cast<float>(amount), 0.0F, player->getMaxHealth()));
+            break;
+        case CheatCode::SET_ENERGY:
+            player->setEnergy(std::clamp(static_cast<float>(amount), 0.0F, player->getMaxEnergy()));
+            break;
+        case CheatCode::ADD_GOLD:
+            if (amount >= 0) {
+                player->addGoldenCoins(static_cast<uint32_t>(amount));
+            } else {
+                player->deductGoldenCoins(static_cast<uint32_t>(-static_cast<int64_t>(amount)));
+            }
+            break;
+        case CheatCode::COMPLETE_BUNDLE:
+            if (bundle < BUNDLE_COUNT) {
+                const BundleId id = static_cast<BundleId>(bundle);
+                handleBundleEvent(id, getCommunityCenter().forceCompleteBundle(id));
+            }
+            break;
+        case CheatCode::COMPLETE_ALL_BUNDLES:
+            for (uint8_t i = 0; i < BUNDLE_COUNT; ++i) {
+                const BundleId id = static_cast<BundleId>(i);
+                handleBundleEvent(id, getCommunityCenter().forceCompleteBundle(id));
+            }
+            break;
+        case CheatCode::NEXT_DUNGEON_LEVEL: {
+            const MapPosition& current = player->getMapPosition();
+            if (current.zone != MapZone::DUNGEON || current.dungeonLevel >= DUNGEON_MAX_LEVEL) {
+                break;
+            }
+            changePlayerZone(playerId, MapPosition{current.position, MapZone::DUNGEON,
+                                                   static_cast<uint8_t>(current.dungeonLevel + 1)});
+            break;
+        }
+        case CheatCode::CARE_ALL_CROPS:
+            farm.careAllCrops();
+            break;
+        case CheatCode::CARE_ALL_ANIMALS:
+            farm.careAllAnimals();
+            break;
     }
 }
 

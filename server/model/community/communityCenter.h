@@ -101,6 +101,8 @@ public:
     BundleEvent leaveDungeonLevel(uint16_t playerId);
     // Traslada el intento de mazmorra en curso al id que usa el jugador al reconectar.
     void remapPlayerId(uint16_t oldId, uint16_t newId);
+    // Cheat: marca un bundle como completo y devuelve el evento correspondiente.
+    BundleEvent forceCompleteBundle(BundleId id);
 
     bool isCompleted(BundleId id) const;
     bool allCompleted() const;

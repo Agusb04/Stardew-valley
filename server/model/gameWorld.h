@@ -14,6 +14,7 @@
 #include "common/config/game_config.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/model/BundleId.h"
+#include "common/constants/model/CheatCode.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/PointOfInterest.h"
@@ -171,6 +172,9 @@ public:
     bool donateBundleItem(uint16_t playerId, BundleId bundle, uint8_t slot, uint8_t quantity);
     bool donateMoney(uint16_t playerId, uint32_t amount);
     bool acceptEndDay(uint16_t playerId);
+
+    // Cheats pedidos por el enunciado: se aplican siempre en el servidor.
+    void applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount);
 
     // Chat y regalos
     bool sendChat(uint16_t senderId, const std::string& text);

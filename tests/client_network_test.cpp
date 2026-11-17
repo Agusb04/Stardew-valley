@@ -13,6 +13,8 @@
 #include "client/network/ClientProtocol.h"
 #include "client/network/NetworkClient.h"
 #include "common/commands/GameCommandFactory.h"
+#include "common/constants/model/BundleId.h"
+#include "common/constants/model/CheatCode.h"
 #include "common/networking/socket.h"
 #include "gtest/gtest.h"
 #include "server/lobby/Lobby.h"
@@ -653,6 +655,21 @@ TEST(GameCommandFactoryTest, ParsesSelectSlotOperation) {
     pair.client.sendByte(5);
 
     const auto command = factory.createCommand(CLIENT_ID, GameOperation::SELECT_SLOT, pair.server);
+    ASSERT_NE(command, nullptr);
+    EXPECT_EQ(command->getClientId(), CLIENT_ID);
+}
+
+TEST(GameCommandFactoryTest, ParsesCheatCodeOperation) {
+    ProtocolPair pair = ProtocolPair::make();
+    GameCommandFactory factory;
+    constexpr uint16_t CLIENT_ID = 1;
+
+    pair.client.sendByte(static_cast<uint8_t>(GameOperation::CHEAT_CODE));
+    pair.client.sendByte(static_cast<uint8_t>(CheatCode::SET_HEALTH));
+    pair.client.sendByte(static_cast<uint8_t>(BundleId::CROPS));
+    pair.client.sendU32(150);
+
+    const auto command = factory.createCommand(CLIENT_ID, GameOperation::CHEAT_CODE, pair.server);
     ASSERT_NE(command, nullptr);
     EXPECT_EQ(command->getClientId(), CLIENT_ID);
 }

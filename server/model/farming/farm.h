@@ -64,6 +64,10 @@ public:
     // Recolecta el producto guardado de un animal ubicado en el tile objetivo (leche).
     std::optional<AnimalProduct> collectAnimalProductAt(const Position& tilePosition);
 
+    // Cheats: riega todos los cultivos que lo necesitan y cosecha el producto de los animales.
+    void careAllCrops();
+    void careAllAnimals();
+
     // Transición del tiempo
     void updateTick(float deltaSeconds);
     void updateHourlyTick();

@@ -11,6 +11,7 @@
 #include "action/SelectSlotCommand.h"
 #include "action/UseToolCommand.h"
 #include "chat/ChatCommand.h"
+#include "cheat/CheatCommand.h"
 #include "community/AcceptEndDayCommand.h"
 #include "community/DonateBundleItemCommand.h"
 #include "community/DonateMoneyCommand.h"
@@ -46,6 +47,7 @@ GameCommandFactory::GameCommandFactory() {
             &GameCommandFactory::createDonateBundleItemCommand;
     commands[GameOperation::DONATE_MONEY] = &GameCommandFactory::createDonateMoneyCommand;
     commands[GameOperation::ACCEPT_END_DAY] = &GameCommandFactory::createAcceptEndDayCommand;
+    commands[GameOperation::CHEAT_CODE] = &GameCommandFactory::createCheatCommand;
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createMoveCommand(uint16_t clientId,
@@ -143,4 +145,12 @@ std::unique_ptr<GameCommand> GameCommandFactory::createDonateMoneyCommand(uint16
 std::unique_ptr<GameCommand> GameCommandFactory::createAcceptEndDayCommand(uint16_t clientId,
                                                                            Protocol&) {
     return std::make_unique<AcceptEndDayCommand>(clientId);
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createCheatCommand(uint16_t clientId,
+                                                                    Protocol& protocol) {
+    const auto code = static_cast<CheatCode>(protocol.receiveByte());
+    const uint8_t bundle = protocol.receiveByte();
+    const auto amount = static_cast<int32_t>(protocol.receiveU32());
+    return std::make_unique<CheatCommand>(clientId, code, bundle, amount);
 }
