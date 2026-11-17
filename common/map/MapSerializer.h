@@ -1,0 +1,13 @@
+#pragma once
+
+#include <filesystem>
+
+#include "common/map/MapData.h"
+
+// Lee y escribe un WorldMap en formato TOML. Misma forma que ConfigLoader: si el archivo no
+// existe, está mal formado o le falta algún dato, load() tira std::runtime_error.
+class MapSerializer {
+public:
+    static WorldMap load(const std::filesystem::path& path);
+    static void save(const WorldMap& map, const std::filesystem::path& path);
+};

@@ -1,6 +1,9 @@
 target_sources(taller_tests
     PRIVATE
+    animal_trade_test.cpp
     chat_test.cpp
+    cheat_test.cpp
+    chest_decoration_test.cpp
     config_loader_test.cpp
     dungeon_spawns_test.cpp
     farm_tick_test.cpp
@@ -12,6 +15,8 @@ target_sources(taller_tests
     lobby_state_test.cpp
     player_inventory_test.cpp
     player_map_position_test.cpp
+    player_names_test.cpp
+    reconnect_state_test.cpp
     queue_test.cpp
     stage3_domain_actions_test.cpp
     stage4_trade_helpers_test.cpp
@@ -20,11 +25,21 @@ target_sources(taller_tests
     stage4_npc_interaction_test.cpp
     stage5_market_test.cpp
     stage6_community_center_test.cpp
+    vampire_test.cpp
     thread_test.cpp
     ProtocolTest.cpp
     client_network_test.cpp
     security_test.cpp
     low_findings_test.cpp
+    map_data_test.cpp
+    map_serializer_test.cpp
+    map_validator_test.cpp
+    sprite_catalog_test.cpp
+    sprite_placement_test.cpp
+    tile_sheets_test.cpp
+    map_editor_test.cpp
+    new_world_test.cpp
+    sprite_tools_test.cpp
     persistence_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
@@ -57,6 +72,15 @@ target_sources(taller_tests
     ../server/model/items/groundItemService.cpp
     ../server/model/items/itemFactory.cpp
     ../server/model/map/gameMap.cpp
+    ../editor/controller/CommandStack.cpp
+    ../editor/controller/CompositeCommand.cpp
+    ../editor/controller/CellCommand.cpp
+    ../editor/controller/MarkerCommands.cpp
+    ../editor/controller/Tools.cpp
+    ../editor/controller/MapEditor.cpp
+    ../editor/controller/NewWorld.cpp
+    ../editor/controller/SpriteCommands.cpp
+    ../editor/controller/SpriteTools.cpp
     ../server/model/merchants/marketCatalog.cpp
     ../server/model/merchants/merchant.cpp
     ../server/model/merchants/merchantCommandParser.cpp

@@ -31,6 +31,7 @@ public:
     bool offerGift(uint16_t senderId, uint16_t recipientId, uint8_t slot, uint8_t quantity);
     bool respondToGift(uint16_t recipientId, uint32_t giftId, bool accept);
     void cancelGiftsFor(uint16_t playerId);
+    void remapPlayerId(uint16_t oldId, uint16_t newId);
 
     std::vector<PendingChat> takePendingChats();
     std::vector<PendingGiftOffer> takePendingGiftOffers();

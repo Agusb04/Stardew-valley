@@ -7,6 +7,9 @@
 #include <utility>
 #include <vector>
 
+#include "common/constants/model/DungeonLimits.h"
+#include "common/constants/model/ItemType.h"
+#include "common/items/ItemCatalog.h"
 #include "server/model/snapshots/snapshotBuilder.h"
 #include "server/persistence/ItemConversion.h"
 #include "server/persistence/SaveError.h"
@@ -32,7 +35,7 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo)
         farm(config),
         dungeon(config),
         playerService(config, gameMap),
-        npcInteractions(config),
+        npcInteractions(config, &farm),
         communityCenterService(config, playerService, farm, gameMap, groundItems, chat,
                                npcInteractions),
         social(playerService, chat, npcInteractions, gameMap, groundItems),
@@ -60,7 +63,13 @@ void GameWorld::disconnectPlayer(uint16_t id) {
 }
 
 bool GameWorld::reconnectPlayer(uint16_t oldId, uint16_t newId) {
-    return playerService.reconnectPlayer(oldId, newId);
+    if (!playerService.reconnectPlayer(oldId, newId)) {
+        return false;
+    }
+
+    communityCenterService.getCommunityCenter().remapPlayerId(oldId, newId);
+    social.remapPlayerId(oldId, newId);
+    return true;
 }
 
 Player* GameWorld::getPlayer(uint16_t id) { return playerService.getPlayer(id); }
@@ -250,6 +259,122 @@ void GameWorld::handleBundleEvent(BundleId id, const BundleEvent& event) {
     }
 }
 
+uint16_t GameWorld::addChest(const Position& position) {
+    const uint16_t id = nextChestId++;
+    chests.emplace_back(id, position);
+    return id;
+}
+
+bool GameWorld::interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
+                                  uint8_t chestSlot, uint8_t quantity, bool deposit) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr || quantity == 0) {
+        return false;
+    }
+
+    const auto chestIt = std::find_if(chests.begin(), chests.end(), [chestId](const Chest& chest) {
+        return chest.getId() == chestId;
+    });
+    if (chestIt == chests.end()) {
+        return false;
+    }
+
+    Chest& chest = *chestIt;
+    if (deposit) {
+        const auto stack = player->getInventorySlot(playerSlot);
+        if (!stack.has_value() || stack->quantity < quantity) {
+            return false;
+        }
+        ItemStack moved = *stack;
+        moved.quantity = quantity;
+        if (!chest.addItem(moved)) {
+            return false;
+        }
+        return player->removeItem(playerSlot, quantity);
+    }
+
+    const auto stack = chest.getSlot(chestSlot);
+    if (!stack.has_value() || stack->quantity < quantity) {
+        return false;
+    }
+    ItemStack moved = *stack;
+    moved.quantity = quantity;
+    if (!player->addItem(moved)) {
+        return false;
+    }
+    return chest.removeItem(chestSlot, quantity);
+}
+
+bool GameWorld::placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr) {
+        return false;
+    }
+
+    const auto stack = player->getInventorySlot(slot);
+    if (!stack.has_value()) {
+        return false;
+    }
+    const auto* definition =
+            ItemCatalog::getInstance().getDefinition(static_cast<ItemId>(stack->item.id));
+    if (definition == nullptr || definition->type != ItemType::DECORATION) {
+        return false;
+    }
+
+    decorations.push_back(PlacedDecoration{nextDecorationId++, stack->item.id, position});
+    return player->removeItem(slot, 1);
+}
+
+void GameWorld::applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount) {
+    Player* player = getPlayer(playerId);
+    if (player == nullptr) {
+        return;
+    }
+
+    switch (code) {
+        case CheatCode::SET_HEALTH:
+            player->setHealth(std::clamp(static_cast<float>(amount), 0.0F, player->getMaxHealth()));
+            break;
+        case CheatCode::SET_ENERGY:
+            player->setEnergy(std::clamp(static_cast<float>(amount), 0.0F, player->getMaxEnergy()));
+            break;
+        case CheatCode::ADD_GOLD:
+            if (amount >= 0) {
+                player->addGoldenCoins(static_cast<uint32_t>(amount));
+            } else {
+                player->deductGoldenCoins(static_cast<uint32_t>(-static_cast<int64_t>(amount)));
+            }
+            break;
+        case CheatCode::COMPLETE_BUNDLE:
+            if (bundle < BUNDLE_COUNT) {
+                const BundleId id = static_cast<BundleId>(bundle);
+                handleBundleEvent(id, getCommunityCenter().forceCompleteBundle(id));
+            }
+            break;
+        case CheatCode::COMPLETE_ALL_BUNDLES:
+            for (uint8_t i = 0; i < BUNDLE_COUNT; ++i) {
+                const BundleId id = static_cast<BundleId>(i);
+                handleBundleEvent(id, getCommunityCenter().forceCompleteBundle(id));
+            }
+            break;
+        case CheatCode::NEXT_DUNGEON_LEVEL: {
+            const MapPosition& current = player->getMapPosition();
+            if (current.zone != MapZone::DUNGEON || current.dungeonLevel >= DUNGEON_MAX_LEVEL) {
+                break;
+            }
+            changePlayerZone(playerId, MapPosition{current.position, MapZone::DUNGEON,
+                                                   static_cast<uint8_t>(current.dungeonLevel + 1)});
+            break;
+        }
+        case CheatCode::CARE_ALL_CROPS:
+            farm.careAllCrops();
+            break;
+        case CheatCode::CARE_ALL_ANIMALS:
+            farm.careAllAnimals();
+            break;
+    }
+}
+
 void GameWorld::collectFarmNotifications() {
     for (const Notification& notification: farm.takeNotifications()) {
         queueNotification(notification);
@@ -275,7 +400,9 @@ Snapshot GameWorld::makeSnapshot(std::optional<uint16_t> viewerId, bool includeD
                             playerService.getConnectedPlayers(),
                             farm,
                             dungeon,
-                            groundItems.getItems()};
+                            groundItems.getItems(),
+                            chests,
+                            decorations};
     return SnapshotBuilder(std::move(context)).build(viewerId, includeDisconnected);
 }
 
@@ -327,6 +454,15 @@ SaveData GameWorld::captureState() const {
                 ground.position.dungeonLevel, ground.position.position.x,
                 ground.position.position.y});
     }
+    for (const Chest& chest: chests) {
+        save.placedObjects.push_back(
+                PlacedObjectSave{chest.getId(), static_cast<uint16_t>(ItemId::CHEST),
+                                 chest.getPosition().x, chest.getPosition().y});
+    }
+    for (const PlacedDecoration& decoration: decorations) {
+        save.placedObjects.push_back(PlacedObjectSave{
+                decoration.id, decoration.itemId, decoration.position.x, decoration.position.y});
+    }
     return save;
 }
 
@@ -340,7 +476,7 @@ void GameWorld::restoreState(const SaveData& save) {
 
     std::vector<GroundItem> restoredGround;
     for (const GroundItemSave& ground: save.groundItems) {
-        if (ground.zone > static_cast<uint8_t>(MapZone::DUNGEON)) {
+        if (ground.zone > static_cast<uint8_t>(MapZone::CABIN)) {
             throw SaveError("Guardado inválido: ítem del suelo en una zona desconocida");
         }
         restoredGround.push_back(
@@ -351,6 +487,24 @@ void GameWorld::restoreState(const SaveData& save) {
 
     farm.restore(save.farm);
     getCommunityCenter().restore(save.community);
+
+    chests.clear();
+    decorations.clear();
+    nextChestId = 1;
+    nextDecorationId = 1;
+    for (const PlacedObjectSave& object: save.placedObjects) {
+        if (object.id == 0 || object.itemId == 0) {
+            throw SaveError("Guardado inválido: objeto colocado sin id o ítem");
+        }
+        if (object.itemId == static_cast<uint16_t>(ItemId::CHEST)) {
+            chests.emplace_back(object.id, Position{object.x, object.y});
+            nextChestId = std::max(nextChestId, static_cast<uint16_t>(object.id + 1u));
+        } else {
+            decorations.push_back(
+                    PlacedDecoration{object.id, object.itemId, Position{object.x, object.y}});
+            nextDecorationId = std::max(nextDecorationId, static_cast<uint16_t>(object.id + 1u));
+        }
+    }
 
     // IDs provisorios desde arriba del rango: los IDs de cliente crecen desde 1, así que no chocan.
     uint16_t placeholderId = std::numeric_limits<uint16_t>::max();

@@ -18,6 +18,9 @@ namespace {
 
 constexpr float BED_INTERACTION_RADIUS = 5.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
+constexpr float VAMPIRE_BLOOD_RADIUS = 5.0f;
+// Enunciado: vida <= 20% deja al jugador gravemente herido.
+constexpr float GRAVE_INJURY_HEALTH_RATIO = 0.2f;
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
@@ -162,6 +165,11 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
                 if (damage > 0.0f) {
                     communityCenterService.getCommunityCenter().registerPlayerDamage(
                             target->getId());
+                    if (target->getIsUnconscious() ||
+                        target->getHealth() <= target->getMaxHealth() * GRAVE_INJURY_HEALTH_RATIO) {
+                        dungeon.getLevel(level).notifyBloodAt(target->getPosition(),
+                                                              VAMPIRE_BLOOD_RADIUS);
+                    }
                 }
                 enemy->resetAttackCooldown();
             }

@@ -181,6 +181,38 @@ void Farm::advanceDay() {
     }
 }
 
+bool Farm::removeAnimal(AnimalType type) {
+    const auto it = std::find_if(animals.begin(), animals.end(), [type](const FarmAnimal& animal) {
+        return animal.getType() == type;
+    });
+    if (it == animals.end()) {
+        return false;
+    }
+    animals.erase(it);
+    return true;
+}
+
+void Farm::careAllCrops() {
+    for (auto& entry: tiles) {
+        FarmTile& tile = entry.second;
+        // Cada especie pide varios riegos por día: se riega hasta cubrir el requerimiento.
+        while (tile.hasCrop() && tile.water()) {}
+    }
+}
+
+void Farm::careAllAnimals() {
+    for (auto& animal: animals) {
+        const uint8_t stored = animal.collectProduct();
+        if (stored > 0) {
+            dropProduct(animal.getType(), animal.getPosition(), stored);
+        }
+        const uint8_t produced = animal.advanceDay();
+        if (produced > 0) {
+            dropProduct(animal.getType(), animal.getPosition(), produced);
+        }
+    }
+}
+
 std::vector<Notification> Farm::takeNotifications() {
     std::vector<Notification> notifications;
     notifications.swap(pendingNotifications);

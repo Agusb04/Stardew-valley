@@ -31,6 +31,7 @@ public:
                     const std::string& text);
 
     std::vector<PendingChat> takePending();
+    void remapPlayerId(uint16_t oldId, uint16_t newId);
 
 private:
     std::vector<PendingChat> pending;

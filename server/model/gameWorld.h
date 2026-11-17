@@ -14,6 +14,7 @@
 #include "common/config/game_config.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/model/BundleId.h"
+#include "common/constants/model/CheatCode.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/PointOfInterest.h"
@@ -24,6 +25,7 @@
 #include "server/gameState.h"
 #include "server/model/community/communityCenterService.h"
 #include "server/model/dungeon/dungeon.h"
+#include "server/model/entities/chest.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
 #include "server/model/items/groundItemService.h"
@@ -37,6 +39,12 @@
 #include "server/model/social/socialService.h"
 #include "server/model/world/worldClock.h"
 #include "server/model/world/worldProgressionService.h"
+
+struct PlacedDecoration {
+    uint16_t id;
+    uint16_t itemId;
+    Position position;
+};
 
 class GameWorld {
 public:
@@ -58,6 +66,10 @@ private:
     NpcInteractionService npcInteractions;
 
     GroundItemService groundItems;
+    std::vector<Chest> chests;
+    std::vector<PlacedDecoration> decorations;
+    uint16_t nextChestId{1};
+    uint16_t nextDecorationId{1};
     NotificationBus notifications;
     ChatService chat;
     CommunityCenterService communityCenterService;
@@ -133,6 +145,14 @@ public:
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).
     const std::vector<GroundItem>& getGroundItems() const { return groundItems.getItems(); }
 
+    // Cofres y decoraciones colocadas en el mundo.
+    uint16_t addChest(const Position& position);
+    const std::vector<Chest>& getChests() const { return chests; }
+    const std::vector<PlacedDecoration>& getDecorations() const { return decorations; }
+    bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
+                           uint8_t chestSlot, uint8_t quantity, bool deposit);
+    bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position);
+
     // Notificaciones pendientes de enviar al cliente.
     const std::vector<Notification>& getNotifications() const { return notifications.getPending(); }
     std::vector<Notification> takeNotifications();
@@ -169,6 +189,9 @@ public:
     bool donateBundleItem(uint16_t playerId, BundleId bundle, uint8_t slot, uint8_t quantity);
     bool donateMoney(uint16_t playerId, uint32_t amount);
     bool acceptEndDay(uint16_t playerId);
+
+    // Cheats pedidos por el enunciado: se aplican siempre en el servidor.
+    void applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount);
 
     // Chat y regalos
     bool sendChat(uint16_t senderId, const std::string& text);

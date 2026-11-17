@@ -303,6 +303,52 @@ BundleEvent CommunityCenter::leaveDungeonLevel(uint16_t playerId) {
     return registerSkullSurvived();
 }
 
+BundleEvent CommunityCenter::forceCompleteBundle(BundleId id) {
+    BundleState& state = bundle(id);
+    const bool wasCompleted = state.completed;
+
+    if (!wasCompleted) {
+        switch (id) {
+            case BundleId::CROPS:
+            case BundleId::METALS:
+            case BundleId::ANIMAL_PRODUCTS:
+                for (BundleRequirement& requirement: state.requirements) {
+                    requirement.donated = requirement.required;
+                }
+                refreshItemProgress(state);
+                break;
+            case BundleId::COMBAT:
+                skullSurvived = true;
+                for (uint8_t offset = 0; offset < SKELETON_STREAK_REQUIRED; ++offset) {
+                    skeletonLevels.insert(static_cast<uint8_t>(DUNGEON_MIN_LEVEL + offset));
+                }
+                vampirePairs[VampirePairKey{DUNGEON_MIN_LEVEL, 1, 2}] = {true, true};
+                orcKillsByHorde[1] = ORC_HORDE_KILLS_REQUIRED;
+                refreshCombatProgress();
+                break;
+            case BundleId::MONEY:
+                state.progress = MONEY_REQUIRED;
+                refreshMoneyProgress();
+                break;
+        }
+    }
+
+    return eventFor(!wasCompleted);
+}
+
+void CommunityCenter::remapPlayerId(uint16_t oldId, uint16_t newId) {
+    if (oldId == newId)
+        return;
+
+    const auto it = attempts.find(oldId);
+    if (it == attempts.end())
+        return;
+
+    const DungeonAttempt attempt = it->second;
+    attempts.erase(it);
+    attempts[newId] = attempt;
+}
+
 bool CommunityCenter::isCompleted(BundleId id) const { return bundle(id).completed; }
 
 bool CommunityCenter::allCompleted() const {

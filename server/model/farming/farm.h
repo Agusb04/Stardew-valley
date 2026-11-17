@@ -58,11 +58,18 @@ public:
     // Animales. Devuelve false si se alcanzó max_per_farm de ese tipo.
     bool addAnimal(AnimalType type, const Position& position);
 
+    // Venta de animales: quita el primero del tipo indicado.
+    bool removeAnimal(AnimalType type);
+
     // Levanta un producto suelto ubicado en el tile objetivo (huevos).
     std::optional<AnimalProduct> pickUpDroppedProductAt(const Position& tilePosition);
 
     // Recolecta el producto guardado de un animal ubicado en el tile objetivo (leche).
     std::optional<AnimalProduct> collectAnimalProductAt(const Position& tilePosition);
+
+    // Cheats: riega todos los cultivos que lo necesitan y cosecha el producto de los animales.
+    void careAllCrops();
+    void careAllAnimals();
 
     // Transición del tiempo
     void updateTick(float deltaSeconds);

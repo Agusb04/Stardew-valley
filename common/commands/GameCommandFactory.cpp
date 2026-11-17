@@ -11,12 +11,15 @@
 #include "action/SelectSlotCommand.h"
 #include "action/UseToolCommand.h"
 #include "chat/ChatCommand.h"
+#include "cheat/CheatCommand.h"
 #include "community/AcceptEndDayCommand.h"
 #include "community/DonateBundleItemCommand.h"
 #include "community/DonateMoneyCommand.h"
 #include "gift/GiveGiftCommand.h"
 #include "gift/RespondGiftCommand.h"
+#include "interaction/InteractChestCommand.h"
 #include "interaction/InteractNpcCommand.h"
+#include "interaction/PlaceDecorationCommand.h"
 #include "movement/MoveCommand.h"
 
 namespace {
@@ -31,6 +34,8 @@ GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::MOVE] = &GameCommandFactory::createMoveCommand;
     commands[GameOperation::SELECT_SLOT] = &GameCommandFactory::createSelectSlotCommand;
     commands[GameOperation::INTERACT_NPC] = &GameCommandFactory::createInteractNpcCommand;
+    commands[GameOperation::PLACE_DECORATION] = &GameCommandFactory::createPlaceDecorationCommand;
+    commands[GameOperation::INTERACT_CHEST] = &GameCommandFactory::createInteractChestCommand;
     commands[GameOperation::USE_TOOL] = &GameCommandFactory::createUseToolCommand;
     commands[GameOperation::PLANT_CROP] = &GameCommandFactory::createPlantCropCommand;
     commands[GameOperation::HARVEST_CROP] = &GameCommandFactory::createHarvestCropCommand;
@@ -46,6 +51,7 @@ GameCommandFactory::GameCommandFactory() {
             &GameCommandFactory::createDonateBundleItemCommand;
     commands[GameOperation::DONATE_MONEY] = &GameCommandFactory::createDonateMoneyCommand;
     commands[GameOperation::ACCEPT_END_DAY] = &GameCommandFactory::createAcceptEndDayCommand;
+    commands[GameOperation::CHEAT_CODE] = &GameCommandFactory::createCheatCommand;
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createMoveCommand(uint16_t clientId,
@@ -63,6 +69,25 @@ std::unique_ptr<GameCommand> GameCommandFactory::createInteractNpcCommand(uint16
                                                                           Protocol& protocol) {
     uint8_t poi = protocol.receiveByte();
     return std::make_unique<InteractNpcCommand>(clientId, static_cast<PointOfInterest>(poi));
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createPlaceDecorationCommand(uint16_t clientId,
+                                                                              Protocol& protocol) {
+    const uint8_t slot = protocol.receiveByte();
+    const uint32_t x = protocol.receiveU32();
+    const uint32_t y = protocol.receiveU32();
+    return std::make_unique<PlaceDecorationCommand>(clientId, slot, x, y);
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createInteractChestCommand(uint16_t clientId,
+                                                                            Protocol& protocol) {
+    const uint16_t chestId = protocol.receiveU16();
+    const uint8_t playerSlot = protocol.receiveByte();
+    const uint8_t chestSlot = protocol.receiveByte();
+    const uint8_t quantity = protocol.receiveByte();
+    const auto action = static_cast<ChestAction>(protocol.receiveByte());
+    return std::make_unique<InteractChestCommand>(clientId, chestId, playerSlot, chestSlot,
+                                                  quantity, action);
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createUseToolCommand(uint16_t clientId,
@@ -143,4 +168,12 @@ std::unique_ptr<GameCommand> GameCommandFactory::createDonateMoneyCommand(uint16
 std::unique_ptr<GameCommand> GameCommandFactory::createAcceptEndDayCommand(uint16_t clientId,
                                                                            Protocol&) {
     return std::make_unique<AcceptEndDayCommand>(clientId);
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createCheatCommand(uint16_t clientId,
+                                                                    Protocol& protocol) {
+    const auto code = static_cast<CheatCode>(protocol.receiveByte());
+    const uint8_t bundle = protocol.receiveByte();
+    const auto amount = static_cast<int32_t>(protocol.receiveU32());
+    return std::make_unique<CheatCommand>(clientId, code, bundle, amount);
 }

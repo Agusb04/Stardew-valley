@@ -2,6 +2,11 @@ target_sources(taller_common
     PRIVATE
     # .cpp files
     config/config_loader.cpp
+    map/MapSerializer.cpp
+    map/MapValidator.cpp
+    map/SpriteCatalog.cpp
+    map/SpritePlacement.cpp
+    map/TileSheets.cpp
     commands/GameCommandFactory.cpp
     commands/action/AttackCommand.cpp
     commands/action/CollectAnimalProductCommand.cpp
@@ -10,12 +15,15 @@ target_sources(taller_common
     commands/action/SelectSlotCommand.cpp
     commands/action/UseToolCommand.cpp
     commands/chat/ChatCommand.cpp
+    commands/cheat/CheatCommand.cpp
     commands/community/AcceptEndDayCommand.cpp
     commands/community/DonateBundleItemCommand.cpp
     commands/community/DonateMoneyCommand.cpp
     commands/gift/GiveGiftCommand.cpp
     commands/gift/RespondGiftCommand.cpp
+    commands/interaction/InteractChestCommand.cpp
     commands/interaction/InteractNpcCommand.cpp
+    commands/interaction/PlaceDecorationCommand.cpp
     commands/movement/MoveCommand.cpp
     items/ItemCatalog.cpp
     networking/liberror.cpp
@@ -37,12 +45,15 @@ target_sources(taller_common
     commands/action/SelectSlotCommand.h
     commands/action/UseToolCommand.h
     commands/chat/ChatCommand.h
+    commands/cheat/CheatCommand.h
     commands/community/AcceptEndDayCommand.h
     commands/community/DonateBundleItemCommand.h
     commands/community/DonateMoneyCommand.h
     commands/gift/GiveGiftCommand.h
     commands/gift/RespondGiftCommand.h
+    commands/interaction/InteractChestCommand.h
     commands/interaction/InteractNpcCommand.h
+    commands/interaction/PlaceDecorationCommand.h
     commands/movement/MoveCommand.h
     constants/lobby/CreateGameResult.h
     constants/lobby/GameInfo.h
@@ -53,6 +64,7 @@ target_sources(taller_common
     constants/lobby/LobbyTexts.h
     constants/model/AnimalType.h
     constants/model/BundleId.h
+    constants/model/CheatCode.h
     constants/model/CharacterAppearance.h
     constants/model/CropSpecies.h
     constants/model/CropState.h
@@ -94,4 +106,10 @@ target_sources(taller_common
     snapshots/PlayerDTO.h
     snapshots/Snapshot.h
     thread.h
+    map/MapData.h
+    map/MapSerializer.h
+    map/MapValidator.h
+    map/SpriteCatalog.h
+    map/SpritePlacement.h
+    map/TileSheets.h
 )
