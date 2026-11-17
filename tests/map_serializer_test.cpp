@@ -1,0 +1,281 @@
+#include "common/map/MapSerializer.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <system_error>
+#include <vector>
+
+#include "gtest/gtest.h"
+
+namespace {
+
+// Archivo temporal que se borra solo al terminar el test (misma idea que config_loader_test).
+class TemporaryToml {
+public:
+    TemporaryToml(const std::string& name, const std::string& contents):
+            path(std::filesystem::temp_directory_path() / name) {
+        std::ofstream file(path);
+        if (!file.is_open()) {
+            throw std::runtime_error("No se pudo crear el archivo temporal");
+        }
+        file << contents;
+    }
+
+    ~TemporaryToml() {
+        std::error_code error;
+        std::filesystem::remove(path, error);
+    }
+
+    const std::filesystem::path& get_path() const { return path; }
+
+private:
+    std::filesystem::path path;
+};
+
+// Un mundo chico y válido: zonas de 2x2, una puerta con destino, una cama sin destino y dos
+// niveles de mazmorra unidos por escaleras.
+std::string validToml() {
+    return R"toml(
+name = "Mundo de prueba"
+
+[farm]
+name = "Granja"
+width = 2
+height = 2
+ground = [1, 2, 3, 4]
+objects = [0, 0, 5, 0]
+collision = [0, 0, 1, 0]
+
+[[farm.markers]]
+type = "DOOR"
+x = 0
+y = 1
+destination = { zone = "CABIN", level = 0 }
+
+[[farm.markers]]
+type = "CABIN"
+x = 1
+y = 0
+
+[cabin]
+name = "Cabaña"
+width = 2
+height = 2
+ground = [1, 1, 1, 1]
+objects = [0, 0, 0, 0]
+collision = [0, 0, 0, 0]
+
+[[cabin.markers]]
+type = "BED"
+x = 0
+y = 0
+
+[townMarket]
+name = "Mercado"
+width = 2
+height = 2
+ground = [1, 1, 1, 1]
+objects = [0, 0, 0, 0]
+collision = [0, 0, 0, 0]
+
+[communityCenter]
+name = "Centro comunitario"
+width = 2
+height = 2
+ground = [1, 1, 1, 1]
+objects = [0, 0, 0, 0]
+collision = [0, 0, 0, 0]
+
+[[dungeon]]
+name = "Mazmorra nivel 1"
+width = 2
+height = 2
+ground = [1, 1, 1, 1]
+objects = [0, 0, 0, 0]
+collision = [0, 0, 0, 0]
+
+[[dungeon.markers]]
+type = "STAIRS"
+x = 0
+y = 0
+destination = { zone = "DUNGEON", level = 2 }
+
+[[dungeon]]
+name = "Mazmorra nivel 2"
+width = 2
+height = 2
+ground = [1, 1, 1, 1]
+objects = [0, 0, 0, 0]
+collision = [0, 0, 0, 0]
+
+[[dungeon.markers]]
+type = "STAIRS"
+x = 1
+y = 0
+destination = { zone = "DUNGEON", level = 1 }
+)toml";
+}
+
+// Devuelve validToml() con la primera aparición de "from" cambiada por "to". Sirve para armar
+// archivos rotos a partir del válido.
+std::string brokenToml(const std::string& from, const std::string& to) {
+    std::string text = validToml();
+    const std::size_t position = text.find(from);
+    if (position == std::string::npos) {
+        throw std::runtime_error("El texto a reemplazar no está en el TOML de prueba: " + from);
+    }
+    text.replace(position, from.size(), to);
+    return text;
+}
+
+void expectSameZone(const Zone& expected, const Zone& actual) {
+    EXPECT_EQ(expected.name, actual.name);
+    EXPECT_EQ(expected.type, actual.type);
+    EXPECT_EQ(expected.width, actual.width);
+    EXPECT_EQ(expected.height, actual.height);
+    EXPECT_EQ(expected.ground.cells, actual.ground.cells);
+    EXPECT_EQ(expected.objects.cells, actual.objects.cells);
+    EXPECT_EQ(expected.collision.cells, actual.collision.cells);
+
+    ASSERT_EQ(expected.markers.size(), actual.markers.size());
+    for (std::size_t i = 0; i < expected.markers.size(); ++i) {
+        const Marker& a = expected.markers[i];
+        const Marker& b = actual.markers[i];
+        EXPECT_EQ(a.type, b.type);
+        EXPECT_EQ(a.x, b.x);
+        EXPECT_EQ(a.y, b.y);
+        ASSERT_EQ(a.destination.has_value(), b.destination.has_value());
+        if (a.destination.has_value()) {
+            EXPECT_EQ(a.destination->zone, b.destination->zone);
+            EXPECT_EQ(a.destination->level, b.destination->level);
+        }
+    }
+}
+
+}  // namespace
+
+TEST(MapSerializerTest, LoadsAValidMap) {
+    const TemporaryToml file("map_serializer_valid.toml", validToml());
+
+    const WorldMap map = MapSerializer::load(file.get_path());
+
+    EXPECT_EQ(map.name, "Mundo de prueba");
+    EXPECT_EQ(map.farm.type, MapZone::FARM);
+    EXPECT_EQ(map.farm.name, "Granja");
+    EXPECT_EQ(map.farm.width, 2);
+    EXPECT_EQ(map.farm.height, 2);
+    EXPECT_EQ(map.farm.ground.cells, (std::vector<std::uint16_t>{1, 2, 3, 4}));
+    EXPECT_EQ(map.farm.collision.cells[map.farm.index(0, 1)], 1);  // celda (x=0, y=1)
+
+    EXPECT_EQ(map.cabin.type, MapZone::CABIN);
+    EXPECT_EQ(map.townMarket.type, MapZone::TOWN_MARKET);
+    EXPECT_EQ(map.communityCenter.type, MapZone::COMMUNITY_CENTER);
+
+    ASSERT_EQ(map.dungeon.size(), 2u);
+    EXPECT_EQ(map.dungeon[0].type, MapZone::DUNGEON);
+    EXPECT_EQ(map.dungeon[1].name, "Mazmorra nivel 2");
+}
+
+TEST(MapSerializerTest, ReadsMarkerDestinationOnlyWhenPresent) {
+    const TemporaryToml file("map_serializer_markers.toml", validToml());
+
+    const WorldMap map = MapSerializer::load(file.get_path());
+
+    ASSERT_EQ(map.farm.markers.size(), 2u);
+    EXPECT_EQ(map.farm.markers[0].type, MarkerType::DOOR);
+    ASSERT_TRUE(map.farm.markers[0].destination.has_value());
+    EXPECT_EQ(map.farm.markers[0].destination->zone, MapZone::CABIN);
+    EXPECT_EQ(map.farm.markers[0].destination->level, 0);
+
+    EXPECT_EQ(map.farm.markers[1].type, MarkerType::CABIN);
+    EXPECT_FALSE(map.farm.markers[1].destination.has_value());
+
+    EXPECT_EQ(map.dungeon[0].markers[0].destination->level, 2);
+}
+
+TEST(MapSerializerTest, SaveThenLoadGivesTheSameMap) {
+    const TemporaryToml original("map_serializer_roundtrip_in.toml", validToml());
+    const TemporaryToml saved("map_serializer_roundtrip_out.toml", "");
+
+    const WorldMap first = MapSerializer::load(original.get_path());
+    MapSerializer::save(first, saved.get_path());
+    const WorldMap second = MapSerializer::load(saved.get_path());
+
+    EXPECT_EQ(first.name, second.name);
+    expectSameZone(first.farm, second.farm);
+    expectSameZone(first.cabin, second.cabin);
+    expectSameZone(first.townMarket, second.townMarket);
+    expectSameZone(first.communityCenter, second.communityCenter);
+    ASSERT_EQ(first.dungeon.size(), second.dungeon.size());
+    for (std::size_t i = 0; i < first.dungeon.size(); ++i) {
+        expectSameZone(first.dungeon[i], second.dungeon[i]);
+    }
+}
+
+TEST(MapSerializerTest, FailsWhenTheFileDoesNotExist) {
+    const std::filesystem::path missing =
+            std::filesystem::temp_directory_path() / "map_serializer_no_existe.toml";
+
+    EXPECT_THROW(MapSerializer::load(missing), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenALayerHasTheWrongSize) {
+    // La granja mide 2x2 (4 celdas) y la lista de ground pasa a tener 3.
+    const TemporaryToml file("map_serializer_bad_size.toml",
+                             brokenToml("ground = [1, 2, 3, 4]", "ground = [1, 2, 3]"));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenACellIsNegative) {
+    const TemporaryToml file("map_serializer_negative_cell.toml",
+                             brokenToml("ground = [1, 2, 3, 4]", "ground = [1, 2, -3, 4]"));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenACellIsNotAnInteger) {
+    const TemporaryToml file("map_serializer_text_cell.toml",
+                             brokenToml("ground = [1, 2, 3, 4]", "ground = [1, 2, \"x\", 4]"));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWithAnUnknownMarkerType) {
+    const TemporaryToml file("map_serializer_bad_marker.toml",
+                             brokenToml("type = \"BED\"", "type = \"BANANA\""));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWithAnUnknownDestinationZone) {
+    const TemporaryToml file("map_serializer_bad_zone.toml",
+                             brokenToml("zone = \"CABIN\"", "zone = \"LUNA\""));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenTheDestinationIsMissingItsLevel) {
+    const TemporaryToml file(
+            "map_serializer_half_destination.toml",
+            brokenToml("destination = { zone = \"CABIN\", level = 0 }",
+                       "destination = { zone = \"CABIN\" }"));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenAZoneTableIsMissing) {
+    const TemporaryToml file("map_serializer_no_cabin.toml", brokenToml("[cabin]", "[cabina]"));
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}
+
+TEST(MapSerializerTest, FailsWhenTheFileIsNotValidToml) {
+    const TemporaryToml file("map_serializer_not_toml.toml", "name = [esto no es toml");
+
+    EXPECT_THROW(MapSerializer::load(file.get_path()), std::runtime_error);
+}

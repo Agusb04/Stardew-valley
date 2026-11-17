@@ -25,6 +25,8 @@ target_sources(taller_tests
     client_network_test.cpp
     security_test.cpp
     low_findings_test.cpp
+    map_data_test.cpp
+    map_serializer_test.cpp
     persistence_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp

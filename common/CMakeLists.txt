@@ -2,6 +2,7 @@ target_sources(taller_common
     PRIVATE
     # .cpp files
     config/config_loader.cpp
+    map/MapSerializer.cpp
     commands/GameCommandFactory.cpp
     commands/action/AttackCommand.cpp
     commands/action/CollectAnimalProductCommand.cpp
@@ -94,4 +95,6 @@ target_sources(taller_common
     snapshots/PlayerDTO.h
     snapshots/Snapshot.h
     thread.h
+    map/MapData.h
+    map/MapSerializer.h
 )

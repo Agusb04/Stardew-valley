@@ -258,7 +258,7 @@ PlayerSave Player::toSave() const {
 }
 
 void Player::restore(const PlayerSave& save) {
-    if (save.zone > static_cast<uint8_t>(MapZone::DUNGEON) || save.facing > 3 ||
+    if (save.zone > static_cast<uint8_t>(MapZone::CABIN) || save.facing > 3 ||
         save.selectedSlot >= inventory.getCapacity()) {
         throw SaveError("Guardado inválido: jugador '" + save.name +
                         "' con valores fuera de rango");

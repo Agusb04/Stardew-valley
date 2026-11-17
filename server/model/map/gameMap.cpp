@@ -66,6 +66,9 @@ bool GameMap::isPositionWalkable(const MapPosition& pos) {
             return pos.position.x <= MapLayout::DUNGEON_SIZE &&
                    pos.position.y <= MapLayout::DUNGEON_SIZE &&
                    (pos.dungeonLevel >= DUNGEON_MIN_LEVEL && pos.dungeonLevel <= DUNGEON_MAX_LEVEL);
+        case MapZone::CABIN:
+            // Provisorio: el servidor todavía no usa el interior de la cabaña.
+            return false;
     }
     return false;
 }
