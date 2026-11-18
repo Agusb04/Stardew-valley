@@ -75,54 +75,52 @@ BundleEvent CommunityCenter::eventFor(bool justCompleted) const {
     return BundleEvent{justCompleted, allCompleted()};
 }
 
-void CommunityCenter::refreshItemProgress(BundleState& state) {
+void CommunityCenter::refreshProgress(BundleId id) {
+    BundleState& state = bundle(id);
     if (state.completed)
         return;
 
-    uint32_t donated = 0;
-    uint32_t required = 0;
-    for (const BundleRequirement& requirement: state.requirements) {
-        donated += requirement.donated;
-        required += requirement.required;
+    switch (id) {
+        case BundleId::CROPS:
+        case BundleId::METALS:
+        case BundleId::ANIMAL_PRODUCTS: {
+            uint32_t donated = 0;
+            uint32_t required = 0;
+            for (const BundleRequirement& requirement: state.requirements) {
+                donated += requirement.donated;
+                required += requirement.required;
+            }
+            state.progress = donated;
+            state.required = required;
+            if (state.progress >= state.required) {
+                state.completed = true;
+            }
+            break;
+        }
+        case BundleId::COMBAT: {
+            uint8_t conditions = 0;
+            if (hasConsecutiveSkeletons()) {
+                ++conditions;
+            }
+            if (hasCompleteVampirePair()) {
+                ++conditions;
+            }
+            if (hasCompleteOrcGroup()) {
+                ++conditions;
+            }
+            if (skullSurvived) {
+                ++conditions;
+            }
+            state.progress = conditions;
+            state.required = COMBAT_CONDITIONS_REQUIRED;
+            state.completed = conditions >= COMBAT_CONDITIONS_REQUIRED;
+            break;
+        }
+        case BundleId::MONEY:
+            state.required = MONEY_REQUIRED;
+            state.completed = state.progress >= MONEY_REQUIRED;
+            break;
     }
-    state.progress = donated;
-    state.required = required;
-    if (state.progress >= state.required) {
-        state.completed = true;
-    }
-}
-
-void CommunityCenter::refreshCombatProgress() {
-    BundleState& state = bundle(BundleId::COMBAT);
-    if (state.completed)
-        return;
-
-    uint8_t completed = 0;
-    if (hasConsecutiveSkeletons()) {
-        ++completed;
-    }
-    if (hasCompleteVampirePair()) {
-        ++completed;
-    }
-    if (hasCompleteOrcGroup()) {
-        ++completed;
-    }
-    if (skullSurvived) {
-        ++completed;
-    }
-
-    state.progress = completed;
-    state.required = COMBAT_CONDITIONS_REQUIRED;
-    state.completed = completed >= COMBAT_CONDITIONS_REQUIRED;
-}
-
-void CommunityCenter::refreshMoneyProgress() {
-    BundleState& state = bundle(BundleId::MONEY);
-    if (state.completed)
-        return;
-
-    state.required = MONEY_REQUIRED;
-    state.completed = state.progress >= MONEY_REQUIRED;
 }
 
 bool CommunityCenter::hasConsecutiveSkeletons() const {
@@ -188,7 +186,7 @@ BundleDonation CommunityCenter::donateItem(BundleId id, ItemId itemId, QualityLe
     if (requirement != state.requirements.end()) {
         requirement->donated = static_cast<uint8_t>(requirement->donated + accepted);
     }
-    refreshItemProgress(state);
+    refreshProgress(id);
 
     donation.accepted = true;
     donation.consumed = accepted;
@@ -215,7 +213,7 @@ MoneyDonation CommunityCenter::donateMoney(uint32_t amount) {
     const bool wasCompleted = state.completed;
     const uint32_t consumed = std::min(amount, remaining);
     state.progress += consumed;
-    refreshMoneyProgress();
+    refreshProgress(BundleId::MONEY);
 
     donation.accepted = true;
     donation.consumed = consumed;
@@ -231,7 +229,7 @@ BundleEvent CommunityCenter::registerSkeletonKill(uint8_t dungeonLevel) {
 
     const bool wasCompleted = state.completed;
     skeletonLevels.insert(dungeonLevel);
-    refreshCombatProgress();
+    refreshProgress(BundleId::COMBAT);
     return eventFor(!wasCompleted && state.completed);
 }
 
@@ -251,7 +249,7 @@ BundleEvent CommunityCenter::registerVampireKill(uint8_t dungeonLevel, uint16_t 
     } else {
         pair.female = true;
     }
-    refreshCombatProgress();
+    refreshProgress(BundleId::COMBAT);
     return eventFor(!wasCompleted && state.completed);
 }
 
@@ -266,7 +264,7 @@ BundleEvent CommunityCenter::registerOrcKill(uint16_t hordeId) {
     if (kills < UINT8_MAX) {
         ++kills;
     }
-    refreshCombatProgress();
+    refreshProgress(BundleId::COMBAT);
     return eventFor(!wasCompleted && state.completed);
 }
 
@@ -278,7 +276,7 @@ BundleEvent CommunityCenter::registerSkullSurvived() {
 
     const bool wasCompleted = state.completed;
     skullSurvived = true;
-    refreshCombatProgress();
+    refreshProgress(BundleId::COMBAT);
     return eventFor(!wasCompleted && state.completed);
 }
 
@@ -373,9 +371,8 @@ CommunityCenterSave CommunityCenter::toSave() const {
     }
     save.skeletonLevels.assign(skeletonLevels.begin(), skeletonLevels.end());
     for (const auto& [key, progress]: vampirePairs) {
-        save.vampirePairs.push_back(VampirePairSave{std::get<0>(key), std::get<1>(key),
-                                                    std::get<2>(key), progress.male,
-                                                    progress.female});
+        save.vampirePairs.push_back(
+                VampirePairSave{key.level, key.idA, key.idB, progress.male, progress.female});
     }
     for (const auto& [hordeId, kills]: orcKillsByHorde) {
         save.orcKills.push_back(HordeKillsSave{hordeId, kills});

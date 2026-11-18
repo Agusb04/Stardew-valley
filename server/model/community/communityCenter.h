@@ -62,7 +62,15 @@ private:
         bool active{false};
     };
 
-    using VampirePairKey = std::tuple<uint8_t, uint16_t, uint16_t>;
+    struct VampirePairKey {
+        uint8_t level;
+        uint16_t idA;
+        uint16_t idB;
+
+        bool operator<(const VampirePairKey& other) const {
+            return std::tie(level, idA, idB) < std::tie(other.level, other.idA, other.idB);
+        }
+    };
 
     std::array<BundleState, BUNDLE_COUNT> bundles;
     std::set<uint8_t> skeletonLevels;
@@ -74,9 +82,7 @@ private:
     BundleState& bundle(BundleId id);
     const BundleState& bundle(BundleId id) const;
     BundleEvent eventFor(bool justCompleted) const;
-    void refreshItemProgress(BundleState& state);
-    void refreshCombatProgress();
-    void refreshMoneyProgress();
+    void refreshProgress(BundleId id);
     bool hasConsecutiveSkeletons() const;
     bool hasCompleteVampirePair() const;
     bool hasCompleteOrcGroup() const;
