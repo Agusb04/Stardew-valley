@@ -3,8 +3,8 @@
 #include <memory>
 
 #include "common/GameOperation.h"
-#include "common/commands/CommandFactoryBase.h"
-#include "common/commands/GameCommand.h"
+#include "server/commands/CommandFactoryBase.h"
+#include "server/commands/GameCommand.h"
 
 class GameCommandFactory: public CommandFactoryBase<GameCommand, GameOperation> {
     static std::unique_ptr<GameCommand> createMoveCommand(uint16_t clientId, Protocol& protocol);

@@ -2,8 +2,8 @@
 #define USE_TOOL_COMMAND_H
 #include <cstdint>
 
-#include "../../constants/model/Tools.h"
 #include "../GameCommand.h"
+#include "common/constants/model/Tools.h"
 
 class UseToolCommand: public GameCommand {
     Tools tool;

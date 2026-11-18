@@ -9,24 +9,6 @@ target_sources(taller_common
     map/TileSheets.cpp
     map/WorldLayout.cpp
     map/ZoneCatalog.cpp
-    commands/GameCommandFactory.cpp
-    commands/action/AttackCommand.cpp
-    commands/action/CollectAnimalProductCommand.cpp
-    commands/action/HarvestCropCommand.cpp
-    commands/action/PlantCropCommand.cpp
-    commands/action/SelectSlotCommand.cpp
-    commands/action/UseToolCommand.cpp
-    commands/chat/ChatCommand.cpp
-    commands/cheat/CheatCommand.cpp
-    commands/community/AcceptEndDayCommand.cpp
-    commands/community/DonateBundleItemCommand.cpp
-    commands/community/DonateMoneyCommand.cpp
-    commands/gift/GiveGiftCommand.cpp
-    commands/gift/RespondGiftCommand.cpp
-    commands/interaction/InteractChestCommand.cpp
-    commands/interaction/InteractNpcCommand.cpp
-    commands/interaction/PlaceDecorationCommand.cpp
-    commands/movement/MoveCommand.cpp
     networking/liberror.cpp
     networking/resolver.cpp
     networking/resolvererror.cpp
@@ -36,26 +18,6 @@ target_sources(taller_common
     # .h files
     config/config_loader.h
     config/game_config.h
-    commands/CommandFactoryBase.h
-    commands/GameCommand.h
-    commands/GameCommandFactory.h
-    commands/action/AttackCommand.h
-    commands/action/CollectAnimalProductCommand.h
-    commands/action/HarvestCropCommand.h
-    commands/action/PlantCropCommand.h
-    commands/action/SelectSlotCommand.h
-    commands/action/UseToolCommand.h
-    commands/chat/ChatCommand.h
-    commands/cheat/CheatCommand.h
-    commands/community/AcceptEndDayCommand.h
-    commands/community/DonateBundleItemCommand.h
-    commands/community/DonateMoneyCommand.h
-    commands/gift/GiveGiftCommand.h
-    commands/gift/RespondGiftCommand.h
-    commands/interaction/InteractChestCommand.h
-    commands/interaction/InteractNpcCommand.h
-    commands/interaction/PlaceDecorationCommand.h
-    commands/movement/MoveCommand.h
     constants/lobby/GameInfo.h
     constants/lobby/GameResultCode.h
     constants/lobby/LobbyOperation.h

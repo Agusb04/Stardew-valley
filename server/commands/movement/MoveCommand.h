@@ -1,15 +1,14 @@
-#ifndef ATTACK_COMMAND_H
-#define ATTACK_COMMAND_H
+#ifndef MOVE_COMMAND_H
+#define MOVE_COMMAND_H
 #include <cstdint>
 
-#include "../../constants/model/Direction.h"
 #include "../GameCommand.h"
-
-class AttackCommand: public GameCommand {
+#include "common/constants/model/Direction.h"
+class MoveCommand: public GameCommand {
     Direction direction;
 
 public:
-    AttackCommand(uint16_t clientId, Direction direction):
+    MoveCommand(uint16_t clientId, Direction direction):
             GameCommand(clientId), direction(direction) {}
 
     void execute(GameWorld& world) override;

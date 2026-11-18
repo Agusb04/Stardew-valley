@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-#include "common/commands/GameCommand.h"
+#include "server/commands/GameCommand.h"
 
 class DonateMoneyCommand: public GameCommand {
 private:

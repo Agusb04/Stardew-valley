@@ -57,4 +57,22 @@ target_sources(taller_tests
     ../server/model/world/worldPersistenceService.cpp
     ../server/model/world/worldProgressionService.cpp
     ../server/protocol/ServerProtocol.cpp
+    ../server/commands/GameCommandFactory.cpp
+    ../server/commands/action/AttackCommand.cpp
+    ../server/commands/action/CollectAnimalProductCommand.cpp
+    ../server/commands/action/HarvestCropCommand.cpp
+    ../server/commands/action/PlantCropCommand.cpp
+    ../server/commands/action/SelectSlotCommand.cpp
+    ../server/commands/action/UseToolCommand.cpp
+    ../server/commands/chat/ChatCommand.cpp
+    ../server/commands/cheat/CheatCommand.cpp
+    ../server/commands/community/AcceptEndDayCommand.cpp
+    ../server/commands/community/DonateBundleItemCommand.cpp
+    ../server/commands/community/DonateMoneyCommand.cpp
+    ../server/commands/gift/GiveGiftCommand.cpp
+    ../server/commands/gift/RespondGiftCommand.cpp
+    ../server/commands/interaction/InteractChestCommand.cpp
+    ../server/commands/interaction/InteractNpcCommand.cpp
+    ../server/commands/interaction/PlaceDecorationCommand.cpp
+    ../server/commands/movement/MoveCommand.cpp
 )

@@ -3,8 +3,8 @@
 #include <memory>
 
 #include "LobbyCommand.h"
-#include "common/commands/CommandFactoryBase.h"
 #include "common/constants/lobby/LobbyOperation.h"
+#include "server/commands/CommandFactoryBase.h"
 
 class LobbyCommandFactory: public CommandFactoryBase<LobbyCommand, LobbyOperation> {
     static std::unique_ptr<LobbyCommand> createJoinGameCommand(uint16_t clientId,

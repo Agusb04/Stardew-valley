@@ -2,8 +2,8 @@
 #define PLANT_CROP_COMMAND_H
 #include <cstdint>
 
-#include "../../constants/model/CropSpecies.h"
 #include "../GameCommand.h"
+#include "common/constants/model/CropSpecies.h"
 
 class PlantCropCommand: public GameCommand {
     CropSpecies species;

@@ -11,8 +11,8 @@
 #include <thread>
 #include <utility>
 
-#include "common/commands/GameCommandFactory.h"
 #include "common/config/config_loader.h"
+#include "server/commands/GameCommandFactory.h"
 #include "server/lobby/Lobby.h"
 #include "server/lobby/commands/LobbyCommandFactory.h"
 #include "server/network/ClientConnection.h"

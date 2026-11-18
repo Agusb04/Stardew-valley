@@ -3,8 +3,8 @@
 
 #include <cstdint>
 
-#include "common/commands/GameCommand.h"
 #include "common/constants/model/BundleId.h"
+#include "server/commands/GameCommand.h"
 
 class DonateBundleItemCommand: public GameCommand {
 private:

@@ -12,11 +12,11 @@
 
 #include "client/network/ClientProtocol.h"
 #include "client/network/NetworkClient.h"
-#include "common/commands/GameCommandFactory.h"
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/CheatCode.h"
 #include "common/networking/socket.h"
 #include "gtest/gtest.h"
+#include "server/commands/GameCommandFactory.h"
 #include "server/lobby/Lobby.h"
 #include "server/lobby/commands/LobbyCommandFactory.h"
 #include "server/network/ClientConnection.h"
