@@ -5,6 +5,7 @@
 
 #include "common/config/game_config.h"
 #include "common/constants/model/BundleId.h"
+#include "server/model/community/bundleRewardService.h"
 #include "server/model/community/communityCenter.h"
 
 class ChatService;
@@ -44,13 +45,11 @@ public:
                                   uint32_t currentDay);
 
 private:
-    const GameConfig& config;
     PlayerService& playerService;
-    Farm& farm;
     GameMap& gameMap;
-    GroundItemService& groundItems;
     ChatService& chat;
     NpcInteractionService& npcInteractions;
+    BundleRewardService rewards;
     CommunityCenter communityCenter;
 
     bool marketRewardPending{false};
@@ -62,8 +61,5 @@ private:
     void notifyAll(const std::string& message);
     std::string status() const;
     void applyBundleReward(BundleId id);
-    void giveItemToAll(const ItemStack& stack);
-    void giveGoldToAll(uint32_t amount);
-    void giveAnimalReward();
     void updateMarketModifiers();
 };

@@ -57,6 +57,7 @@ target_sources(taller_tests
     ../server/lobby/Lobby.cpp
     ../server/persistence/SaveCodec.cpp
     ../server/persistence/SaveStore.cpp
+    ../server/model/community/bundleRewardService.cpp
     ../server/model/community/communityCenter.cpp
     ../server/model/community/communityCenterService.cpp
     ../server/model/dungeon/dungeon.cpp
