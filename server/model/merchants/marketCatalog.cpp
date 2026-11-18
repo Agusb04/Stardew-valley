@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include "common/items/ItemId.h"
+#include "server/model/items/ItemId.h"
 #include "server/model/merchants/tradeOffer.h"
 
 namespace {

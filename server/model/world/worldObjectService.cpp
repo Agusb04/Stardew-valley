@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "common/constants/model/ItemType.h"
-#include "common/items/ItemCatalog.h"
+#include "server/model/items/ItemCatalog.h"
 #include "server/model/players/playerService.h"
 #include "server/persistence/SaveError.h"
 

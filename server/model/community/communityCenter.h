@@ -12,8 +12,8 @@
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/QualityLevel.h"
-#include "common/items/ItemId.h"
 #include "common/snapshots/CommunityCenterDTO.h"
+#include "server/model/items/ItemId.h"
 #include "server/persistence/SaveData.h"
 
 struct BundleRequirement {

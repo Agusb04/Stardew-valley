@@ -6,8 +6,8 @@
 #include <string>
 #include <vector>
 
-#include "GameInfo.h"
-#include "GameResultCode.h"
+#include "common/constants/lobby/GameInfo.h"
+#include "common/constants/lobby/GameResultCode.h"
 
 struct LobbyCommandResponse {
     bool success;

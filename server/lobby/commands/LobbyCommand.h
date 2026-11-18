@@ -1,8 +1,8 @@
 #ifndef LOBBY_COMMAND_H
 #define LOBBY_COMMAND_H
-#include "common/constants/lobby/LobbyResponses.h"
 #include "common/constants/lobby/LobbyTexts.h"
 #include "server/lobby/Lobby.h"
+#include "server/lobby/LobbyResponses.h"
 class Lobby;
 class LobbyCommand {
 public:

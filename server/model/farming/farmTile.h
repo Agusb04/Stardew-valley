@@ -6,7 +6,7 @@
 
 #include "common/config/game_config.h"
 #include "common/constants/model/Position.h"
-#include "common/constants/model/SoilState.h"
+#include "server/constants/model/SoilState.h"
 #include "server/model/farming/crop.h"
 
 // Resultado de cosechar. Con esto quien vende calcula el precio:

@@ -5,9 +5,9 @@
 #include <string>
 
 #include "common/constants/model/QualityLevel.h"
-#include "common/items/ItemId.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
+#include "server/model/items/ItemId.h"
 
 namespace {
 

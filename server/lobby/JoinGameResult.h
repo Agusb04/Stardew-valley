@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string>
 
-#include "GameResultCode.h"
+#include "common/constants/lobby/GameResultCode.h"
 
 struct JoinGameResult {
     GameResultCode code;

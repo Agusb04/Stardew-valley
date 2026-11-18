@@ -4,14 +4,14 @@
 #include <cmath>
 
 #include "common/constants/model/DungeonLimits.h"
-#include "common/constants/model/TileGrid.h"
-#include "common/items/ItemId.h"
+#include "server/constants/model/TileGrid.h"
 #include "server/model/dungeon/dungeon.h"
 #include "server/model/entities/enemy.h"
 #include "server/model/entities/orc.h"
 #include "server/model/entities/player.h"
 #include "server/model/entities/vampire.h"
 #include "server/model/farming/farm.h"
+#include "server/model/items/ItemId.h"
 #include "server/model/items/groundItemService.h"
 #include "server/model/items/itemFactory.h"
 #include "server/model/map/gameMap.h"

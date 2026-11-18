@@ -14,12 +14,12 @@
 #include <vector>
 
 #include "common/config/game_config.h"
-#include "common/constants/lobby/CreateGameResult.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
-#include "common/constants/lobby/JoinGameResult.h"
 #include "common/constants/model/CharacterAppearance.h"
 #include "server/gameLoop.h"
+#include "server/lobby/CreateGameResult.h"
+#include "server/lobby/JoinGameResult.h"
 #include "server/network/NetworkLimits.h"
 
 // Límites de recursos del lobby. Los valores por defecto salen de NetworkLimits; los tests los

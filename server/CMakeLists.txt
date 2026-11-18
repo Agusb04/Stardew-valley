@@ -24,6 +24,7 @@ target_sources(taller_server
     model/farming/farmTile.cpp
     model/gameWorld.cpp
     model/items/groundItemService.cpp
+    model/items/ItemCatalog.cpp
     model/items/itemFactory.cpp
     model/map/gameMap.cpp
     model/merchants/marketCatalog.cpp
@@ -64,8 +65,17 @@ target_sources(taller_server
     persistence/SaveData.h
     persistence/SaveStore.h
     lobby/InviteCodeFormat.h
+    lobby/CreateGameResult.h
+    lobby/JoinGameResult.h
+    lobby/LobbyResponses.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h
+    constants/model/CropState.h
+    constants/model/MovementLimits.h
+    constants/model/StartingLoadout.h
+    constants/model/SoilState.h
+    constants/model/TileGrid.h
+    constants/model/cropTypes.h
     lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.h
     lobby/commands/createGame/CreateGameCommand.h
     lobby/commands/joinGame/JoinGameCommand.h
@@ -92,6 +102,9 @@ target_sources(taller_server
     model/items/groundItem.h
     model/items/groundItemService.h
     model/items/itemFactory.h
+    model/items/ItemCatalog.h
+    model/items/ItemDefinition.h
+    model/items/ItemId.h
     model/map/gameMap.h
     model/map/mapTypes.h
     model/merchants/marketCatalog.h

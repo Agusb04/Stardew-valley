@@ -5,8 +5,8 @@
 #include <string>
 #include <utility>
 
-#include "common/constants/model/MovementLimits.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "server/constants/model/MovementLimits.h"
 
 namespace {
 

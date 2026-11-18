@@ -3,8 +3,8 @@
 #include <string>
 
 #include "../LobbyCommand.h"
-#include "common/constants/lobby/LobbyResponses.h"
 #include "common/constants/model/CharacterAppearance.h"
+#include "server/lobby/LobbyResponses.h"
 class JoinGameCommand: public LobbyCommand {
 protected:
     uint16_t clientId;

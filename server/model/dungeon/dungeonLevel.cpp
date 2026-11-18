@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <utility>
 
-#include "common/constants/model/TileGrid.h"
+#include "server/constants/model/TileGrid.h"
 #include "server/model/entities/enemy_factory.h"
 
 namespace {

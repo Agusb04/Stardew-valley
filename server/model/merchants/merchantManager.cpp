@@ -7,10 +7,10 @@
 #include <string>
 #include <vector>
 
-#include "common/items/ItemCatalog.h"
-#include "common/items/ItemDefinition.h"
 #include "server/model/entities/inventory.h"
 #include "server/model/entities/item.h"
+#include "server/model/items/ItemCatalog.h"
+#include "server/model/items/ItemDefinition.h"
 #include "server/model/items/itemFactory.h"
 
 namespace {

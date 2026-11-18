@@ -27,7 +27,6 @@ target_sources(taller_common
     commands/interaction/InteractNpcCommand.cpp
     commands/interaction/PlaceDecorationCommand.cpp
     commands/movement/MoveCommand.cpp
-    items/ItemCatalog.cpp
     networking/liberror.cpp
     networking/resolver.cpp
     networking/resolvererror.cpp
@@ -57,12 +56,9 @@ target_sources(taller_common
     commands/interaction/InteractNpcCommand.h
     commands/interaction/PlaceDecorationCommand.h
     commands/movement/MoveCommand.h
-    constants/lobby/CreateGameResult.h
     constants/lobby/GameInfo.h
     constants/lobby/GameResultCode.h
     constants/lobby/LobbyOperation.h
-    constants/lobby/JoinGameResult.h
-    constants/lobby/LobbyResponses.h
     constants/lobby/LobbyTexts.h
     constants/lobby/ProtocolLimits.h
     constants/model/AnimalType.h
@@ -70,7 +66,6 @@ target_sources(taller_common
     constants/model/CheatCode.h
     constants/model/CharacterAppearance.h
     constants/model/CropSpecies.h
-    constants/model/CropState.h
     constants/model/Direction.h
     constants/model/DungeonLimits.h
     constants/model/EnemyType.h
@@ -82,16 +77,10 @@ target_sources(taller_common
     constants/model/PlayerState.h
     constants/model/PointOfInterest.h
     constants/model/MapLayout.h
-    constants/model/MovementLimits.h
     constants/model/Position.h
-    constants/model/StartingLoadout.h
     constants/model/QualityLevel.h
-    constants/model/SoilState.h
     constants/model/Tools.h
-    constants/model/cropTypes.h
     GameOperation.h
-    items/ItemCatalog.h
-    items/ItemDefinition.h
     messages/ChatDTO.h
     messages/GiftDTO.h
     networking/liberror.h

@@ -33,6 +33,7 @@ target_sources(taller_tests
     ../server/model/gameWorld.cpp
     ../server/model/items/groundItemService.cpp
     ../server/model/items/itemFactory.cpp
+    ../server/model/items/ItemCatalog.cpp
     ../server/model/map/gameMap.cpp
     ../server/model/merchants/marketCatalog.cpp
     ../server/model/merchants/animalTradeService.cpp

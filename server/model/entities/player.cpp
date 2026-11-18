@@ -6,8 +6,8 @@
 #include <string>
 #include <utility>
 
-#include "common/constants/model/StartingLoadout.h"
-#include "common/items/ItemCatalog.h"
+#include "server/constants/model/StartingLoadout.h"
+#include "server/model/items/ItemCatalog.h"
 #include "server/persistence/ItemConversion.h"
 #include "server/persistence/SaveError.h"
 

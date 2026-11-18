@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-#include "common/constants/model/TileGrid.h"
+#include "server/constants/model/TileGrid.h"
 #include "server/persistence/SaveError.h"
 
 namespace {
