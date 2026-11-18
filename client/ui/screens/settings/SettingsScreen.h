@@ -3,11 +3,13 @@
 
 #include "ui/screens/BaseScreen.h"
 
+class AudioManager;
+
 class SettingsScreen: public BaseScreen {
     Q_OBJECT
 
 public:
-    explicit SettingsScreen(QWidget* parent = nullptr);
+    explicit SettingsScreen(AudioManager& audioManager, QWidget* parent = nullptr);
     ~SettingsScreen() override = default;
 };
 

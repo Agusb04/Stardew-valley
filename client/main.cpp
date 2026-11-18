@@ -5,7 +5,9 @@
 #include <iostream>
 #include <memory>
 
+#include "client/audio/AudioManager.h"
 #include "client/network/ServerConnection.h"
+#include "common/config/config_loader.h"
 #include "ui/screens/MainWindow.h"
 
 int main(int argc, char* argv[]) {
@@ -16,6 +18,18 @@ int main(int argc, char* argv[]) {
 
     QApplication app(argc, argv);
 
+    GameConfig config;
+    try {
+        config = ConfigLoader::load("config/game.toml");
+    } catch (const std::exception& error) {
+        QMessageBox::critical(nullptr, "Stardew Valley",
+                              QString("No se pudo cargar config/game.toml: %1").arg(error.what()));
+        return 1;
+    }
+
+    AudioManager audioManager(config.audio);
+    audioManager.playMusic(MusicTrack::STARTUP);
+
     std::unique_ptr<ServerConnection> connection;
     try {
         connection = std::make_unique<ServerConnection>(argv[1], argv[2]);
@@ -25,7 +39,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    MainWindow window(*connection);
+    MainWindow window(*connection, audioManager);
     window.show();
     window.raise();
     window.activateWindow();

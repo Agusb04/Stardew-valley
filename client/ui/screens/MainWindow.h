@@ -9,6 +9,7 @@
 #include "ui/screens/BaseScreen.h"
 #include "ui/screens/joinGame/CharacterConfig.h"
 
+class AudioManager;
 class QStackedWidget;
 class LobbyScreen;
 class InGameScreen;
@@ -18,7 +19,8 @@ class MainWindow: public QMainWindow {
 
 public:
     // La conexión debe vivir más que la ventana.
-    explicit MainWindow(ServerConnection& connection, QWidget* parent = nullptr);
+    explicit MainWindow(ServerConnection& connection, AudioManager& audioManager,
+                        QWidget* parent = nullptr);
 
     // Centra la ventana en el área disponible del monitor principal.
     void centerOnScreen();

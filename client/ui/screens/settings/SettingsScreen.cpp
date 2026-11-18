@@ -1,20 +1,69 @@
 #include "SettingsScreen.h"
 
+#include <QLabel>
+#include <QSlider>
 #include <QVBoxLayout>
+#include <cstdint>
 
+#include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
 
-SettingsScreen::SettingsScreen(QWidget* parent): BaseScreen(parent) {
-    // 1. Fondo completo de configuración
+namespace {
+QLabel* createVolumeLabel(const QString& text, QWidget* parent) {
+    auto* label = new QLabel(text, parent);
+    label->setAlignment(Qt::AlignCenter);
+    label->setStyleSheet("color: white; font-size: 22px; font-weight: bold;");
+    return label;
+}
+
+QSlider* createVolumeSlider(int value, QWidget* parent) {
+    auto* slider = new QSlider(Qt::Horizontal, parent);
+    slider->setRange(0, 100);
+    slider->setValue(value);
+    slider->setFixedWidth(420);
+    return slider;
+}
+}  // namespace
+
+SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent): BaseScreen(parent) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
-    // 2. Layout Principal
-    QVBoxLayout* mainLayout = new QVBoxLayout(this);
+    auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(40, 40, 40, 40);
-
-    // Espacio reservado para los toggles/controles centrales
     mainLayout->addStretch();
 
-    // 3. Botón Volver posicionado abajo a la derecha
+    auto* controlsLayout = new QVBoxLayout();
+    controlsLayout->setAlignment(Qt::AlignCenter);
+    controlsLayout->setSpacing(18);
+
+    auto* musicLabel = createVolumeLabel("Volumen de música", this);
+    auto* musicValue =
+            createVolumeLabel(QString::number(audioManager.getMusicVolume()) + "%", this);
+    auto* musicSlider = createVolumeSlider(audioManager.getMusicVolume(), this);
+
+    auto* soundLabel = createVolumeLabel("Volumen de efectos", this);
+    auto* soundValue =
+            createVolumeLabel(QString::number(audioManager.getSoundVolume()) + "%", this);
+    auto* soundSlider = createVolumeSlider(audioManager.getSoundVolume(), this);
+
+    controlsLayout->addWidget(musicLabel, 0, Qt::AlignCenter);
+    controlsLayout->addWidget(musicSlider, 0, Qt::AlignCenter);
+    controlsLayout->addWidget(musicValue, 0, Qt::AlignCenter);
+    controlsLayout->addSpacing(18);
+    controlsLayout->addWidget(soundLabel, 0, Qt::AlignCenter);
+    controlsLayout->addWidget(soundSlider, 0, Qt::AlignCenter);
+    controlsLayout->addWidget(soundValue, 0, Qt::AlignCenter);
+
+    connect(musicSlider, &QSlider::valueChanged, this, [&audioManager, musicValue](int value) {
+        audioManager.setMusicVolume(static_cast<std::uint8_t>(value));
+        musicValue->setText(QString::number(value) + "%");
+    });
+    connect(soundSlider, &QSlider::valueChanged, this, [&audioManager, soundValue](int value) {
+        audioManager.setSoundVolume(static_cast<std::uint8_t>(value));
+        soundValue->setText(QString::number(value) + "%");
+    });
+
+    mainLayout->addLayout(controlsLayout);
+    mainLayout->addStretch();
     addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
 }

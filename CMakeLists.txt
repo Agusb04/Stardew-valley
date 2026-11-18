@@ -164,6 +164,7 @@ if(TALLER_CLIENT)
         PRIVATE
         taller_common
         SDL2pp::SDL2pp
+        SDL2_mixer::SDL2_mixer-static
         ${QT_LIBRARIES}
     )
 endif()

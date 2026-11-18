@@ -3,6 +3,8 @@ target_include_directories(taller_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_sources(taller_client
     PRIVATE
     main.cpp
+    audio/AudioManager.cpp
+    audio/AudioManager.h
     network/ClientProtocol.cpp
     network/ClientProtocol.h
     network/NetworkClient.cpp

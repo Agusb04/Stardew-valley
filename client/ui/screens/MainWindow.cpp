@@ -6,6 +6,7 @@
 #include <QStackedWidget>
 #include <utility>
 
+#include "client/audio/AudioManager.h"
 #include "common/constants/lobby/GameResultCode.h"
 #include "common/constants/lobby/LobbyTexts.h"
 #include "ui/screens/game/InGameScreen.h"
@@ -44,7 +45,7 @@ QString describeError(GameResultCode code) {
 }
 }  // namespace MainWindowConstants
 
-MainWindow::MainWindow(ServerConnection& connection, QWidget* parent):
+MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager, QWidget* parent):
         QMainWindow(parent), connection(connection), stackedWidget(new QStackedWidget(this)) {
     setWindowTitle("Stardew Valley - Lobby");
 
@@ -63,7 +64,7 @@ MainWindow::MainWindow(ServerConnection& connection, QWidget* parent):
 
     registerScreen(ScreenType::MainMenu, new MainMenuScreen(this));
     registerScreen(ScreenType::Lobby, lobbyScreen);
-    registerScreen(ScreenType::Settings, new SettingsScreen(this));
+    registerScreen(ScreenType::Settings, new SettingsScreen(audioManager, this));
     registerScreen(ScreenType::CreateGame, characterScreen);
     registerScreen(ScreenType::InGame, inGameScreen);
 
