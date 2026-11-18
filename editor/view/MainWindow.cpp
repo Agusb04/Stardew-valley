@@ -38,6 +38,7 @@
 #include "common/map/MapValidator.h"
 #include "common/map/SpritePlacement.h"
 #include "common/map/TileSheets.h"
+#include "common/map/ZoneCatalog.h"
 #include "editor/controller/NewWorld.h"
 #include "editor/controller/SpriteTools.h"
 #include "editor/controller/Tools.h"
@@ -46,6 +47,7 @@
 #include "editor/view/TileAtlas.h"
 #include "editor/view/TilePalette.h"
 #include "editor/view/Tileset.h"
+#include "editor/view/WorldMapView.h"
 #include "editor/view/ZoneView.h"
 
 namespace {
@@ -55,6 +57,15 @@ namespace {
 const char* const OBJECT_TILESET_FILE = "Farm/Environment/objects_01_16x16.png";
 
 bool sameZone(const ZoneId& a, const ZoneId& b) { return a.zone == b.zone && a.level == b.level; }
+
+// El título de la pestaña de una zona (y su nombre en la lista de destinos): el nombre del catálogo
+// con la inicial en mayúscula, y entre paréntesis si es exterior o interior.
+QString zoneTabTitle(const ZoneInfo& info) {
+    QString title = QString::fromStdString(info.label);
+    title[0] = title[0].toUpper();
+    return title + (info.kind == ZoneKind::OUTDOOR ? QStringLiteral(" (exterior)") :
+                                                     QStringLiteral(" (interior)"));
+}
 
 // Busca la carpeta "assets". CMake la copia al lado del ejecutable; si no está ahí, se prueba en la
 // carpeta desde donde se lanzó el programa. Devuelve vacío si no la encuentra.
@@ -367,7 +378,7 @@ void MainWindow::createToolBar() {
                 std::optional<Destination> destination;
                 const bool linksSomewhere = sprite->createsMarker == MarkerType::DOOR ||
                                             sprite->createsMarker == MarkerType::STAIRS;
-                if (linksSomewhere && !sprite->doorLeadsTo.has_value()) {
+                if (linksSomewhere && !sprite->leadsToBuilding) {
                     destination = askDestination(*sprite);
                     if (!destination.has_value()) {
                         return nullptr;  // el usuario canceló: no se coloca nada
@@ -469,10 +480,17 @@ void MainWindow::showMap(WorldMap map, const QString& path) {
         delete old;
     }
     zoneTabs.clear();
-    addZoneTab(QStringLiteral("Granja"), ZoneId{MapZone::FARM, 0});
-    addZoneTab(QStringLiteral("Cabaña"), ZoneId{MapZone::CABIN, 0});
-    addZoneTab(QStringLiteral("Mercado"), ZoneId{MapZone::TOWN_MARKET, 0});
-    addZoneTab(QStringLiteral("Centro comunitario"), ZoneId{MapZone::COMMUNITY_CENTER, 0});
+
+    // La primera pestaña es el mapa mundi. Las viejas se borraron arriba, junto con la vista vieja.
+    worldView = new WorldMapView();  // el QTabWidget se queda con la vista y la borra al cerrar
+    tabs->addTab(worldView, QStringLiteral("Mapa mundi"));
+    connect(worldView, &WorldMapView::zoneActivated, this,
+            [this](MapZone zone) { onZoneActivated(zone); });
+
+    // Una pestaña por zona del catálogo (las exteriores primero) y una por nivel de la mazmorra.
+    for (const ZoneInfo& info: zoneCatalog()) {
+        addZoneTab(zoneTabTitle(info), ZoneId{info.type, 0});
+    }
     for (size_t level = 1; level <= dungeonLevels; ++level) {
         addZoneTab(QStringLiteral("Mazmorra %1").arg(level),
                    ZoneId{MapZone::DUNGEON, static_cast<uint8_t>(level)});
@@ -589,6 +607,15 @@ void MainWindow::addZoneTab(const QString& title, const ZoneId& id) {
     connect(view, &ZoneView::strokeFinished, this, [this]() { onStrokeFinished(); });
 }
 
+void MainWindow::onZoneActivated(MapZone zone) {
+    for (const ZoneTab& tab: zoneTabs) {
+        if (tab.id.zone == zone && tab.id.level == 0) {
+            tabs->setCurrentWidget(tab.view);
+            return;
+        }
+    }
+}
+
 void MainWindow::redrawZone(const ZoneId& id) {
     const Zone* zone = editor->map().findZone(id.zone, id.level);
     for (const ZoneTab& tab: zoneTabs) {
@@ -668,11 +695,12 @@ void MainWindow::onStrokeFinished() {
 std::optional<Destination> MainWindow::askDestination(const SpriteDefinition& sprite) {
     // La lista de destinos posibles: el texto que ve el usuario y, en paralelo, la zona que
     // representa cada texto.
-    QStringList names = {QStringLiteral("La granja"), QStringLiteral("La cabaña"),
-                         QStringLiteral("El mercado"), QStringLiteral("El centro comunitario")};
-    std::vector<ZoneId> zones = {ZoneId{MapZone::FARM, 0}, ZoneId{MapZone::CABIN, 0},
-                                 ZoneId{MapZone::TOWN_MARKET, 0},
-                                 ZoneId{MapZone::COMMUNITY_CENTER, 0}};
+    QStringList names;
+    std::vector<ZoneId> zones;
+    for (const ZoneInfo& info: zoneCatalog()) {
+        names.append(zoneTabTitle(info));
+        zones.push_back(ZoneId{info.type, 0});
+    }
     const size_t dungeonLevels = editor->map().dungeon.size();
     for (size_t level = 1; level <= dungeonLevels; ++level) {
         names.append(QStringLiteral("Mazmorra, nivel %1").arg(level));
@@ -824,6 +852,11 @@ void MainWindow::updateActions() {
                         .arg(file, editor->isModified() ? QStringLiteral(" *") : QString());
     }
     setWindowTitle(title);
+
+    // Cada cambio, deshacer o rehacer pasa por acá: el mapa mundi se vuelve a dibujar con lo nuevo.
+    if (editor.has_value() && worldView != nullptr) {
+        worldView->showWorld(editor->map());
+    }
 
     updateProblems();
 }

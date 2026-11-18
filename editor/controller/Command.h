@@ -2,8 +2,8 @@
 
 #include "common/map/MapData.h"
 
-// Identifica una zona del mapa: su tipo (FARM, CABIN, TOWN_MARKET, COMMUNITY_CENTER o DUNGEON) y
-// el nivel.
+// Identifica una zona del mapa: su tipo (uno de los de ZoneCatalog.h, o DUNGEON) y el nivel (0 si
+// no es de la mazmorra).
 using ZoneId = Destination;
 
 class Command {

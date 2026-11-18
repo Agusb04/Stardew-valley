@@ -72,7 +72,7 @@ std::vector<SpriteDefinition> buildCatalog() {
                                         "Farm/Environment/House.png", 148, 3, 72, 95);
     cabin.doorCellX = 3;  // la puerta está a ~48 píxeles del borde izquierdo, abajo de todo
     cabin.doorCellY = cabin.heightCells - 1;
-    cabin.doorLeadsTo = MapZone::CABIN;
+    cabin.leadsToBuilding = true;
     cabin.isCabin = true;
     sprites.push_back(cabin);
 
@@ -83,7 +83,8 @@ std::vector<SpriteDefinition> buildCatalog() {
                        "Market/World/StradewValley/PelicanTown_Buildings.png", 80, 176, 160, 144);
     market.doorCellX = 5;  // la puerta de vidrio está en el medio, abajo de todo
     market.doorCellY = market.heightCells - 1;
-    market.doorLeadsTo = MapZone::TOWN_MARKET;
+    market.leadsToBuilding = true;
+    market.isCabin = true;
     sprites.push_back(market);
 
     SpriteDefinition center =
@@ -91,7 +92,8 @@ std::vector<SpriteDefinition> buildCatalog() {
                        "Market/World/StradewValley/PelicanTown_Buildings.png", 192, 640, 192, 160);
     center.doorCellX = 6;  // las puertas verdes están en el centro, abajo de todo
     center.doorCellY = center.heightCells - 1;
-    center.doorLeadsTo = MapZone::COMMUNITY_CENTER;
+    center.leadsToBuilding = true;
+    center.isCabin = true;
     sprites.push_back(center);
 
     // Dos cabañas más, de la hoja de cabañas: tiene 3 columnas de 80 px y filas de 112 px, y cada
@@ -103,7 +105,7 @@ std::vector<SpriteDefinition> buildCatalog() {
                                            cabins, 160, 0, 80, 112);
     logCabin.doorCellX = 2;
     logCabin.doorCellY = logCabin.heightCells - 1;
-    logCabin.doorLeadsTo = MapZone::CABIN;
+    logCabin.leadsToBuilding = true;
     logCabin.isCabin = true;
     sprites.push_back(logCabin);
 
@@ -111,9 +113,36 @@ std::vector<SpriteDefinition> buildCatalog() {
                                              C::BUILDINGS, cabins, 160, 112, 80, 112);
     greenCabin.doorCellX = 2;
     greenCabin.doorCellY = greenCabin.heightCells - 1;
-    greenCabin.doorLeadsTo = MapZone::CABIN;
+    greenCabin.leadsToBuilding = true;
     greenCabin.isCabin = true;
     sprites.push_back(greenCabin);
+
+    // Los edificios de los comerciantes, de la misma hoja del pueblo que la tienda de arriba. Los
+    // rectángulos se midieron a mano sobre la imagen. La puerta está en la fila de abajo.
+    const char* const town = "Market/World/StradewValley/PelicanTown_Buildings.png";
+    SpriteDefinition carpenter = makeSprite("shop_carpenter", "Casa de madera (carpintería)",
+                                            C::BUILDINGS, town, 0, 0, 127, 140);
+    carpenter.doorCellX = 1;  // la puerta roja está a la izquierda
+    carpenter.doorCellY = carpenter.heightCells - 1;
+    carpenter.leadsToBuilding = true;
+    carpenter.isCabin = true;
+    sprites.push_back(carpenter);
+
+    SpriteDefinition brickHouse = makeSprite("shop_brick_house", "Casa de ladrillo (taberna)",
+                                             C::BUILDINGS, town, 240, 176, 112, 140);
+    brickHouse.doorCellX = 5;  // la puerta de madera está a la derecha, abajo
+    brickHouse.doorCellY = brickHouse.heightCells - 1;
+    brickHouse.leadsToBuilding = true;
+    brickHouse.isCabin = true;
+    sprites.push_back(brickHouse);
+
+    SpriteDefinition blacksmith = makeSprite("shop_blacksmith", "Herrería de piedra", C::BUILDINGS,
+                                             town, 400, 2, 80, 128);
+    blacksmith.doorCellX = 3;  // la puerta de madera está a la derecha
+    blacksmith.doorCellY = blacksmith.heightCells - 1;
+    blacksmith.leadsToBuilding = true;
+    blacksmith.isCabin = true;
+    sprites.push_back(blacksmith);
 
     // ---- Árboles (cada uno es un archivo suelto) ----
     sprites.push_back(

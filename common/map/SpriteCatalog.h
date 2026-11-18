@@ -66,20 +66,23 @@ struct SpriteDefinition {
 
     bool hasDoor() const { return doorCellX >= 0 && doorCellY >= 0; }
 
-    // Para edificios con puerta: a qué zona lleva esa puerta. Al colocar el edificio, el editor
-    // crea solo el marcador de la puerta con este destino.
-    std::optional<MapZone> doorLeadsTo;
+    // Para edificios con puerta: la puerta entra al interior del edificio de la zona donde se coloca
+    // (la cabaña de los jugadores en la granja, la cabaña de Pierre en la zona de Pierre...). Ese
+    // interior lo dice el catálogo de zonas (ZoneInfo::building), no el sprite. Al colocar el
+    // edificio, el editor crea solo el marcador de la puerta con ese destino.
+    bool leadsToBuilding = false;
 
     // Para sprites que representan un marcador del mapa (una puerta, una escalera, una cama o un
     // comerciante): el marcador que se crea solo al colocar el sprite. Las puertas y escaleras
-    // sueltas no saben a dónde llevan (doorLeadsTo vacío): el editor se lo pregunta al usuario al
-    // colocarlas. Una puerta o escalera tiene también doorCellX/doorCellY, la celda de abajo de su
+    // sueltas no saben a dónde llevan (leadsToBuilding en false): el editor se lo pregunta al
+    // usuario al colocarlas. Una puerta o escalera tiene también doorCellX/doorCellY, la celda de abajo de su
     // dibujo, que es donde queda el marcador y la que necesita espacio libre enfrente.
     std::optional<MarkerType> createsMarker;
     std::optional<NpcType> npcType;  // si createsMarker es NPC: cuál de los comerciantes
 
-    // Es una cabaña: al colocarla, el editor también crea el marcador que dice dónde está la cabaña
-    // de los jugadores (en la esquina de arriba a la izquierda de su huella).
+    // Es el edificio de una zona exterior (una cabaña, la tienda, el centro comunitario): al
+    // colocarlo, el editor también crea el marcador que dice dónde está el edificio (en la esquina
+    // de arriba a la izquierda de su huella).
     bool isCabin = false;
 };
 

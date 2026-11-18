@@ -21,6 +21,7 @@ struct SpriteDefinition;
 class QTabWidget;
 class QToolBar;
 class TilePalette;
+class WorldMapView;
 class SpriteImages;
 class TileAtlas;
 class Tileset;
@@ -117,6 +118,9 @@ private:
 
     // Vuelve a dibujar la zona indicada con los datos actuales del mapa.
     void redrawZone(const ZoneId& id);
+
+    // Doble click en una zona del mapa mundi: abre la pestaña de esa zona.
+    void onZoneActivated(MapZone zone);
 
     // El usuario apretó el botón del mouse en la celda (x, y) de la zona: empieza una pasada.
     void onCellClicked(const ZoneId& id, int x, int y);
@@ -216,4 +220,5 @@ private:
     // ningún mapa abierto (la caja está vacía hasta que se abre uno).
     std::optional<MapEditor> editor;
     std::vector<ZoneTab> zoneTabs;
+    WorldMapView* worldView = nullptr;  // la primera pestaña: el mapa mundi (no está en zoneTabs)
 };

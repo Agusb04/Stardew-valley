@@ -17,6 +17,7 @@ target_sources(taller_editor
     view/TileAtlas.cpp
     view/TilePalette.cpp
     view/Tileset.cpp
+    view/WorldMapView.cpp
     view/ZoneView.cpp
     PUBLIC
     # .h files
@@ -38,5 +39,6 @@ target_sources(taller_editor
     view/TileAtlas.h
     view/TilePalette.h
     view/Tileset.h
+    view/WorldMapView.h
     view/ZoneView.h
     )

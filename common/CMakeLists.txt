@@ -7,6 +7,8 @@ target_sources(taller_common
     map/SpriteCatalog.cpp
     map/SpritePlacement.cpp
     map/TileSheets.cpp
+    map/WorldLayout.cpp
+    map/ZoneCatalog.cpp
     commands/GameCommandFactory.cpp
     commands/action/AttackCommand.cpp
     commands/action/CollectAnimalProductCommand.cpp
@@ -112,4 +114,6 @@ target_sources(taller_common
     map/SpriteCatalog.h
     map/SpritePlacement.h
     map/TileSheets.h
+    map/WorldLayout.h
+    map/ZoneCatalog.h
 )
