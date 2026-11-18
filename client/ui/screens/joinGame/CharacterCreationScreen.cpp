@@ -9,11 +9,12 @@
 #include "client/ui/screens/joinGame/ValueSelectorWidget.h"
 #include "client/ui/utils/SpriteLineEdit.h"
 #include "client/ui/utils/SpriteUtils.h"
+#include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/ui/SpritesSizes.h"
 #include "common/constants/ui/UIConstants.h"
 
 namespace CreateGameScreenConstants {
-constexpr int_fast64_t MAX_LENGTH_NAME = 20;
+constexpr int_fast64_t MAX_LENGTH_NAME = ProtocolLimits::MAX_PLAYER_NAME_LENGTH;
 constexpr int MIN_PLAYERS = 1;
 constexpr int MAX_PLAYERS = 8;
 constexpr int DEFAULT_PLAYERS = 4;

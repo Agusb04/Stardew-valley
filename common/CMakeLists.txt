@@ -64,6 +64,7 @@ target_sources(taller_common
     constants/lobby/JoinGameResult.h
     constants/lobby/LobbyResponses.h
     constants/lobby/LobbyTexts.h
+    constants/lobby/ProtocolLimits.h
     constants/model/AnimalType.h
     constants/model/BundleId.h
     constants/model/CheatCode.h
