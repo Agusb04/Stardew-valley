@@ -60,7 +60,7 @@ MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager,
 
     lobbyScreen = new LobbyScreen(this);
     inGameScreen = new InGameScreen(this);
-    auto* characterScreen = new CharacterCreationScreen(this);
+    auto* characterScreen = new CharacterCreationScreen(audioManager, this);
 
     registerScreen(ScreenType::MainMenu, new MainMenuScreen(this));
     registerScreen(ScreenType::Lobby, lobbyScreen);

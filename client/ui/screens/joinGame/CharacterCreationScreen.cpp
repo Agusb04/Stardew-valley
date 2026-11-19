@@ -5,6 +5,7 @@
 #include <QVBoxLayout>
 #include <vector>
 
+#include "client/audio/AudioManager.h"
 #include "client/ui/screens/buttons/SpriteButton.h"
 #include "client/ui/screens/joinGame/ValueSelectorWidget.h"
 #include "client/ui/utils/SpriteLineEdit.h"
@@ -18,6 +19,7 @@ constexpr int_fast64_t MAX_LENGTH_NAME = ProtocolLimits::MAX_PLAYER_NAME_LENGTH;
 constexpr int MIN_PLAYERS = 1;
 constexpr int MAX_PLAYERS = 8;
 constexpr int DEFAULT_PLAYERS = 4;
+constexpr const char* SELECTOR_CLICK_SOUND = "assets/Audio/SFX/selector_click.wav";
 }  // namespace CreateGameScreenConstants
 
 // Lista de índices válidos (no transparentes) en la textura Hairstyles.png
@@ -27,7 +29,8 @@ const std::vector<int> CharacterCreationScreen::VALID_HAIR_STYLES = {
         44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,  62,  64, 65, 66,
         67, 68, 69, 70, 71, 80, 81, 82, 83, 84, 85, 86, 87, 96, 97, 98, 99, 101, 102, 103};
 
-CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(parent) {
+CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWidget* parent):
+        BaseScreen(parent), audioManager(audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     // 1. Campo de texto para el Nombre
@@ -45,22 +48,27 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
             new ValueSelectorWidget("Accesorio:", TOTAL_ACCESSORIES, config.accessoryIndex, this);
 
     connect(hairSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
         config.hairIndex = val;
         updatePreview();
     });
     connect(shirtSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
         config.shirtIndex = val;
         updatePreview();
     });
     connect(pantsSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
         config.pantsIndex = val;
         updatePreview();
     });
     connect(hatSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
         config.hatIndex = val;
         updatePreview();
     });
     connect(accessorySelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
         config.accessoryIndex = val;
         updatePreview();
     });

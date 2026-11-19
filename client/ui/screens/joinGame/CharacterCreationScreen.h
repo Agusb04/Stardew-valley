@@ -10,6 +10,7 @@
 #include "character/CharacterRenderer.h"
 #include "ui/screens/BaseScreen.h"
 
+class AudioManager;
 class SpriteLineEdit;
 class SpriteButton;
 class ValueSelectorWidget;
@@ -18,7 +19,7 @@ class CharacterCreationScreen: public BaseScreen {
     Q_OBJECT
 
 public:
-    explicit CharacterCreationScreen(QWidget* parent = nullptr);
+    explicit CharacterCreationScreen(AudioManager& audioManager, QWidget* parent = nullptr);
     ~CharacterCreationScreen() override = default;
 
     void onEnter() override;
@@ -39,6 +40,7 @@ private:
 
     CharacterConfig config;
     CharacterRenderer renderer;
+    AudioManager& audioManager;
 
     // UI Controls
     SpriteLineEdit* nameInput = nullptr;
