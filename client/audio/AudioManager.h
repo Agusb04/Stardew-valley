@@ -11,6 +11,20 @@
 
 enum class MusicTrack { STARTUP };
 
+enum class SoundEffect {
+    UI_CLICK,
+    SELECT_SLOT,
+    TOOL_USE,
+    WATERING_CAN,
+    PLANT_CROP,
+    HARVEST_CROP,
+    ATTACK,
+    COLLECT_ANIMAL_PRODUCT,
+    GIFT,
+    DONATE,
+    END_DAY
+};
+
 class AudioManager {
 public:
     explicit AudioManager(const AudioConfig& config);
@@ -23,6 +37,7 @@ public:
 
     void playMusic(MusicTrack track);
     void stopMusic();
+    void playSound(SoundEffect effect);
     void playSound(const std::string& path);
     void playUiClick();
 
@@ -35,6 +50,7 @@ public:
 
 private:
     static std::string startupMusicPath();
+    static const char* soundEffectPath(SoundEffect effect);
 
     Mix_Music* loadMusic(const std::string& path);
     Mix_Chunk* loadSound(const std::string& path);

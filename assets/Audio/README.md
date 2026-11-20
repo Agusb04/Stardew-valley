@@ -15,12 +15,34 @@ El volumen puede modificarse en tiempo de ejecución desde Settings.
 
 ## Efectos
 
-Los próximos efectos se pueden agregar en `assets/Audio/SFX/`. `AudioManager::playSound()` ya permite reproducir un archivo desde esa carpeta y respeta `audio.sound_volume`.
-## Efectos de selección de personaje
+Los efectos se reproducen mediante `AudioManager` y respetan `audio.sound_volume`.
+`SoundEffect` centraliza los nombres esperados para evitar rutas repetidas por el cliente.
 
-Para reproducir un efecto al usar las flechas de Peinado, Camisa, Pantalón, Sombrero o Accesorio, colocar un archivo WAV válido en:
+El efecto de UI ya existente es:
 
-`assets/Audio/SFX/selector_click.wav`
+- `selector_click.wav`: botones, flechas y demás interacciones de interfaz.
+
+## Catálogo de gameplay preparado
+
+Estos nombres quedan reservados para las acciones de gameplay que el servidor ya implementa o tiene avanzadas. Los archivos WAV pueden incorporarse cuando se conecte la vista jugable y el input del cliente:
+
+- `select_slot.wav`: cambiar el slot activo del inventario.
+- `tool_use.wav`: uso genérico de una herramienta.
+- `watering_can.wav`: uso específico de la regadera.
+- `plant_crop.wav`: plantar un cultivo.
+- `harvest_crop.wav`: cosechar un cultivo.
+- `attack.wav`: ataque del jugador.
+- `collect_animal_product.wav`: recoger un producto animal.
+- `gift.wav`: ofrecer/confirmar un regalo.
+- `donate.wav`: donar un ítem o dinero al centro comunitario.
+- `end_day.wav`: comenzar/cerrar el fin de día.
+
+No se incluyen WAV vacíos ni placeholders: si un archivo todavía no existe, `AudioManager` informa la ruta faltante y el cliente continúa funcionando.
+
+Ejemplo de uso futuro:
+
+```cpp
+ audioManager.playSound(SoundEffect::ATTACK);
+```
 
 El volumen se controla con `sound_volume` y con el slider de efectos de sonido de Settings.
-

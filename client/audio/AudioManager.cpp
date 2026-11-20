@@ -94,6 +94,8 @@ void AudioManager::stopMusic() {
     }
 }
 
+void AudioManager::playSound(SoundEffect effect) { playSound(soundEffectPath(effect)); }
+
 void AudioManager::playSound(const std::string& path) {
     if (!available) {
         return;
@@ -110,7 +112,7 @@ void AudioManager::playSound(const std::string& path) {
     }
 }
 
-void AudioManager::playUiClick() { playSound("assets/Audio/SFX/selector_click.wav"); }
+void AudioManager::playUiClick() { playSound(SoundEffect::UI_CLICK); }
 
 void AudioManager::setMusicVolume(std::uint8_t volume) {
     musicVolume = std::min<std::uint8_t>(volume, 100);
@@ -137,6 +139,35 @@ std::string AudioManager::startupMusicPath() {
         }
     }
     return {};
+}
+
+const char* AudioManager::soundEffectPath(SoundEffect effect) {
+    switch (effect) {
+        case SoundEffect::UI_CLICK:
+            return "assets/Audio/SFX/selector_click.wav";
+        case SoundEffect::SELECT_SLOT:
+            return "assets/Audio/SFX/select_slot.wav";
+        case SoundEffect::TOOL_USE:
+            return "assets/Audio/SFX/tool_use.wav";
+        case SoundEffect::WATERING_CAN:
+            return "assets/Audio/SFX/watering_can.wav";
+        case SoundEffect::PLANT_CROP:
+            return "assets/Audio/SFX/plant_crop.wav";
+        case SoundEffect::HARVEST_CROP:
+            return "assets/Audio/SFX/harvest_crop.wav";
+        case SoundEffect::ATTACK:
+            return "assets/Audio/SFX/attack.wav";
+        case SoundEffect::COLLECT_ANIMAL_PRODUCT:
+            return "assets/Audio/SFX/collect_animal_product.wav";
+        case SoundEffect::GIFT:
+            return "assets/Audio/SFX/gift.wav";
+        case SoundEffect::DONATE:
+            return "assets/Audio/SFX/donate.wav";
+        case SoundEffect::END_DAY:
+            return "assets/Audio/SFX/end_day.wav";
+    }
+
+    return "";
 }
 
 Mix_Music* AudioManager::loadMusic(const std::string& path) {
