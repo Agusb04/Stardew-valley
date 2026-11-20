@@ -40,8 +40,6 @@ private:
 
     CharacterConfig config;
     CharacterRenderer renderer;
-    AudioManager& audioManager;
-
     // UI Controls
     SpriteLineEdit* nameInput = nullptr;
     QLabel* previewLabel = nullptr;

@@ -24,6 +24,7 @@ public:
     void playMusic(MusicTrack track);
     void stopMusic();
     void playSound(const std::string& path);
+    void playUiClick();
 
     void setMusicVolume(std::uint8_t volume);
     void setSoundVolume(std::uint8_t volume);

@@ -110,6 +110,8 @@ void AudioManager::playSound(const std::string& path) {
     }
 }
 
+void AudioManager::playUiClick() { playSound("assets/Audio/SFX/selector_click.wav"); }
+
 void AudioManager::setMusicVolume(std::uint8_t volume) {
     musicVolume = std::min<std::uint8_t>(volume, 100);
     if (available) {

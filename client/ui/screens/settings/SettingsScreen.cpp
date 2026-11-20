@@ -25,7 +25,8 @@ QSlider* createVolumeSlider(int value, QWidget* parent) {
 }
 }  // namespace
 
-SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent): BaseScreen(parent) {
+SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
+        BaseScreen(parent, &audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     auto* mainLayout = new QVBoxLayout(this);
@@ -36,21 +37,23 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent): Bas
     controlsLayout->setAlignment(Qt::AlignCenter);
     controlsLayout->setSpacing(18);
 
-    auto* musicLabel = createVolumeLabel("Volumen de música", this);
     auto* musicValue =
             createVolumeLabel(QString::number(audioManager.getMusicVolume()) + "%", this);
-    auto* musicSlider = createVolumeSlider(audioManager.getMusicVolume(), this);
 
-    auto* soundLabel = createVolumeLabel("Volumen de efectos", this);
+    auto* musicSlider = createVolumeSlider(audioManager.getMusicVolume(), this);
+    musicSlider->setObjectName("musicVolumeSlider");
+
     auto* soundValue =
             createVolumeLabel(QString::number(audioManager.getSoundVolume()) + "%", this);
-    auto* soundSlider = createVolumeSlider(audioManager.getSoundVolume(), this);
 
-    controlsLayout->addWidget(musicLabel, 0, Qt::AlignCenter);
+    auto* soundSlider = createVolumeSlider(audioManager.getSoundVolume(), this);
+    soundSlider->setObjectName("soundVolumeSlider");
+
+    controlsLayout->addWidget(createVolumeLabel("Volumen de música", this), 0, Qt::AlignCenter);
     controlsLayout->addWidget(musicSlider, 0, Qt::AlignCenter);
     controlsLayout->addWidget(musicValue, 0, Qt::AlignCenter);
     controlsLayout->addSpacing(18);
-    controlsLayout->addWidget(soundLabel, 0, Qt::AlignCenter);
+    controlsLayout->addWidget(createVolumeLabel("Volumen de efectos", this), 0, Qt::AlignCenter);
     controlsLayout->addWidget(soundSlider, 0, Qt::AlignCenter);
     controlsLayout->addWidget(soundValue, 0, Qt::AlignCenter);
 

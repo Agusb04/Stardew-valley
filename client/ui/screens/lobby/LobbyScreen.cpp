@@ -6,6 +6,7 @@
 #include <QVBoxLayout>
 #include <vector>
 
+#include "client/audio/AudioManager.h"
 #include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
@@ -18,7 +19,8 @@ constexpr int MAX_LENGTH_INVITE_CODE = ProtocolLimits::MAX_INVITE_CODE_LENGTH;
 constexpr int GAMES_LIST_MAX_WIDTH = 520;
 }  // namespace LobbyScreenConstants
 
-LobbyScreen::LobbyScreen(QWidget* parent): BaseScreen(parent) {
+LobbyScreen::LobbyScreen(AudioManager& audioManager, QWidget* parent):
+        BaseScreen(parent, &audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     nameInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, this);
@@ -68,7 +70,10 @@ LobbyScreen::LobbyScreen(QWidget* parent): BaseScreen(parent) {
 
     connect(joinButton, &QPushButton::clicked, this, &LobbyScreen::joinGame);
     connect(codeInput, &QLineEdit::returnPressed, this, &LobbyScreen::joinGame);
-    connect(refreshButton, &QPushButton::clicked, this, &LobbyScreen::refreshRequested);
+    connect(refreshButton, &QPushButton::clicked, this, [this]() {
+        playUiClick();
+        emit refreshRequested();
+    });
 }
 
 void LobbyScreen::onEnter() {
@@ -89,6 +94,7 @@ void LobbyScreen::setGames(const std::vector<GameInfo>& games) {
 }
 
 void LobbyScreen::joinGame() {
+    playUiClick();
     const QString playerName = nameInput->text().trimmed();
     nameInput->setErrorState(playerName.isEmpty());
 

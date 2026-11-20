@@ -7,11 +7,13 @@
 #include <QSize>
 #include <QVBoxLayout>
 
+#include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteUtils.h"
 
-MainMenuScreen::MainMenuScreen(QWidget* parent): BaseScreen(parent) {
+MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
+        BaseScreen(parent, &audioManager) {
     // 1. Fondo de la pantalla
     QPixmap bg(UIPaths::MAIN_MENU_BG);
     QPixmap dayBackground = bg.copy(0, 0, bg.width(), bg.height() / 2);
@@ -98,14 +100,27 @@ MainMenuScreen::MainMenuScreen(QWidget* parent): BaseScreen(parent) {
     connect(settingsButton, &QPushButton::clicked, this, &MainMenuScreen::showSettings);
 }
 
-void MainMenuScreen::newGame() { emit requestScreenChange(ScreenType::CreateGame); }
+void MainMenuScreen::newGame() {
+    playUiClick();
+    emit requestScreenChange(ScreenType::CreateGame);
+}
 
-void MainMenuScreen::showLobby() { emit requestScreenChange(ScreenType::Lobby); }
+void MainMenuScreen::showLobby() {
+    playUiClick();
+    emit requestScreenChange(ScreenType::Lobby);
+}
 
 void MainMenuScreen::openEditor() {
+    playUiClick();
     // emit requestScreenChange(ScreenType::Editor);
 }
 
-void MainMenuScreen::showSettings() { emit requestScreenChange(ScreenType::Settings); }
+void MainMenuScreen::showSettings() {
+    playUiClick();
+    emit requestScreenChange(ScreenType::Settings);
+}
 
-void MainMenuScreen::exitApp() { emit requestExitApp(); }
+void MainMenuScreen::exitApp() {
+    playUiClick();
+    emit requestExitApp();
+}

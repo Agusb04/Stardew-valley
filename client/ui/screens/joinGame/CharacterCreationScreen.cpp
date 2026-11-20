@@ -19,7 +19,6 @@ constexpr int_fast64_t MAX_LENGTH_NAME = ProtocolLimits::MAX_PLAYER_NAME_LENGTH;
 constexpr int MIN_PLAYERS = 1;
 constexpr int MAX_PLAYERS = 8;
 constexpr int DEFAULT_PLAYERS = 4;
-constexpr const char* SELECTOR_CLICK_SOUND = "assets/Audio/SFX/selector_click.wav";
 }  // namespace CreateGameScreenConstants
 
 // Lista de índices válidos (no transparentes) en la textura Hairstyles.png
@@ -30,7 +29,7 @@ const std::vector<int> CharacterCreationScreen::VALID_HAIR_STYLES = {
         67, 68, 69, 70, 71, 80, 81, 82, 83, 84, 85, 86, 87, 96, 97, 98, 99, 101, 102, 103};
 
 CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWidget* parent):
-        BaseScreen(parent), audioManager(audioManager) {
+        BaseScreen(parent, &audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     // 1. Campo de texto para el Nombre
@@ -48,27 +47,27 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
             new ValueSelectorWidget("Accesorio:", TOTAL_ACCESSORIES, config.accessoryIndex, this);
 
     connect(hairSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
-        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
+        playUiClick();
         config.hairIndex = val;
         updatePreview();
     });
     connect(shirtSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
-        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
+        playUiClick();
         config.shirtIndex = val;
         updatePreview();
     });
     connect(pantsSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
-        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
+        playUiClick();
         config.pantsIndex = val;
         updatePreview();
     });
     connect(hatSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
-        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
+        playUiClick();
         config.hatIndex = val;
         updatePreview();
     });
     connect(accessorySelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
-        this->audioManager.playSound(CreateGameScreenConstants::SELECTOR_CLICK_SOUND);
+        playUiClick();
         config.accessoryIndex = val;
         updatePreview();
     });
@@ -79,6 +78,8 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
                               CreateGameScreenConstants::MAX_PLAYERS);
     maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
     maxPlayersInput->setPrefix("Jugadores máx.: ");
+    connect(maxPlayersInput, QOverload<int>::of(&QSpinBox::valueChanged), this,
+            [this](int) { playUiClick(); });
 
     // 3. Cuadro de Previsualización (con tamaño dinámico)
     previewLabel = new QLabel(this);
@@ -152,6 +153,7 @@ void CharacterCreationScreen::updatePreview() {
 QPixmap CharacterCreationScreen::generateCompositeSprite() { return renderer.compose(config); }
 
 void CharacterCreationScreen::confirm() {
+    playUiClick();
     config.name = nameInput->text().trimmed();
 
     if (config.name.isEmpty()) {

@@ -46,7 +46,10 @@ QString describeError(GameResultCode code) {
 }  // namespace MainWindowConstants
 
 MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager, QWidget* parent):
-        QMainWindow(parent), connection(connection), stackedWidget(new QStackedWidget(this)) {
+        QMainWindow(parent),
+        connection(connection),
+        audioManager(audioManager),
+        stackedWidget(new QStackedWidget(this)) {
     setWindowTitle("Stardew Valley - Lobby");
 
     stackedWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -58,11 +61,11 @@ MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager,
     resize(1280, 720);
     centerOnScreen();
 
-    lobbyScreen = new LobbyScreen(this);
+    lobbyScreen = new LobbyScreen(audioManager, this);
     inGameScreen = new InGameScreen(this);
     auto* characterScreen = new CharacterCreationScreen(audioManager, this);
 
-    registerScreen(ScreenType::MainMenu, new MainMenuScreen(this));
+    registerScreen(ScreenType::MainMenu, new MainMenuScreen(audioManager, this));
     registerScreen(ScreenType::Lobby, lobbyScreen);
     registerScreen(ScreenType::Settings, new SettingsScreen(audioManager, this));
     registerScreen(ScreenType::CreateGame, characterScreen);
@@ -170,11 +173,13 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
         default:
             return;
     }
+    audioManager.playUiClick();
     QMessageBox::warning(this, "Stardew Valley", MainWindowConstants::describeError(response.code));
 }
 
 void MainWindow::enterGame(const QString& playerName, const QString& description,
                            const QString& token) {
+    audioManager.playUiClick();
     inGame = true;
     gameDescription = description;
     sessionToken = token;
@@ -195,6 +200,7 @@ void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
 }
 
 void MainWindow::onConnectionLost(const QString& reason) {
+    audioManager.playUiClick();
     QMessageBox::critical(this, "Stardew Valley",
                           QString("Se perdió la conexión con el servidor: %1").arg(reason));
     close();

@@ -3,13 +3,14 @@
 
 #include "ui/screens/BaseScreen.h"
 
+class AudioManager;
 class SpriteButton;
 
 class MainMenuScreen: public BaseScreen {
     Q_OBJECT
 
 public:
-    explicit MainMenuScreen(QWidget* parent = nullptr);
+    explicit MainMenuScreen(AudioManager& audioManager, QWidget* parent = nullptr);
     ~MainMenuScreen() override = default;
 
 private slots:

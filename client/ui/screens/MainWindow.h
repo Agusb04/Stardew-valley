@@ -39,6 +39,7 @@ private:
     void enterGame(const QString& playerName, const QString& description, const QString& token);
 
     ServerConnection& connection;
+    AudioManager& audioManager;
     QStackedWidget* stackedWidget;
     QMap<ScreenType, BaseScreen*> screens;
     LobbyScreen* lobbyScreen = nullptr;

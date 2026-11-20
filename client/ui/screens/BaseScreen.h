@@ -13,11 +13,13 @@
 
 enum class ScreenType { MainMenu, Lobby, CreateGame, Settings, InGame };
 
+class AudioManager;
+
 class BaseScreen: public QWidget {
     Q_OBJECT
 
 public:
-    explicit BaseScreen(QWidget* parent = nullptr);
+    explicit BaseScreen(QWidget* parent = nullptr, AudioManager* audioManager = nullptr);
     virtual ~BaseScreen() = default;
 
     virtual void onEnter() {}
@@ -44,9 +46,11 @@ protected:
                                ScreenType targetScreen = ScreenType::MainMenu);
 
     void paintEvent(QPaintEvent* event) override;
+    void playUiClick();
 
 private:
     QPixmap backgroundPixmap;
+    AudioManager* audioManager = nullptr;
 };
 
 #endif  // BASESCREEN_H
