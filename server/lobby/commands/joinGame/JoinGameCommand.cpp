@@ -16,6 +16,8 @@ const char* messageFor(GameResultCode code) {
             return LobbyTexts::INVALID_SESSION;
         case GameResultCode::INVALID_INVITE_CODE:
             return LobbyTexts::INVALID_INVITE_CODE;
+        case GameResultCode::INVALID_MAP:
+            return LobbyTexts::INVALID_MAP;
         case GameResultCode::GAME_NOT_FOUND:
         case GameResultCode::OK:
             return LobbyTexts::GAME_NOT_FOUND;
@@ -31,8 +33,9 @@ LobbyCommandResponse JoinGameCommand::execute(Lobby& lobby) {
     if (result.code != GameResultCode::OK) {
         return LobbyCommandResponse{false,        result.code,  messageFor(result.code),
                                     std::nullopt, std::nullopt, std::nullopt,
-                                    std::nullopt};
+                                    std::nullopt, std::nullopt};
     }
-    return LobbyCommandResponse{true,         GameResultCode::OK, LobbyTexts::OK,     result.gameId,
-                                std::nullopt, std::nullopt,       result.sessionToken};
+    return LobbyCommandResponse{
+            true,         GameResultCode::OK,  LobbyTexts::OK, result.gameId, std::nullopt,
+            std::nullopt, result.sessionToken, std::nullopt,   clientId};
 }

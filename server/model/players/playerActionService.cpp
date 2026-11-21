@@ -97,7 +97,7 @@ bool PlayerActionService::plantCrop(uint16_t playerId, CropSpecies species) {
     }
 
     const MapPosition target = interactionTarget(*player);
-    if (!GameMap::isPositionWalkable(target) ||
+    if (!playerService.getMap().isPositionWalkable(target) ||
         !farm.plant(target.position.x, target.position.y, species)) {
         player->addItem(*seed);
         return false;
@@ -118,7 +118,8 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
 
     switch (tool) {
         case Tools::SHOVEL: {
-            if (mapPosition.zone != MapZone::FARM || !GameMap::isPositionWalkable(target) ||
+            if (mapPosition.zone != MapZone::FARM ||
+                !playerService.getMap().isPositionWalkable(target) ||
                 !farm.till(target.position.x, target.position.y)) {
                 return false;
             }
@@ -126,7 +127,8 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
             return true;
         }
         case Tools::WATERING_CAN: {
-            if (mapPosition.zone != MapZone::FARM || !GameMap::isPositionWalkable(target) ||
+            if (mapPosition.zone != MapZone::FARM ||
+                !playerService.getMap().isPositionWalkable(target) ||
                 !farm.water(target.position.x, target.position.y)) {
                 return false;
             }
@@ -140,7 +142,7 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
                 return false;
             }
 
-            if (!GameMap::isPositionWalkable(target)) {
+            if (!playerService.getMap().isPositionWalkable(target)) {
                 return false;
             }
 
@@ -187,7 +189,7 @@ bool PlayerActionService::harvestCrop(uint16_t playerId) {
     }
 
     const MapPosition target = interactionTarget(*player);
-    if (!GameMap::isPositionWalkable(target)) {
+    if (!playerService.getMap().isPositionWalkable(target)) {
         return false;
     }
 
@@ -216,7 +218,7 @@ bool PlayerActionService::collectAnimalProduct(uint16_t playerId) {
     }
 
     const MapPosition target = interactionTarget(*player);
-    if (!GameMap::isPositionWalkable(target)) {
+    if (!playerService.getMap().isPositionWalkable(target)) {
         return false;
     }
 

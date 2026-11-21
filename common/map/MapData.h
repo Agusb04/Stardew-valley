@@ -87,7 +87,8 @@ struct WorldMap {
     // exteriores y después las 6 interiores. Hay una por cada valor de MapZone del catálogo.
     std::vector<Zone> zones;
     std::vector<Zone> dungeon;  // el nivel N (desde 1) está en la posición N - 1
-    // Una posición por cada zona exterior. Las zonas interiores no se colocan: se entran por puerta.
+    // Una posición por cada zona exterior. Las zonas interiores no se colocan: se entran por
+    // puerta.
     std::vector<Placement> layout;
 
     // La zona de ese tipo y nivel, o nullptr si no existe. Fuera de la mazmorra el nivel es 0.
@@ -102,6 +103,7 @@ struct WorldMap {
             return nullptr;
         }
         for (const Zone& zone: zones) {
+            // cppcheck-suppress useStlAlgorithm ; un bucle simple se entiende mejor que find_if
             if (zone.type == type) {
                 return &zone;
             }
@@ -116,6 +118,7 @@ struct WorldMap {
     // La posición de esa zona exterior en el mapa mundi, o nullptr si no está colocada.
     const Placement* findPlacement(MapZone type) const {
         for (const Placement& placement: layout) {
+            // cppcheck-suppress useStlAlgorithm ; un bucle simple se entiende mejor que find_if
             if (placement.zone == type) {
                 return &placement;
             }

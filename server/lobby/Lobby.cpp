@@ -17,7 +17,11 @@
 
 Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops, LobbyLimits limits,
              SaveStore* store):
-        config(config), autoStartGameLoops(autoStartGameLoops), limits(limits), store(store) {
+        config(config),
+        autoStartGameLoops(autoStartGameLoops),
+        limits(limits),
+        store(store),
+        mapCatalog(config.maps, config.game.max_players) {
     // Los IDs son de 16 bits y 0 no es válido: nunca puede haber más de 65535 partidas vivas.
     this->limits.maxGames =
             std::min<std::size_t>(this->limits.maxGames, std::numeric_limits<uint16_t>::max() - 1);
@@ -117,12 +121,21 @@ GameResultCode Lobby::loadSavedGame(const std::string& inviteCode) {
         return GameResultCode::GAME_CREATION_FAILED;
     }
 
+    // La partida se vuelve a jugar en el mundo con el que se creó (el guardado recuerda su mapId).
+    std::shared_ptr<const WorldMap> world;
+    try {
+        world = mapCatalog.get(saved->game.mapId);
+    } catch (const MapLoadError& error) {
+        std::cerr << "Partida " << inviteCode << ": " << error.what() << std::endl;
+        return GameResultCode::INVALID_MAP;
+    }
+
     GameInfo info;
     info.id = *id;
     info.gameName = saved->game.gameName;
     info.ownerName = saved->game.ownerName;
-    info.mapId = saved->game.mapId;
-    auto loop = std::make_shared<GameLoop>(config, info);
+    info.mapId = mapCatalog.resolveId(saved->game.mapId);
+    auto loop = std::make_shared<GameLoop>(config, info, world);
     try {
         loop->restoreFromSave(*saved);
     } catch (const std::exception& error) {
@@ -213,6 +226,15 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
                                    const std::string& gameName, uint8_t maxPlayers,
                                    const CharacterAppearance& appearance,
                                    const std::string& mapId) {
+    // El mundo se pide antes de tomar el lock: la primera vez hay que leer y validar el archivo.
+    std::shared_ptr<const WorldMap> world;
+    try {
+        world = mapCatalog.get(mapId);
+    } catch (const MapLoadError& error) {
+        std::cerr << "No se pudo crear la partida: " << error.what() << std::endl;
+        return CreateGameResult{GameResultCode::INVALID_MAP, 0, {}, {}, 0};
+    }
+
     std::lock_guard<std::mutex> lock(lobbyMtx);
 
     if (playerGames.find(playerId) != playerGames.end()) {
@@ -236,9 +258,9 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     info.gameName = gameName;
     info.ownerName = playerName;
     info.maxPlayers = clampedMaxPlayers;
-    info.mapId = mapId.empty() ? "default" : mapId;
+    info.mapId = mapCatalog.resolveId(mapId);
 
-    auto newGameLoop = std::make_shared<GameLoop>(config, info);
+    auto newGameLoop = std::make_shared<GameLoop>(config, info, world);
     if (!newGameLoop->addPlayer(playerId, playerName, nullptr, appearance)) {
         return CreateGameResult{GameResultCode::GAME_CREATION_FAILED, id, {}, {}, 0};
     }

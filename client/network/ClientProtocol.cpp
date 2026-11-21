@@ -4,8 +4,8 @@
 #include <string>
 #include <utility>
 
+#include "common/GameOperation.h"
 #include "common/protocolo/ServerOperation.h"
-
 namespace {
 
 Position toPosition(uint16_t x, uint16_t y) {
@@ -135,10 +135,12 @@ LobbyResponseMsg ClientProtocol::receiveLobbyResponse() {
             msg.inviteCode = receiveLengthPrefixedString();
             msg.sessionToken = receiveLengthPrefixedString();
             msg.maxPlayers = receiveByte();
+            msg.playerId = receiveU16();
             break;
         case LobbyOperation::JOIN_GAME:
             msg.gameId = receiveU16();
             msg.sessionToken = receiveLengthPrefixedString();
+            msg.playerId = receiveU16();
             break;
         case LobbyOperation::LIST_GAMES: {
             const uint16_t count = receiveU16();
@@ -259,4 +261,73 @@ ItemDTO ClientProtocol::receiveItemDTO() {
     item.count = receiveByte();
     item.quality = receiveByte();
     return item;
+}
+
+// Implementación de envío de comandos
+void ClientProtocol::sendMoveCommand(uint8_t direction) {
+    sendByte(static_cast<uint8_t>(GameOperation::MOVE));
+    sendByte(direction);
+}
+void ClientProtocol::sendSelectSlot(uint8_t slot) {
+    sendByte(static_cast<uint8_t>(GameOperation::SELECT_SLOT));
+    sendByte(slot);
+}
+void ClientProtocol::sendInteractNPC(uint8_t poi) {
+    sendByte(static_cast<uint8_t>(GameOperation::INTERACT_NPC));
+    sendByte(poi);
+}
+void ClientProtocol::sendUseTool(uint8_t toolId) {
+    sendByte(static_cast<uint8_t>(GameOperation::USE_TOOL));
+    sendByte(toolId);
+}
+void ClientProtocol::sendPlantCrop(uint8_t cropId) {
+    sendByte(static_cast<uint8_t>(GameOperation::PLANT_CROP));
+    sendByte(cropId);
+}
+void ClientProtocol::sendHarvestCrop() {
+    sendByte(static_cast<uint8_t>(GameOperation::HARVEST_CROP));
+}
+void ClientProtocol::sendAttack(uint8_t direction) {
+    sendByte(static_cast<uint8_t>(GameOperation::ATTACK));
+    sendByte(direction);
+}
+void ClientProtocol::sendCollectAnimalProduct() {
+    sendByte(static_cast<uint8_t>(GameOperation::COLLECT_ANIMAL_PRODUCT));
+}
+void ClientProtocol::sendChatCommand(const std::string& command) {
+    sendByte(static_cast<uint8_t>(GameOperation::CHAT_COMMAND));
+    sendString(command);
+}
+void ClientProtocol::sendChatBroadcast(const std::string& message) {
+    sendByte(static_cast<uint8_t>(GameOperation::CHAT_BROADCAST));
+    sendString(message);
+}
+void ClientProtocol::sendChatPrivate(const std::string& recipientName, const std::string& message) {
+    sendByte(static_cast<uint8_t>(GameOperation::CHAT_PRIVATE));
+    sendString(recipientName);
+    sendString(message);
+}
+void ClientProtocol::sendGiveGift(uint16_t recipientId, uint8_t slot, uint8_t quantity) {
+    sendByte(static_cast<uint8_t>(GameOperation::GIVE_GIFT));
+    sendU16(recipientId);
+    sendByte(slot);
+    sendByte(quantity);
+}
+void ClientProtocol::sendRespondGift(uint32_t giftId, bool accept) {
+    sendByte(static_cast<uint8_t>(GameOperation::RESPOND_GIFT));
+    sendU32(giftId);
+    sendByte(static_cast<uint8_t>(accept));
+}
+void ClientProtocol::sendDonateBundleItem(uint8_t bundleId, uint8_t slot, uint8_t quantity) {
+    sendByte(static_cast<uint8_t>(GameOperation::DONATE_BUNDLE_ITEM));
+    sendByte(bundleId);
+    sendByte(slot);
+    sendByte(quantity);
+}
+void ClientProtocol::sendDonateMoney(uint32_t amount) {
+    sendByte(static_cast<uint8_t>(GameOperation::DONATE_MONEY));
+    sendU32(amount);
+}
+void ClientProtocol::sendAcceptEndDay() {
+    sendByte(static_cast<uint8_t>(GameOperation::ACCEPT_END_DAY));
 }

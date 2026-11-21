@@ -28,7 +28,8 @@ public:
         if (operation == LobbyOperation::CREATE_GAME && response.gameId.has_value()) {
             protocol.sendGameCreated(*response.gameId, response.inviteCode.value_or(""),
                                      response.sessionToken.value_or(""),
-                                     response.maxPlayers.value_or(0));
+                                     response.maxPlayers.value_or(0),
+                                     response.playerId.value_or(0));
             return;
         }
         if (operation == LobbyOperation::LIST_GAMES && response.games.has_value()) {
@@ -36,8 +37,8 @@ public:
             return;
         }
         if (operation == LobbyOperation::JOIN_GAME) {
-            protocol.sendGameJoined(response.gameId.value_or(0),
-                                    response.sessionToken.value_or(""));
+            protocol.sendGameJoined(response.gameId.value_or(0), response.sessionToken.value_or(""),
+                                    response.playerId.value_or(0));
             return;
         }
         protocol.sendOk();  // CONVERT_TO_MULTIPLAYER y QUIT_GAME: solo el resultado

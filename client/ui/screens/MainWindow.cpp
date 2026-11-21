@@ -24,6 +24,8 @@ CharacterAppearance toAppearance(const CharacterConfig& config) {
 
 QString describeError(GameResultCode code) {
     switch (code) {
+        case GameResultCode::INVALID_MAP:
+            return LobbyTexts::INVALID_MAP;
         case GameResultCode::GAME_NOT_FOUND:
             return LobbyTexts::GAME_NOT_FOUND;
         case GameResultCode::GAME_FULL:
@@ -50,32 +52,35 @@ MainWindow::MainWindow(ServerConnection& connection, QWidget* parent):
 
     stackedWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setCentralWidget(stackedWidget);
-
-    // Si querés que sea transparente a los bordes del sistema
-    setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
-
-    resize(1280, 720);
-    centerOnScreen();
+    stackedWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    // Sin frameless: showFullScreen() ya quita las decoraciones
+    setWindowFlags(Qt::Window);
 
     lobbyScreen = new LobbyScreen(this);
     inGameScreen = new InGameScreen(this);
-    auto* characterScreen = new CharacterCreationScreen(this);
+    characterScreen = new CharacterCreationScreen(this);
+    settingsScreen = new SettingsScreen(this);
 
     registerScreen(ScreenType::MainMenu, new MainMenuScreen(this));
     registerScreen(ScreenType::Lobby, lobbyScreen);
-    registerScreen(ScreenType::Settings, new SettingsScreen(this));
+    registerScreen(ScreenType::Settings, settingsScreen);
     registerScreen(ScreenType::CreateGame, characterScreen);
     registerScreen(ScreenType::InGame, inGameScreen);
 
+    connect(inGameScreen, &InGameScreen::moveRequested, &connection, &ServerConnection::move);
+    connect(inGameScreen, &InGameScreen::selectSlotRequested, &connection,
+            &ServerConnection::selectSlot);
     connect(characterScreen, &CharacterCreationScreen::characterCreated, this,
             &MainWindow::onCharacterCreated);
     connect(lobbyScreen, &LobbyScreen::refreshRequested, &connection, &ServerConnection::listGames);
+    connect(settingsScreen, &SettingsScreen::fullscreenToggled, this,
+            &MainWindow::onFullscreenToggled);
     connect(lobbyScreen, &LobbyScreen::joinRequested, this, &MainWindow::onJoinRequested);
     connect(&connection, &ServerConnection::lobbyResponse, this, &MainWindow::onLobbyResponse);
     connect(&connection, &ServerConnection::snapshotReceived, this,
             &MainWindow::onSnapshotReceived);
     connect(&connection, &ServerConnection::connectionLost, this, &MainWindow::onConnectionLost);
-
+    connect(inGameScreen, &InGameScreen::leaveRequested, this, &MainWindow::onLeaveGame);
     onChangeScreenRequested(ScreenType::MainMenu);
 }
 void MainWindow::centerOnScreen() {
@@ -105,10 +110,24 @@ void MainWindow::onChangeScreenRequested(ScreenType nextScreen) {
         return;
     }
 
-    // Hook al salir de la pantalla actual (p. ej. pausar música o limpiar timers)
+    // Si salimos de la pantalla de customización sin confirmar, resetear el modo join
     BaseScreen* current = qobject_cast<BaseScreen*>(stackedWidget->currentWidget());
+    if (current == screens[ScreenType::CreateGame] && nextScreen != ScreenType::CreateGame) {
+        joiningGame = false;
+    }
+
+    // Hook al salir de la pantalla actual (p. ej. pausar música o limpiar timers)
     if (current) {
         current->onExit();
+    }
+
+    // Configurar modo de la pantalla de customización
+    if (nextScreen == ScreenType::CreateGame) {
+        if (joiningGame) {
+            characterScreen->setJoinMode(pendingPlayerName);
+        } else {
+            characterScreen->setCreateMode();
+        }
     }
 
     // Cambiar la vista visible en el QStackedWidget
@@ -121,15 +140,23 @@ void MainWindow::onChangeScreenRequested(ScreenType nextScreen) {
 
 void MainWindow::onExitAppRequested() { close(); }
 
-void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayers) {
-    if (inGame) {
+void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
+                                    const QString& mapId) {
+    if (inGame)
         return;
-    }
     pendingPlayerName = config.name;
-    const QString gameName = QString("Partida de %1").arg(config.name);
-    connection.createGame(gameName.toStdString(), config.name.toStdString(),
-                          static_cast<uint8_t>(maxPlayers),
-                          MainWindowConstants::toAppearance(config));
+    const CharacterAppearance appearance = MainWindowConstants::toAppearance(config);
+
+    if (joiningGame) {
+        connection.joinGame(pendingInviteCode.toStdString(), config.name.toStdString(),
+                            sessionToken.toStdString(), appearance);
+    } else {
+        connection.createGame(QString("Partida de %1").arg(config.name).toStdString(),
+                              config.name.toStdString(),
+                              static_cast<uint8_t>(multiplayer ? maxPlayers : 1), appearance,
+                              mapId.toStdString());
+    }
+    joiningGame = false;
 }
 
 void MainWindow::onJoinRequested(const QString& inviteCode, const QString& playerName) {
@@ -137,7 +164,10 @@ void MainWindow::onJoinRequested(const QString& inviteCode, const QString& playe
         return;
     }
     pendingPlayerName = playerName;
-    connection.joinGame(inviteCode.toStdString(), playerName.toStdString());
+    pendingInviteCode = inviteCode;
+    joiningGame = true;
+    // Ir a la pantalla de customización antes de unirse
+    onChangeScreenRequested(ScreenType::CreateGame);
 }
 
 void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
@@ -148,21 +178,32 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
             }
             return;
         case LobbyOperation::CREATE_GAME:
-            if (response.ok() && response.gameId.has_value()) {
+            if (response.ok() && response.gameId.has_value() && response.playerId.has_value()) {
                 const QString description =
-                        QString("Partida %1 (código de invitación: %2, hasta %3 jugadores)")
+                        QString("Partida %1 (código: %2, hasta %3 jugadores)")
                                 .arg(*response.gameId)
                                 .arg(QString::fromStdString(response.inviteCode.value_or("")))
                                 .arg(response.maxPlayers.value_or(0));
+
+                if (response.maxPlayers.value_or(0) > 1) {
+                    QMessageBox::information(
+                            this, "Partida creada",
+                            QString("Código de invitación: %1\nCompartilo con tus amigos para que "
+                                    "se unan.")
+                                    .arg(QString::fromStdString(response.inviteCode.value_or(""))));
+                }
+
                 enterGame(pendingPlayerName, description,
-                          QString::fromStdString(response.sessionToken.value_or("")));
+                          QString::fromStdString(response.sessionToken.value_or("")),
+                          response.playerId);
                 return;
             }
             break;
         case LobbyOperation::JOIN_GAME:
-            if (response.ok()) {
+            if (response.ok() && response.gameId.has_value() && response.playerId.has_value()) {
                 enterGame(pendingPlayerName, QString("Partida %1").arg(response.gameId.value_or(0)),
-                          QString::fromStdString(response.sessionToken.value_or("")));
+                          QString::fromStdString(response.sessionToken.value_or("")),
+                          response.playerId);
                 return;
             }
             break;
@@ -173,11 +214,13 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
 }
 
 void MainWindow::enterGame(const QString& playerName, const QString& description,
-                           const QString& token) {
+                           const QString& token, std::optional<uint16_t> playerId) {
     inGame = true;
-    gameDescription = description;
     sessionToken = token;
-    inGameScreen->setStatus(QString("%1 — jugando como %2").arg(description, playerName));
+    ownPlayerId = playerId;
+    inGameScreen->reset();
+    inGameScreen->setOwnPlayerId(playerId);
+    setWindowTitle(QString("Stardew Valley - %1 (%2)").arg(description, playerName));
     onChangeScreenRequested(ScreenType::InGame);
 }
 
@@ -185,16 +228,28 @@ void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
     if (!inGame) {
         return;
     }
-    inGameScreen->setStatus(QString("%1 — día %2, %3:%4 — %5 jugador(es) conectado(s)")
-                                    .arg(gameDescription)
-                                    .arg(snapshot.dayNumber)
-                                    .arg(snapshot.hour, 2, 10, QChar('0'))
-                                    .arg(snapshot.minute, 2, 10, QChar('0'))
-                                    .arg(snapshot.players.size()));
+    inGameScreen->updateSnapshot(snapshot);
 }
 
 void MainWindow::onConnectionLost(const QString& reason) {
     QMessageBox::critical(this, "Stardew Valley",
                           QString("Se perdió la conexión con el servidor: %1").arg(reason));
     close();
+}
+void MainWindow::onLeaveGame() {
+    connection.quitGame();
+    inGame = false;
+    ownPlayerId.reset();
+    sessionToken.clear();
+    inGameScreen->reset();
+    setWindowTitle("Stardew Valley - Lobby");
+    onChangeScreenRequested(ScreenType::Lobby);
+}
+
+void MainWindow::onFullscreenToggled(bool fullscreen) {
+    if (fullscreen) {
+        setWindowState(Qt::WindowFullScreen);
+    } else {
+        setWindowState(Qt::WindowMaximized);
+    }
 }

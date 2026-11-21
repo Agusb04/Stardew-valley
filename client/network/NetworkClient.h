@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "client/network/ClientProtocol.h"
 #include "client/network/ServerMessage.h"
@@ -56,6 +57,24 @@ public:
 
     // No bloqueante. Devuelve std::nullopt si no hay mensajes pendientes.
     std::optional<ServerMessage> tryPopMessage();
+
+    // Pedidos de juego
+    void move(uint8_t direction);
+    void selectSlot(uint8_t slot);
+    void interactNpc(uint8_t poi);
+    void useTool(uint8_t toolId);
+    void plantCrop(uint8_t cropId);
+    void harvestCrop();
+    void attack(uint8_t direction);
+    void collectAnimalProduct();
+    void chatCommand(const std::string& command);
+    void chatBroadcast(const std::string& message);
+    void chatPrivate(const std::string& recipientName, const std::string& message);
+    void giveGift(uint16_t recipientId, uint8_t slot, uint8_t quantity);
+    void respondGift(uint32_t giftId, bool accept);
+    void donateBundleItem(uint8_t bundleId, uint8_t slot, uint8_t quantity);
+    void donateMoney(uint32_t amount);
+    void acceptEndDay();
 };
 
 #endif  // NETWORK_CLIENT_H

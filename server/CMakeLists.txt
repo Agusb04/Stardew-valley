@@ -27,6 +27,7 @@ target_sources(taller_server
     model/items/ItemCatalog.cpp
     model/items/itemFactory.cpp
     model/map/gameMap.cpp
+    model/map/worldMapCatalog.cpp
     model/merchants/marketCatalog.cpp
     model/merchants/animalTradeService.cpp
     model/merchants/merchant.cpp
@@ -125,6 +126,7 @@ target_sources(taller_server
     model/items/ItemId.h
     model/map/gameMap.h
     model/map/mapTypes.h
+    model/map/worldMapCatalog.h
     model/merchants/marketCatalog.h
     model/merchants/animalTradeService.h
     model/merchants/merchant.h

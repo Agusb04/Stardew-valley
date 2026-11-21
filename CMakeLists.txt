@@ -52,6 +52,15 @@ configure_file(
     COPYONLY
 )
 
+# Mundos jugables: el servidor lee `maps/<mapId>.toml` (ver [maps] en config/game.toml). El mundo de
+# ejemplo hecho con el editor se copia junto al ejecutable, igual que la config.
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/maps")
+configure_file(
+    "${CMAKE_SOURCE_DIR}/common/map/mundo_ejemplo.toml"
+    "${CMAKE_BINARY_DIR}/maps/mundo_ejemplo.toml"
+    COPYONLY
+)
+
 add_subdirectory(common/)
 
 include(cmake/CompilerWarnings.cmake)

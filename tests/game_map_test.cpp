@@ -1,0 +1,233 @@
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <memory>
+#include <string>
+
+#include "common/map/MapData.h"
+#include "common/map/WorldLayout.h"
+#include "server/gameMode.h"
+#include "server/model/gameWorld.h"
+#include "server/model/map/gameMap.h"
+#include "server/model/map/worldMapCatalog.h"
+#include "tests/test_config.h"
+
+// El servidor juega sobre el mundo que genera el editor (common/map/mundo_ejemplo.toml): estas
+// pruebas comprueban que GameMap lo interpreta bien (colisión, puertas, zonas vecinas, puntos de
+// interés) y que el mundo de una partida lo usa para ubicar jugadores, rocas y enemigos.
+
+namespace {
+
+const GameConfig& testConfig() {
+    static const GameConfig config = makeTestConfig();
+    return config;
+}
+
+std::shared_ptr<const WorldMap> exampleWorld() {
+    static const std::shared_ptr<const WorldMap> world = [] {
+        WorldMapCatalog catalog(testConfig().maps, testConfig().game.max_players);
+        return catalog.get("mundo_ejemplo");
+    }();
+    return world;
+}
+
+MapPosition at(MapZone zone, float x, float y, uint8_t level = 0) {
+    return MapPosition{{x, y}, zone, level};
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------- catálogo de mundos
+
+TEST(WorldMapCatalogTest, RejectsIdsThatCouldEscapeTheMapsFolder) {
+    WorldMapCatalog catalog(testConfig().maps, testConfig().game.max_players);
+    EXPECT_THROW(catalog.get("../config/game"), MapLoadError);
+    EXPECT_THROW(catalog.get("a/b"), MapLoadError);
+    EXPECT_THROW(catalog.get("a.b"), MapLoadError);
+    EXPECT_THROW(catalog.get(std::string(33, 'a')), MapLoadError);
+}
+
+TEST(WorldMapCatalogTest, RejectsAMapThatDoesNotExist) {
+    WorldMapCatalog catalog(testConfig().maps, testConfig().game.max_players);
+    EXPECT_THROW(catalog.get("no_existe"), MapLoadError);
+}
+
+TEST(WorldMapCatalogTest, EmptyAndDefaultIdsResolveToTheConfiguredDefaultMap) {
+    WorldMapCatalog catalog(testConfig().maps, testConfig().game.max_players);
+    EXPECT_EQ(catalog.resolveId(""), testConfig().maps.default_map);
+    EXPECT_EQ(catalog.resolveId("default"), testConfig().maps.default_map);
+    EXPECT_EQ(catalog.resolveId("otro"), "otro");
+}
+
+TEST(WorldMapCatalogTest, LoadsAndValidatesTheExampleWorldOnlyOnce) {
+    WorldMapCatalog catalog(testConfig().maps, testConfig().game.max_players);
+    const auto first = catalog.get("mundo_ejemplo");
+    const auto second = catalog.get("mundo_ejemplo");
+    ASSERT_NE(first, nullptr);
+    EXPECT_EQ(first, second);
+}
+
+// ---------------------------------------------------------------- GameMap
+
+TEST(GameMapTest, PointsOfInterestComeFromTheMarkersOfTheWorld) {
+    const GameMap map(exampleWorld());
+
+    EXPECT_EQ(map.getPoiPosition(PointOfInterest::PLAYER_BED).zone, MapZone::CABIN);
+    EXPECT_EQ(map.getPoiPosition(PointOfInterest::MARKET_PIERRE).zone, MapZone::PIERRE_SHOP);
+    EXPECT_EQ(map.getPoiPosition(PointOfInterest::MARKET_CLINT).zone, MapZone::CLINT_SHOP);
+    EXPECT_EQ(map.getPoiPosition(PointOfInterest::MARKET_MARNIE).zone, MapZone::MARNIE_SHOP);
+    EXPECT_EQ(map.getPoiPosition(PointOfInterest::MARKET_ROBIN).zone, MapZone::ROBIN_SHOP);
+    EXPECT_EQ(map.getPoiPosition(PointOfInterest::COMMUNITY_CENTER_ENTRANCE).zone,
+              MapZone::COMMUNITY_CENTER);
+    EXPECT_EQ(map.getPoiPosition(PointOfInterest::FARM_HOUSE).zone, MapZone::FARM);
+    EXPECT_EQ(map.getPoiPosition(PointOfInterest::DUNGEON_ENTRANCE).zone, MapZone::DUNGEON_LAND);
+}
+
+TEST(GameMapTest, SpawnAndHouseAndEntranceAreWalkable) {
+    const GameMap map(exampleWorld());
+    EXPECT_TRUE(map.isPositionWalkable(map.getPoiPosition(PointOfInterest::PLAYER_BED)));
+    EXPECT_TRUE(map.isPositionWalkable(map.getPoiPosition(PointOfInterest::FARM_HOUSE)));
+    EXPECT_TRUE(map.isPositionWalkable(map.getPoiPosition(PointOfInterest::DUNGEON_ENTRANCE)));
+}
+
+TEST(GameMapTest, CellsOutsideTheZoneAreNotWalkable) {
+    const GameMap map(exampleWorld());
+    EXPECT_FALSE(map.isPositionWalkable(at(MapZone::FARM, -0.5f, 5.5f)));
+    EXPECT_FALSE(map.isPositionWalkable(at(MapZone::FARM, 5.5f, -0.5f)));
+    EXPECT_FALSE(map.isPositionWalkable(at(MapZone::FARM, 1000.0f, 5.5f)));
+    // La mazmorra no tiene nivel 0 ni nivel 11.
+    EXPECT_FALSE(map.isPositionWalkable(at(MapZone::DUNGEON, 5.5f, 5.5f, 0)));
+    EXPECT_FALSE(map.isPositionWalkable(at(MapZone::DUNGEON, 5.5f, 5.5f, 11)));
+}
+
+TEST(GameMapTest, ABlockedCellStopsTheStep) {
+    const GameMap map(exampleWorld());
+    // Frente a la primera cama de la cabaña: la cama (una celda arriba) está bloqueada.
+    const MapPosition spawn = map.getPoiPosition(PointOfInterest::PLAYER_BED);
+    EXPECT_FALSE(map.resolveStep(spawn, {spawn.position.x, spawn.position.y - 1.0f}).has_value());
+}
+
+TEST(GameMapTest, WalkingIntoTheCabinDoorEntersTheCabin) {
+    const GameMap map(exampleWorld());
+    const MapPosition outside = map.getPoiPosition(PointOfInterest::FARM_HOUSE);
+
+    const auto step = map.resolveStep(outside, {outside.position.x, outside.position.y - 1.0f});
+
+    ASSERT_TRUE(step.has_value());
+    EXPECT_TRUE(step->throughPortal);
+    EXPECT_EQ(step->destination.zone, MapZone::CABIN);
+    // Aparece frente a la puerta de la cabaña, que es una celda caminable.
+    EXPECT_TRUE(map.isPositionWalkable(step->destination));
+}
+
+TEST(GameMapTest, TheCabinDoorLeadsBackToTheFarm) {
+    const GameMap map(exampleWorld());
+    const MapPosition insideFront = at(MapZone::CABIN, 8.5f, 10.5f);
+
+    const auto step = map.resolveStep(insideFront, {8.5f, 9.5f});
+
+    ASSERT_TRUE(step.has_value());
+    EXPECT_TRUE(step->throughPortal);
+    EXPECT_EQ(step->destination.zone, MapZone::FARM);
+    EXPECT_EQ(step->destination, map.getPoiPosition(PointOfInterest::FARM_HOUSE));
+}
+
+TEST(GameMapTest, WalkingOffTheEdgeOfTheFarmCrossesToTheNeighbouringZone) {
+    const WorldMap& world = *exampleWorld();
+    const GameMap map(exampleWorld());
+    const Zone* farm = world.findZone(MapZone::FARM, 0);
+    const Zone* pierre = world.findZone(MapZone::PIERRE_LAND, 0);
+    ASSERT_NE(farm, nullptr);
+    ASSERT_NE(pierre, nullptr);
+
+    // Una fila donde se puede caminar a los dos lados del borde que comparten.
+    int32_t row = -1;
+    for (int32_t y = 0; y < farm->height && y < pierre->height; ++y) {
+        if (isWalkableCell(*farm, farm->width - 1, y) && isWalkableCell(*pierre, 0, y)) {
+            row = y;
+            break;
+        }
+    }
+    ASSERT_GE(row, 0) << "el mundo de ejemplo no tiene un paso entre la granja y la tienda";
+
+    const float y = static_cast<float>(row) + 0.5f;
+    const MapPosition edge = at(MapZone::FARM, static_cast<float>(farm->width) - 0.5f, y);
+    const auto step = map.resolveStep(edge, {static_cast<float>(farm->width) + 0.25f, y});
+
+    ASSERT_TRUE(step.has_value());
+    EXPECT_FALSE(step->throughPortal);
+    EXPECT_EQ(step->destination.zone, MapZone::PIERRE_LAND);
+    EXPECT_FLOAT_EQ(step->destination.position.x, 0.25f);
+    EXPECT_FLOAT_EQ(step->destination.position.y, y);
+}
+
+TEST(GameMapTest, TheEdgeOfAnInteriorIsAWall) {
+    const GameMap map(exampleWorld());
+    const MapPosition spawn = map.getPoiPosition(PointOfInterest::PLAYER_BED);
+    EXPECT_FALSE(map.resolveStep(spawn, {-0.5f, spawn.position.y}).has_value());
+}
+
+TEST(GameMapTest, TheDungeonStairsLeadFromTheEntranceDownToLevelTwoAndBack) {
+    const GameMap map(exampleWorld());
+
+    const MapPosition entrance = map.getPoiPosition(PointOfInterest::DUNGEON_ENTRANCE);
+    const auto down = map.resolveStep(entrance, {entrance.position.x, entrance.position.y - 1.0f});
+    ASSERT_TRUE(down.has_value());
+    EXPECT_EQ(down->destination.zone, MapZone::DUNGEON);
+    EXPECT_EQ(down->destination.dungeonLevel, 1);
+
+    // En el nivel 1 la escalera de la derecha lleva al nivel 2.
+    const auto level2 = map.resolveStep(at(MapZone::DUNGEON, 27.5f, 17.5f, 1), {27.5f, 16.5f});
+    ASSERT_TRUE(level2.has_value());
+    EXPECT_EQ(level2->destination.dungeonLevel, 2);
+
+    // Y la escalera de la izquierda del nivel 1 vuelve a la entrada de la mazmorra.
+    const auto up = map.resolveStep(down->destination, {3.5f, 16.5f});
+    ASSERT_TRUE(up.has_value());
+    EXPECT_EQ(up->destination, entrance);
+}
+
+// ---------------------------------------------------------------- GameWorld sobre el mundo
+
+TEST(GameWorldMapTest, PlayersStartInTheCabinAndWalkOutThroughTheDoor) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    ASSERT_NE(world.getPlayer(1), nullptr);
+    EXPECT_EQ(world.getPlayer(1)->getMapPosition().zone, MapZone::CABIN);
+
+    // Frente a la puerta de la cabaña, caminando hacia arriba: a los pocos pasos sale a la granja.
+    world.getPlayer(1)->setMapPosition(at(MapZone::CABIN, 8.5f, 10.5f));
+    for (int i = 0; i < 8 && world.getPlayer(1)->getMapPosition().zone == MapZone::CABIN; ++i) {
+        world.movePlayer(1, 0.0f, -1.0f, 0.05f);
+    }
+
+    EXPECT_EQ(world.getPlayer(1)->getMapPosition().zone, MapZone::FARM);
+    EXPECT_EQ(world.getPlayer(1)->getMapPosition(),
+              world.getGameMap().getPoiPosition(PointOfInterest::FARM_HOUSE));
+}
+
+TEST(GameWorldMapTest, DungeonRocksAndEnemiesAppearOnWalkableCells) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    const GameMap& map = world.getGameMap();
+
+    for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
+        const DungeonLevel& dungeonLevel = world.getDungeon().getLevel(level);
+        for (const RockNode& rock: dungeonLevel.getRocks()) {
+            EXPECT_TRUE(map.isPositionWalkable(
+                    at(MapZone::DUNGEON, rock.getPosition().x, rock.getPosition().y, level)))
+                    << "roca fuera de lugar en el nivel " << static_cast<int>(level);
+        }
+        for (const auto& enemy: dungeonLevel.getEnemies()) {
+            EXPECT_TRUE(map.isPositionWalkable(
+                    at(MapZone::DUNGEON, enemy->getPosition().x, enemy->getPosition().y, level)))
+                    << "enemigo fuera de lugar en el nivel " << static_cast<int>(level);
+        }
+    }
+}

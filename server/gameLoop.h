@@ -49,7 +49,9 @@ private:
     void requestStop();
 
 public:
-    GameLoop(const GameConfig& config, const GameInfo& info);
+    // `world` es el mundo que se juega en esta partida (compartido y de solo lectura).
+    GameLoop(const GameConfig& config, const GameInfo& info,
+             std::shared_ptr<const WorldMap> world);
     ~GameLoop() override;
 
     GameLoop(const GameLoop&) = delete;

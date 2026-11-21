@@ -22,8 +22,8 @@ public:
     explicit ServerProtocol(Socket&& skt): Protocol(std::move(skt)) {}
     void sendGameList(const std::vector<GameInfo>& games);
     void sendGameCreated(uint16_t gameId, const std::string& inviteCode,
-                         const std::string& sessionToken, uint8_t maxPlayers);
-    void sendGameJoined(uint16_t gameId, const std::string& sessionToken);
+                         const std::string& sessionToken, uint8_t maxPlayers, uint16_t playerId);
+    void sendGameJoined(uint16_t gameId, const std::string& sessionToken, uint16_t playerId);
     void sendOk();
     void sendError(GameResultCode code);
     std::string receiveStringPrefixed();

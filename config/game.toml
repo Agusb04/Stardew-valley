@@ -24,8 +24,9 @@ initial_energy = 100.0
 # Valor de balance inicial.
 weapon_damage = 10.0
 
-# Velocidad base de movimiento (se reduce a la mitad con energía <= 10%).
-movement_speed = 100.0
+# Velocidad base de movimiento en celdas por segundo: una unidad de posición es una celda del
+# mapa (se reduce a la mitad con energía <= 10%).
+movement_speed = 5.0
 
 # Energía que consume cada acción exitosa (usar herramienta o atacar).
 action_energy_cost = 2.0
@@ -43,6 +44,12 @@ music_volume = 100
 # Carpeta donde el servidor guarda las partidas (un archivo <CODIGO>.toml por partida).
 # Se guarda al cerrar cada día y al apagar el servidor. Relativa al directorio de ejecución.
 save_dir = "saves"
+
+[maps]
+# Carpeta con los mundos (<mapId>.toml) hechos con el editor. Relativa al directorio de ejecución.
+dir = "maps"
+# Mundo que se usa cuando el cliente no pide uno ("default" o vacío).
+default_map = "mundo_ejemplo"
 
 [enemies.skeleton]
 health = 40.0
