@@ -246,6 +246,24 @@ void load_persistence(const toml::table& root, GameConfig& config) {
     config.persistence.save_dir = std::move(save_dir);
 }
 
+// Sección opcional: si falta, se usan la carpeta y el mundo por defecto.
+void load_maps(const toml::table& root, GameConfig& config) {
+    if (root.get("maps") == nullptr) {
+        return;
+    }
+    const toml::table& maps = require_table(root, "maps");
+    std::string dir = require_string(maps, "dir", "[maps]");
+    std::string default_map = require_string(maps, "default_map", "[maps]");
+    if (dir.empty()) {
+        throw std::runtime_error("maps.dir no puede estar vacío");
+    }
+    if (default_map.empty()) {
+        throw std::runtime_error("maps.default_map no puede estar vacío");
+    }
+    config.maps.dir = std::move(dir);
+    config.maps.default_map = std::move(default_map);
+}
+
 void load_enemies(const toml::table& root, GameConfig& config) {
     const toml::table& enemies = require_table(root, "enemies");
 
@@ -477,6 +495,7 @@ GameConfig ConfigLoader::load(const std::filesystem::path& path) {
         load_player(root, config);
         load_audio(root, config);
         load_persistence(root, config);
+        load_maps(root, config);
         load_enemies(root, config);
         load_materials(root, config);
         load_prices(root, config);

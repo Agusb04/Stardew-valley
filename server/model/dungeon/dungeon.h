@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 
+#include "common/map/MapData.h"
 #include "server/model/dungeon/dungeonLevel.h"
 
 class Dungeon {
@@ -13,7 +14,8 @@ private:
     const GameConfig& config;
 
 public:
-    explicit Dungeon(const GameConfig& config);
+    // Cada nivel toma de `world` las celdas caminables donde pueden aparecer rocas y enemigos.
+    Dungeon(const GameConfig& config, const WorldMap& world);
 
     Dungeon(const Dungeon&) = delete;
     Dungeon& operator=(const Dungeon&) = delete;

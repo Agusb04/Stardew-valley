@@ -9,6 +9,7 @@
 
 #include "common/constants/model/DungeonLimits.h"
 #include "server/model/snapshots/snapshotBuilder.h"
+#include "server/model/map/worldMapCatalog.h"
 #include "server/persistence/ItemConversion.h"
 #include "server/persistence/SaveError.h"
 
@@ -17,21 +18,29 @@ namespace {
 GameInfo makeDefaultGameInfo(const GameConfig& config) {
     GameInfo info;
     info.maxPlayers = static_cast<uint8_t>(std::min<std::uint16_t>(config.game.max_players, 255));
-    info.mapId = "default";
+    info.mapId = config.maps.default_map;
     return info;
+}
+
+std::shared_ptr<const WorldMap> loadDefaultWorld(const GameConfig& config) {
+    WorldMapCatalog catalog(config.maps, config.game.max_players);
+    return catalog.get(config.maps.default_map);
 }
 
 }  // namespace
 
 GameWorld::GameWorld(const GameConfig& config):
-        GameWorld(config, GameMode::SINGLE_PLAYER, makeDefaultGameInfo(config)) {}
+        GameWorld(config, GameMode::SINGLE_PLAYER, makeDefaultGameInfo(config),
+                  loadDefaultWorld(config)) {}
 
-GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo):
+GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
+                     std::shared_ptr<const WorldMap> world):
         config(config),
         gameInfo(std::move(gameInfo)),
         mode(mode),
         farm(config),
-        dungeon(config),
+        dungeon(config, *world),
+        gameMap(world),
         playerService(config, gameMap),
         animalTrades(config, farm),
         npcInteractions(config, &animalTrades),
@@ -91,11 +100,23 @@ GameInfo GameWorld::toGameInfo() const {
 }
 
 bool GameWorld::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
-    return playerService.movePlayer(id, dx, dy, deltaTime);
+    return applyMove(id, playerService.movePlayer(id, dx, dy, deltaTime));
 }
 
 bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy) {
-    return playerService.movePlayerByCommand(id, dx, dy);
+    return applyMove(id, playerService.movePlayerByCommand(id, dx, dy));
+}
+
+// Si el paso cruzó una puerta o escalera el cambio de zona lo hace el mundo (no el servicio de
+// jugadores), porque entrar o salir de la mazmorra dispara reglas del centro comunitario.
+bool GameWorld::applyMove(uint16_t id, const PlayerService::MoveResult& result) {
+    if (!result.moved) {
+        return false;
+    }
+    if (result.portal.has_value()) {
+        return changePlayerZone(id, *result.portal);
+    }
+    return true;
 }
 
 bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {

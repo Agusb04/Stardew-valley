@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <iterator>
 #include <stdexcept>
+#include <string>
 
 #include "common/config/config_loader.h"
 #include "common/config/game_config.h"
@@ -20,5 +21,10 @@ inline GameConfig makeTestConfig() {
     if (found == end) {
         throw std::runtime_error("No se encontró config/game.toml para los tests");
     }
-    return ConfigLoader::load(*found);
+    GameConfig config = ConfigLoader::load(*found);
+#ifdef TALLER_SOURCE_DIR
+    // Los tests leen el mundo de ejemplo directamente del repo (sin depender de la carpeta build).
+    config.maps.dir = std::string(TALLER_SOURCE_DIR) + "/common/map";
+#endif
+    return config;
 }

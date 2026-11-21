@@ -4,9 +4,11 @@
 LobbyCommandResponse CreateGameCommand::execute(Lobby& lobby) {
     auto result = lobby.createGame(clientId, playerName, gameName, maxPlayers, appearance, mapId);
     if (result.code != GameResultCode::OK) {
-        return LobbyCommandResponse{false,        result.code,  LobbyTexts::GAME_CREATION_FAILED,
-                                    std::nullopt, std::nullopt, std::nullopt,
-                                    std::nullopt};
+        const char* text = result.code == GameResultCode::INVALID_MAP
+                                   ? LobbyTexts::INVALID_MAP
+                                   : LobbyTexts::GAME_CREATION_FAILED;
+        return LobbyCommandResponse{false,        result.code,  text,         std::nullopt,
+                                    std::nullopt, std::nullopt, std::nullopt};
     }
     return LobbyCommandResponse{
             true,         GameResultCode::OK, LobbyTexts::OK,      result.gameId,

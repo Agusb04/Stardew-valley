@@ -38,7 +38,6 @@ target_sources(taller_common
     constants/model/NotificationType.h
     constants/model/PlayerState.h
     constants/model/PointOfInterest.h
-    constants/model/MapLayout.h
     constants/model/Position.h
     constants/model/QualityLevel.h
     constants/model/Tools.h

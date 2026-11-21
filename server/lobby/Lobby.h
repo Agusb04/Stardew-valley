@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "common/config/game_config.h"
+#include "server/model/map/worldMapCatalog.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
 #include "common/constants/model/CharacterAppearance.h"
@@ -42,6 +43,7 @@ private:
     bool autoStartGameLoops;
     LobbyLimits limits;
     SaveStore* store;                               // nullptr = sin persistencia; no es dueño
+    WorldMapCatalog mapCatalog;                     // mundos jugables, compartidos entre partidas
     std::function<std::string()> inviteCodeSource;  // vacío = aleatorio (solo tests lo cambian)
 
 public:

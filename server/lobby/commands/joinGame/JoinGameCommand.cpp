@@ -16,6 +16,8 @@ const char* messageFor(GameResultCode code) {
             return LobbyTexts::INVALID_SESSION;
         case GameResultCode::INVALID_INVITE_CODE:
             return LobbyTexts::INVALID_INVITE_CODE;
+        case GameResultCode::INVALID_MAP:
+            return LobbyTexts::INVALID_MAP;
         case GameResultCode::GAME_NOT_FOUND:
         case GameResultCode::OK:
             return LobbyTexts::GAME_NOT_FOUND;

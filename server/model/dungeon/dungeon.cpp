@@ -1,16 +1,53 @@
 #include "server/model/dungeon/dungeon.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
 
-Dungeon::Dungeon(const GameConfig& config):
+namespace {
+
+// Las rocas y los enemigos no aparecen pegados a las escaleras: quien llega al nivel no deberia
+// tener un enemigo encima.
+constexpr int32_t SAFE_DISTANCE_FROM_STAIRS = 4;
+
+// Centros de las celdas caminables del nivel, salvo las cercanas a una escalera.
+std::vector<Position> spawnCellsOf(const Zone& zone) {
+    std::vector<Position> cells;
+    for (int32_t y = 0; y < zone.height; ++y) {
+        for (int32_t x = 0; x < zone.width; ++x) {
+            if (zone.collision.cells[zone.index(x, y)] != 0) {
+                continue;
+            }
+            const bool nearStairs = std::any_of(
+                    zone.markers.begin(), zone.markers.end(), [x, y](const Marker& marker) {
+                        return std::abs(marker.x - x) <= SAFE_DISTANCE_FROM_STAIRS &&
+                               std::abs(marker.y - y) <= SAFE_DISTANCE_FROM_STAIRS;
+                    });
+            if (!nearStairs) {
+                cells.push_back({static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f});
+            }
+        }
+    }
+    return cells;
+}
+
+}  // namespace
+
+Dungeon::Dungeon(const GameConfig& config, const WorldMap& world):
         hordeIds(std::make_shared<HordeIdGenerator>()), config(config) {
     levels.reserve(DUNGEON_MAX_LEVEL);
     for (uint8_t i = DUNGEON_MIN_LEVEL; i <= DUNGEON_MAX_LEVEL; ++i) {
-        levels.emplace_back(i, config, hordeIds);
+        const Zone* zone = world.findZone(MapZone::DUNGEON, i);
+        if (zone == nullptr) {
+            throw std::runtime_error("El mundo no tiene el nivel " + std::to_string(i) +
+                                     " de la mazmorra");
+        }
+        levels.emplace_back(i, config, hordeIds, spawnCellsOf(*zone));
     }
 }
 

@@ -41,8 +41,9 @@ std::string generateSessionToken() {
 }
 }  // namespace
 
-GameLoop::GameLoop(const GameConfig& config, const GameInfo& info):
-        gameWorld(config, GameMode::SINGLE_PLAYER, info),
+GameLoop::GameLoop(const GameConfig& config, const GameInfo& info,
+                   std::shared_ptr<const WorldMap> world):
+        gameWorld(config, GameMode::SINGLE_PLAYER, info, std::move(world)),
         commandQueue(static_cast<unsigned int>(NetworkLimits::MAX_PENDING_COMMANDS)) {}
 
 GameLoop::~GameLoop() { stopAndJoin(); }

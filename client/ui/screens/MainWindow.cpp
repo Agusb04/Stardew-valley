@@ -22,8 +22,14 @@ CharacterAppearance toAppearance(const CharacterConfig& config) {
             static_cast<uint8_t>(config.hatIndex),   static_cast<uint8_t>(config.accessoryIndex)};
 }
 
+// Mundo que se pide al crear una partida. Hasta que la pantalla de nueva partida tenga un selector
+// de mundos, siempre es el de ejemplo (el servidor lo busca en su carpeta de mundos).
+const std::string WORLD_MAP_ID = "mundo_ejemplo";
+
 QString describeError(GameResultCode code) {
     switch (code) {
+        case GameResultCode::INVALID_MAP:
+            return LobbyTexts::INVALID_MAP;
         case GameResultCode::GAME_NOT_FOUND:
             return LobbyTexts::GAME_NOT_FOUND;
         case GameResultCode::GAME_FULL:
@@ -129,7 +135,8 @@ void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayer
     const QString gameName = QString("Partida de %1").arg(config.name);
     connection.createGame(gameName.toStdString(), config.name.toStdString(),
                           static_cast<uint8_t>(maxPlayers),
-                          MainWindowConstants::toAppearance(config));
+                          MainWindowConstants::toAppearance(config),
+                          MainWindowConstants::WORLD_MAP_ID);
 }
 
 void MainWindow::onJoinRequested(const QString& inviteCode, const QString& playerName) {

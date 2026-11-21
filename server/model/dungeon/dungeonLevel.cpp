@@ -18,13 +18,44 @@ bool isVampire(EnemyType type) {
 }  // namespace
 
 DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config,
-                           std::shared_ptr<HordeIdGenerator> hordeIds):
+                           std::shared_ptr<HordeIdGenerator> hordeIds,
+                           std::vector<Position> spawnCells):
         levelNumber(levelNumber),
         config(config),
         enemyFactory(config),
         rng(std::random_device{}()),
-        hordeIds(std::move(hordeIds)) {
+        hordeIds(std::move(hordeIds)),
+        spawnCells(std::move(spawnCells)) {
     populateSpawns();
+}
+
+// Entrega una celda caminable al azar que todavia no se uso en este reparto (asi dos rocas o dos
+// enemigos no caen en la misma celda). Sin celdas libres no hay donde ponerlos.
+std::optional<Position> DungeonLevel::takeFreeCell() {
+    if (freeCells.empty()) {
+        return std::nullopt;
+    }
+    const Position cell = freeCells.back();
+    freeCells.pop_back();
+    return cell;
+}
+
+// Las `count` celdas caminables mas cercanas a `center`: sirve para que una horda aparezca junta
+// pero siempre sobre piso caminable.
+std::vector<Position> DungeonLevel::cellsNear(const Position& center, std::size_t count) const {
+    std::vector<Position> cells = spawnCells;
+    const auto distance2 = [&center](const Position& cell) {
+        const float dx = cell.x - center.x;
+        const float dy = cell.y - center.y;
+        return dx * dx + dy * dy;
+    };
+    const std::size_t amount = std::min(count, cells.size());
+    std::partial_sort(cells.begin(), cells.begin() + static_cast<std::ptrdiff_t>(amount),
+                      cells.end(), [&distance2](const Position& a, const Position& b) {
+                          return distance2(a) < distance2(b);
+                      });
+    cells.resize(amount);
+    return cells;
 }
 
 int DungeonLevel::chance() {
@@ -44,12 +75,14 @@ void DungeonLevel::generateNodes() {
         const int rockCount = 6 + (levelNumber % 5);
 
         for (int i = 0; i < rockCount; ++i) {
-            Position position{static_cast<float>(i * 40 + 50),
-                              static_cast<float>(levelNumber * 30 + 50)};
+            const std::optional<Position> position = takeFreeCell();
+            if (!position.has_value()) {
+                break;
+            }
 
             MineralType type = getMineralType();
 
-            rocks.emplace_back(nextId++, type, position, config.materials.at(type));
+            rocks.emplace_back(nextId++, type, *position, config.materials.at(type));
         }
     }
 }
@@ -67,7 +100,9 @@ void DungeonLevel::spawnSkulls() {
         if (levelNumber >= skullMinLevel && rollChance(skullProbability)) {
             EnemyType skullType =
                     (chance() <= 50) ? EnemyType::SKULL_BLUE_FLAME : EnemyType::SKULL_GREEN_FLAME;
-            enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, {200.0f, 200.0f}));
+            if (const auto cell = takeFreeCell()) {
+                enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, *cell));
+            }
         }
     }
 }
@@ -80,8 +115,13 @@ void DungeonLevel::spawnOrcs() {
             rollChance(orcStats.spawn_probability)) {
             const uint16_t hordeId = hordeIds->next();
             int groupSize = 3 + (chance() % 4);  // 3 a 6 orcos
-            for (int k = 0; k < groupSize; ++k) {
-                Position position{static_cast<float>(100 + (k * 20)), 150.0f};
+            // La horda aparece junta: en celdas caminables cercanas a una celda elegida al azar.
+            const auto center = takeFreeCell();
+            if (!center.has_value()) {
+                return;
+            }
+            for (const Position& position:
+                 cellsNear(*center, static_cast<std::size_t>(groupSize))) {
                 enemies.push_back(
                         enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0, hordeId));
             }
@@ -98,13 +138,22 @@ void DungeonLevel::spawnVampires() {
         const uint8_t vampireMinLevel =
                 std::max(vampireMale.minimum_dungeon_level, vampireFemale.minimum_dungeon_level);
         if (levelNumber >= vampireMinLevel && rollChance(vampireMale.spawn_probability)) {
+            // La pareja aparece junta: una celda al azar y la caminable mas cercana.
+            const auto center = takeFreeCell();
+            if (!center.has_value()) {
+                return;
+            }
+            const std::vector<Position> pair = cellsNear(*center, 2);
+            if (pair.size() < 2) {
+                return;
+            }
             uint16_t maleId = nextId++;
             uint16_t femaleId = nextId++;
 
-            enemies.push_back(enemyFactory.createEnemy(maleId, EnemyType::VAMPIRE_MALE,
-                                                       {300.0f, 100.0f}, femaleId));
+            enemies.push_back(enemyFactory.createEnemy(maleId, EnemyType::VAMPIRE_MALE, pair[0],
+                                                       femaleId));
             enemies.push_back(enemyFactory.createEnemy(femaleId, EnemyType::VAMPIRE_FEMALE,
-                                                       {320.0f, 100.0f}, maleId));
+                                                       pair[1], maleId));
         }
     }
 }
@@ -115,8 +164,9 @@ void DungeonLevel::spawnSkeletons() {
         const EnemyStatsConfig& skeletonStats = skeletonIt->second;
         if (levelNumber >= skeletonStats.minimum_dungeon_level &&
             rollChance(skeletonStats.spawn_probability)) {
-            enemies.push_back(
-                    enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, {150.0f, 300.0f}));
+            if (const auto cell = takeFreeCell()) {
+                enemies.push_back(enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, *cell));
+            }
         }
     }
 }
@@ -145,6 +195,9 @@ bool DungeonLevel::rollChance(float probability) {
 void DungeonLevel::populateSpawns() {
     rocks.clear();
     enemies.clear();
+    // Cada reparto parte de todas las celdas libres, mezcladas.
+    freeCells = spawnCells;
+    std::shuffle(freeCells.begin(), freeCells.end(), rng);
     generateNodes();
     enemySpawn();
 }
@@ -158,11 +211,9 @@ void DungeonLevel::spawnOrcHorde(const Position& center) {
     const int groupSize = groupSizeDistribution(rng);
     const uint16_t hordeId = hordeIds->next();
 
-    for (int i = 0; i < groupSize; ++i) {
-        const float offsetX = static_cast<float>((i % 3) - 1) * 20.0f;
-        const float offsetY = static_cast<float>(i / 3) * 20.0f;
-        enemies.push_back(enemyFactory.createEnemy(
-                nextId++, EnemyType::ORC, {center.x + offsetX, center.y + offsetY}, 0, hordeId));
+    // La horda sale de la roca: aparece en las celdas caminables mas cercanas a ella.
+    for (const Position& position: cellsNear(center, static_cast<std::size_t>(groupSize))) {
+        enemies.push_back(enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0, hordeId));
     }
 }
 
