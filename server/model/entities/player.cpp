@@ -6,8 +6,8 @@
 #include <string>
 #include <utility>
 
-#include "common/constants/model/StartingLoadout.h"
-#include "common/items/ItemCatalog.h"
+#include "server/constants/model/StartingLoadout.h"
+#include "server/model/items/ItemCatalog.h"
 #include "server/persistence/ItemConversion.h"
 #include "server/persistence/SaveError.h"
 
@@ -258,7 +258,7 @@ PlayerSave Player::toSave() const {
 }
 
 void Player::restore(const PlayerSave& save) {
-    if (save.zone > static_cast<uint8_t>(MapZone::DUNGEON) || save.facing > 3 ||
+    if (save.zone > static_cast<uint8_t>(MapZone::ROBIN_SHOP) || save.facing > 3 ||
         save.selectedSlot >= inventory.getCapacity()) {
         throw SaveError("Guardado inválido: jugador '" + save.name +
                         "' con valores fuera de rango");

@@ -28,6 +28,11 @@ public:
     uint8_t getCapacity() const { return capacity; }
 
     bool canAdd(const ItemStack& item) const;
+    // Operaciones por (ítem, cantidad): encapsulan el apilado y el recorrido de slots.
+    uint32_t totalOf(const Item& item) const;
+    uint32_t spaceFor(const Item& item) const;
+    bool addQuantity(const Item& item, uint32_t quantity);
+    bool removeQuantity(const Item& item, uint32_t quantity);
     uint8_t countItem(const Item& item) const;
     uint32_t countItem(uint16_t itemId) const;
     bool removeItemById(const ItemStack& stackToRemove);

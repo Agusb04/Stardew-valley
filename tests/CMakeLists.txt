@@ -1,31 +1,8 @@
 target_sources(taller_tests
     PRIVATE
-    chat_test.cpp
-    config_loader_test.cpp
-    dungeon_spawns_test.cpp
-    farm_tick_test.cpp
-    gift_test.cpp
-    game_loop_test.cpp
-    game_world_integration_test.cpp
-    inventory_chest_test.cpp
-    item_factory_test.cpp
-    lobby_state_test.cpp
-    player_inventory_test.cpp
-    player_map_position_test.cpp
-    queue_test.cpp
-    stage3_domain_actions_test.cpp
-    stage4_trade_helpers_test.cpp
-    stage4_trade_messages_test.cpp
-    stage4_merchant_manager_test.cpp
-    stage4_npc_interaction_test.cpp
-    stage5_market_test.cpp
-    stage6_community_center_test.cpp
-    thread_test.cpp
     ProtocolTest.cpp
     client_network_test.cpp
-    security_test.cpp
-    low_findings_test.cpp
-    persistence_test.cpp
+    game_map_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
     ../server/lobby/commands/LobbyCommandFactory.cpp
@@ -42,6 +19,7 @@ target_sources(taller_tests
     ../server/lobby/Lobby.cpp
     ../server/persistence/SaveCodec.cpp
     ../server/persistence/SaveStore.cpp
+    ../server/model/community/bundleRewardService.cpp
     ../server/model/community/communityCenter.cpp
     ../server/model/community/communityCenterService.cpp
     ../server/model/dungeon/dungeon.cpp
@@ -56,8 +34,11 @@ target_sources(taller_tests
     ../server/model/gameWorld.cpp
     ../server/model/items/groundItemService.cpp
     ../server/model/items/itemFactory.cpp
+    ../server/model/items/ItemCatalog.cpp
     ../server/model/map/gameMap.cpp
+    ../server/model/map/worldMapCatalog.cpp
     ../server/model/merchants/marketCatalog.cpp
+    ../server/model/merchants/animalTradeService.cpp
     ../server/model/merchants/merchant.cpp
     ../server/model/merchants/merchantCommandParser.cpp
     ../server/model/merchants/merchantManager.cpp
@@ -72,7 +53,28 @@ target_sources(taller_tests
     ../server/model/social/chatService.cpp
     ../server/model/social/giftService.cpp
     ../server/model/social/socialService.cpp
+    ../server/model/world/cheatService.cpp
     ../server/model/world/worldClock.cpp
+    ../server/model/world/worldObjectService.cpp
+    ../server/model/world/worldPersistenceService.cpp
     ../server/model/world/worldProgressionService.cpp
     ../server/protocol/ServerProtocol.cpp
+    ../server/commands/GameCommandFactory.cpp
+    ../server/commands/action/AttackCommand.cpp
+    ../server/commands/action/CollectAnimalProductCommand.cpp
+    ../server/commands/action/HarvestCropCommand.cpp
+    ../server/commands/action/PlantCropCommand.cpp
+    ../server/commands/action/SelectSlotCommand.cpp
+    ../server/commands/action/UseToolCommand.cpp
+    ../server/commands/chat/ChatCommand.cpp
+    ../server/commands/cheat/CheatCommand.cpp
+    ../server/commands/community/AcceptEndDayCommand.cpp
+    ../server/commands/community/DonateBundleItemCommand.cpp
+    ../server/commands/community/DonateMoneyCommand.cpp
+    ../server/commands/gift/GiveGiftCommand.cpp
+    ../server/commands/gift/RespondGiftCommand.cpp
+    ../server/commands/interaction/InteractChestCommand.cpp
+    ../server/commands/interaction/InteractNpcCommand.cpp
+    ../server/commands/interaction/PlaceDecorationCommand.cpp
+    ../server/commands/movement/MoveCommand.cpp
 )

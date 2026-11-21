@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "server/persistence/SaveCodec.h"
 #include "server/persistence/SaveData.h"
@@ -30,6 +31,10 @@ public:
     // nullopt si el código no es válido o no hay archivo. Lanza SaveError si el archivo está
     // corrupto o es de otra versión (el archivo no se modifica).
     std::optional<SaveData> load(const std::string& inviteCode) const;
+
+    // Devuelve todas las partidas válidas persistidas. Archivos temporales, nombres inválidos o
+    // saves corruptos se ignoran; los corruptos se reportan por stderr y se conservan intactos.
+    std::vector<SaveData> list() const;
 
     bool exists(const std::string& inviteCode) const;
 

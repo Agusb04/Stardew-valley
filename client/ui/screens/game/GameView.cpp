@@ -2,19 +2,49 @@
 
 #include <SDL.h>
 
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
 #include <QImage>
 #include <QPaintEvent>
 #include <QResizeEvent>
 #include <QShowEvent>
 #include <QSizePolicy>
 #include <QTimer>
-#include <SDL2pp/SDL2pp.hh>
 #include <algorithm>
 #include <cmath>
+#include <exception>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "Camera.h"
+#include "SDL2pp/SDL2pp.hh"
+#include "common/map/MapSerializer.h"
+
+namespace {
+
+// La carpeta assets: junto al ejecutable (build/assets) o en el directorio actual.
+QString findAssetsDir() {
+    const QString besideBinary = QCoreApplication::applicationDirPath() + "/assets";
+    if (QFileInfo(besideBinary).isDir())
+        return besideBinary;
+    return QDir::currentPath() + "/assets";
+}
+
+// El archivo del mundo: junto al ejecutable (build/maps), en el directorio actual o, para correr
+// desde la raíz del repo, en common/map. Devuelve "" si no está en ningún lado.
+QString findMapFile(const std::string& mapId) {
+    const QString name = QString::fromStdString(mapId) + ".toml";
+    const QString candidates[] = {QCoreApplication::applicationDirPath() + "/maps/" + name,
+                                  QDir::currentPath() + "/maps/" + name,
+                                  QDir::currentPath() + "/common/map/" + name};
+    const auto* found = std::find_if(std::begin(candidates), std::end(candidates),
+                                     [](const QString& path) { return QFileInfo::exists(path); });
+    return found != std::end(candidates) ? *found : QString();
+}
+
+}  // namespace
 
 GameView::GameView(QWidget* parent): QWidget(parent), renderTimer_(new QTimer(this)) {
     setAttribute(Qt::WA_NativeWindow);
@@ -47,8 +77,9 @@ bool GameView::initializeSdl() {
             renderer_ = std::make_unique<SDL2pp::Renderer>(*window_, -1, SDL_RENDERER_SOFTWARE);
         }
 
-        if (!mapRenderer_.load(*renderer_, "assets/Farm/Environment/Tilesets_Farmhouse.png"))
-            emit errorOccurred("No se pudo cargar el tileset");
+        if (!mapRenderer_.load(*renderer_, findAssetsDir()))
+            emit errorOccurred("No se pudieron cargar los tiles del mapa (carpeta assets)");
+        mapRenderer_.setWorld(world_);
         if (!playerRenderer_.load(*renderer_))
             emit errorOccurred("No se pudo inicializar PlayerRenderer");
         if (!entityRenderer_.load(*renderer_))
@@ -124,8 +155,11 @@ void GameView::renderFrame() {
             if (ownPlayerId_.has_value() && p.id == *ownPlayerId_)
                 own = &p;
         }
+        // Los renderers de jugadores y entidades anclan el sprite en el centro-abajo del punto
+        // (x, y), pero el mapa dibuja cada celda desde su esquina: por eso la cámara de los
+        // sprites va media celda más abajo, y la del mapa media celda más a la derecha.
         if (own)
-            camera_.centerOn(static_cast<float>(own->x), static_cast<float>(own->y));
+            camera_.centerOn(static_cast<float>(own->x), static_cast<float>(own->y) + 0.5f);
 
         // Recopilar drawables
         struct Drawable {
@@ -153,7 +187,9 @@ void GameView::renderFrame() {
                   [](const Drawable& a, const Drawable& b) { return a.y < b.y; });
 
         // Render
-        mapRenderer_.render(*renderer_, viewport, camera_.x, camera_.y);
+        mapRenderer_.render(*renderer_, viewport, camera_.x + 0.5f, camera_.y,
+                            own ? static_cast<MapZone>(own->zone) : MapZone::FARM,
+                            own ? own->dungeonLevel : 0);
 
         std::vector<PlayerDTO> visiblePlayers;
         std::vector<EntityDTO> visibleEntities;
@@ -179,7 +215,33 @@ void GameView::renderFrame() {
 void GameView::setSnapshot(const Snapshot& snapshot) {
     if (snapshot.tickId <= lastSnapshot_.tickId)
         return;
+    if (snapshot.mapId != mapId_)
+        loadMap(snapshot.mapId);
     lastSnapshot_ = snapshot;
+}
+
+void GameView::loadMap(const std::string& mapId) {
+    // Se recuerda el id aunque falle, así no se reintenta (ni se repite el error) en cada snapshot.
+    mapId_ = mapId;
+    const QString path = findMapFile(mapId);
+    if (path.isEmpty()) {
+        emit errorOccurred(QString("No se encontró el mapa '%1' (maps/%1.toml)")
+                                   .arg(QString::fromStdString(mapId)));
+        return;
+    }
+    try {
+        world_ = std::make_shared<const WorldMap>(MapSerializer::load(path.toStdString()));
+        mapRenderer_.setWorld(world_);
+    } catch (const std::exception& error) {
+        emit errorOccurred(QString("No se pudo cargar el mapa '%1': %2")
+                                   .arg(QString::fromStdString(mapId), error.what()));
+    }
+}
+
+void GameView::reset() {
+    lastSnapshot_ = Snapshot{};
+    mapId_.clear();
+    ownPlayerId_.reset();
 }
 
 void GameView::setOwnPlayerId(std::optional<uint16_t> id) { ownPlayerId_ = id; }

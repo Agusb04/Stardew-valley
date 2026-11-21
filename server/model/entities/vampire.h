@@ -8,6 +8,9 @@ private:
     bool isInFrenzy{false};
     float baseAttackDamage;
     float baseMovementSpeed;
+    static constexpr float BLOOD_REVIVE_DELAY_SECONDS = 3.0F;
+    // Negativo indica que no hay sangre cerca; se reinicia al revivir.
+    float bloodReviveTimer{-1.0F};
 
 public:
     Vampire(uint16_t id, EnemyType type, Position startPosition, uint16_t partnerId,
@@ -40,7 +43,29 @@ public:
         isInFrenzy = false;
         attackDamage = baseAttackDamage;
         movementSpeed = baseMovementSpeed;
+        bloodReviveTimer = -1.0F;
         return true;
+    }
+
+    // Un jugador herido de gravedad o inconsciente cerca deja sangre: el vampiro
+    // muerto empieza una cuenta regresiva para volver a la vida.
+    void notifyBloodNearby() {
+        if (!isDead || bloodReviveTimer >= 0.0F)
+            return;
+
+        bloodReviveTimer = BLOOD_REVIVE_DELAY_SECONDS;
+    }
+
+    void updateTick(float deltaTime) override {
+        Enemy::updateTick(deltaTime);
+        if (bloodReviveTimer < 0.0F)
+            return;
+
+        bloodReviveTimer -= deltaTime;
+        if (bloodReviveTimer <= 0.0F) {
+            bloodReviveTimer = -1.0F;
+            tryReviveFromBlood();
+        }
     }
 
     uint16_t getPartnerId() const { return partnerId; }

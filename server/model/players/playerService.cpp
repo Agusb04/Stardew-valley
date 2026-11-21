@@ -5,8 +5,8 @@
 #include <string>
 #include <utility>
 
-#include "common/constants/model/MovementLimits.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "server/constants/model/MovementLimits.h"
 
 namespace {
 
@@ -30,6 +30,11 @@ PlayerService::PlayerService(const GameConfig& config, GameMap& gameMap):
 bool PlayerService::addPlayer(uint16_t id, const std::string& name,
                               const CharacterAppearance& appearance, std::size_t maxPlayers) {
     if (players.size() >= maxPlayers) {
+        return false;
+    }
+
+    // El nombre identifica al jugador en tokens de sesión, chat privado, regalos y guardados.
+    if (findPlayerByName(name).has_value()) {
         return false;
     }
 
@@ -57,8 +62,11 @@ bool PlayerService::restorePlayer(uint16_t id, const PlayerSave& save) {
     const MapPosition spawn = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
     Player player(id, save.name, spawn.position, 0, config.player);
     player.restore(save);  // puede lanzar SaveError: todavía no se tocó nada del servicio
-    if (player.getMapPosition().zone == MapZone::DUNGEON) {
-        // La mazmorra se regenera al cargar: quien estaba adentro vuelve a la granja.
+    if (player.getMapPosition().zone == MapZone::DUNGEON ||
+        !gameMap.isPositionWalkable(player.getMapPosition())) {
+        // La mazmorra se regenera al cargar: quien estaba adentro vuelve a la cabaña. También si
+        // la posición guardada ya no se puede caminar en el mapa (por ejemplo, un guardado hecho
+        // con otro mundo): empieza en la cama en vez de quedar atrapado.
         player.setMapPosition(spawn);
     }
     const MapPosition finalPosition = player.getMapPosition();
@@ -138,34 +146,40 @@ bool PlayerService::isPlayerConnected(uint16_t id) const {
     return connectedPlayers.find(id) != connectedPlayers.end();
 }
 
-bool PlayerService::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
+PlayerService::MoveResult PlayerService::movePlayer(uint16_t id, float dx, float dy,
+                                                    float deltaTime) {
     Player* player = getPlayer(id);
     if (player == nullptr || player->getIsUnconscious()) {
-        return false;
+        return {};
     }
 
     faceMovement(*player, dx, dy);
 
-    MapPosition next = player->getMapPosition();
+    const MapPosition current = player->getMapPosition();
     const float speed = player->getMovementSpeed() * player->getSpeedMultiplier();
-    next.position.x += dx * speed * deltaTime;
-    next.position.y += dy * speed * deltaTime;
+    const Position next{current.position.x + dx * speed * deltaTime,
+                        current.position.y + dy * speed * deltaTime};
 
-    if (!GameMap::isPositionWalkable(next)) {
-        return false;
+    // El mapa decide si el paso es válido y a dónde lleva (misma zona, zona vecina o puerta).
+    const std::optional<GameMap::Step> step = gameMap.resolveStep(current, next);
+    if (!step.has_value()) {
+        return {};
+    }
+    if (step->throughPortal) {
+        return {true, step->destination};
     }
 
-    player->setMapPosition(next);
-    gameMap.updatePlayerPosition(id, next);
-    return true;
+    player->setMapPosition(step->destination);
+    gameMap.updatePlayerPosition(id, step->destination);
+    return {true, std::nullopt};
 }
 
-bool PlayerService::movePlayerByCommand(uint16_t id, float dx, float dy) {
+PlayerService::MoveResult PlayerService::movePlayerByCommand(uint16_t id, float dx, float dy) {
     // Un jugador que todavía no tiene crédito arranca con el tope, así su primer paso no se pierde.
     float& budget =
             moveBudgetSeconds.try_emplace(id, MovementLimits::BUDGET_CAP_SECONDS).first->second;
     if (budget < MovementLimits::COMMAND_STEP_SECONDS) {
-        return false;
+        return {};
     }
     budget -= MovementLimits::COMMAND_STEP_SECONDS;
     return movePlayer(id, dx, dy, MovementLimits::COMMAND_STEP_SECONDS);

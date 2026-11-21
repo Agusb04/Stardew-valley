@@ -5,15 +5,13 @@
 #include <functional>
 #include <memory>
 
-#include "common/commands/GameCommand.h"
-#include "common/commands/GameCommandFactory.h"
 #include "common/networking/socket.h"
 #include "common/protocolo/protocol.h"
 #include "common/queue.h"
 #include "common/thread.h"
+#include "server/commands/GameCommand.h"
+#include "server/commands/GameCommandFactory.h"
 #include "server/gameLoop.h"
-#include "server/network/NetworkLimits.h"
-#include "server/network/RateLimiter.h"
 #include "server/network/SenderMessages/OutGoingMessages.h"
 #include "server/protocol/ServerProtocol.h"
 
@@ -30,7 +28,6 @@ private:
     ServerProtocol& protocol;
     std::function<void()> onFinished;
     std::weak_ptr<GameLoop> activeGameLoop;
-    RateLimiter rateLimiter{NetworkLimits::COMMAND_BURST, NetworkLimits::COMMANDS_PER_SECOND};
 
 public:
     Receiver(ServerProtocol& protocol, std::shared_ptr<OutgoingQueue> outgoingQueue,

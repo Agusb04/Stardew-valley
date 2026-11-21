@@ -8,17 +8,6 @@
 #include "common/snapshots/EntityDTO.h"
 #include "common/snapshots/GroundItemDTO.h"
 
-static std::unique_ptr<SDL2pp::Texture> textureFromImage(SDL2pp::Renderer& renderer,
-                                                         const QImage& image) {
-    const QImage rgba = image.convertToFormat(QImage::Format_RGBA8888);
-    SDL2pp::Surface surface(const_cast<uchar*>(rgba.constBits()), rgba.width(), rgba.height(), 32,
-                            rgba.bytesPerLine(), 0x000000ffu, 0x0000ff00u, 0x00ff0000u,
-                            0xff000000u);
-    auto texture = std::make_unique<SDL2pp::Texture>(renderer, surface);
-    texture->SetBlendMode(SDL_BLENDMODE_BLEND);
-    return texture;
-}
-
 bool EntityRenderer::load(SDL2pp::Renderer& renderer) {
     renderer_ = &renderer;
     return true;
@@ -36,6 +25,8 @@ QImage EntityRenderer::loadEntityImage(EntityType type, uint8_t /*subType*/, uin
             return QImage("assets/Farm/Animals/Chicken Red.png");
         case EntityType::ENEMY:
             return QImage("assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_idle.png");
+        case EntityType::DECORATION:
+            return QImage();
     }
     return QImage();
 }

@@ -30,7 +30,7 @@ target_sources(taller_client
     ui/utils/SpriteLineEdit.h
     ui/utils/SpriteLineEdit.cpp
     ui/screens/game/MapRenderer.cpp
-    ui/screens/game/MapRenderer.h 
+    ui/screens/game/MapRenderer.h
     ui/screens/joinGame/CharacterCreationScreen.h
     ui/screens/joinGame/CharacterCreationScreen.cpp
     ui/screens/joinGame/CharacterConfig.h
@@ -45,4 +45,10 @@ target_sources(taller_client
     ui/screens/game/EntityRenderer.h
     character/CharacterRenderer.h
     character/CharacterRenderer.cpp
+
+    # Clases Qt del editor que el cliente reutiliza para dibujar el mundo (no van en taller_common:
+    # el servidor y los tests no usan Qt).
+    ${CMAKE_SOURCE_DIR}/editor/view/Tileset.cpp
+    ${CMAKE_SOURCE_DIR}/editor/view/TileAtlas.cpp
+    ${CMAKE_SOURCE_DIR}/editor/view/SpriteImages.cpp
 )

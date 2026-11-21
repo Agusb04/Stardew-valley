@@ -6,7 +6,7 @@
 
 #include "common/config/game_config.h"
 #include "common/constants/model/QualityLevel.h"
-#include "common/items/ItemId.h"
+#include "server/model/items/ItemId.h"
 
 class TradePriceResolver {
 private:

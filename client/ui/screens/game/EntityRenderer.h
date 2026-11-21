@@ -2,11 +2,11 @@
 #define ENTITY_RENDERER_H
 
 #include <QImage>
-#include <SDL2pp/SDL2pp.hh>
 #include <cstdint>
 #include <vector>
 
 #include "Camera.h"
+#include "SDL2pp/SDL2pp.hh"
 #include "TextureCache.h"
 #include "common/constants/model/EntityType.h"
 #include "common/snapshots/EntityDTO.h"

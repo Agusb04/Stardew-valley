@@ -12,8 +12,8 @@
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/QualityLevel.h"
-#include "common/items/ItemId.h"
 #include "common/snapshots/CommunityCenterDTO.h"
+#include "server/model/items/ItemId.h"
 #include "server/persistence/SaveData.h"
 
 struct BundleRequirement {
@@ -62,7 +62,15 @@ private:
         bool active{false};
     };
 
-    using VampirePairKey = std::tuple<uint8_t, uint16_t, uint16_t>;
+    struct VampirePairKey {
+        uint8_t level;
+        uint16_t idA;
+        uint16_t idB;
+
+        bool operator<(const VampirePairKey& other) const {
+            return std::tie(level, idA, idB) < std::tie(other.level, other.idA, other.idB);
+        }
+    };
 
     std::array<BundleState, BUNDLE_COUNT> bundles;
     std::set<uint8_t> skeletonLevels;
@@ -74,9 +82,7 @@ private:
     BundleState& bundle(BundleId id);
     const BundleState& bundle(BundleId id) const;
     BundleEvent eventFor(bool justCompleted) const;
-    void refreshItemProgress(BundleState& state);
-    void refreshCombatProgress();
-    void refreshMoneyProgress();
+    void refreshProgress(BundleId id);
     bool hasConsecutiveSkeletons() const;
     bool hasCompleteVampirePair() const;
     bool hasCompleteOrcGroup() const;
@@ -99,6 +105,10 @@ public:
     void enterDungeonLevel(uint16_t playerId, uint8_t level, bool skullPresent);
     void registerPlayerDamage(uint16_t playerId);
     BundleEvent leaveDungeonLevel(uint16_t playerId);
+    // Traslada el intento de mazmorra en curso al id que usa el jugador al reconectar.
+    void remapPlayerId(uint16_t oldId, uint16_t newId);
+    // Cheat: marca un bundle como completo y devuelve el evento correspondiente.
+    BundleEvent forceCompleteBundle(BundleId id);
 
     bool isCompleted(BundleId id) const;
     bool allCompleted() const;

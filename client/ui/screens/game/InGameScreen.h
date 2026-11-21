@@ -21,6 +21,8 @@ public:
     void setStatus(const QString& text);
     void updateSnapshot(const Snapshot& snapshot);
     void setOwnPlayerId(std::optional<uint16_t> id);
+    // Olvida la partida actual (al salir al lobby).
+    void reset();
     void onEnter() override;
     void onExit() override;
 

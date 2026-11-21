@@ -12,7 +12,6 @@
 #include <utility>
 #include <vector>
 
-#include "common/commands/GameCommand.h"
 #include "common/config/game_config.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
@@ -20,6 +19,7 @@
 #include "common/queue.h"
 #include "common/snapshots/Snapshot.h"
 #include "common/thread.h"
+#include "server/commands/GameCommand.h"
 #include "server/gameMode.h"
 #include "server/gameState.h"
 #include "server/model/entities/player.h"
@@ -49,7 +49,8 @@ private:
     void requestStop();
 
 public:
-    GameLoop(const GameConfig& config, const GameInfo& info);
+    // `world` es el mundo que se juega en esta partida (compartido y de solo lectura).
+    GameLoop(const GameConfig& config, const GameInfo& info, std::shared_ptr<const WorldMap> world);
     ~GameLoop() override;
 
     GameLoop(const GameLoop&) = delete;

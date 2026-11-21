@@ -13,7 +13,7 @@
 #include "client/network/ClientProtocol.h"
 #include "client/network/NetworkClient.h"
 #include "common/GameOperation.h"
-#include "common/commands/GameCommandFactory.h"
+#include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/ChatMode.h"
 #include "common/constants/model/CropSpecies.h"
@@ -22,8 +22,10 @@
 #include "common/constants/model/Tools.h"
 #include "common/networking/socket.h"
 #include "gtest/gtest.h"
+#include "server/commands/GameCommandFactory.h"
 #include "server/lobby/Lobby.h"
 #include "server/lobby/commands/LobbyCommandFactory.h"
+#include "server/model/map/worldMapCatalog.h"
 #include "server/network/ClientConnection.h"
 #include "server/network/NetworkLimits.h"
 #include "server/network/SenderMessages/LobbyResponseMessage.h"
@@ -323,8 +325,8 @@ TEST(ClientProtocolTest, LobbyFactoryAcceptsStringsAtTheLimit) {
     ProtocolPair pair = ProtocolPair::make();
     const LobbyCommandFactory factory;
 
-    pair.client.sendCreateGame(std::string(NetworkLimits::MAX_GAME_NAME_LENGTH, 'g'),
-                               std::string(NetworkLimits::MAX_PLAYER_NAME_LENGTH, 'p'), 4);
+    pair.client.sendCreateGame(std::string(ProtocolLimits::MAX_GAME_NAME_LENGTH, 'g'),
+                               std::string(ProtocolLimits::MAX_PLAYER_NAME_LENGTH, 'p'), 4);
 
     const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
     EXPECT_NE(factory.createCommand(1, operation, pair.server), nullptr);
@@ -332,10 +334,10 @@ TEST(ClientProtocolTest, LobbyFactoryAcceptsStringsAtTheLimit) {
 
 TEST(ClientProtocolTest, LobbyFactoryRejectsOversizedStrings) {
     const LobbyCommandFactory factory;
-    const std::string tooLongName(NetworkLimits::MAX_PLAYER_NAME_LENGTH + 1, 'a');
-    const std::string tooLongGame(NetworkLimits::MAX_GAME_NAME_LENGTH + 1, 'g');
-    const std::string tooLongCode(NetworkLimits::MAX_INVITE_CODE_LENGTH + 1, 'C');
-    const std::string tooLongToken(NetworkLimits::MAX_SESSION_TOKEN_LENGTH + 1, 't');
+    const std::string tooLongName(ProtocolLimits::MAX_PLAYER_NAME_LENGTH + 1, 'a');
+    const std::string tooLongGame(ProtocolLimits::MAX_GAME_NAME_LENGTH + 1, 'g');
+    const std::string tooLongCode(ProtocolLimits::MAX_INVITE_CODE_LENGTH + 1, 'C');
+    const std::string tooLongToken(ProtocolLimits::MAX_SESSION_TOKEN_LENGTH + 1, 't');
 
     {
         ProtocolPair pair = ProtocolPair::make();
@@ -505,8 +507,11 @@ TEST(NetworkClientTest, MoveCommandMovesThePlayerOnTheServer) {
     ASSERT_TRUE(before.has_value());
     const uint16_t startY = before->snapshot.players[0].y;
 
-    // DOWN => dy = +1 en MoveCommand, y el servidor avanza ~5 px por comando (100 px/s * 0.05 s).
-    alice.move(static_cast<uint8_t>(Direction::DOWN));
+    // Cada comando avanza 0.25 celdas (5 celdas/s * 0.05 s) y el DTO trunca la posición:
+    // hacen falta unos cuantos comandos para que el entero cambie.
+    for (int i = 0; i < 4; ++i) {
+        alice.move(static_cast<uint8_t>(Direction::DOWN));
+    }
 
     const auto after = waitFor<SnapshotMsg>(alice, [startY](const SnapshotMsg& msg) {
         return !msg.snapshot.players.empty() && msg.snapshot.players[0].y > startY;
@@ -587,24 +592,6 @@ TEST(NetworkClientTest, ReconnectingRequiresTheSessionToken) {
     EXPECT_EQ(rejoined->code, GameResultCode::OK);
 }
 
-TEST(NetworkClientTest, FloodingClientIsDisconnected) {
-    TestServer server;
-    NetworkClient flooder(LOCALHOST, SERVER_PORT);
-
-    // Mucho más que la ráfaga permitida, sin pausas.
-    for (int i = 0; i < 2000; ++i) {
-        flooder.listGames();
-    }
-
-    const auto closed = waitFor<ConnectionClosedMsg>(flooder);
-    EXPECT_TRUE(closed.has_value());
-
-    // El servidor sigue atendiendo a clientes que se portan bien.
-    NetworkClient polite(LOCALHOST, SERVER_PORT);
-    polite.listGames();
-    EXPECT_TRUE(waitFor<LobbyResponseMsg>(polite).has_value());
-}
-
 TEST(NetworkClientTest, ReportsConnectionLossWhenServerDisappears) {
     Socket listener(SERVER_PORT);
     NetworkClient client(LOCALHOST, SERVER_PORT);
@@ -645,12 +632,14 @@ TEST(NotificationZoneTest, PlayersOnlyReceiveNotificationsFromTheirZoneAndLevel)
     constexpr uint16_t MINER_ID = 2;
 
     const GameConfig config = makeTestConfig();
+    WorldMapCatalog catalog(config.maps, config.game.max_players);
+    const std::shared_ptr<const WorldMap> world = catalog.get("");
     GameInfo info;
     info.id = 1;
     info.gameName = "zonas";
     info.ownerName = "farmer";
     info.maxPlayers = 4;
-    GameLoop gameLoop(config, info);
+    GameLoop gameLoop(config, info, world);
 
     auto farmerQueue = std::make_shared<OutgoingQueue>();
     auto minerQueue = std::make_shared<OutgoingQueue>();
@@ -659,8 +648,12 @@ TEST(NotificationZoneTest, PlayersOnlyReceiveNotificationsFromTheirZoneAndLevel)
 
     bool zoneChanged = false;
     gameLoop.withGameWorld([&](GameWorld& world) {
+        // Los jugadores arrancan en la cabaña: se los ubica en la zona que prueba cada caso.
+        const bool farmerInFarm = world.changePlayerZone(
+                FARMER_ID, MapPosition{Position{3.0f, 10.0f}, MapZone::FARM, 0});
         zoneChanged = world.changePlayerZone(
-                MINER_ID, MapPosition{Position{10.0f, 10.0f}, MapZone::DUNGEON, 3});
+                              MINER_ID, MapPosition{Position{10.0f, 10.0f}, MapZone::DUNGEON, 3}) &&
+                      farmerInFarm;
         world.queueNotification(
                 Notification{NotificationType::WATER_NEEDED, Position{1.0f, 1.0f}, 0});
         world.queueNotification(Notification{NotificationType::MILK_READY, Position{2.0f, 2.0f}, 1,

@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <random>
 #include <string>
@@ -10,24 +11,27 @@
 #include <utility>
 #include <vector>
 
-#include "common/commands/GameCommand.h"
 #include "common/config/game_config.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/model/BundleId.h"
+#include "common/constants/model/CheatCode.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/Tools.h"
 #include "common/notifications/Notification.h"
 #include "common/snapshots/Snapshot.h"
+#include "server/commands/GameCommand.h"
 #include "server/gameMode.h"
 #include "server/gameState.h"
 #include "server/model/community/communityCenterService.h"
 #include "server/model/dungeon/dungeon.h"
+#include "server/model/entities/chest.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
 #include "server/model/items/groundItemService.h"
 #include "server/model/map/gameMap.h"
+#include "server/model/merchants/animalTradeService.h"
 #include "server/model/merchants/npcInteractionService.h"
 #include "server/model/notifications/notificationBus.h"
 #include "server/model/players/playerActionService.h"
@@ -35,14 +39,19 @@
 #include "server/model/social/chatService.h"
 #include "server/model/social/giftService.h"
 #include "server/model/social/socialService.h"
+#include "server/model/world/cheatService.h"
 #include "server/model/world/worldClock.h"
+#include "server/model/world/worldObjectService.h"
+#include "server/model/world/worldPersistenceService.h"
 #include "server/model/world/worldProgressionService.h"
 
 class GameWorld {
+    friend class CheatService;
+    friend class WorldPersistenceService;
+
 public:
     using DayEndSaveCallback = std::function<void(const Snapshot&)>;
     // Igual que DayEndSaveCallback pero recibe el mundo, para guardar su estado interno.
-    using DayEndPersistHook = std::function<void(const GameWorld&)>;
 
 private:
     // La config vive fuera del mundo (en el main del servidor) y debe sobrevivirlo.
@@ -56,12 +65,15 @@ private:
     Dungeon dungeon;
     GameMap gameMap;
     PlayerService playerService;
+    AnimalTradeService animalTrades;
     NpcInteractionService npcInteractions;
 
     GroundItemService groundItems;
+    WorldObjectService worldObjects;
     NotificationBus notifications;
     ChatService chat;
     CommunityCenterService communityCenterService;
+    CheatService cheats;
     SocialService social;
     std::mt19937 rng{std::random_device{}()};
     PlayerActionService playerActions;
@@ -73,15 +85,21 @@ private:
 
     std::optional<Snapshot> lastSnapshot;
     DayEndSaveCallback dayEndSaveCallback;
-    DayEndPersistHook dayEndPersistHook;
 
     void collectFarmNotifications();
 
     void handleBundleEvent(BundleId id, const BundleEvent& event);
 
+    bool applyMove(uint16_t id, const PlayerService::MoveResult& result);
+
 public:
+    // Con el mundo por defecto de la config (config.maps.default_map). Lanza MapLoadError si no se
+    // puede cargar.
     explicit GameWorld(const GameConfig& config);
-    GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo);
+    // `world` es el mundo que se juega: de él salen la colisión, las puertas, las posiciones de los
+    // comerciantes y la cama, y las celdas donde aparecen rocas y enemigos en la mazmorra.
+    GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
+              std::shared_ptr<const WorldMap> world);
 
     GameWorld(const GameWorld&) = delete;
     GameWorld& operator=(const GameWorld&) = delete;
@@ -96,8 +114,22 @@ public:
     void removePlayer(uint16_t id);
     void disconnectPlayer(uint16_t id);
     bool reconnectPlayer(uint16_t oldId, uint16_t newId);
-    Player* getPlayer(uint16_t id);
-    const Player* getPlayer(uint16_t id) const;
+    bool hasPlayer(uint16_t id) const { return playerService.hasPlayer(id); }
+
+    // Sólo compatibilidad con los tests actuales: el código de producción usa withPlayer.
+    Player* getPlayer(uint16_t id) { return playerService.getPlayer(id); }
+    const Player* getPlayer(uint16_t id) const { return playerService.getPlayer(id); }
+
+    template <typename F>
+    bool withPlayer(uint16_t id, F&& action) {
+        return playerService.withPlayer(id, std::forward<F>(action));
+    }
+
+    template <typename F>
+    bool withPlayer(uint16_t id, F&& action) const {
+        return playerService.withPlayer(id, std::forward<F>(action));
+    }
+
     std::optional<uint16_t> findPlayerByName(const std::string& name) const;
     const std::unordered_map<uint16_t, Player>& getPlayers() const {
         return playerService.getPlayers();
@@ -118,22 +150,41 @@ public:
     const GameInfo& getGameInfo() const { return gameInfo; }
     GameInfo toGameInfo() const;
 
-    Farm& getFarm() { return farm; }
+    // Las versiones const son las únicas que usa el código de producción. Las sobrecargas
+    // mutables quedan sólo hasta que se borren los tests que las invocan directamente.
     const Farm& getFarm() const { return farm; }
-    Dungeon& getDungeon() { return dungeon; }
     const Dungeon& getDungeon() const { return dungeon; }
-    GameMap& getGameMap() { return gameMap; }
     const GameMap& getGameMap() const { return gameMap; }
-    NpcInteractionService& getNpcInteractions() { return npcInteractions; }
     const NpcInteractionService& getNpcInteractions() const { return npcInteractions; }
-    CommunityCenter& getCommunityCenter() { return communityCenterService.getCommunityCenter(); }
     const CommunityCenter& getCommunityCenter() const {
         return communityCenterService.getCommunityCenter();
     }
+
+    // Compatibilidad con tests (no usar desde producción).
+    Farm& getFarm() { return farm; }
+    Dungeon& getDungeon() { return dungeon; }
+    GameMap& getGameMap() { return gameMap; }
+    NpcInteractionService& getNpcInteractions() { return npcInteractions; }
+    CommunityCenter& getCommunityCenter() { return communityCenterService.getCommunityCenter(); }
     bool isMarketRewardActive() const { return communityCenterService.isMarketRewardActive(); }
 
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).
     const std::vector<GroundItem>& getGroundItems() const { return groundItems.getItems(); }
+
+    // Cofres y decoraciones: delegados a WorldObjectService.
+    uint16_t addChest(const Position& position) { return worldObjects.addChest(position); }
+    const std::vector<Chest>& getChests() const { return worldObjects.getChests(); }
+    const std::vector<PlacedDecoration>& getDecorations() const {
+        return worldObjects.getDecorations();
+    }
+    bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
+                           uint8_t chestSlot, uint8_t quantity, bool deposit) {
+        return worldObjects.interactWithChest(playerId, chestId, playerSlot, chestSlot, quantity,
+                                              deposit);
+    }
+    bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
+        return worldObjects.placeDecoration(playerId, slot, position);
+    }
 
     // Notificaciones pendientes de enviar al cliente.
     const std::vector<Notification>& getNotifications() const { return notifications.getPending(); }
@@ -172,6 +223,11 @@ public:
     bool donateMoney(uint16_t playerId, uint32_t amount);
     bool acceptEndDay(uint16_t playerId);
 
+    // Cheats pedidos por el enunciado: se aplican siempre en el servidor.
+    void applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount) {
+        cheats.apply(playerId, code, bundle, amount);
+    }
+
     // Chat y regalos
     bool sendChat(uint16_t senderId, const std::string& text);
     bool sendBroadcastChat(uint16_t senderId, const std::string& text);
@@ -195,18 +251,17 @@ public:
                           bool includeDisconnected = true) const;
     // Se invoca una sola vez por transición de fin de día, antes de avanzar al día siguiente.
     void setDayEndSaveCallback(DayEndSaveCallback callback);
-    void setDayEndPersistHook(DayEndPersistHook hook);
     void setLastSnapshot(Snapshot snapshot);
 
     // Persistencia. captureState guarda el estado interno de la partida (jugadores por nombre,
     // granja, centro comunitario, reloj, ítems del suelo); NO guarda la mazmorra (se regenera), el
     // chat, los regalos ni las notificaciones, y deja vacíos el código de invitación y los tokens
     // (los completa quien conoce la partida: Lobby/GameLoop).
-    SaveData captureState() const;
+    SaveData captureState() const { return WorldPersistenceService::capture(*this); }
     // Restaura sobre un mundo recién creado (sin jugadores). Los jugadores quedan desconectados con
     // IDs provisorios (se remapean al reconectar por nombre) y la partida queda en pausa. Lanza
     // SaveError ante datos inválidos: en ese caso el mundo queda a medias y hay que descartarlo.
-    void restoreState(const SaveData& save);
+    void restoreState(const SaveData& save) { WorldPersistenceService::restore(*this, save); }
     const std::optional<Snapshot>& getLastSnapshot() const { return lastSnapshot; }
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);

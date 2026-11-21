@@ -18,6 +18,9 @@ namespace {
 
 constexpr float BED_INTERACTION_RADIUS = 5.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
+constexpr float VAMPIRE_BLOOD_RADIUS = 5.0f;
+// Enunciado: vida <= 20% deja al jugador gravemente herido.
+constexpr float GRAVE_INJURY_HEALTH_RATIO = 0.2f;
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
@@ -25,10 +28,10 @@ float distanceBetween(const Position& a, const Position& b) {
 
 }  // namespace
 
-WorldProgressionService::WorldProgressionService(
-        WorldClock& clock, PlayerService& players, GameMap& gameMap, Farm& farm, Dungeon& dungeon,
-        NpcInteractionService& npcInteractions,
-        CommunityCenterService& communityCenterService):
+WorldProgressionService::WorldProgressionService(WorldClock& clock, PlayerService& players,
+                                                 GameMap& gameMap, Farm& farm, Dungeon& dungeon,
+                                                 NpcInteractionService& npcInteractions,
+                                                 CommunityCenterService& communityCenterService):
         clock(clock),
         players(players),
         gameMap(gameMap),
@@ -64,16 +67,16 @@ bool WorldProgressionService::advanceToNextDay() {
     farm.advanceDay();
     dungeon.resetSpawns();
 
-    for (auto& [id, player]: players.getPlayers()) {
+    players.forEachPlayer([this, &allBundlesCompleted](uint16_t id, Player& player) {
         if (player.getMapPosition().zone == MapZone::DUNGEON) {
             allBundlesCompleted |= handleBundleEvent(
                     BundleId::COMBAT,
                     communityCenterService.getCommunityCenter().leaveDungeonLevel(id));
         }
-    }
+    });
 
     const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
-    for (auto& [id, player]: players.getPlayers()) {
+    players.forEachPlayer([this, &bed](uint16_t id, Player& player) {
         // Solo recupera el 100% si confirmó que quiere terminar el día, estaba consciente y en la
         // cama antes de terminar el día.
         const bool sleptInBed =
@@ -82,7 +85,7 @@ bool WorldProgressionService::advanceToNextDay() {
         player.startNewDay(sleptInBed);
         player.setMapPosition(bed);
         gameMap.updatePlayerPosition(id, bed);
-    }
+    });
 
     return allBundlesCompleted;
 }
@@ -91,7 +94,7 @@ WorldProgressionService::ZoneChangeResult WorldProgressionService::changePlayerZ
         uint16_t playerId, const MapPosition& destination) {
     ZoneChangeResult result;
     Player* player = players.getPlayer(playerId);
-    if (player == nullptr || !GameMap::isPositionWalkable(destination)) {
+    if (player == nullptr || !gameMap.isPositionWalkable(destination)) {
         return result;
     }
 
@@ -131,13 +134,13 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
             // Busca el jugador consciente y conectado mas cercano en este nivel.
             Player* target = nullptr;
             float nearestDistance = 0.0f;
-            for (auto& [id, player]: players.getPlayers()) {
+            players.forEachPlayer([&](uint16_t id, Player& player) {
                 if (!players.isPlayerConnected(id) || player.getIsUnconscious()) {
-                    continue;
+                    return;
                 }
                 const MapPosition& position = player.getMapPosition();
                 if (position.zone != MapZone::DUNGEON || position.dungeonLevel != level) {
-                    continue;
+                    return;
                 }
 
                 const float distance = distanceBetween(enemy->getPosition(), position.position);
@@ -145,7 +148,7 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
                     target = &player;
                     nearestDistance = distance;
                 }
-            }
+            });
 
             if (target == nullptr) {
                 continue;
@@ -162,6 +165,11 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
                 if (damage > 0.0f) {
                     communityCenterService.getCommunityCenter().registerPlayerDamage(
                             target->getId());
+                    if (target->getIsUnconscious() ||
+                        target->getHealth() <= target->getMaxHealth() * GRAVE_INJURY_HEALTH_RATIO) {
+                        dungeon.getLevel(level).notifyBloodAt(target->getPosition(),
+                                                              VAMPIRE_BLOOD_RADIUS);
+                    }
                 }
                 enemy->resetAttackCooldown();
             }

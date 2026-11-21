@@ -6,14 +6,15 @@
 #include <QVBoxLayout>
 #include <vector>
 
+#include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteLineEdit.h"
 #include "ui/utils/SpriteUtils.h"
 
 namespace LobbyScreenConstants {
-constexpr int MAX_LENGTH_NAME = 20;
-constexpr int MAX_LENGTH_INVITE_CODE = 10;
+constexpr int MAX_LENGTH_NAME = ProtocolLimits::MAX_PLAYER_NAME_LENGTH;
+constexpr int MAX_LENGTH_INVITE_CODE = ProtocolLimits::MAX_INVITE_CODE_LENGTH;
 constexpr int GAMES_LIST_MAX_WIDTH = 520;
 }  // namespace LobbyScreenConstants
 

@@ -4,8 +4,8 @@
 #include <optional>
 #include <string>
 
-#include "common/items/ItemCatalog.h"
-#include "common/items/ItemDefinition.h"
+#include "server/model/items/ItemCatalog.h"
+#include "server/model/items/ItemDefinition.h"
 
 namespace {
 

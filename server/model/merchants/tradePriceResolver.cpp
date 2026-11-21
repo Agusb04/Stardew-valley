@@ -4,9 +4,9 @@
 #include <optional>
 
 #include "common/constants/model/ItemType.h"
-#include "common/constants/model/cropTypes.h"
-#include "common/items/ItemCatalog.h"
-#include "common/items/ItemDefinition.h"
+#include "server/constants/model/cropTypes.h"
+#include "server/model/items/ItemCatalog.h"
+#include "server/model/items/ItemDefinition.h"
 
 namespace {
 

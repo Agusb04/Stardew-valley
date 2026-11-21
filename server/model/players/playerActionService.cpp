@@ -4,14 +4,14 @@
 #include <cmath>
 
 #include "common/constants/model/DungeonLimits.h"
-#include "common/constants/model/TileGrid.h"
-#include "common/items/ItemId.h"
+#include "server/constants/model/TileGrid.h"
 #include "server/model/dungeon/dungeon.h"
 #include "server/model/entities/enemy.h"
 #include "server/model/entities/orc.h"
 #include "server/model/entities/player.h"
 #include "server/model/entities/vampire.h"
 #include "server/model/farming/farm.h"
+#include "server/model/items/ItemId.h"
 #include "server/model/items/groundItemService.h"
 #include "server/model/items/itemFactory.h"
 #include "server/model/map/gameMap.h"
@@ -23,18 +23,6 @@ constexpr float ATTACK_RADIUS = 2.0f;
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
-}
-
-RockNode* rockAtTile(DungeonLevel& level, const Position& tilePosition) {
-    auto& rocks = level.getRocks();
-
-    const auto rock =
-            std::find_if(rocks.begin(), rocks.end(), [&tilePosition](const RockNode& candidate) {
-                return !candidate.getIsMined() &&
-                       TileGrid::sameTile(candidate.getPosition(), tilePosition);
-            });
-
-    return rock == rocks.end() ? nullptr : &(*rock);
 }
 
 MapPosition interactionTarget(const Player& player) {
@@ -109,7 +97,7 @@ bool PlayerActionService::plantCrop(uint16_t playerId, CropSpecies species) {
     }
 
     const MapPosition target = interactionTarget(*player);
-    if (!GameMap::isPositionWalkable(target) ||
+    if (!playerService.getMap().isPositionWalkable(target) ||
         !farm.plant(target.position.x, target.position.y, species)) {
         player->addItem(*seed);
         return false;
@@ -130,7 +118,8 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
 
     switch (tool) {
         case Tools::SHOVEL: {
-            if (mapPosition.zone != MapZone::FARM || !GameMap::isPositionWalkable(target) ||
+            if (mapPosition.zone != MapZone::FARM ||
+                !playerService.getMap().isPositionWalkable(target) ||
                 !farm.till(target.position.x, target.position.y)) {
                 return false;
             }
@@ -138,7 +127,8 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
             return true;
         }
         case Tools::WATERING_CAN: {
-            if (mapPosition.zone != MapZone::FARM || !GameMap::isPositionWalkable(target) ||
+            if (mapPosition.zone != MapZone::FARM ||
+                !playerService.getMap().isPositionWalkable(target) ||
                 !farm.water(target.position.x, target.position.y)) {
                 return false;
             }
@@ -152,12 +142,12 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
                 return false;
             }
 
-            if (!GameMap::isPositionWalkable(target)) {
+            if (!playerService.getMap().isPositionWalkable(target)) {
                 return false;
             }
 
             RockNode* rock =
-                    rockAtTile(dungeon.getLevel(mapPosition.dungeonLevel), target.position);
+                    dungeon.getLevel(mapPosition.dungeonLevel).findUnminedRockAt(target.position);
             if (rock == nullptr) {
                 return false;
             }
@@ -182,7 +172,7 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
 
             if (!player->addItem(*stack)) {
                 groundItems.drop(*stack, MapPosition{rock->getPosition(), mapPosition.zone,
-                                             mapPosition.dungeonLevel});
+                                                     mapPosition.dungeonLevel});
             }
             return true;
         }
@@ -199,7 +189,7 @@ bool PlayerActionService::harvestCrop(uint16_t playerId) {
     }
 
     const MapPosition target = interactionTarget(*player);
-    if (!GameMap::isPositionWalkable(target)) {
+    if (!playerService.getMap().isPositionWalkable(target)) {
         return false;
     }
 
@@ -228,7 +218,7 @@ bool PlayerActionService::collectAnimalProduct(uint16_t playerId) {
     }
 
     const MapPosition target = interactionTarget(*player);
-    if (!GameMap::isPositionWalkable(target)) {
+    if (!playerService.getMap().isPositionWalkable(target)) {
         return false;
     }
 
@@ -286,7 +276,7 @@ PlayerActionService::AttackResult PlayerActionService::attack(uint16_t playerId,
                 const ItemStack stack{*silver, 1};
                 if (!player->addItem(stack)) {
                     groundItems.drop(stack, MapPosition{target->getPosition(), mapPosition.zone,
-                                                mapPosition.dungeonLevel});
+                                                        mapPosition.dungeonLevel});
                 }
             }
         }

@@ -47,6 +47,77 @@ bool Inventory::addItem(const ItemStack& stackToAdd) {
     return true;
 }
 
+namespace {
+
+bool sameKind(const ItemStack& stack, const Item& item) {
+    return stack.item.id == item.id && stack.item.quality == item.quality;
+}
+
+}  // namespace
+
+uint32_t Inventory::totalOf(const Item& item) const {
+    uint32_t total = 0;
+    for (const auto& slot: inventorySlots) {
+        if (slot.has_value() && sameKind(*slot, item)) {
+            total += slot->quantity;
+        }
+    }
+    return total;
+}
+
+uint32_t Inventory::spaceFor(const Item& item) const {
+    if (item.isTool) {
+        return static_cast<uint32_t>(
+                std::count_if(inventorySlots.begin(), inventorySlots.end(),
+                              [](const auto& slot) { return !slot.has_value(); }));
+    }
+
+    uint32_t space = 0;
+    for (const auto& slot: inventorySlots) {
+        if (!slot.has_value()) {
+            space += ItemStack::MAX_STACK;
+        } else if (sameKind(*slot, item)) {
+            space += ItemStack::MAX_STACK - slot->quantity;
+        }
+    }
+    return space;
+}
+
+bool Inventory::addQuantity(const Item& item, uint32_t quantity) {
+    if (spaceFor(item) < quantity) {
+        return false;
+    }
+    uint32_t remaining = quantity;
+    while (remaining > 0) {
+        const auto chunk = static_cast<uint8_t>(
+                std::min<uint32_t>(remaining, static_cast<uint32_t>(ItemStack::MAX_STACK)));
+        if (!addItem(ItemStack{item, chunk})) {
+            return false;
+        }
+        remaining -= chunk;
+    }
+    return true;
+}
+
+bool Inventory::removeQuantity(const Item& item, uint32_t quantity) {
+    if (totalOf(item) < quantity) {
+        return false;
+    }
+    uint32_t remaining = quantity;
+    for (uint8_t i = 0; i < capacity && remaining > 0; ++i) {
+        if (!inventorySlots[i].has_value() || !sameKind(*inventorySlots[i], item)) {
+            continue;
+        }
+        const auto chunk =
+                static_cast<uint8_t>(std::min<uint32_t>(remaining, inventorySlots[i]->quantity));
+        if (!removeItem(i, chunk)) {
+            return false;
+        }
+        remaining -= chunk;
+    }
+    return remaining == 0;
+}
+
 bool Inventory::removeItem(uint8_t slotIndex, uint8_t quantity) {
     if (slotIndex >= capacity || !inventorySlots[slotIndex].has_value()) {
         return false;

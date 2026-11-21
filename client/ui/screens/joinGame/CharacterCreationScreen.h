@@ -2,9 +2,11 @@
 #define CHARACTER_CREATION_SCREEN_H
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QLabel>
 #include <QResizeEvent>
 #include <QSpinBox>
+#include <QStringList>
 #include <vector>
 
 #include "CharacterConfig.h"
@@ -25,12 +27,16 @@ public:
     void onEnter() override;
     void onExit() override;
 
+    // Los mundos que se pueden elegir: los .toml de la carpeta maps/ (sin extensión).
+    static QStringList availableMaps();
+
     // Modo join: pre-llena el nombre y oculta opciones de creación
     void setJoinMode(const QString& playerName);
     void setCreateMode();
 signals:
     // maxPlayers es lo que pide el jugador; el servidor lo acota a su propio límite.
-    void characterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer);
+    void characterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
+                          const QString& mapId);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -40,6 +46,7 @@ private slots:
 
 private:
     QCheckBox* multiplayerCheck = nullptr;
+    QComboBox* mapSelector = nullptr;
     bool joinMode = false;
     QString joinPlayerName;
     void updatePreview();

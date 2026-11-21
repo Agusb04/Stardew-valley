@@ -1,36 +1,29 @@
 #include "server/model/community/communityCenterService.h"
 
 #include <algorithm>
+#include <string>
 
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/PointOfInterest.h"
-#include "common/items/ItemId.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
+#include "server/model/items/ItemId.h"
 #include "server/model/items/groundItemService.h"
 #include "server/model/items/itemFactory.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/merchants/npcInteractionService.h"
 #include "server/model/players/playerService.h"
 #include "server/model/social/chatService.h"
+#include "server/persistence/SaveError.h"
 
 namespace {
 
 constexpr float COMMUNITY_CENTER_INTERACTION_RADIUS = 5.0f;
 constexpr uint16_t NPC_SENDER_ID = 0;
 constexpr const char* COMMUNITY_CENTER_SENDER_NAME = "Centro comunitario";
-constexpr uint8_t CROP_SEED_REWARD_QUANTITY = 5;
-constexpr uint32_t METALS_REWARD_GOLD = 500;
-constexpr float COMBAT_REWARD_VITAL_BUFF = 0.25f;
 constexpr float MARKET_REWARD_BUY_MULTIPLIER = 0.5f;
 constexpr float MARKET_REWARD_SELL_MULTIPLIER = 2.0f;
 constexpr float DEFAULT_PRICE_MULTIPLIER = 1.0f;
-constexpr float ANIMAL_REWARD_SPACING = 5.0f;
-constexpr float ANIMAL_REWARD_Y_OFFSET = 5.0f;
-constexpr uint32_t COW_FALLBACK_BUY_PRICE = 80;
-constexpr uint32_t CHICKEN_FALLBACK_BUY_PRICE = 20;
-constexpr AnimalType ANIMAL_REWARD_ENTRIES[] = {AnimalType::COW, AnimalType::CHICKEN,
-                                                AnimalType::CHICKEN};
 
 std::string bundleName(BundleId id) {
     switch (id) {
@@ -48,14 +41,6 @@ std::string bundleName(BundleId id) {
     return "Desconocido";
 }
 
-uint32_t configBuyPrice(const GameConfig& config, const std::string& key, uint32_t fallback) {
-    const auto price = config.prices.find(key);
-    if (price == config.prices.end() || !price->second.buy_price.has_value()) {
-        return fallback;
-    }
-    return *price->second.buy_price;
-}
-
 }  // namespace
 
 CommunityCenterService::CommunityCenterService(const GameConfig& config,
@@ -63,13 +48,11 @@ CommunityCenterService::CommunityCenterService(const GameConfig& config,
                                                GameMap& gameMap, GroundItemService& groundItems,
                                                ChatService& chat,
                                                NpcInteractionService& npcInteractions):
-        config(config),
         playerService(playerService),
-        farm(farm),
         gameMap(gameMap),
-        groundItems(groundItems),
         chat(chat),
-        npcInteractions(npcInteractions) {}
+        npcInteractions(npcInteractions),
+        rewards(config, playerService, farm, gameMap, groundItems) {}
 
 CommunityCenter& CommunityCenterService::getCommunityCenter() { return communityCenter; }
 
@@ -124,8 +107,10 @@ bool CommunityCenterService::inspectCommunityCenter(uint16_t playerId) {
     return true;
 }
 
-CommunityCenterService::DonationOutcome CommunityCenterService::donateBundleItem(
-        uint16_t playerId, BundleId bundle, uint8_t slot, uint8_t quantity) {
+CommunityCenterService::DonationOutcome CommunityCenterService::donateBundleItem(uint16_t playerId,
+                                                                                 BundleId bundle,
+                                                                                 uint8_t slot,
+                                                                                 uint8_t quantity) {
     Player* player = playerService.getPlayer(playerId);
     if (player == nullptr || !playerService.isPlayerConnected(playerId) || quantity == 0 ||
         static_cast<uint8_t>(bundle) >= BUNDLE_COUNT) {
@@ -159,14 +144,14 @@ CommunityCenterService::DonationOutcome CommunityCenterService::donateBundleItem
         return {};
     }
 
-    notifyPlayer(playerId, "Donaste " + std::to_string(donation.consumed) + " " + stack->item.name +
-                                   ".");
+    notifyPlayer(playerId,
+                 "Donaste " + std::to_string(donation.consumed) + " " + stack->item.name + ".");
     const bool allCompleted = handleBundleEvent(bundle, donation.event);
     return {true, allCompleted};
 }
 
 CommunityCenterService::DonationOutcome CommunityCenterService::donateMoney(uint16_t playerId,
-                                                                           uint32_t amount) {
+                                                                            uint32_t amount) {
     Player* player = playerService.getPlayer(playerId);
     if (player == nullptr || !playerService.isPlayerConnected(playerId) || amount == 0) {
         return {};
@@ -214,65 +199,27 @@ void CommunityCenterService::onDayAdvanced(uint32_t day) {
     updateMarketModifiers();
 }
 
-void CommunityCenterService::giveItemToAll(const ItemStack& stack) {
-    for (auto& [id, player]: playerService.getPlayers()) {
-        if (!player.addItem(stack)) {
-            groundItems.drop(stack, player.getMapPosition());
-        }
+void CommunityCenterService::restoreMarketRewardState(bool pending, bool active, uint32_t rewardDay,
+                                                      uint32_t currentDay) {
+    if (pending && active) {
+        throw SaveError("Guardado inválido: recompensa de mercado pendiente y activa a la vez");
     }
-}
+    if (active && rewardDay != currentDay) {
+        throw SaveError("Guardado inválido: día de recompensa de mercado inconsistente");
+    }
 
-void CommunityCenterService::giveGoldToAll(uint32_t amount) {
-    for (auto& [id, player]: playerService.getPlayers()) {
-        player.addGoldenCoins(amount);
-    }
-}
-
-void CommunityCenterService::giveAnimalReward() {
-    const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
-    uint8_t index = 0;
-    for (const AnimalType type: ANIMAL_REWARD_ENTRIES) {
-        const Position position{bed.position.x + static_cast<float>(index) * ANIMAL_REWARD_SPACING,
-                                bed.position.y + ANIMAL_REWARD_Y_OFFSET};
-        ++index;
-        if (farm.addAnimal(type, position)) {
-            continue;
-        }
-        const std::string priceKey = type == AnimalType::COW ? "cow" : "chicken";
-        const uint32_t fallback =
-                type == AnimalType::COW ? COW_FALLBACK_BUY_PRICE : CHICKEN_FALLBACK_BUY_PRICE;
-        giveGoldToAll(configBuyPrice(config, priceKey, fallback));
-    }
+    marketRewardPending = pending;
+    marketRewardActive = active;
+    marketRewardDay = rewardDay;
+    updateMarketModifiers();
 }
 
 void CommunityCenterService::applyBundleReward(BundleId id) {
-    switch (id) {
-        case BundleId::CROPS: {
-            const ItemId seeds[] = {ItemId::STRAWBERRY_SEED, ItemId::GREEN_ONION_SEED,
-                                    ItemId::POTATO_SEED, ItemId::PUMPKIN_SEED};
-            for (const ItemId seedId: seeds) {
-                const auto seed = ItemFactory::createFromCatalog(static_cast<uint16_t>(seedId));
-                if (seed.has_value()) {
-                    giveItemToAll(ItemStack{*seed, CROP_SEED_REWARD_QUANTITY});
-                }
-            }
-            return;
-        }
-        case BundleId::METALS:
-            giveGoldToAll(METALS_REWARD_GOLD);
-            return;
-        case BundleId::ANIMAL_PRODUCTS:
-            giveAnimalReward();
-            return;
-        case BundleId::COMBAT:
-            for (auto& [playerId, player]: playerService.getPlayers()) {
-                player.applyPermanentVitalBuff(COMBAT_REWARD_VITAL_BUFF);
-            }
-            return;
-        case BundleId::MONEY:
-            marketRewardPending = true;
-            return;
+    if (id == BundleId::MONEY) {
+        marketRewardPending = true;
+        return;
     }
+    rewards.apply(id);
 }
 
 void CommunityCenterService::updateMarketModifiers() {

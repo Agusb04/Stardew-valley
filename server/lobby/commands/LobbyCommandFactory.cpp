@@ -6,6 +6,7 @@
 
 #include "LobbyCommand.h"
 #include "common/constants/lobby/LobbyOperation.h"
+#include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/model/CharacterAppearance.h"
 #include "convertToMultiplayer/ConvertToMultiplayerCommand.h"
 #include "createGame/CreateGameCommand.h"
@@ -104,10 +105,10 @@ LobbyCommandFactory::LobbyCommandFactory() {
 }
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createJoinGameCommand(uint16_t clientId,
                                                                          Protocol& protocol) {
-    const std::string inviteCode = receiveBounded(protocol, NetworkLimits::MAX_INVITE_CODE_LENGTH);
-    const std::string playerName = receiveBounded(protocol, NetworkLimits::MAX_PLAYER_NAME_LENGTH);
+    const std::string inviteCode = receiveBounded(protocol, ProtocolLimits::MAX_INVITE_CODE_LENGTH);
+    const std::string playerName = receiveBounded(protocol, ProtocolLimits::MAX_PLAYER_NAME_LENGTH);
     const std::string sessionToken =
-            receiveBounded(protocol, NetworkLimits::MAX_SESSION_TOKEN_LENGTH);
+            receiveBounded(protocol, ProtocolLimits::MAX_SESSION_TOKEN_LENGTH);
     const CharacterAppearance appearance = receiveAppearance(protocol);
     return std::make_unique<JoinGameCommand>(clientId, inviteCode, playerName, sessionToken,
                                              appearance);
@@ -115,11 +116,11 @@ std::unique_ptr<LobbyCommand> LobbyCommandFactory::createJoinGameCommand(uint16_
 
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createCreateGameCommand(uint16_t clientId,
                                                                            Protocol& protocol) {
-    const std::string gameName = receiveBounded(protocol, NetworkLimits::MAX_GAME_NAME_LENGTH);
-    const std::string playerName = receiveBounded(protocol, NetworkLimits::MAX_PLAYER_NAME_LENGTH);
+    const std::string gameName = receiveBounded(protocol, ProtocolLimits::MAX_GAME_NAME_LENGTH);
+    const std::string playerName = receiveBounded(protocol, ProtocolLimits::MAX_PLAYER_NAME_LENGTH);
     uint8_t maxPlayers = protocol.receiveByte();
     const CharacterAppearance appearance = receiveAppearance(protocol);
-    const std::string mapId = receiveBounded(protocol, NetworkLimits::MAX_MAP_ID_LENGTH);
+    const std::string mapId = receiveBounded(protocol, ProtocolLimits::MAX_MAP_ID_LENGTH);
     return std::make_unique<CreateGameCommand>(clientId, gameName, playerName, maxPlayers,
                                                appearance, mapId);
 }

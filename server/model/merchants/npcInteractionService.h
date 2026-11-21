@@ -7,11 +7,14 @@
 #include <unordered_map>
 
 #include "common/config/game_config.h"
+#include "common/constants/model/AnimalType.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/merchants/merchant.h"
 #include "server/model/merchants/merchantManager.h"
 #include "server/model/merchants/tradePriceResolver.h"
+
+class AnimalTradeService;
 
 enum class NpcInteractionStatus : uint8_t {
     SUCCESS,
@@ -37,7 +40,8 @@ class NpcInteractionService {
 public:
     static constexpr float INTERACTION_RADIUS = 5.0F;
 
-    explicit NpcInteractionService(const GameConfig& config);
+    explicit NpcInteractionService(const GameConfig& config,
+                                   AnimalTradeService* animalTrades = nullptr);
 
     void setMerchant(PointOfInterest poi, Merchant merchant);
     const Merchant* findMerchant(PointOfInterest poi) const;
@@ -56,8 +60,10 @@ public:
     std::optional<PointOfInterest> getActiveChat(uint16_t playerId) const;
 
 private:
+    const GameConfig& config;
     TradePriceResolver priceResolver;
     MerchantManager manager;
+    AnimalTradeService* animalTrades;
     std::unordered_map<PointOfInterest, Merchant> merchants;
     std::unordered_map<uint16_t, PointOfInterest> activeChats;
     uint32_t currentDay{1};

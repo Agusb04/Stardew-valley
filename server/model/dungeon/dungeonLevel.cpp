@@ -5,17 +5,58 @@
 #include <random>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
+#include "server/constants/model/TileGrid.h"
 #include "server/model/entities/enemy_factory.h"
 
+namespace {
+
+bool isVampire(EnemyType type) {
+    return type == EnemyType::VAMPIRE_MALE || type == EnemyType::VAMPIRE_FEMALE;
+}
+
+}  // namespace
+
 DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config,
-                           std::shared_ptr<HordeIdGenerator> hordeIds):
+                           std::shared_ptr<HordeIdGenerator> hordeIds,
+                           std::vector<Position> spawnCells):
         levelNumber(levelNumber),
         config(config),
         enemyFactory(config),
         rng(std::random_device{}()),
-        hordeIds(std::move(hordeIds)) {
+        hordeIds(std::move(hordeIds)),
+        spawnCells(std::move(spawnCells)) {
     populateSpawns();
+}
+
+// Entrega una celda caminable al azar que todavia no se uso en este reparto (asi dos rocas o dos
+// enemigos no caen en la misma celda). Sin celdas libres no hay donde ponerlos.
+std::optional<Position> DungeonLevel::takeFreeCell() {
+    if (freeCells.empty()) {
+        return std::nullopt;
+    }
+    const Position cell = freeCells.back();
+    freeCells.pop_back();
+    return cell;
+}
+
+// Las `count` celdas caminables mas cercanas a `center`: sirve para que una horda aparezca junta
+// pero siempre sobre piso caminable.
+std::vector<Position> DungeonLevel::cellsNear(const Position& center, std::size_t count) const {
+    std::vector<Position> cells = spawnCells;
+    const auto distance2 = [&center](const Position& cell) {
+        const float dx = cell.x - center.x;
+        const float dy = cell.y - center.y;
+        return dx * dx + dy * dy;
+    };
+    const std::size_t amount = std::min(count, cells.size());
+    std::partial_sort(cells.begin(), cells.begin() + static_cast<std::ptrdiff_t>(amount),
+                      cells.end(), [&distance2](const Position& a, const Position& b) {
+                          return distance2(a) < distance2(b);
+                      });
+    cells.resize(amount);
+    return cells;
 }
 
 int DungeonLevel::chance() {
@@ -23,8 +64,7 @@ int DungeonLevel::chance() {
     return distribution(rng);
 }
 
-void DungeonLevel::generateNodes(){ 
-    
+void DungeonLevel::generateNodes() {
     std::uint32_t availableMaterialWeight = 0;
     for (const auto& [mineral, material]: config.materials) {
         if (material.minimum_dungeon_level <= levelNumber) {
@@ -36,12 +76,14 @@ void DungeonLevel::generateNodes(){
         const int rockCount = 6 + (levelNumber % 5);
 
         for (int i = 0; i < rockCount; ++i) {
-            Position position{static_cast<float>(i * 40 + 50),
-                              static_cast<float>(levelNumber * 30 + 50)};
+            const std::optional<Position> position = takeFreeCell();
+            if (!position.has_value()) {
+                break;
+            }
 
             MineralType type = getMineralType();
 
-            rocks.emplace_back(nextId++, type, position, config.materials.at(type));
+            rocks.emplace_back(nextId++, type, *position, config.materials.at(type));
         }
     }
 }
@@ -57,9 +99,11 @@ void DungeonLevel::spawnSkulls() {
         // La calavera aparece una sola vez; la variante se elige 50/50.
         const float skullProbability = skullBlue.spawn_probability + skullGreen.spawn_probability;
         if (levelNumber >= skullMinLevel && rollChance(skullProbability)) {
-            EnemyType skullType = (chance() <= 50) ? EnemyType::SKULL_BLUE_FLAME :
-                                                        EnemyType::SKULL_GREEN_FLAME;
-            enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, {200.0f, 200.0f}));
+            EnemyType skullType =
+                    (chance() <= 50) ? EnemyType::SKULL_BLUE_FLAME : EnemyType::SKULL_GREEN_FLAME;
+            if (const auto cell = takeFreeCell()) {
+                enemies.push_back(enemyFactory.createEnemy(nextId++, skullType, *cell));
+            }
         }
     }
 }
@@ -72,11 +116,17 @@ void DungeonLevel::spawnOrcs() {
             rollChance(orcStats.spawn_probability)) {
             const uint16_t hordeId = hordeIds->next();
             int groupSize = 3 + (chance() % 4);  // 3 a 6 orcos
-            for (int k = 0; k < groupSize; ++k) {
-                Position position{static_cast<float>(100 + (k * 20)), 150.0f};
-                enemies.push_back(
-                        enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0, hordeId));
+            // La horda aparece junta: en celdas caminables cercanas a una celda elegida al azar.
+            const auto center = takeFreeCell();
+            if (!center.has_value()) {
+                return;
             }
+            const auto nearbyCells = cellsNear(*center, static_cast<std::size_t>(groupSize));
+            std::transform(nearbyCells.begin(), nearbyCells.end(), std::back_inserter(enemies),
+                           [&](const Position& position) {
+                               return enemyFactory.createEnemy(nextId++, EnemyType::ORC, position,
+                                                               0, hordeId);
+                           });
         }
     }
 }
@@ -90,13 +140,22 @@ void DungeonLevel::spawnVampires() {
         const uint8_t vampireMinLevel =
                 std::max(vampireMale.minimum_dungeon_level, vampireFemale.minimum_dungeon_level);
         if (levelNumber >= vampireMinLevel && rollChance(vampireMale.spawn_probability)) {
+            // La pareja aparece junta: una celda al azar y la caminable mas cercana.
+            const auto center = takeFreeCell();
+            if (!center.has_value()) {
+                return;
+            }
+            const std::vector<Position> pair = cellsNear(*center, 2);
+            if (pair.size() < 2) {
+                return;
+            }
             uint16_t maleId = nextId++;
             uint16_t femaleId = nextId++;
 
-            enemies.push_back(enemyFactory.createEnemy(maleId, EnemyType::VAMPIRE_MALE,
-                                                       {300.0f, 100.0f}, femaleId));
-            enemies.push_back(enemyFactory.createEnemy(femaleId, EnemyType::VAMPIRE_FEMALE,
-                                                       {320.0f, 100.0f}, maleId));
+            enemies.push_back(
+                    enemyFactory.createEnemy(maleId, EnemyType::VAMPIRE_MALE, pair[0], femaleId));
+            enemies.push_back(
+                    enemyFactory.createEnemy(femaleId, EnemyType::VAMPIRE_FEMALE, pair[1], maleId));
         }
     }
 }
@@ -107,8 +166,9 @@ void DungeonLevel::spawnSkeletons() {
         const EnemyStatsConfig& skeletonStats = skeletonIt->second;
         if (levelNumber >= skeletonStats.minimum_dungeon_level &&
             rollChance(skeletonStats.spawn_probability)) {
-            enemies.push_back(
-                    enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, {150.0f, 300.0f}));
+            if (const auto cell = takeFreeCell()) {
+                enemies.push_back(enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, *cell));
+            }
         }
     }
 }
@@ -137,6 +197,9 @@ bool DungeonLevel::rollChance(float probability) {
 void DungeonLevel::populateSpawns() {
     rocks.clear();
     enemies.clear();
+    // Cada reparto parte de todas las celdas libres, mezcladas.
+    freeCells = spawnCells;
+    std::shuffle(freeCells.begin(), freeCells.end(), rng);
     generateNodes();
     enemySpawn();
 }
@@ -150,17 +213,64 @@ void DungeonLevel::spawnOrcHorde(const Position& center) {
     const int groupSize = groupSizeDistribution(rng);
     const uint16_t hordeId = hordeIds->next();
 
-    for (int i = 0; i < groupSize; ++i) {
-        const float offsetX = static_cast<float>((i % 3) - 1) * 20.0f;
-        const float offsetY = static_cast<float>(i / 3) * 20.0f;
-        enemies.push_back(enemyFactory.createEnemy(
-                nextId++, EnemyType::ORC, {center.x + offsetX, center.y + offsetY}, 0, hordeId));
-    }
+    // La horda sale de la roca: aparece en las celdas caminables mas cercanas a ella.
+    const auto nearbyCells = cellsNear(center, static_cast<std::size_t>(groupSize));
+    std::transform(nearbyCells.begin(), nearbyCells.end(), std::back_inserter(enemies),
+                   [&](const Position& position) {
+                       return enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0,
+                                                       hordeId);
+                   });
 }
 
 void DungeonLevel::updateTick(float deltaTime) {
     for (auto& enemy: enemies) {
         enemy->updateTick(deltaTime);
+    }
+    updateVampireFrenzy();
+}
+
+void DungeonLevel::updateVampireFrenzy() {
+    for (const auto& enemy: enemies) {
+        if (!isVampire(enemy->getType()) || !enemy->getIsDead()) {
+            continue;
+        }
+
+        const auto* vampire = static_cast<const Vampire*>(enemy.get());
+        for (auto& candidate: enemies) {
+            if (candidate.get() == enemy.get() || !isVampire(candidate->getType())) {
+                continue;
+            }
+
+            auto* partner = static_cast<Vampire*>(candidate.get());
+            if (partner->getId() == vampire->getPartnerId() && !partner->getIsDead()) {
+                partner->enterFrenzy();
+            }
+        }
+    }
+}
+
+RockNode* DungeonLevel::findUnminedRockAt(const Position& tilePosition) {
+    const auto rock =
+            std::find_if(rocks.begin(), rocks.end(), [&tilePosition](const RockNode& candidate) {
+                return !candidate.getIsMined() &&
+                       TileGrid::sameTile(candidate.getPosition(), tilePosition);
+            });
+    return rock == rocks.end() ? nullptr : &(*rock);
+}
+
+void DungeonLevel::notifyBloodAt(const Position& position, float radius) {
+    const float radiusSquared = radius * radius;
+    for (auto& enemy: enemies) {
+        if (!isVampire(enemy->getType()) || !enemy->getIsDead()) {
+            continue;
+        }
+
+        const Position enemyPosition = enemy->getPosition();
+        const float dx = enemyPosition.x - position.x;
+        const float dy = enemyPosition.y - position.y;
+        if (dx * dx + dy * dy <= radiusSquared) {
+            static_cast<Vampire*>(enemy.get())->notifyBloodNearby();
+        }
     }
 }
 

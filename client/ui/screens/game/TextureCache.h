@@ -1,11 +1,15 @@
 #ifndef TEXTURE_CACHE_H
 #define TEXTURE_CACHE_H
 
-
-#include <SDL2pp/SDL2pp.hh>  // NOLINT(build/include_order)
+#include <QImage>
 #include <functional>
 #include <memory>
 #include <unordered_map>
+
+#include "SDL2pp/SDL2pp.hh"
+
+// Sube una imagen de Qt a la GPU como textura con transparencia. nullptr si la imagen está vacía.
+std::unique_ptr<SDL2pp::Texture> textureFromImage(SDL2pp::Renderer& renderer, const QImage& image);
 
 class TextureCache {
 public:

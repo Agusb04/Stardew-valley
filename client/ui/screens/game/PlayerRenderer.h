@@ -1,8 +1,6 @@
 #ifndef PLAYER_RENDERER_H
 #define PLAYER_RENDERER_H
 
-
-#include <SDL2pp/SDL2pp.hh>
 #include <algorithm>
 #include <cstdint>
 #include <functional>
@@ -12,6 +10,7 @@
 #include <vector>
 
 #include "Camera.h"
+#include "SDL2pp/SDL2pp.hh"
 #include "TextureCache.h"
 #include "character/CharacterRenderer.h"
 #include "common/snapshots/PlayerDTO.h"

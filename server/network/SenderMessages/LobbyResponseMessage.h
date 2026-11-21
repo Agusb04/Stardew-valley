@@ -5,8 +5,8 @@
 
 #include "OutGoingMessages.h"
 #include "common/constants/lobby/LobbyOperation.h"
-#include "common/constants/lobby/LobbyResponses.h"
 #include "common/protocolo/ServerOperation.h"
+#include "server/lobby/LobbyResponses.h"
 
 class LobbyResponseMessage final: public OutGoingMessage {
 private:

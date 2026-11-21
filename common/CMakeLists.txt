@@ -2,22 +2,13 @@ target_sources(taller_common
     PRIVATE
     # .cpp files
     config/config_loader.cpp
-    commands/GameCommandFactory.cpp
-    commands/action/AttackCommand.cpp
-    commands/action/CollectAnimalProductCommand.cpp
-    commands/action/HarvestCropCommand.cpp
-    commands/action/PlantCropCommand.cpp
-    commands/action/SelectSlotCommand.cpp
-    commands/action/UseToolCommand.cpp
-    commands/chat/ChatCommand.cpp
-    commands/community/AcceptEndDayCommand.cpp
-    commands/community/DonateBundleItemCommand.cpp
-    commands/community/DonateMoneyCommand.cpp
-    commands/gift/GiveGiftCommand.cpp
-    commands/gift/RespondGiftCommand.cpp
-    commands/interaction/InteractNpcCommand.cpp
-    commands/movement/MoveCommand.cpp
-    items/ItemCatalog.cpp
+    map/MapSerializer.cpp
+    map/MapValidator.cpp
+    map/SpriteCatalog.cpp
+    map/SpritePlacement.cpp
+    map/TileSheets.cpp
+    map/WorldLayout.cpp
+    map/ZoneCatalog.cpp
     networking/liberror.cpp
     networking/resolver.cpp
     networking/resolvererror.cpp
@@ -27,35 +18,16 @@ target_sources(taller_common
     # .h files
     config/config_loader.h
     config/game_config.h
-    commands/CommandFactoryBase.h
-    commands/GameCommand.h
-    commands/GameCommandFactory.h
-    commands/action/AttackCommand.h
-    commands/action/CollectAnimalProductCommand.h
-    commands/action/HarvestCropCommand.h
-    commands/action/PlantCropCommand.h
-    commands/action/SelectSlotCommand.h
-    commands/action/UseToolCommand.h
-    commands/chat/ChatCommand.h
-    commands/community/AcceptEndDayCommand.h
-    commands/community/DonateBundleItemCommand.h
-    commands/community/DonateMoneyCommand.h
-    commands/gift/GiveGiftCommand.h
-    commands/gift/RespondGiftCommand.h
-    commands/interaction/InteractNpcCommand.h
-    commands/movement/MoveCommand.h
-    constants/lobby/CreateGameResult.h
     constants/lobby/GameInfo.h
     constants/lobby/GameResultCode.h
     constants/lobby/LobbyOperation.h
-    constants/lobby/JoinGameResult.h
-    constants/lobby/LobbyResponses.h
     constants/lobby/LobbyTexts.h
+    constants/lobby/ProtocolLimits.h
     constants/model/AnimalType.h
     constants/model/BundleId.h
+    constants/model/CheatCode.h
     constants/model/CharacterAppearance.h
     constants/model/CropSpecies.h
-    constants/model/CropState.h
     constants/model/Direction.h
     constants/model/DungeonLimits.h
     constants/model/EnemyType.h
@@ -66,19 +38,12 @@ target_sources(taller_common
     constants/model/NotificationType.h
     constants/model/PlayerState.h
     constants/model/PointOfInterest.h
-    constants/model/MapLayout.h
     constants/model/TileMap.h
-    constants/model/MovementLimits.h
     constants/model/Position.h
-    constants/model/StartingLoadout.h
     constants/model/QualityLevel.h
-    constants/model/SoilState.h
     constants/model/Tools.h
-    constants/model/cropTypes.h
     constants/model/ChatMode.h
     GameOperation.h
-    items/ItemCatalog.h
-    items/ItemDefinition.h
     messages/ChatDTO.h
     messages/GiftDTO.h
     networking/liberror.h
@@ -96,4 +61,12 @@ target_sources(taller_common
     snapshots/PlayerDTO.h
     snapshots/Snapshot.h
     thread.h
+    map/MapData.h
+    map/MapSerializer.h
+    map/MapValidator.h
+    map/SpriteCatalog.h
+    map/SpritePlacement.h
+    map/TileSheets.h
+    map/WorldLayout.h
+    map/ZoneCatalog.h
 )

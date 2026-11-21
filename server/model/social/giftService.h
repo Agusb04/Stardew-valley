@@ -45,6 +45,7 @@ public:
     bool offer(Player& sender, const Player& recipient, uint8_t slot, uint8_t quantity);
     bool respond(Player& recipient, Player& sender, uint32_t giftId, bool accept);
     void cancelFor(uint16_t playerId, const PlayerLookup& lookup);
+    void remapPlayerId(uint16_t oldId, uint16_t newId);
     void enqueueOfferFailure(uint16_t senderId, uint16_t recipientId, const ItemStack* stack,
                              GiftOfferError error);
 

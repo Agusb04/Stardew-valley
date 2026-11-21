@@ -41,6 +41,11 @@ InGameScreen::InGameScreen(QWidget* parent):
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
     mainLayout->addLayout(hudLayout);
+    // Errores (mapa no encontrado, fallo de SDL...): solo se ve cuando hay un mensaje.
+    statusLabel->setStyleSheet("padding: 4px; color: white; background: #8B0000;");
+    statusLabel->setWordWrap(true);
+    statusLabel->hide();
+    mainLayout->addWidget(statusLabel);
     mainLayout->addWidget(gameView, 1);
 
     // Hotbar (9 slots)
@@ -68,7 +73,16 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(leaveButton, &QPushButton::clicked, this, [this]() { emit leaveRequested(); });
 }
 
-void InGameScreen::setStatus(const QString& text) { statusLabel->setText(text); }
+void InGameScreen::setStatus(const QString& text) {
+    statusLabel->setText(text);
+    statusLabel->setVisible(!text.isEmpty());
+}
+
+void InGameScreen::reset() {
+    gameView->reset();
+    ownPlayerId.reset();
+    setStatus(QString());
+}
 
 void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
     gameView->setSnapshot(snapshot);

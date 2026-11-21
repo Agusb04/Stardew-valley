@@ -10,8 +10,10 @@
 #include "common/snapshots/Snapshot.h"
 #include "server/model/community/communityCenter.h"
 #include "server/model/dungeon/dungeon.h"
+#include "server/model/entities/chest.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
+#include "server/model/gameWorld.h"
 #include "server/model/items/groundItem.h"
 
 struct SnapshotContext {
@@ -28,6 +30,8 @@ struct SnapshotContext {
     const Farm& farm;
     const Dungeon& dungeon;
     const std::vector<GroundItem>& groundItems;
+    const std::vector<Chest>& chests;
+    const std::vector<PlacedDecoration>& decorations;
 };
 
 class SnapshotBuilder {

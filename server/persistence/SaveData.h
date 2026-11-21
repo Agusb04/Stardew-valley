@@ -10,7 +10,7 @@
 // vectores): no dependen del modelo, así el formato queda separado de las clases del servidor.
 // Los enums viajan como su valor numérico.
 
-inline constexpr uint32_t SAVE_FORMAT_VERSION = 1;
+inline constexpr uint32_t SAVE_FORMAT_VERSION = 2;
 
 struct ItemSave {
     uint16_t id{0};
@@ -143,6 +143,9 @@ struct CommunityCenterSave {
     std::vector<VampirePairSave> vampirePairs;
     std::vector<HordeKillsSave> orcKills;
     bool skullSurvived{false};
+    bool marketRewardPending{false};
+    bool marketRewardActive{false};
+    uint32_t marketRewardDay{0};
 
     bool operator==(const CommunityCenterSave&) const = default;
 };
@@ -155,6 +158,16 @@ struct GroundItemSave {
     float y{0.0f};
 
     bool operator==(const GroundItemSave&) const = default;
+};
+
+// Cofres y decoraciones: itemId == CHEST identifica al cofre.
+struct PlacedObjectSave {
+    uint16_t id{0};
+    uint16_t itemId{0};
+    float x{0.0f};
+    float y{0.0f};
+
+    bool operator==(const PlacedObjectSave&) const = default;
 };
 
 struct GameMetaSave {
@@ -190,6 +203,7 @@ struct SaveData {
     FarmSave farm;
     CommunityCenterSave community;
     std::vector<GroundItemSave> groundItems;
+    std::vector<PlacedObjectSave> placedObjects;
     std::vector<SessionTokenSave> sessionTokens;
 
     bool operator==(const SaveData&) const = default;

@@ -7,15 +7,21 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
+#include "server/gameMode.h"
 #include "server/lobby/InviteCodeFormat.h"
 #include "server/persistence/SaveStore.h"
 
 Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops, LobbyLimits limits,
              SaveStore* store):
-        config(config), autoStartGameLoops(autoStartGameLoops), limits(limits), store(store) {
+        config(config),
+        autoStartGameLoops(autoStartGameLoops),
+        limits(limits),
+        store(store),
+        mapCatalog(config.maps, config.game.max_players) {
     // Los IDs son de 16 bits y 0 no es válido: nunca puede haber más de 65535 partidas vivas.
     this->limits.maxGames =
             std::min<std::size_t>(this->limits.maxGames, std::numeric_limits<uint16_t>::max() - 1);
@@ -37,6 +43,9 @@ std::string Lobby::generateInviteCode() {
     std::uniform_int_distribution<std::size_t> pick(0, InviteCodeFormat::ALPHABET.size() - 1);
     std::string code;
     do {
+        // `inviteCodeSource` es un seam de tests y cppcheck no ve sus asignaciones desde otros
+        // translation units. La condición es intencional.
+        // cppcheck-suppress knownConditionTrueFalse
         if (inviteCodeSource) {
             code = inviteCodeSource();
             continue;
@@ -78,7 +87,8 @@ void Lobby::saveAll() {
     std::vector<std::shared_ptr<GameLoop>> toSave;
     {
         std::lock_guard<std::mutex> lock(lobbyMtx);
-        for (const auto& [id, loop]: games) {
+        for (const auto& entry: games) {
+            const auto& loop = entry.second;
             if (loop) {
                 toSave.push_back(loop);
             }
@@ -111,12 +121,21 @@ GameResultCode Lobby::loadSavedGame(const std::string& inviteCode) {
         return GameResultCode::GAME_CREATION_FAILED;
     }
 
+    // La partida se vuelve a jugar en el mundo con el que se creó (el guardado recuerda su mapId).
+    std::shared_ptr<const WorldMap> world;
+    try {
+        world = mapCatalog.get(saved->game.mapId);
+    } catch (const MapLoadError& error) {
+        std::cerr << "Partida " << inviteCode << ": " << error.what() << std::endl;
+        return GameResultCode::INVALID_MAP;
+    }
+
     GameInfo info;
     info.id = *id;
     info.gameName = saved->game.gameName;
     info.ownerName = saved->game.ownerName;
-    info.mapId = saved->game.mapId;
-    auto loop = std::make_shared<GameLoop>(config, info);
+    info.mapId = mapCatalog.resolveId(saved->game.mapId);
+    auto loop = std::make_shared<GameLoop>(config, info, world);
     try {
         loop->restoreFromSave(*saved);
     } catch (const std::exception& error) {
@@ -135,7 +154,8 @@ void Lobby::stopAll() {
     {
         std::lock_guard<std::mutex> lock(lobbyMtx);
         gamesToStop.reserve(games.size());
-        for (const auto& [id, loop]: games) {
+        for (const auto& entry: games) {
+            const auto& loop = entry.second;
             if (loop) {
                 gamesToStop.push_back(loop);
             }
@@ -206,6 +226,15 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
                                    const std::string& gameName, uint8_t maxPlayers,
                                    const CharacterAppearance& appearance,
                                    const std::string& mapId) {
+    // El mundo se pide antes de tomar el lock: la primera vez hay que leer y validar el archivo.
+    std::shared_ptr<const WorldMap> world;
+    try {
+        world = mapCatalog.get(mapId);
+    } catch (const MapLoadError& error) {
+        std::cerr << "No se pudo crear la partida: " << error.what() << std::endl;
+        return CreateGameResult{GameResultCode::INVALID_MAP, 0, {}, {}, 0};
+    }
+
     std::lock_guard<std::mutex> lock(lobbyMtx);
 
     if (playerGames.find(playerId) != playerGames.end()) {
@@ -229,9 +258,9 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     info.gameName = gameName;
     info.ownerName = playerName;
     info.maxPlayers = clampedMaxPlayers;
-    info.mapId = mapId.empty() ? "default" : mapId;
+    info.mapId = mapCatalog.resolveId(mapId);
 
-    auto newGameLoop = std::make_shared<GameLoop>(config, info);
+    auto newGameLoop = std::make_shared<GameLoop>(config, info, world);
     if (!newGameLoop->addPlayer(playerId, playerName, nullptr, appearance)) {
         return CreateGameResult{GameResultCode::GAME_CREATION_FAILED, id, {}, {}, 0};
     }
@@ -310,13 +339,43 @@ GameResultCode Lobby::quitGame(uint16_t clientId) {
 }
 
 std::vector<GameInfo> Lobby::getListGames() const {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-
     std::vector<GameInfo> list;
-    list.reserve(games.size());
+    std::unordered_set<std::string> activeInviteCodes;
 
-    for (const auto& [id, gameLoop]: games) {
-        list.push_back(gameLoop->toGameInfo());
+    {
+        std::lock_guard<std::mutex> lock(lobbyMtx);
+        list.reserve(games.size());
+        activeInviteCodes.reserve(gamesByInviteCode.size());
+        // cppcheck-suppress useStlAlgorithm
+        std::transform(games.begin(), games.end(), std::back_inserter(list),
+                       [](const auto& entry) { return entry.second->toGameInfo(); });
+        for (const auto& entry: gamesByInviteCode) {
+            activeInviteCodes.insert(entry.first);
+        }
+    }
+
+    if (store == nullptr) {
+        return list;
+    }
+
+    // El acceso a disco se hace fuera del mutex del lobby. Las escrituras del SaveStore son
+    // atómicas, así que se observa el save anterior o el nuevo, nunca uno a medio escribir.
+    for (const SaveData& saved: store->list()) {
+        if (activeInviteCodes.count(saved.inviteCode) != 0) {
+            continue;
+        }
+
+        GameInfo info;
+        // Las partidas descargadas no tienen un GameLoop/ID de runtime. JOIN_GAME las identifica
+        // por inviteCode y les asigna un ID nuevo cuando se cargan.
+        info.id = 0;
+        info.gameName = saved.game.gameName;
+        info.ownerName = saved.game.ownerName;
+        info.isMultiplayer = saved.game.mode == static_cast<uint8_t>(GameMode::MULTIPLAYER);
+        info.maxPlayers = saved.game.maxPlayers;
+        info.currentPlayers = 0;
+        info.mapId = saved.game.mapId;
+        list.push_back(std::move(info));
     }
 
     return list;

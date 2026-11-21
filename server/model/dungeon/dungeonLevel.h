@@ -1,9 +1,11 @@
-
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include "common/config/game_config.h"
@@ -30,6 +32,13 @@ private:
     uint16_t nextId{1};
     // Contador compartido entre niveles de la misma mazmorra.
     std::shared_ptr<HordeIdGenerator> hordeIds;
+    // Celdas caminables del nivel (centros de celda, tomadas del mapa) donde pueden aparecer rocas
+    // y enemigos; `freeCells` son las que quedan sin usar en el reparto actual.
+    std::vector<Position> spawnCells;
+    std::vector<Position> freeCells;
+
+    std::optional<Position> takeFreeCell();
+    std::vector<Position> cellsNear(const Position& center, std::size_t count) const;
 
     MineralType getMineralType();
     void generateNodes();
@@ -41,9 +50,11 @@ private:
     void spawnOrcs();
     void spawnVampires();
     void spawnSkeletons();
+    void updateVampireFrenzy();
+
 public:
     DungeonLevel(uint8_t levelNumber, const GameConfig& config,
-                 std::shared_ptr<HordeIdGenerator> hordeIds);
+                 std::shared_ptr<HordeIdGenerator> hordeIds, std::vector<Position> spawnCells);
 
     DungeonLevel(const DungeonLevel&) = delete;
     DungeonLevel& operator=(const DungeonLevel&) = delete;
@@ -53,10 +64,25 @@ public:
     void populateSpawns();
     void updateTick(float deltaTime);
     void spawnOrcHorde(const Position& center);
+    // Avisa de sangre derramada en una posición: los vampiros muertos cerca reviven.
+    void notifyBloodAt(const Position& position, float radius);
 
     uint8_t getLevelNumber() const { return levelNumber; }
-    std::vector<RockNode>& getRocks() { return rocks; }
     const std::vector<RockNode>& getRocks() const { return rocks; }
-    std::vector<std::unique_ptr<Enemy>>& getEnemies() { return enemies; }
     const std::vector<std::unique_ptr<Enemy>>& getEnemies() const { return enemies; }
+
+    // Escritura controlada: mantiene el invariante de que los enemigos se crean por el factory.
+    Enemy* addEnemy(std::unique_ptr<Enemy> enemy) {
+        Enemy* inserted = enemy.get();
+        enemies.push_back(std::move(enemy));
+        // cppcheck-suppress returnDanglingLifetime ; falso positivo: el Enemy ahora es de `enemies`
+        return inserted;
+    }
+    RockNode* findUnminedRockAt(const Position& tilePosition);
+    void addRock(uint16_t id, MineralType mineral, Position position,
+                 const MaterialConfig& config) {
+        rocks.emplace_back(id, mineral, position, config);
+    }
+    void clearRocks() { rocks.clear(); }
+    void clearEnemies() { enemies.clear(); }
 };

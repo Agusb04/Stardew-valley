@@ -24,6 +24,8 @@ CharacterAppearance toAppearance(const CharacterConfig& config) {
 
 QString describeError(GameResultCode code) {
     switch (code) {
+        case GameResultCode::INVALID_MAP:
+            return LobbyTexts::INVALID_MAP;
         case GameResultCode::GAME_NOT_FOUND:
             return LobbyTexts::GAME_NOT_FOUND;
         case GameResultCode::GAME_FULL:
@@ -138,8 +140,8 @@ void MainWindow::onChangeScreenRequested(ScreenType nextScreen) {
 
 void MainWindow::onExitAppRequested() { close(); }
 
-void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayers,
-                                    bool multiplayer) {
+void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
+                                    const QString& mapId) {
     if (inGame)
         return;
     pendingPlayerName = config.name;
@@ -151,7 +153,8 @@ void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayer
     } else {
         connection.createGame(QString("Partida de %1").arg(config.name).toStdString(),
                               config.name.toStdString(),
-                              static_cast<uint8_t>(multiplayer ? maxPlayers : 1), appearance);
+                              static_cast<uint8_t>(multiplayer ? maxPlayers : 1), appearance,
+                              mapId.toStdString());
     }
     joiningGame = false;
 }
@@ -213,11 +216,11 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
 void MainWindow::enterGame(const QString& playerName, const QString& description,
                            const QString& token, std::optional<uint16_t> playerId) {
     inGame = true;
-    gameDescription = description;
     sessionToken = token;
     ownPlayerId = playerId;
+    inGameScreen->reset();
     inGameScreen->setOwnPlayerId(playerId);
-    inGameScreen->setStatus(QString("%1 — jugando como %2").arg(description, playerName));
+    setWindowTitle(QString("Stardew Valley - %1 (%2)").arg(description, playerName));
     onChangeScreenRequested(ScreenType::InGame);
 }
 
@@ -226,12 +229,6 @@ void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
         return;
     }
     inGameScreen->updateSnapshot(snapshot);
-    inGameScreen->setStatus(QString("%1 — día %2, %3:%4 — %5 jugador(es) conectado(s)")
-                                    .arg(gameDescription)
-                                    .arg(snapshot.dayNumber)
-                                    .arg(snapshot.hour, 2, 10, QChar('0'))
-                                    .arg(snapshot.minute, 2, 10, QChar('0'))
-                                    .arg(snapshot.players.size()));
 }
 
 void MainWindow::onConnectionLost(const QString& reason) {
@@ -240,9 +237,12 @@ void MainWindow::onConnectionLost(const QString& reason) {
     close();
 }
 void MainWindow::onLeaveGame() {
+    connection.quitGame();
     inGame = false;
     ownPlayerId.reset();
-    inGameScreen->onExit();
+    sessionToken.clear();
+    inGameScreen->reset();
+    setWindowTitle("Stardew Valley - Lobby");
     onChangeScreenRequested(ScreenType::Lobby);
 }
 

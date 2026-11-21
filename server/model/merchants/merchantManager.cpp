@@ -7,10 +7,10 @@
 #include <string>
 #include <vector>
 
-#include "common/items/ItemCatalog.h"
-#include "common/items/ItemDefinition.h"
 #include "server/model/entities/inventory.h"
 #include "server/model/entities/item.h"
+#include "server/model/items/ItemCatalog.h"
+#include "server/model/items/ItemDefinition.h"
 #include "server/model/items/itemFactory.h"
 
 namespace {
@@ -26,67 +26,6 @@ std::optional<uint32_t> checkedTotal(uint32_t unitPrice, uint32_t quantity) {
         return std::nullopt;
     }
     return static_cast<uint32_t>(total);
-}
-
-bool sameItem(const Item& left, const Item& right) {
-    return left.id == right.id && left.quality == right.quality;
-}
-
-uint32_t availableInventorySpace(const Player& player, const Item& item) {
-    uint32_t available = 0;
-    for (uint8_t slotIndex = 0; slotIndex < INVENTORY_CAPACITY; ++slotIndex) {
-        const auto slot = player.getInventorySlot(slotIndex);
-        if (!slot.has_value()) {
-            available += ItemStack::MAX_STACK;
-            continue;
-        }
-        if (sameItem(slot->item, item) && !slot->item.isTool) {
-            available += ItemStack::MAX_STACK - slot->quantity;
-        }
-    }
-    return available;
-}
-
-uint32_t matchingQuantity(const Player& player, const Item& item) {
-    uint32_t total = 0;
-    for (uint8_t slotIndex = 0; slotIndex < INVENTORY_CAPACITY; ++slotIndex) {
-        const auto slot = player.getInventorySlot(slotIndex);
-        if (slot.has_value() && sameItem(slot->item, item)) {
-            total += slot->quantity;
-        }
-    }
-    return total;
-}
-
-bool addQuantity(Player& player, const Item& item, uint32_t quantity) {
-    uint32_t remaining = quantity;
-    while (remaining > 0) {
-        const uint8_t chunk = static_cast<uint8_t>(
-                std::min<uint32_t>(remaining, static_cast<uint32_t>(ItemStack::MAX_STACK)));
-        if (!player.addItem(ItemStack{item, chunk})) {
-            return false;
-        }
-        remaining -= chunk;
-    }
-    return true;
-}
-
-bool removeQuantity(Player& player, const Item& item, uint32_t quantity) {
-    uint32_t remaining = quantity;
-    for (uint8_t slotIndex = 0; slotIndex < INVENTORY_CAPACITY && remaining > 0; ++slotIndex) {
-        const auto slot = player.getInventorySlot(slotIndex);
-        if (!slot.has_value() || !sameItem(slot->item, item)) {
-            continue;
-        }
-
-        const uint8_t toRemove = static_cast<uint8_t>(
-                std::min<uint32_t>(remaining, static_cast<uint32_t>(slot->quantity)));
-        if (!player.removeItem(slotIndex, toRemove)) {
-            return false;
-        }
-        remaining -= toRemove;
-    }
-    return remaining == 0;
 }
 
 TradeStatus validateTradable(ItemId itemId) {
@@ -137,17 +76,11 @@ TradeResult MerchantManager::buy(Player& player, const Merchant& merchant,
     if (!item.has_value()) {
         return failure(TradeStatus::UNKNOWN_ITEM, offer->itemId, quantity);
     }
-    if (availableInventorySpace(player, *item) < quantity) {
+    // Espacio y oro ya validados: las dos mutaciones no pueden fallar.
+    if (!player.addQuantity(*item, quantity)) {
         return failure(TradeStatus::INVENTORY_FULL, offer->itemId, quantity);
     }
-
-    if (!addQuantity(player, *item, quantity)) {
-        return failure(TradeStatus::INVENTORY_FULL, offer->itemId, quantity);
-    }
-    if (!player.deductGoldenCoins(*totalPrice)) {
-        removeQuantity(player, *item, quantity);
-        return failure(TradeStatus::INSUFFICIENT_GOLD, offer->itemId, quantity);
-    }
+    [[maybe_unused]] const bool paid = player.deductGoldenCoins(*totalPrice);
 
     return TradeResult{TradeStatus::SUCCESS, offer->itemId, quantity, *unitPrice, *totalPrice};
 }
@@ -171,11 +104,11 @@ TradeResult MerchantManager::sellSingleQuality(Player& player, ItemId itemId, ui
     if (!item.has_value()) {
         return failure(TradeStatus::UNKNOWN_ITEM, itemId, quantity);
     }
-    if (matchingQuantity(player, *item) < quantity) {
+    if (player.totalOf(*item) < quantity) {
         return failure(TradeStatus::INSUFFICIENT_ITEMS, itemId, quantity);
     }
 
-    if (!removeQuantity(player, *item, quantity)) {
+    if (!player.removeQuantity(*item, quantity)) {
         return failure(TradeStatus::INSUFFICIENT_ITEMS, itemId, quantity);
     }
     player.addGoldenCoins(*totalPrice);
@@ -206,7 +139,7 @@ TradeResult MerchantManager::sellAnyQuality(Player& player, ItemId itemId,
             return failure(TradeStatus::UNKNOWN_ITEM, itemId, quantity);
         }
 
-        const uint32_t available = matchingQuantity(player, *item);
+        const uint32_t available = player.totalOf(*item);
         if (available == 0) {
             continue;
         }
@@ -250,7 +183,7 @@ TradeResult MerchantManager::sellAnyQuality(Player& player, ItemId itemId,
         if (!item.has_value()) {
             return failure(TradeStatus::UNKNOWN_ITEM, itemId, quantity);
         }
-        if (!removeQuantity(player, *item, chunk.amount)) {
+        if (!player.removeQuantity(*item, chunk.amount)) {
             return failure(TradeStatus::INSUFFICIENT_ITEMS, itemId, quantity);
         }
     }

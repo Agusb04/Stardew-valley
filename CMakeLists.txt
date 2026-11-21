@@ -52,6 +52,15 @@ configure_file(
     COPYONLY
 )
 
+# Mundos jugables: el servidor lee `maps/<mapId>.toml` (ver [maps] en config/game.toml). El mundo de
+# ejemplo hecho con el editor se copia junto al ejecutable, igual que la config.
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/maps")
+configure_file(
+    "${CMAKE_SOURCE_DIR}/common/map/mundo_ejemplo.toml"
+    "${CMAKE_BINARY_DIR}/maps/mundo_ejemplo.toml"
+    COPYONLY
+)
+
 add_subdirectory(common/)
 
 include(cmake/CompilerWarnings.cmake)
@@ -97,8 +106,8 @@ if(TALLER_CLIENT OR TALLER_EDITOR)
     endif()
 endif()
 
-# SDL2 (cliente y editor)
-if(TALLER_CLIENT OR TALLER_EDITOR)
+# SDL2 (solo el cliente: el editor no dibuja con SDL)
+if(TALLER_CLIENT)
     include(FetchContent)
 
     # Desactivar tests/ejemplos de SDL2 antes de incluirlo para evitar errores de build
@@ -182,14 +191,12 @@ if(TALLER_EDITOR)
     add_executable(taller_editor)
     add_subdirectory(editor)
 
-    add_dependencies(taller_editor taller_common SDL2pp::SDL2pp)
+    add_dependencies(taller_editor taller_common)
     set_project_warnings(taller_editor ${TALLER_MAKE_WARNINGS_AS_ERRORS} FALSE)
-    target_include_directories(taller_editor PRIVATE ${libSDL2pp_SOURCE_DIR})
-    
+
     target_link_libraries(taller_editor
         PRIVATE
         taller_common
-        SDL2pp::SDL2pp
         ${QT_LIBRARIES}
     )
 endif()
@@ -212,6 +219,8 @@ if(TALLER_TESTS)
     add_subdirectory(tests/)
 
     add_dependencies(taller_tests taller_common)
+    # Para que los tests encuentren archivos del repo (por ejemplo el mapa de ejemplo).
+    target_compile_definitions(taller_tests PRIVATE TALLER_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     set_project_warnings(taller_tests ${TALLER_MAKE_WARNINGS_AS_ERRORS} TRUE)
     target_include_directories(taller_tests
         PUBLIC

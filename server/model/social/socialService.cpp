@@ -1,11 +1,13 @@
 #include "server/model/social/socialService.h"
 
+#include <string>
+#include <vector>
+
 #include "server/model/entities/player.h"
 #include "server/model/items/groundItemService.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/merchants/npcInteractionService.h"
 #include "server/model/players/playerService.h"
-
 namespace {
 
 constexpr float GIFT_INTERACTION_RADIUS = 3.0f;
@@ -165,6 +167,11 @@ bool SocialService::respondToGift(uint16_t recipientId, uint32_t giftId, bool ac
 void SocialService::cancelGiftsFor(uint16_t playerId) {
     gifts.cancelFor(playerId, [this](uint16_t id) { return playerService.getPlayer(id); });
     drainOrphanedGiftItems();
+}
+
+void SocialService::remapPlayerId(uint16_t oldId, uint16_t newId) {
+    chat.remapPlayerId(oldId, newId);
+    gifts.remapPlayerId(oldId, newId);
 }
 
 std::vector<PendingChat> SocialService::takePendingChats() { return chat.takePending(); }

@@ -7,18 +7,6 @@
 #include "TextureCache.h"
 #include "ui/screens/joinGame/CharacterConfig.h"
 
-// Helper compartido (copiar de GameView.cpp namespace anónimo)
-static std::unique_ptr<SDL2pp::Texture> textureFromImage(SDL2pp::Renderer& renderer,
-                                                         const QImage& image) {
-    const QImage rgba = image.convertToFormat(QImage::Format_RGBA8888);
-    SDL2pp::Surface surface(const_cast<uchar*>(rgba.constBits()), rgba.width(), rgba.height(), 32,
-                            rgba.bytesPerLine(), 0x000000ffu, 0x0000ff00u, 0x00ff0000u,
-                            0xff000000u);
-    auto texture = std::make_unique<SDL2pp::Texture>(renderer, surface);
-    texture->SetBlendMode(SDL_BLENDMODE_BLEND);
-    return texture;
-}
-
 bool PlayerRenderer::load(SDL2pp::Renderer& renderer) {
     renderer_ = &renderer;
     return true;

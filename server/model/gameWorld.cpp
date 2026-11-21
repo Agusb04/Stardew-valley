@@ -2,11 +2,14 @@
 
 #include <algorithm>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "common/constants/model/DungeonLimits.h"
+#include "server/model/map/worldMapCatalog.h"
 #include "server/model/snapshots/snapshotBuilder.h"
 #include "server/persistence/ItemConversion.h"
 #include "server/persistence/SaveError.h"
@@ -16,25 +19,36 @@ namespace {
 GameInfo makeDefaultGameInfo(const GameConfig& config) {
     GameInfo info;
     info.maxPlayers = static_cast<uint8_t>(std::min<std::uint16_t>(config.game.max_players, 255));
-    info.mapId = "default";
+    info.mapId = config.maps.default_map;
     return info;
+}
+
+std::shared_ptr<const WorldMap> loadDefaultWorld(const GameConfig& config) {
+    WorldMapCatalog catalog(config.maps, config.game.max_players);
+    return catalog.get(config.maps.default_map);
 }
 
 }  // namespace
 
 GameWorld::GameWorld(const GameConfig& config):
-        GameWorld(config, GameMode::SINGLE_PLAYER, makeDefaultGameInfo(config)) {}
+        GameWorld(config, GameMode::SINGLE_PLAYER, makeDefaultGameInfo(config),
+                  loadDefaultWorld(config)) {}
 
-GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo):
+GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
+                     std::shared_ptr<const WorldMap> world):
         config(config),
         gameInfo(std::move(gameInfo)),
         mode(mode),
         farm(config),
-        dungeon(config),
+        dungeon(config, *world),
+        gameMap(world),
         playerService(config, gameMap),
-        npcInteractions(config),
+        animalTrades(config, farm),
+        npcInteractions(config, &animalTrades),
+        worldObjects(playerService),
         communityCenterService(config, playerService, farm, gameMap, groundItems, chat,
                                npcInteractions),
+        cheats(*this, communityCenterService, farm),
         social(playerService, chat, npcInteractions, gameMap, groundItems),
         playerActions(config, playerService, farm, dungeon, groundItems,
                       communityCenterService.getCommunityCenter(), rng),
@@ -60,12 +74,14 @@ void GameWorld::disconnectPlayer(uint16_t id) {
 }
 
 bool GameWorld::reconnectPlayer(uint16_t oldId, uint16_t newId) {
-    return playerService.reconnectPlayer(oldId, newId);
+    if (!playerService.reconnectPlayer(oldId, newId)) {
+        return false;
+    }
+
+    communityCenterService.getCommunityCenter().remapPlayerId(oldId, newId);
+    social.remapPlayerId(oldId, newId);
+    return true;
 }
-
-Player* GameWorld::getPlayer(uint16_t id) { return playerService.getPlayer(id); }
-
-const Player* GameWorld::getPlayer(uint16_t id) const { return playerService.getPlayer(id); }
 
 std::optional<uint16_t> GameWorld::findPlayerByName(const std::string& name) const {
     return playerService.findPlayerByName(name);
@@ -85,11 +101,23 @@ GameInfo GameWorld::toGameInfo() const {
 }
 
 bool GameWorld::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
-    return playerService.movePlayer(id, dx, dy, deltaTime);
+    return applyMove(id, playerService.movePlayer(id, dx, dy, deltaTime));
 }
 
 bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy) {
-    return playerService.movePlayerByCommand(id, dx, dy);
+    return applyMove(id, playerService.movePlayerByCommand(id, dx, dy));
+}
+
+// Si el paso cruzó una puerta o escalera el cambio de zona lo hace el mundo (no el servicio de
+// jugadores), porque entrar o salir de la mazmorra dispara reglas del centro comunitario.
+bool GameWorld::applyMove(uint16_t id, const PlayerService::MoveResult& result) {
+    if (!result.moved) {
+        return false;
+    }
+    if (result.portal.has_value()) {
+        return changePlayerZone(id, *result.portal);
+    }
+    return true;
 }
 
 bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {
@@ -124,8 +152,7 @@ bool GameWorld::attack(uint16_t playerId, Direction direction) {
 }
 
 bool GameWorld::interactWithNpc(uint16_t playerId, PointOfInterest poi) {
-    const Player* player = getPlayer(playerId);
-    if (player == nullptr || !isPlayerConnected(playerId)) {
+    if (!hasPlayer(playerId) || !isPlayerConnected(playerId)) {
         return false;
     }
 
@@ -206,9 +233,6 @@ void GameWorld::updateTick(float deltaTime) {
     }
 
     if (state == GameState::DAY_ENDING) {
-        if (dayEndPersistHook) {
-            dayEndPersistHook(*this);
-        }
         if (dayEndSaveCallback) {
             dayEndSaveCallback(makeSnapshot(std::nullopt, true));
         }
@@ -266,28 +290,26 @@ void GameWorld::queueNotification(const Notification& notification) {
 std::vector<Notification> GameWorld::takeNotifications() { return notifications.takePending(); }
 
 Snapshot GameWorld::makeSnapshot(std::optional<uint16_t> viewerId, bool includeDisconnected) const {
-    SnapshotContext context{snapshotTickId,
-                            static_cast<uint16_t>(clock.getCurrentDay()),
-                            clock.getHour(),
-                            clock.getMinute(),
-                            gameInfo.mapId,
-                            state == GameState::DAY_ENDING,
-                            state == GameState::FINISHED,
-                            communityCenterService.getCommunityCenter(),
-                            playerService.getPlayers(),
-                            playerService.getConnectedPlayers(),
-                            farm,
-                            dungeon,
-                            groundItems.getItems()};
+    SnapshotContext context{.tickId = snapshotTickId,
+                            .dayNumber = static_cast<uint16_t>(clock.getCurrentDay()),
+                            .hour = clock.getHour(),
+                            .minute = clock.getMinute(),
+                            .mapId = gameInfo.mapId,
+                            .isDayEnding = state == GameState::DAY_ENDING,
+                            .isGameWon = state == GameState::FINISHED,
+                            .communityCenter = communityCenterService.getCommunityCenter(),
+                            .players = playerService.getPlayers(),
+                            .connectedPlayers = playerService.getConnectedPlayers(),
+                            .farm = farm,
+                            .dungeon = dungeon,
+                            .groundItems = groundItems.getItems(),
+                            .chests = worldObjects.getChests(),
+                            .decorations = worldObjects.getDecorations()};
     return SnapshotBuilder(std::move(context)).build(viewerId, includeDisconnected);
 }
 
 void GameWorld::setDayEndSaveCallback(DayEndSaveCallback callback) {
     dayEndSaveCallback = std::move(callback);
-}
-
-void GameWorld::setDayEndPersistHook(DayEndPersistHook hook) {
-    dayEndPersistHook = std::move(hook);
 }
 
 void GameWorld::setLastSnapshot(Snapshot snapshot) { lastSnapshot = std::move(snapshot); }
@@ -297,88 +319,10 @@ bool GameWorld::executeGameCommand(uint16_t clientId, GameCommand& command) {
         return false;
     }
 
-    if (getPlayer(clientId) == nullptr || !isPlayerConnected(clientId)) {
+    if (!hasPlayer(clientId) || !isPlayerConnected(clientId)) {
         return false;
     }
 
     command.execute(*this);
     return true;
-}
-
-SaveData GameWorld::captureState() const {
-    SaveData save;
-    save.game.gameName = gameInfo.gameName;
-    save.game.ownerName = gameInfo.ownerName;
-    save.game.mode = static_cast<uint8_t>(mode);
-    save.game.maxPlayers =
-            gameInfo.maxPlayers == 0 ?
-                    static_cast<uint8_t>(std::min<std::uint16_t>(config.game.max_players, 255)) :
-                    gameInfo.maxPlayers;
-    save.game.mapId = gameInfo.mapId;
-    save.clock = ClockSave{clock.getCurrentDay(), clock.getDayTimeSeconds()};
-
-    for (const auto& [id, player]: playerService.getPlayers()) {
-        save.players.push_back(player.toSave());
-    }
-    std::sort(save.players.begin(), save.players.end(),
-              [](const PlayerSave& a, const PlayerSave& b) { return a.name < b.name; });
-
-    save.farm = farm.toSave();
-    save.community = getCommunityCenter().toSave();
-    for (const GroundItem& ground: groundItems.getItems()) {
-        save.groundItems.push_back(GroundItemSave{
-                ItemConversion::toSave(ground.stack), static_cast<uint8_t>(ground.position.zone),
-                ground.position.dungeonLevel, ground.position.position.x,
-                ground.position.position.y});
-    }
-    return save;
-}
-
-void GameWorld::restoreState(const SaveData& save) {
-    if (!playerService.getPlayers().empty()) {
-        throw std::logic_error("restoreState requiere un mundo sin jugadores");
-    }
-    if (save.game.mode > static_cast<uint8_t>(GameMode::MULTIPLAYER)) {
-        throw SaveError("Guardado inválido: modo de juego desconocido");
-    }
-
-    std::vector<GroundItem> restoredGround;
-    for (const GroundItemSave& ground: save.groundItems) {
-        if (ground.zone > static_cast<uint8_t>(MapZone::DUNGEON)) {
-            throw SaveError("Guardado inválido: ítem del suelo en una zona desconocida");
-        }
-        restoredGround.push_back(
-                GroundItem{ItemConversion::fromSave(ground.item),
-                           MapPosition{Position{ground.x, ground.y},
-                                       static_cast<MapZone>(ground.zone), ground.dungeonLevel}});
-    }
-
-    farm.restore(save.farm);
-    getCommunityCenter().restore(save.community);
-
-    // IDs provisorios desde arriba del rango: los IDs de cliente crecen desde 1, así que no chocan.
-    uint16_t placeholderId = std::numeric_limits<uint16_t>::max();
-    const bool repeatedPlayer = std::any_of(
-            save.players.begin(), save.players.end(), [&](const PlayerSave& playerSave) {
-                return playerService.findPlayerByName(playerSave.name).has_value() ||
-                       !playerService.restorePlayer(placeholderId--, playerSave);
-            });
-    if (repeatedPlayer) {
-        throw SaveError("Guardado inválido: jugador repetido");
-    }
-
-    groundItems.restore(std::move(restoredGround));
-    clock.restore(save.clock.day, save.clock.dayTimeSeconds);
-
-    gameInfo.gameName = save.game.gameName;
-    gameInfo.ownerName = save.game.ownerName;
-    // El máximo nunca puede superar el del servidor, aunque el archivo diga otra cosa.
-    const auto serverLimit = static_cast<uint8_t>(
-            std::min<std::uint16_t>(config.game.max_players, std::numeric_limits<uint8_t>::max()));
-    gameInfo.maxPlayers =
-            std::clamp<uint8_t>(save.game.maxPlayers, 1, std::max<uint8_t>(serverLimit, 1));
-    gameInfo.mapId = save.game.mapId;
-    mode = static_cast<GameMode>(save.game.mode);
-    // Una partida cuyo centro comunitario está completo ya terminó: no se reactiva al cargarla.
-    state = getCommunityCenter().allCompleted() ? GameState::FINISHED : GameState::PAUSED;
 }

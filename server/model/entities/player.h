@@ -85,6 +85,15 @@ public:
     bool canAddItem(const ItemStack& stack) const;
     bool addItem(const ItemStack& stack);
     bool removeItem(uint8_t slotIndex, uint8_t quantity = 1);
+    // Operaciones por ítem+cantidad, delegadas al inventario.
+    uint32_t totalOf(const Item& item) const { return inventory.totalOf(item); }
+    uint32_t spaceFor(const Item& item) const { return inventory.spaceFor(item); }
+    bool addQuantity(const Item& item, uint32_t quantity) {
+        return inventory.addQuantity(item, quantity);
+    }
+    bool removeQuantity(const Item& item, uint32_t quantity) {
+        return inventory.removeQuantity(item, quantity);
+    }
     bool removeItemById(uint16_t itemId, uint8_t quantity);
     static bool canDiscardItem(uint16_t itemId);
     static bool isItemTradable(uint16_t itemId);

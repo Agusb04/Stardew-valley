@@ -1,14 +1,22 @@
 #include "server/model/merchants/npcInteractionService.h"
 
+#include <algorithm>
+#include <limits>
+#include <optional>
 #include <string>
 #include <utility>
 
+#include "common/constants/model/QualityLevel.h"
+#include "server/model/farming/farm.h"
+#include "server/model/items/ItemId.h"
+#include "server/model/merchants/animalTradeService.h"
 #include "server/model/merchants/marketCatalog.h"
 #include "server/model/merchants/merchantCommandParser.h"
 #include "server/model/merchants/tradeMessages.h"
 
-NpcInteractionService::NpcInteractionService(const GameConfig& config):
-        priceResolver(config), manager(config) {
+NpcInteractionService::NpcInteractionService(const GameConfig& config,
+                                             AnimalTradeService* animalTrades):
+        config(config), priceResolver(config), manager(config), animalTrades(animalTrades) {
     merchants.emplace(PointOfInterest::MARKET_PIERRE, MarketCatalog::pierre());
     merchants.emplace(PointOfInterest::MARKET_CLINT, MarketCatalog::clint());
     merchants.emplace(PointOfInterest::MARKET_MARNIE, MarketCatalog::marnie());
@@ -27,6 +35,9 @@ void NpcInteractionService::setDay(uint32_t day) {
 void NpcInteractionService::setMarketModifiers(float buy, float sell) {
     priceResolver.setModifiers(buy, sell);
     manager.setMarketModifiers(buy, sell);
+    if (animalTrades != nullptr) {
+        animalTrades->setMarketModifiers(buy, sell);
+    }
 }
 
 const Merchant* NpcInteractionService::findMerchant(PointOfInterest poi) const {
@@ -86,6 +97,14 @@ NpcInteractionResult NpcInteractionService::handleCommand(uint16_t playerId, Pla
     if (!command.has_value()) {
         return {NpcInteractionStatus::INVALID_COMMAND, merchant->getName(),
                 invalidCommandMessage()};
+    }
+
+    if (animalTrades != nullptr && activeChat->second == PointOfInterest::MARKET_MARNIE) {
+        const auto animalResult =
+                animalTrades->handle(player, command->type, command->product, command->quantity);
+        if (animalResult.has_value()) {
+            return *animalResult;
+        }
     }
 
     switch (command->type) {

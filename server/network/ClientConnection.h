@@ -8,9 +8,9 @@
 
 #include "Receiver.h"
 #include "Sender.h"
-#include "common/commands/GameCommandFactory.h"
 #include "common/networking/socket.h"
 #include "common/queue.h"
+#include "server/commands/GameCommandFactory.h"
 
 class Lobby;
 class LobbyCommandFactory;

@@ -1,5 +1,7 @@
 #include "CharacterCreationScreen.h"
 
+#include <QCoreApplication>
+#include <QDir>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QVBoxLayout>
@@ -9,14 +11,16 @@
 #include "client/ui/screens/joinGame/ValueSelectorWidget.h"
 #include "client/ui/utils/SpriteLineEdit.h"
 #include "client/ui/utils/SpriteUtils.h"
+#include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/ui/SpritesSizes.h"
 #include "common/constants/ui/UIConstants.h"
 
 namespace CreateGameScreenConstants {
-constexpr int_fast64_t MAX_LENGTH_NAME = 20;
+constexpr int_fast64_t MAX_LENGTH_NAME = ProtocolLimits::MAX_PLAYER_NAME_LENGTH;
 constexpr int MIN_PLAYERS = 1;
 constexpr int MAX_PLAYERS = 8;
 constexpr int DEFAULT_PLAYERS = 4;
+const char* const FALLBACK_MAP = "mundo_ejemplo";
 }  // namespace CreateGameScreenConstants
 
 const std::vector<int> CharacterCreationScreen::VALID_HAIR_STYLES = {
@@ -81,6 +85,18 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
             maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
         }
     });
+    // Mundo de la partida (los .toml de maps/); el servidor tiene que tener el mismo archivo.
+    mapSelector = new QComboBox(this);
+    mapSelector->addItems(availableMaps());
+
+    connect(multiplayerCheck, &QCheckBox::toggled, this, [this](bool checked) {
+        maxPlayersInput->setEnabled(checked);
+        if (!checked) {
+            maxPlayersInput->setValue(1);  // single player = 1 jugador
+        } else {
+            maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
+        }
+    });
     // 3. Cuadro de Previsualización (con tamaño dinámico)
     previewLabel = new QLabel(this);
     previewLabel->setMinimumSize(200, 200);
@@ -99,6 +115,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     formLayout->addWidget(accessorySelector, 0, Qt::AlignCenter);
     formLayout->addWidget(maxPlayersInput, 0, Qt::AlignCenter);
     formLayout->addWidget(multiplayerCheck, 0, Qt::AlignCenter);
+    formLayout->addWidget(mapSelector, 0, Qt::AlignCenter);
 
     // 5. Botón de Confirmación
     QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
@@ -132,7 +149,30 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     updatePreview();
 }
 
+QStringList CharacterCreationScreen::availableMaps() {
+    const QStringList dirs = {QCoreApplication::applicationDirPath() + "/maps",
+                              QDir::currentPath() + "/maps"};
+    for (const QString& dir: dirs) {
+        QStringList names;
+        const QFileInfoList files = QDir(dir).entryInfoList({"*.toml"}, QDir::Files, QDir::Name);
+        for (const QFileInfo& file: files) {
+            names << file.completeBaseName();
+        }
+        if (!names.isEmpty())
+            return names;
+    }
+    return {CreateGameScreenConstants::FALLBACK_MAP};
+}
+
 void CharacterCreationScreen::onEnter() {
+    // La carpeta puede haber cambiado (un mapa nuevo del editor): se vuelve a listar.
+    const QString previous = mapSelector->currentText();
+    mapSelector->clear();
+    mapSelector->addItems(availableMaps());
+    const int previousIndex = mapSelector->findText(previous);
+    if (previousIndex >= 0)
+        mapSelector->setCurrentIndex(previousIndex);
+
     config = CharacterConfig{};
     nameInput->setErrorState(false);
     hairSelector->setValue(0);
@@ -147,11 +187,13 @@ void CharacterCreationScreen::onEnter() {
         nameInput->setReadOnly(true);
         multiplayerCheck->setVisible(false);
         maxPlayersInput->setVisible(false);
+        mapSelector->setVisible(false);  // el mapa ya lo eligió quien creó la partida
     } else {
         nameInput->setText("");
         nameInput->setReadOnly(false);
         multiplayerCheck->setVisible(true);
         maxPlayersInput->setVisible(true);
+        mapSelector->setVisible(true);
         multiplayerCheck->setChecked(false);
         maxPlayersInput->setEnabled(false);
         maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
@@ -197,5 +239,6 @@ void CharacterCreationScreen::confirm() {
     }
 
     nameInput->setErrorState(false);
-    emit characterCreated(config, maxPlayersInput->value(), multiplayerCheck->isChecked());
+    emit characterCreated(config, maxPlayersInput->value(), multiplayerCheck->isChecked(),
+                          mapSelector->currentText());
 }

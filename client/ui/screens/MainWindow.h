@@ -30,7 +30,8 @@ public:
 private slots:
     void onChangeScreenRequested(ScreenType nextScreen);
     void onExitAppRequested();
-    void onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer);
+    void onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
+                            const QString& mapId);
     void onJoinRequested(const QString& inviteCode, const QString& playerName);
     void onLobbyResponse(const LobbyResponseMsg& response);
     void onSnapshotReceived(const Snapshot& snapshot);
@@ -52,7 +53,6 @@ private:
     CharacterCreationScreen* characterScreen = nullptr;
     QString pendingPlayerName;
     QString pendingInviteCode;
-    QString gameDescription;
     QString sessionToken;  // para reconectarse a la partida actual
     std::optional<uint16_t> ownPlayerId;
     bool inGame = false;

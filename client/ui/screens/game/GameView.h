@@ -6,11 +6,13 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 
 #include "Camera.h"
 #include "EntityRenderer.h"
 #include "MapRenderer.h"
 #include "PlayerRenderer.h"
+#include "common/map/MapData.h"
 #include "common/snapshots/Snapshot.h"
 
 class QTimer;
@@ -38,6 +40,8 @@ public:
     void stop();
     void setSnapshot(const Snapshot& snapshot);
     void setOwnPlayerId(std::optional<uint16_t> id);
+    // Olvida la partida anterior (snapshots, mapa y jugador propio).
+    void reset();
 
 signals:
     void errorOccurred(const QString& message);
@@ -55,6 +59,8 @@ private:
     bool initializeSdl();
     void shutdownSdl();
     void applyViewportSize();
+    // Carga maps/<mapId>.toml (el mismo archivo que usa el servidor).
+    void loadMap(const std::string& mapId);
 
     // SDL
     std::unique_ptr<SDL2pp::SDL> sdl_;
@@ -73,6 +79,8 @@ private:
     // Estado
     Snapshot lastSnapshot_;
     std::optional<uint16_t> ownPlayerId_;
+    std::shared_ptr<const WorldMap> world_;
+    std::string mapId_;
 };
 
 #endif

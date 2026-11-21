@@ -10,6 +10,7 @@ target_sources(taller_server
     lobby/commands/joinGame/JoinGameCommand.cpp
     lobby/commands/listGames/ListGamesCommand.cpp
     lobby/commands/quitGame/QuitGameCommand.cpp
+    model/community/bundleRewardService.cpp
     model/community/communityCenter.cpp
     model/community/communityCenterService.cpp
     model/dungeon/dungeon.cpp
@@ -23,9 +24,12 @@ target_sources(taller_server
     model/farming/farmTile.cpp
     model/gameWorld.cpp
     model/items/groundItemService.cpp
+    model/items/ItemCatalog.cpp
     model/items/itemFactory.cpp
     model/map/gameMap.cpp
+    model/map/worldMapCatalog.cpp
     model/merchants/marketCatalog.cpp
+    model/merchants/animalTradeService.cpp
     model/merchants/merchant.cpp
     model/merchants/merchantCommandParser.cpp
     model/merchants/merchantManager.cpp
@@ -40,7 +44,10 @@ target_sources(taller_server
     model/social/chatService.cpp
     model/social/giftService.cpp
     model/social/socialService.cpp
+    model/world/cheatService.cpp
     model/world/worldClock.cpp
+    model/world/worldObjectService.cpp
+    model/world/worldPersistenceService.cpp
     model/world/worldProgressionService.cpp
     network/acceptor_thread.cpp
     network/ClientConnection.cpp
@@ -49,6 +56,24 @@ target_sources(taller_server
     persistence/SaveCodec.cpp
     persistence/SaveStore.cpp
     protocol/ServerProtocol.cpp
+    commands/GameCommandFactory.cpp
+    commands/action/AttackCommand.cpp
+    commands/action/CollectAnimalProductCommand.cpp
+    commands/action/HarvestCropCommand.cpp
+    commands/action/PlantCropCommand.cpp
+    commands/action/SelectSlotCommand.cpp
+    commands/action/UseToolCommand.cpp
+    commands/chat/ChatCommand.cpp
+    commands/cheat/CheatCommand.cpp
+    commands/community/AcceptEndDayCommand.cpp
+    commands/community/DonateBundleItemCommand.cpp
+    commands/community/DonateMoneyCommand.cpp
+    commands/gift/GiveGiftCommand.cpp
+    commands/gift/RespondGiftCommand.cpp
+    commands/interaction/InteractChestCommand.cpp
+    commands/interaction/InteractNpcCommand.cpp
+    commands/interaction/PlaceDecorationCommand.cpp
+    commands/movement/MoveCommand.cpp
     PUBLIC
     # .h files
     gameLoop.h
@@ -59,13 +84,23 @@ target_sources(taller_server
     persistence/SaveData.h
     persistence/SaveStore.h
     lobby/InviteCodeFormat.h
+    lobby/CreateGameResult.h
+    lobby/JoinGameResult.h
+    lobby/LobbyResponses.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h
+    constants/model/CropState.h
+    constants/model/MovementLimits.h
+    constants/model/StartingLoadout.h
+    constants/model/SoilState.h
+    constants/model/TileGrid.h
+    constants/model/cropTypes.h
     lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.h
     lobby/commands/createGame/CreateGameCommand.h
     lobby/commands/joinGame/JoinGameCommand.h
     lobby/commands/listGames/ListGamesCommand.h
     lobby/commands/quitGame/QuitGameCommand.h
+    model/community/bundleRewardService.h
     model/community/communityCenter.h
     model/community/communityCenterService.h
     model/dungeon/dungeon.h
@@ -86,9 +121,14 @@ target_sources(taller_server
     model/items/groundItem.h
     model/items/groundItemService.h
     model/items/itemFactory.h
+    model/items/ItemCatalog.h
+    model/items/ItemDefinition.h
+    model/items/ItemId.h
     model/map/gameMap.h
     model/map/mapTypes.h
+    model/map/worldMapCatalog.h
     model/merchants/marketCatalog.h
+    model/merchants/animalTradeService.h
     model/merchants/merchant.h
     model/merchants/merchantCommandParser.h
     model/merchants/merchantManager.h
@@ -106,12 +146,14 @@ target_sources(taller_server
     model/social/chatService.h
     model/social/giftService.h
     model/social/socialService.h
+    model/world/cheatService.h
     model/world/worldClock.h
+    model/world/worldObjectService.h
+    model/world/worldPersistenceService.h
     model/world/worldProgressionService.h
     network/acceptor_thread.h
     network/ClientConnection.h
     network/NetworkLimits.h
-    network/RateLimiter.h
     network/Receiver.h
     network/Sender.h
     network/SenderMessages/ChatMessage.h
@@ -123,4 +165,24 @@ target_sources(taller_server
     network/SenderMessages/OutGoingMessages.h
     network/SenderMessages/SnapshotMessage.h
     protocol/ServerProtocol.h
+    commands/CommandFactoryBase.h
+    commands/GameCommand.h
+    commands/GameCommandFactory.h
+    commands/action/AttackCommand.h
+    commands/action/CollectAnimalProductCommand.h
+    commands/action/HarvestCropCommand.h
+    commands/action/PlantCropCommand.h
+    commands/action/SelectSlotCommand.h
+    commands/action/UseToolCommand.h
+    commands/chat/ChatCommand.h
+    commands/cheat/CheatCommand.h
+    commands/community/AcceptEndDayCommand.h
+    commands/community/DonateBundleItemCommand.h
+    commands/community/DonateMoneyCommand.h
+    commands/gift/GiveGiftCommand.h
+    commands/gift/RespondGiftCommand.h
+    commands/interaction/InteractChestCommand.h
+    commands/interaction/InteractNpcCommand.h
+    commands/interaction/PlaceDecorationCommand.h
+    commands/movement/MoveCommand.h
 )
