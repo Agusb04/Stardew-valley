@@ -4,14 +4,18 @@
 #include <QMainWindow>
 #include <QMap>
 #include <QString>
+#include <cstdint>
+#include <optional>
 
 #include "client/network/ServerConnection.h"
 #include "ui/screens/BaseScreen.h"
 #include "ui/screens/joinGame/CharacterConfig.h"
+#include "ui/screens/joinGame/CharacterCreationScreen.h"
 
 class QStackedWidget;
 class LobbyScreen;
 class InGameScreen;
+class SettingsScreen;
 
 class MainWindow: public QMainWindow {
     Q_OBJECT
@@ -26,25 +30,33 @@ public:
 private slots:
     void onChangeScreenRequested(ScreenType nextScreen);
     void onExitAppRequested();
-    void onCharacterCreated(const CharacterConfig& config, int maxPlayers);
+    void onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
+                            const QString& mapId);
     void onJoinRequested(const QString& inviteCode, const QString& playerName);
     void onLobbyResponse(const LobbyResponseMsg& response);
     void onSnapshotReceived(const Snapshot& snapshot);
     void onConnectionLost(const QString& reason);
+    void onLeaveGame();
+    void onFullscreenToggled(bool fullscreen);
 
 private:
     void registerScreen(ScreenType type, BaseScreen* screen);
-    void enterGame(const QString& playerName, const QString& description, const QString& token);
+    void enterGame(const QString& playerName, const QString& description, const QString& token,
+                   std::optional<uint16_t> playerId);
 
     ServerConnection& connection;
     QStackedWidget* stackedWidget;
     QMap<ScreenType, BaseScreen*> screens;
     LobbyScreen* lobbyScreen = nullptr;
     InGameScreen* inGameScreen = nullptr;
+    SettingsScreen* settingsScreen = nullptr;
+    CharacterCreationScreen* characterScreen = nullptr;
     QString pendingPlayerName;
-    QString gameDescription;
+    QString pendingInviteCode;
     QString sessionToken;  // para reconectarse a la partida actual
+    std::optional<uint16_t> ownPlayerId;
     bool inGame = false;
+    bool joiningGame = false;
 };
 
 #endif  // MAIN_WINDOW_H

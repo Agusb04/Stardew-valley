@@ -12,8 +12,13 @@
 
 #include "client/network/ClientProtocol.h"
 #include "client/network/NetworkClient.h"
+#include "common/GameOperation.h"
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/CheatCode.h"
+#include "common/constants/model/CropSpecies.h"
+#include "common/constants/model/Direction.h"
+#include "common/constants/model/PointOfInterest.h"
+#include "common/constants/model/Tools.h"
 #include "common/networking/socket.h"
 #include "gtest/gtest.h"
 #include "server/commands/GameCommandFactory.h"
@@ -25,7 +30,6 @@
 #include "server/network/acceptor_thread.h"
 #include "server/protocol/ServerProtocol.h"
 #include "tests/test_config.h"
-
 namespace {
 
 constexpr const char* PAIR_PORT = "34568";
@@ -67,12 +71,13 @@ TEST(ClientProtocolTest, LobbyResponsesRoundTrip) {
                                        std::nullopt,
                                        std::string("ABC234"),
                                        std::string("token-alice"),
-                                       uint8_t{3}};
+                                       uint8_t{3},
+                                       uint16_t{5}};
     LobbyResponseMessage(LobbyOperation::CREATE_GAME, created).send(pair.server);
 
     const LobbyCommandResponse joined{
-            true,         GameResultCode::OK,      "OK", uint16_t{7}, std::nullopt,
-            std::nullopt, std::string("token-bob")};
+            true,         GameResultCode::OK,       "OK",         uint16_t{7}, std::nullopt,
+            std::nullopt, std::string("token-bob"), std::nullopt, uint16_t{6}};
     LobbyResponseMessage(LobbyOperation::JOIN_GAME, joined).send(pair.server);
 
     const LobbyCommandResponse full{false,        GameResultCode::GAME_FULL,
@@ -102,6 +107,7 @@ TEST(ClientProtocolTest, LobbyResponsesRoundTrip) {
     EXPECT_EQ(createdMsg.inviteCode, "ABC234");
     EXPECT_EQ(createdMsg.sessionToken, "token-alice");
     EXPECT_EQ(createdMsg.maxPlayers, 3);
+    EXPECT_EQ(createdMsg.playerId, 5);
 
     // Regresión de H3: un JOIN_GAME exitoso no lleva el código de invitación (solo el de CREATE).
     const auto joinedMsg = receiveAs<LobbyResponseMsg>(pair.client);
@@ -110,10 +116,13 @@ TEST(ClientProtocolTest, LobbyResponsesRoundTrip) {
     EXPECT_EQ(joinedMsg.gameId, 7);
     EXPECT_FALSE(joinedMsg.inviteCode.has_value());
     EXPECT_EQ(joinedMsg.sessionToken, "token-bob");
+    EXPECT_EQ(joinedMsg.playerId, 6);
 
     const auto errorMsg = receiveAs<LobbyResponseMsg>(pair.client);
     EXPECT_EQ(errorMsg.operation, LobbyOperation::JOIN_GAME);
     EXPECT_EQ(errorMsg.code, GameResultCode::GAME_FULL);
+    EXPECT_FALSE(errorMsg.playerId.has_value());
+
 
     const auto listMsg = receiveAs<LobbyResponseMsg>(pair.client);
     ASSERT_EQ(listMsg.games.size(), 1u);
@@ -124,6 +133,7 @@ TEST(ClientProtocolTest, LobbyResponsesRoundTrip) {
     EXPECT_EQ(listMsg.games[0].maxPlayers, 4);
     EXPECT_EQ(listMsg.games[0].currentPlayers, 2);
     EXPECT_EQ(listMsg.games[0].mapId, "granja-1");
+    EXPECT_FALSE(listMsg.playerId.has_value());
 }
 
 TEST(ClientProtocolTest, SnapshotRoundTrip) {
@@ -236,10 +246,56 @@ TEST(ClientProtocolTest, LobbyRequestsAreParsedByServerFactory) {
     pair.client.sendListGames();
     pair.client.sendCreateGame("granja", "alice", 4);
     pair.client.sendJoinGame("ABC234", "bob", "token-bob");
-
     for (int i = 0; i < 3; ++i) {
         const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
         EXPECT_NE(factory.createCommand(CLIENT_ID, operation, pair.server), nullptr);
+    }
+}
+
+TEST(ClientProtocolTest, GameRequestsAreParsedByGameFactory) {
+    ProtocolPair pair = ProtocolPair::make();
+    const GameCommandFactory factory;
+    constexpr uint16_t CLIENT_ID = 1;
+    constexpr uint16_t RECIPIENT_CLIENT_ID = 33;
+    pair.client.sendMoveCommand(static_cast<uint8_t>(Direction::DOWN));
+    pair.client.sendSelectSlot(2);
+    pair.client.sendInteractNPC(static_cast<uint8_t>(PointOfInterest::MARKET_MARNIE));
+    pair.client.sendUseTool(static_cast<uint8_t>(Tools::PICKAXE));
+    pair.client.sendPlantCrop(static_cast<uint8_t>(CropSpecies::STRAWBERRY));
+    pair.client.sendHarvestCrop();
+    pair.client.sendAttack(static_cast<uint8_t>(Direction::LEFT));
+    pair.client.sendCollectAnimalProduct();
+    pair.client.sendChatBroadcast("Hola mundo!");
+    pair.client.sendChatPrivate("Pedrito123", "Hola Pedro!");
+    pair.client.sendGiveGift(RECIPIENT_CLIENT_ID, 2, 1);
+    pair.client.sendRespondGift(1223, false);
+    pair.client.sendDonateBundleItem(static_cast<uint8_t>(BundleId::CROPS), 4, 20);
+    pair.client.sendDonateMoney(1234900);
+    pair.client.sendAcceptEndDay();
+    pair.client.sendChatCommand("Auto");
+
+    const std::vector<GameOperation> expected = {GameOperation::MOVE,
+                                                 GameOperation::SELECT_SLOT,
+                                                 GameOperation::INTERACT_NPC,
+                                                 GameOperation::USE_TOOL,
+                                                 GameOperation::PLANT_CROP,
+                                                 GameOperation::HARVEST_CROP,
+                                                 GameOperation::ATTACK,
+                                                 GameOperation::COLLECT_ANIMAL_PRODUCT,
+                                                 GameOperation::CHAT_BROADCAST,
+                                                 GameOperation::CHAT_PRIVATE,
+                                                 GameOperation::GIVE_GIFT,
+                                                 GameOperation::RESPOND_GIFT,
+                                                 GameOperation::DONATE_BUNDLE_ITEM,
+                                                 GameOperation::DONATE_MONEY,
+                                                 GameOperation::ACCEPT_END_DAY,
+                                                 GameOperation::CHAT_COMMAND};
+
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        const auto operation = static_cast<GameOperation>(pair.server.receiveByte());
+        ASSERT_EQ(operation, expected[i]) << "desincronizado antes del comando #" << i;
+        ASSERT_NE(factory.createCommand(CLIENT_ID, operation, pair.server), nullptr)
+                << "payload inválido en el comando #" << i;
     }
 }
 

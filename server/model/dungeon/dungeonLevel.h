@@ -1,10 +1,11 @@
 #pragma once
 
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include "common/config/game_config.h"
@@ -74,6 +75,7 @@ public:
     Enemy* addEnemy(std::unique_ptr<Enemy> enemy) {
         Enemy* inserted = enemy.get();
         enemies.push_back(std::move(enemy));
+        // cppcheck-suppress returnDanglingLifetime ; falso positivo: el Enemy ahora es de `enemies`
         return inserted;
     }
     RockNode* findUnminedRockAt(const Position& tilePosition);

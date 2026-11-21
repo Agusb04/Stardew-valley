@@ -1,0 +1,148 @@
+#include "MapRenderer.h"
+
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <string>
+#include <utility>
+
+#include "common/map/SpriteCatalog.h"
+
+namespace {
+
+constexpr const char* OBJECT_TILESET_FILE = "Farm/Environment/objects_01_16x16.png";
+constexpr int TILE_SCALE = MapRenderer::CELL_PX / Tileset::TILE_SIZE;
+
+}  // namespace
+
+bool MapRenderer::load(SDL2pp::Renderer& renderer, const QString& assetsDir) {
+    renderer_ = &renderer;
+    groundTiles_ = std::make_unique<TileAtlas>(assetsDir);
+    objectTiles_ = std::make_unique<Tileset>(assetsDir + "/" + OBJECT_TILESET_FILE);
+    spriteImages_ = std::make_unique<SpriteImages>(assetsDir);
+    return groundTiles_->isLoaded();
+}
+
+void MapRenderer::setWorld(std::shared_ptr<const WorldMap> world) { world_ = std::move(world); }
+
+SDL2pp::Texture* MapRenderer::tileTexture(Layer layer, uint16_t tile) {
+    const uint64_t key = (static_cast<uint64_t>(layer) << 32) | tile;
+    return tileCache_.get(key, [&]() -> std::unique_ptr<SDL2pp::Texture> {
+        QPixmap pixmap;
+        if (layer == GROUND && groundTiles_) {
+            pixmap = groundTiles_->tile(tile);
+        } else if (layer == OBJECT && objectTiles_ && objectTiles_->isLoaded()) {
+            pixmap = objectTiles_->tile(tile);
+        }
+        return textureFromImage(*renderer_, pixmap.toImage());
+    });
+}
+
+SDL2pp::Texture* MapRenderer::spriteTexture(const std::string& spriteId) {
+    const auto it = spriteCache_.find(spriteId);
+    if (it != spriteCache_.end()) {
+        return it->second.get();
+    }
+    std::unique_ptr<SDL2pp::Texture> texture;
+    const SpriteDefinition* definition = findSprite(spriteId);
+    if (definition != nullptr && spriteImages_) {
+        texture = textureFromImage(*renderer_, spriteImages_->pixmap(*definition).toImage());
+    }
+    return spriteCache_.emplace(spriteId, std::move(texture)).first->second.get();
+}
+
+void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport, float cameraX,
+                         float cameraY, MapZone zone, uint8_t level) {
+    const Zone* current = world_ ? world_->findZone(zone, level) : nullptr;
+    if (current == nullptr || renderer_ == nullptr) {
+        renderer.SetDrawColor(SDL2pp::Color(60, 90, 50, 255));
+        renderer.Clear();
+        return;
+    }
+
+    // Fondo para lo que queda fuera de la zona.
+    renderer.SetDrawColor(SDL2pp::Color(24, 24, 24, 255));
+    renderer.Clear();
+
+    // La celda (cx, cy) se dibuja con su esquina de arriba a la izquierda en
+    // (cx - cameraX) * CELL_PX + viewport / 2, igual que Camera::toScreenX.
+    const float halfW = static_cast<float>(viewport.x) / 2.0f / CELL_PX;
+    const float halfH = static_cast<float>(viewport.y) / 2.0f / CELL_PX;
+    const int firstX = std::max(0, static_cast<int>(std::floor(cameraX - halfW)));
+    const int firstY = std::max(0, static_cast<int>(std::floor(cameraY - halfH)));
+    const int lastX = std::min(static_cast<int>(current->width) - 1,
+                               static_cast<int>(std::ceil(cameraX + halfW)));
+    const int lastY = std::min(static_cast<int>(current->height) - 1,
+                               static_cast<int>(std::ceil(cameraY + halfH)));
+
+    const auto screenX = [&](float cell) {
+        return static_cast<int>(std::floor((cell - cameraX) * CELL_PX)) + viewport.x / 2;
+    };
+    const auto screenY = [&](float cell) {
+        return static_cast<int>(std::floor((cell - cameraY) * CELL_PX)) + viewport.y / 2;
+    };
+
+    for (int y = firstY; y <= lastY; ++y) {
+        for (int x = firstX; x <= lastX; ++x) {
+            const size_t index = current->index(x, y);
+            const SDL2pp::Rect dst(screenX(static_cast<float>(x)), screenY(static_cast<float>(y)),
+                                   CELL_PX, CELL_PX);
+
+            const uint16_t ground = current->ground.cells[index];
+            if (ground != 0) {
+                if (SDL2pp::Texture* texture = tileTexture(GROUND, ground)) {
+                    renderer.Copy(*texture, SDL2pp::NullOpt, dst);
+                } else {
+                    renderer.SetDrawColor(SDL2pp::Color(96, 160, 72, 255));
+                    renderer.FillRect(dst);
+                }
+            }
+
+            const uint16_t object = current->objects.cells[index];
+            if (object != 0) {
+                if (SDL2pp::Texture* texture = tileTexture(OBJECT, object)) {
+                    renderer.Copy(*texture, SDL2pp::NullOpt, dst);
+                } else {
+                    renderer.SetDrawColor(SDL2pp::Color(60, 40, 20, 255));
+                    renderer.FillRect(SDL2pp::Rect(dst.x + CELL_PX / 4, dst.y + CELL_PX / 4,
+                                                   CELL_PX / 2, CELL_PX / 2));
+                }
+            }
+        }
+    }
+
+    // Sprites: a su tamaño real agrandado, pegados a la esquina de abajo a la izquierda de su
+    // huella.
+    for (const PlacedSprite& sprite: current->sprites) {
+        const int left = screenX(static_cast<float>(sprite.x));
+        const int bottom = screenY(static_cast<float>(sprite.y + sprite.height));
+        const int footprintW = sprite.width * CELL_PX;
+        const int footprintH = sprite.height * CELL_PX;
+        SDL2pp::Texture* texture = spriteTexture(sprite.sprite);
+        if (texture == nullptr) {
+            if (left < viewport.x && left + footprintW > 0 && bottom - footprintH < viewport.y &&
+                bottom > 0) {
+                renderer.SetDrawColor(SDL2pp::Color(160, 60, 160, 160));
+                renderer.FillRect(SDL2pp::Rect(left, bottom - footprintH, footprintW, footprintH));
+            }
+            continue;
+        }
+        const int width = texture->GetWidth() * TILE_SCALE;
+        const int height = texture->GetHeight() * TILE_SCALE;
+        const int top = bottom - height;
+        if (left >= viewport.x || left + width <= 0 || top >= viewport.y || bottom <= 0) {
+            continue;
+        }
+        renderer.Copy(*texture, SDL2pp::NullOpt, SDL2pp::Rect(left, top, width, height));
+    }
+}
+
+void MapRenderer::shutdown() {
+    tileCache_.clear();
+    spriteCache_.clear();
+    groundTiles_.reset();
+    objectTiles_.reset();
+    spriteImages_.reset();
+    world_.reset();
+    renderer_ = nullptr;
+}

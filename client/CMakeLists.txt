@@ -12,6 +12,8 @@ target_sources(taller_client
     network/ServerMessage.h
     ui/screens/game/InGameScreen.cpp
     ui/screens/game/InGameScreen.h
+    ui/screens/game/GameView.h
+    ui/screens/game/GameView.cpp
     ui/screens/MainWindow.cpp
     ui/screens/MainWindow.h
     ui/screens/BaseScreen.cpp
@@ -27,11 +29,26 @@ target_sources(taller_client
     ui/utils/SpriteUtils.h
     ui/utils/SpriteLineEdit.h
     ui/utils/SpriteLineEdit.cpp
+    ui/screens/game/MapRenderer.cpp
+    ui/screens/game/MapRenderer.h
     ui/screens/joinGame/CharacterCreationScreen.h
     ui/screens/joinGame/CharacterCreationScreen.cpp
     ui/screens/joinGame/CharacterConfig.h
     ui/screens/joinGame/ValueSelectorWidget.h
     ui/screens/joinGame/ValueSelectorWidget.cpp
+    ui/screens/game/Camera.h
+    ui/screens/game/TextureCache.cpp
+    ui/screens/game/TextureCache.h
+    ui/screens/game/PlayerRenderer.cpp
+    ui/screens/game/PlayerRenderer.h
+    ui/screens/game/EntityRenderer.cpp
+    ui/screens/game/EntityRenderer.h
     character/CharacterRenderer.h
     character/CharacterRenderer.cpp
+
+    # Clases Qt del editor que el cliente reutiliza para dibujar el mundo (no van en taller_common:
+    # el servidor y los tests no usan Qt).
+    ${CMAKE_SOURCE_DIR}/editor/view/Tileset.cpp
+    ${CMAKE_SOURCE_DIR}/editor/view/TileAtlas.cpp
+    ${CMAKE_SOURCE_DIR}/editor/view/SpriteImages.cpp
 )
