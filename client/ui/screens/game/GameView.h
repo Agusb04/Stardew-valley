@@ -7,19 +7,24 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "Camera.h"
 #include "EntityRenderer.h"
 #include "MapRenderer.h"
 #include "PlayerRenderer.h"
+#include "client/game/ClientState.h"
+#include "common/constants/model/PointOfInterest.h"
 #include "common/map/MapData.h"
 #include "common/snapshots/Snapshot.h"
-
 class QTimer;
 class QShowEvent;
 class QHideEvent;
 class QResizeEvent;
 class QPaintEvent;
+class QMouseEvent;
+class QWheelEvent;
+class QPoint;
 
 namespace SDL2pp {
 class SDL;
@@ -38,19 +43,27 @@ public:
 
     void start();
     void stop();
-    void setSnapshot(const Snapshot& snapshot);
-    void setOwnPlayerId(std::optional<uint16_t> id);
+    void bindState(const ClientState& state);
+
+    // Devuelve el PointOfInterest de un marcador NPC en la celda, si hay uno.
+    std::optional<uint8_t> npcPoiAt(uint16_t x, uint16_t y) const;
+
     // Olvida la partida anterior (snapshots, mapa y jugador propio).
     void reset();
-
 signals:
     void errorOccurred(const QString& message);
+    void tileHovered(uint16_t x, uint16_t y);
+    void tileClicked(uint16_t x, uint16_t y, Qt::MouseButton button);
+    void slotScrolled(int delta);
 
 protected:
     void showEvent(QShowEvent* event) override;
     void hideEvent(QHideEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
 
 private slots:
     void renderFrame();
@@ -61,6 +74,7 @@ private:
     void applyViewportSize();
     // Carga maps/<mapId>.toml (el mismo archivo que usa el servidor).
     void loadMap(const std::string& mapId);
+    std::optional<std::pair<uint16_t, uint16_t>> screenToTile(const QPoint& pos) const;
 
     // SDL
     std::unique_ptr<SDL2pp::SDL> sdl_;
@@ -77,10 +91,10 @@ private:
     QTimer* renderTimer_ = nullptr;
 
     // Estado
-    Snapshot lastSnapshot_;
-    std::optional<uint16_t> ownPlayerId_;
     std::shared_ptr<const WorldMap> world_;
     std::string mapId_;
+    const ClientState* state_ = nullptr;
+    std::optional<std::pair<uint16_t, uint16_t>> hoveredTile_;
 };
 
 #endif

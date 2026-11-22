@@ -147,7 +147,7 @@ bool PlayerService::isPlayerConnected(uint16_t id) const {
 }
 
 PlayerService::MoveResult PlayerService::movePlayer(uint16_t id, float dx, float dy,
-                                                    float deltaTime) {
+                                                    float deltaTime, bool running) {
     Player* player = getPlayer(id);
     if (player == nullptr || player->getIsUnconscious()) {
         return {};
@@ -156,7 +156,8 @@ PlayerService::MoveResult PlayerService::movePlayer(uint16_t id, float dx, float
     faceMovement(*player, dx, dy);
 
     const MapPosition current = player->getMapPosition();
-    const float speed = player->getMovementSpeed() * player->getSpeedMultiplier();
+    const float runFactor = running ? config.player.run_speed_multiplier : 1.0F;
+    const float speed = player->getMovementSpeed() * player->getSpeedMultiplier() * runFactor;
     const Position next{current.position.x + dx * speed * deltaTime,
                         current.position.y + dy * speed * deltaTime};
 
@@ -174,7 +175,8 @@ PlayerService::MoveResult PlayerService::movePlayer(uint16_t id, float dx, float
     return {true, std::nullopt};
 }
 
-PlayerService::MoveResult PlayerService::movePlayerByCommand(uint16_t id, float dx, float dy) {
+PlayerService::MoveResult PlayerService::movePlayerByCommand(uint16_t id, float dx, float dy,
+                                                             bool running) {
     // Un jugador que todavía no tiene crédito arranca con el tope, así su primer paso no se pierde.
     float& budget =
             moveBudgetSeconds.try_emplace(id, MovementLimits::BUDGET_CAP_SECONDS).first->second;
@@ -182,7 +184,7 @@ PlayerService::MoveResult PlayerService::movePlayerByCommand(uint16_t id, float 
         return {};
     }
     budget -= MovementLimits::COMMAND_STEP_SECONDS;
-    return movePlayer(id, dx, dy, MovementLimits::COMMAND_STEP_SECONDS);
+    return movePlayer(id, dx, dy, MovementLimits::COMMAND_STEP_SECONDS, running);
 }
 
 void PlayerService::advanceMoveBudgets(float deltaTime) {

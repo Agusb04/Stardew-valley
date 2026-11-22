@@ -6,16 +6,19 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QImage>
+#include <QMouseEvent>
 #include <QPaintEvent>
 #include <QResizeEvent>
 #include <QShowEvent>
 #include <QSizePolicy>
 #include <QTimer>
+#include <QWheelEvent>
 #include <algorithm>
 #include <cmath>
 #include <exception>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Camera.h"
@@ -52,6 +55,7 @@ GameView::GameView(QWidget* parent): QWidget(parent), renderTimer_(new QTimer(th
     setAttribute(Qt::WA_OpaquePaintEvent);
     setAutoFillBackground(false);
     setFocusPolicy(Qt::NoFocus);
+    setMouseTracking(true);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
     renderTimer_->setTimerType(Qt::PreciseTimer);
@@ -125,6 +129,65 @@ void GameView::resizeEvent(QResizeEvent* e) {
 
 void GameView::paintEvent(QPaintEvent*) {}
 
+std::optional<std::pair<uint16_t, uint16_t>> GameView::screenToTile(const QPoint& pos) const {
+    if (state_ == nullptr || state_->ownPlayer() == nullptr) {
+        return std::nullopt;
+    }
+    const float tile = static_cast<float>(MapRenderer::CELL_PX);
+    const int x = static_cast<int>(std::floor((pos.x() - width() / 2) / tile + camera_.x));
+    const int y = static_cast<int>(std::floor((pos.y() - height() / 2) / tile + camera_.y));
+    if (x < 0 || y < 0) {
+        return std::nullopt;
+    }
+    return std::make_pair(static_cast<uint16_t>(x), static_cast<uint16_t>(y));
+}
+
+void GameView::mousePressEvent(QMouseEvent* event) {
+    const auto tile = screenToTile(event->pos());
+    if (tile.has_value()) {
+        emit tileClicked(tile->first, tile->second, event->button());
+    }
+}
+
+void GameView::mouseMoveEvent(QMouseEvent* event) {
+    hoveredTile_ = screenToTile(event->pos());
+    if (hoveredTile_.has_value()) {
+        emit tileHovered(hoveredTile_->first, hoveredTile_->second);
+    }
+}
+
+void GameView::wheelEvent(QWheelEvent* event) {
+    emit slotScrolled(event->angleDelta().y() > 0 ? 1 : -1);
+}
+
+std::optional<uint8_t> GameView::npcPoiAt(uint16_t x, uint16_t y) const {
+    const PlayerDTO* self = state_ != nullptr ? state_->ownPlayer() : nullptr;
+    if (self == nullptr || world_ == nullptr) {
+        return std::nullopt;
+    }
+    const Zone* zone = world_->findZone(static_cast<MapZone>(self->zone), self->dungeonLevel);
+    if (zone == nullptr) {
+        return std::nullopt;
+    }
+    for (const Marker& marker: zone->markers) {
+        if (marker.type != MarkerType::NPC || !marker.npc.has_value() ||
+            marker.x != static_cast<int32_t>(x) || marker.y != static_cast<int32_t>(y)) {
+            continue;
+        }
+        switch (*marker.npc) {
+            case NpcType::PIERRE:
+                return static_cast<uint8_t>(PointOfInterest::MARKET_PIERRE);
+            case NpcType::CLINT:
+                return static_cast<uint8_t>(PointOfInterest::MARKET_CLINT);
+            case NpcType::MARNIE:
+                return static_cast<uint8_t>(PointOfInterest::MARKET_MARNIE);
+            case NpcType::ROBIN:
+                return static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN);
+        }
+    }
+    return std::nullopt;
+}
+
 void GameView::applyViewportSize() {
     if (!window_)
         return;
@@ -137,7 +200,7 @@ void GameView::applyViewportSize() {
 }
 
 void GameView::renderFrame() {
-    if (!renderer_)
+    if (!renderer_ || state_ == nullptr)
         return;
     try {
         SDL_PumpEvents();
@@ -146,20 +209,29 @@ void GameView::renderFrame() {
         const SDL2pp::Point viewport(width(), height());
         if (viewport.x <= 0 || viewport.y <= 0)
             return;
-
+        const std::string& mapId = state_->current().mapId;
+        if (!mapId.empty() && mapId != mapId_) {
+            loadMap(mapId);
+        }
         renderer_->SetDrawColor(SDL2pp::Color(24, 24, 24, 255));
         renderer_->Clear();
 
-        const PlayerDTO* own = nullptr;
-        for (const auto& p: lastSnapshot_.players) {
-            if (ownPlayerId_.has_value() && p.id == *ownPlayerId_)
-                own = &p;
-        }
+        const PlayerDTO* own = state_->ownPlayer();
         // Los renderers de jugadores y entidades anclan el sprite en el centro-abajo del punto
         // (x, y), pero el mapa dibuja cada celda desde su esquina: por eso la cámara de los
         // sprites va media celda más abajo, y la del mapa media celda más a la derecha.
-        if (own)
-            camera_.centerOn(static_cast<float>(own->x), static_cast<float>(own->y) + 0.5f);
+        const Zone* currentZone =
+                (world_ && own) ?
+                        world_->findZone(static_cast<MapZone>(own->zone), own->dungeonLevel) :
+                        nullptr;
+        if (own) {
+            if (currentZone != nullptr) {
+                camera_.clampTo(static_cast<float>(own->x), static_cast<float>(own->y) + 0.5f,
+                                currentZone->width, currentZone->height, viewport.x, viewport.y);
+            } else {
+                camera_.centerOn(static_cast<float>(own->x), static_cast<float>(own->y) + 0.5f);
+            }
+        }
 
         // Recopilar drawables
         struct Drawable {
@@ -168,17 +240,17 @@ void GameView::renderFrame() {
             const void* ptr;
         };
         std::vector<Drawable> drawables;
-        for (const auto& p: lastSnapshot_.players) {
+        for (const auto& p: state_->current().players) {
             if (own && (p.zone != own->zone || p.dungeonLevel != own->dungeonLevel))
                 continue;
             drawables.push_back({static_cast<float>(p.y), 0, &p});
         }
-        for (const auto& e: lastSnapshot_.entities) {
+        for (const auto& e: state_->current().entities) {
             if (own && (e.zone != own->zone || e.dungeonLevel != own->dungeonLevel))
                 continue;
             drawables.push_back({static_cast<float>(e.y), 1, &e});
         }
-        for (const auto& it: lastSnapshot_.items) {
+        for (const auto& it: state_->current().items) {
             if (own && (it.zone != own->zone || it.dungeonLevel != own->dungeonLevel))
                 continue;
             drawables.push_back({static_cast<float>(it.y), 2, &it});
@@ -191,6 +263,13 @@ void GameView::renderFrame() {
                             own ? static_cast<MapZone>(own->zone) : MapZone::FARM,
                             own ? own->dungeonLevel : 0);
 
+        if (hoveredTile_.has_value()) {
+            const int sx = camera_.toScreenX(hoveredTile_->first, viewport.x);
+            const int sy = camera_.toScreenY(hoveredTile_->second, viewport.y);
+            renderer_->SetDrawColor(SDL2pp::Color(255, 255, 255, 255));
+            renderer_->DrawRect(SDL2pp::Rect(sx, sy, MapRenderer::CELL_PX, MapRenderer::CELL_PX));
+        }
+
         std::vector<PlayerDTO> visiblePlayers;
         std::vector<EntityDTO> visibleEntities;
         std::vector<GroundItemDTO> visibleItems;
@@ -202,7 +281,8 @@ void GameView::renderFrame() {
             if (d.kind == 2)
                 visibleItems.push_back(*static_cast<const GroundItemDTO*>(d.ptr));
         }
-        playerRenderer_.render(*renderer_, camera_, viewport, visiblePlayers, ownPlayerId_);
+        playerRenderer_.render(*renderer_, camera_, viewport, visiblePlayers,
+                               own ? std::optional<uint16_t>{own->id} : std::nullopt);
         entityRenderer_.render(*renderer_, camera_, viewport, visibleEntities, visibleItems);
 
         renderer_->Present();
@@ -211,15 +291,6 @@ void GameView::renderFrame() {
         emit errorOccurred(QString("Render: %1").arg(QString::fromStdString(e.GetSDLError())));
     }
 }
-
-void GameView::setSnapshot(const Snapshot& snapshot) {
-    if (snapshot.tickId <= lastSnapshot_.tickId)
-        return;
-    if (snapshot.mapId != mapId_)
-        loadMap(snapshot.mapId);
-    lastSnapshot_ = snapshot;
-}
-
 void GameView::loadMap(const std::string& mapId) {
     // Se recuerda el id aunque falle, así no se reintenta (ni se repite el error) en cada snapshot.
     mapId_ = mapId;
@@ -237,14 +308,15 @@ void GameView::loadMap(const std::string& mapId) {
                                    .arg(QString::fromStdString(mapId), error.what()));
     }
 }
+void GameView::bindState(const ClientState& state) { state_ = &state; }
 
 void GameView::reset() {
-    lastSnapshot_ = Snapshot{};
     mapId_.clear();
-    ownPlayerId_.reset();
+    world_.reset();
+    hoveredTile_.reset();
+    mapRenderer_.setWorld(nullptr);
 }
 
-void GameView::setOwnPlayerId(std::optional<uint16_t> id) { ownPlayerId_ = id; }
 
 void GameView::shutdownSdl() {
     renderTimer_->stop();

@@ -199,7 +199,9 @@ public:
     bool movePlayer(uint16_t id, float dx, float dy, float deltaTime);
     // Movimiento pedido por un cliente: avanza un paso fijo, pero solo si el jugador acumuló
     // tiempo de movimiento suficiente. Limita la velocidad sin importar cuántos comandos lleguen.
-    bool movePlayerByCommand(uint16_t id, float dx, float dy);
+    bool movePlayerByCommand(uint16_t id, float dx, float dy, bool running = false);
+    // Cambia la dirección de mirada sin desplazar al jugador (comando FACE_DIRECTION).
+    bool faceDirection(uint16_t id, Direction direction);
     bool changePlayerZone(uint16_t id, const MapPosition& destination);
 
     // Planta en el tile inmediatamente delante del jugador, según su orientación,

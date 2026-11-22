@@ -260,13 +260,45 @@ ItemDTO ClientProtocol::receiveItemDTO() {
     item.itemId = receiveU16();
     item.count = receiveByte();
     item.quality = receiveByte();
+    item.slot = receiveByte();
     return item;
 }
 
 // Implementación de envío de comandos
-void ClientProtocol::sendMoveCommand(uint8_t direction) {
+void ClientProtocol::sendMoveCommand(uint8_t direction, bool running) {
     sendByte(static_cast<uint8_t>(GameOperation::MOVE));
     sendByte(direction);
+    sendByte(running ? 1 : 0);
+}
+void ClientProtocol::sendFaceDirection(uint8_t direction) {
+    sendByte(static_cast<uint8_t>(GameOperation::FACE_DIRECTION));
+    sendByte(direction);
+}
+void ClientProtocol::sendDropItem(uint8_t slot, uint8_t quantity) {
+    sendByte(static_cast<uint8_t>(GameOperation::DROP_ITEM));
+    sendByte(slot);
+    sendByte(quantity);
+}
+void ClientProtocol::sendPlaceDecoration(uint8_t slot, uint32_t x, uint32_t y) {
+    sendByte(static_cast<uint8_t>(GameOperation::PLACE_DECORATION));
+    sendByte(slot);
+    sendU32(x);
+    sendU32(y);
+}
+void ClientProtocol::sendInteractChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
+                                       uint8_t quantity, uint8_t action) {
+    sendByte(static_cast<uint8_t>(GameOperation::INTERACT_CHEST));
+    sendU16(chestId);
+    sendByte(playerSlot);
+    sendByte(chestSlot);
+    sendByte(quantity);
+    sendByte(action);
+}
+void ClientProtocol::sendCheat(uint8_t code, uint8_t bundle, int32_t amount) {
+    sendByte(static_cast<uint8_t>(GameOperation::CHEAT_CODE));
+    sendByte(code);
+    sendByte(bundle);
+    sendU32(static_cast<uint32_t>(amount));
 }
 void ClientProtocol::sendSelectSlot(uint8_t slot) {
     sendByte(static_cast<uint8_t>(GameOperation::SELECT_SLOT));

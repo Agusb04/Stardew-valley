@@ -136,6 +136,7 @@ void ServerProtocol::sendItemDTO(const ItemDTO& item) {
     sendU16(item.itemId);
     sendByte(item.count);
     sendByte(item.quality);
+    sendByte(item.slot);
 }
 
 void ServerProtocol::sendNotifications(const std::vector<Notification>& notifications) {

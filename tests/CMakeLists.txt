@@ -76,5 +76,6 @@ target_sources(taller_tests
     ../server/commands/interaction/InteractChestCommand.cpp
     ../server/commands/interaction/InteractNpcCommand.cpp
     ../server/commands/interaction/PlaceDecorationCommand.cpp
+    ../server/commands/movement/FaceDirectionCommand.cpp
     ../server/commands/movement/MoveCommand.cpp
 )

@@ -67,9 +67,9 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         if (!texture)
             continue;
 
-        constexpr int drawW = CharacterRenderer::FRAME_WIDTH * 2;
-        constexpr int drawH = CharacterRenderer::FRAME_HEIGHT * 2;
-        SDL2pp::Rect dst(screenX - drawW / 2, screenY - drawH + 32, drawW, drawH);
+        const int drawW = (CharacterRenderer::FRAME_WIDTH * camera.tilePx) / 16;
+        const int drawH = (CharacterRenderer::FRAME_HEIGHT * camera.tilePx) / 16;
+        SDL2pp::Rect dst(screenX - drawW / 2, screenY - drawH + camera.tilePx, drawW, drawH);
         renderer.Copy(*texture, SDL2pp::NullOpt, dst);
     }
 }

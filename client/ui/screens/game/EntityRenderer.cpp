@@ -56,17 +56,17 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         const int screenX = camera.toScreenX(static_cast<float>(e.x), viewport.x);
         const int screenY = camera.toScreenY(static_cast<float>(e.y), viewport.y);
 
-        int drawW = 32, drawH = 32;
+        int drawW = camera.tilePx, drawH = camera.tilePx;
         if (static_cast<EntityType>(e.entityType) == EntityType::CROP) {
-            drawW = 32;
-            drawH = 64;
+            drawW = camera.tilePx;
+            drawH = camera.tilePx * 2;
         }
         if (static_cast<EntityType>(e.entityType) == EntityType::ENEMY) {
-            drawW = 64;
-            drawH = 64;
+            drawW = camera.tilePx * 2;
+            drawH = camera.tilePx * 2;
         }
 
-        SDL2pp::Rect dst(screenX - drawW / 2, screenY - drawH + 32, drawW, drawH);
+        SDL2pp::Rect dst(screenX - drawW / 2, screenY - drawH + camera.tilePx, drawW, drawH);
         renderer.Copy(*tex, SDL2pp::NullOpt, dst);
     }
 

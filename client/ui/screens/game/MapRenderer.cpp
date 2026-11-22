@@ -60,8 +60,34 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
         return;
     }
 
-    // Fondo para lo que queda fuera de la zona.
-    renderer.SetDrawColor(SDL2pp::Color(24, 24, 24, 255));
+    // Fondo ambiental acorde a la zona para lo que queda fuera de la misma.
+    SDL2pp::Color ambientColor(24, 24, 24, 255);
+    switch (zone) {
+        case MapZone::FARM:
+        case MapZone::COMMUNITY_CENTER_LAND:
+        case MapZone::MARNIE_LAND:
+        case MapZone::PIERRE_LAND:
+        case MapZone::ROBIN_LAND:
+        case MapZone::CLINT_LAND:
+        case MapZone::DUNGEON_LAND:
+            ambientColor = SDL2pp::Color(74, 138, 56, 255);  // Verde pasto natural
+            break;
+        case MapZone::CABIN:
+        case MapZone::PIERRE_SHOP:
+        case MapZone::ROBIN_SHOP:
+        case MapZone::CLINT_SHOP:
+        case MapZone::MARNIE_SHOP:
+        case MapZone::COMMUNITY_CENTER:
+            ambientColor = SDL2pp::Color(44, 30, 22, 255);  // Madera oscura interior
+            break;
+        case MapZone::DUNGEON:
+            ambientColor = SDL2pp::Color(22, 18, 26, 255);  // Roca de mazmorra
+            break;
+        default:
+            ambientColor = SDL2pp::Color(32, 32, 32, 255);
+            break;
+    }
+    renderer.SetDrawColor(ambientColor);
     renderer.Clear();
 
     // La celda (cx, cy) se dibuja con su esquina de arriba a la izquierda en

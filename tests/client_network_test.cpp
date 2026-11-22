@@ -280,7 +280,11 @@ TEST(ClientProtocolTest, GameRequestsAreParsedByGameFactory) {
     const GameCommandFactory factory;
     constexpr uint16_t CLIENT_ID = 1;
     constexpr uint16_t RECIPIENT_CLIENT_ID = 33;
-    pair.client.sendMoveCommand(static_cast<uint8_t>(Direction::DOWN));
+    pair.client.sendMoveCommand(static_cast<uint8_t>(Direction::DOWN), true);
+    pair.client.sendFaceDirection(static_cast<uint8_t>(Direction::RIGHT));
+    pair.client.sendPlaceDecoration(3, 10, 20);
+    pair.client.sendInteractChest(7, 1, 2, 3, 0);
+    pair.client.sendCheat(1, 2, 50);
     pair.client.sendSelectSlot(2);
     pair.client.sendInteractNPC(static_cast<uint8_t>(PointOfInterest::MARKET_MARNIE));
     pair.client.sendUseTool(static_cast<uint8_t>(Tools::PICKAXE));
@@ -298,6 +302,10 @@ TEST(ClientProtocolTest, GameRequestsAreParsedByGameFactory) {
     pair.client.sendChatCommand("Auto");
 
     const std::vector<GameOperation> expected = {GameOperation::MOVE,
+                                                 GameOperation::FACE_DIRECTION,
+                                                 GameOperation::PLACE_DECORATION,
+                                                 GameOperation::INTERACT_CHEST,
+                                                 GameOperation::CHEAT_CODE,
                                                  GameOperation::SELECT_SLOT,
                                                  GameOperation::INTERACT_NPC,
                                                  GameOperation::USE_TOOL,

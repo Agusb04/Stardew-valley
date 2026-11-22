@@ -86,8 +86,8 @@ public:
         std::optional<MapPosition> portal;  // destino si el paso cruza una puerta o escalera
     };
 
-    MoveResult movePlayer(uint16_t id, float dx, float dy, float deltaTime);
-    MoveResult movePlayerByCommand(uint16_t id, float dx, float dy);
+    MoveResult movePlayer(uint16_t id, float dx, float dy, float deltaTime, bool running = false);
+    MoveResult movePlayerByCommand(uint16_t id, float dx, float dy, bool running = false);
     void advanceMoveBudgets(float deltaTime);
 
     const GameMap& getMap() const { return gameMap; }

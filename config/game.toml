@@ -28,6 +28,9 @@ weapon_damage = 10.0
 # mapa (se reduce a la mitad con energía <= 10%).
 movement_speed = 5.0
 
+# Multiplicador de velocidad al correr (Shift). Se aplica junto con la penalización por energía baja.
+run_speed_multiplier = 1.5
+
 # Energía que consume cada acción exitosa (usar herramienta o atacar).
 action_energy_cost = 2.0
 

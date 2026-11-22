@@ -147,8 +147,30 @@ std::optional<ServerMessage> NetworkClient::tryPopMessage() {
     }
     return message;
 }
-void NetworkClient::move(uint8_t direction) {
-    send([direction](ClientProtocol& protocol) { protocol.sendMoveCommand(direction); });
+void NetworkClient::move(uint8_t direction, bool running) {
+    send([direction, running](ClientProtocol& protocol) {
+        protocol.sendMoveCommand(direction, running);
+    });
+}
+void NetworkClient::face(uint8_t direction) {
+    send([direction](ClientProtocol& protocol) { protocol.sendFaceDirection(direction); });
+}
+void NetworkClient::dropItem(uint8_t slot, uint8_t quantity) {
+    send([slot, quantity](ClientProtocol& protocol) { protocol.sendDropItem(slot, quantity); });
+}
+void NetworkClient::placeDecoration(uint8_t slot, uint32_t x, uint32_t y) {
+    send([slot, x, y](ClientProtocol& protocol) { protocol.sendPlaceDecoration(slot, x, y); });
+}
+void NetworkClient::interactChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
+                                  uint8_t quantity, uint8_t action) {
+    send([chestId, playerSlot, chestSlot, quantity, action](ClientProtocol& protocol) {
+        protocol.sendInteractChest(chestId, playerSlot, chestSlot, quantity, action);
+    });
+}
+void NetworkClient::cheat(uint8_t code, uint8_t bundle, int32_t amount) {
+    send([code, bundle, amount](ClientProtocol& protocol) {
+        protocol.sendCheat(code, bundle, amount);
+    });
 }
 void NetworkClient::selectSlot(uint8_t slot) {
     send([slot](ClientProtocol& protocol) { protocol.sendSelectSlot(slot); });

@@ -35,7 +35,13 @@ public:
                       const CharacterAppearance& appearance = {});
 
     // Pedidos de juego
-    void sendMoveCommand(uint8_t direction);
+    void sendMoveCommand(uint8_t direction, bool running = false);
+    void sendFaceDirection(uint8_t direction);
+    void sendDropItem(uint8_t slot, uint8_t quantity);
+    void sendPlaceDecoration(uint8_t slot, uint32_t x, uint32_t y);
+    void sendInteractChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
+                           uint8_t quantity, uint8_t action);
+    void sendCheat(uint8_t code, uint8_t bundle, int32_t amount);
     void sendSelectSlot(uint8_t slot);
     void sendInteractNPC(uint8_t poi);
     void sendUseTool(uint8_t toolId);

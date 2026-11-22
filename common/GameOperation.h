@@ -10,7 +10,7 @@ enum class GameOperation : uint8_t {
     PLACE_DECORATION = 0x13,
     INTERACT_CHEST = 0x14,
     INTERACT_NPC = 0x15,
-
+    FACE_DIRECTION = 0x16,
     // Acciones
     USE_TOOL = 0x20,
     PLANT_CROP = 0x21,

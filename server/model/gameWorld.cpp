@@ -104,8 +104,13 @@ bool GameWorld::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
     return applyMove(id, playerService.movePlayer(id, dx, dy, deltaTime));
 }
 
-bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy) {
-    return applyMove(id, playerService.movePlayerByCommand(id, dx, dy));
+bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy, bool running) {
+    return applyMove(id, playerService.movePlayerByCommand(id, dx, dy, running));
+}
+
+bool GameWorld::faceDirection(uint16_t id, Direction direction) {
+    return playerService.withPlayer(
+            id, [direction](Player& player) { player.setFacingDirection(direction); });
 }
 
 // Si el paso cruzó una puerta o escalera el cambio de zona lo hace el mundo (no el servicio de

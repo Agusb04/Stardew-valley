@@ -70,6 +70,33 @@ MainWindow::MainWindow(ServerConnection& connection, QWidget* parent):
     connect(inGameScreen, &InGameScreen::moveRequested, &connection, &ServerConnection::move);
     connect(inGameScreen, &InGameScreen::selectSlotRequested, &connection,
             &ServerConnection::selectSlot);
+    connect(inGameScreen, &InGameScreen::toolRequested, this,
+            [this](uint8_t tool, uint8_t direction) {
+                this->connection.face(direction);
+                this->connection.useTool(tool);
+            });
+    connect(inGameScreen, &InGameScreen::attackRequested, &connection, &ServerConnection::attack);
+    connect(inGameScreen, &InGameScreen::harvestRequested, this, [this](uint8_t direction) {
+        this->connection.face(direction);
+        this->connection.harvestCrop();
+    });
+    connect(inGameScreen, &InGameScreen::collectRequested, this, [this](uint8_t direction) {
+        this->connection.face(direction);
+        this->connection.collectAnimalProduct();
+    });
+    connect(inGameScreen, &InGameScreen::plantRequested, this,
+            [this](uint8_t crop, uint8_t direction) {
+                this->connection.face(direction);
+                this->connection.plantCrop(crop);
+            });
+    connect(inGameScreen, &InGameScreen::decorationRequested, &connection,
+            &ServerConnection::placeDecoration);
+    connect(inGameScreen, &InGameScreen::npcRequested, &connection, &ServerConnection::interactNpc);
+    connect(inGameScreen, &InGameScreen::chestRequested, this,
+            [this](uint16_t chestId, uint8_t slot) {
+                this->connection.interactChest(chestId, slot, 0, 1, 0);
+            });
+    connect(inGameScreen, &InGameScreen::cheatRequested, &connection, &ServerConnection::cheat);
     connect(characterScreen, &CharacterCreationScreen::characterCreated, this,
             &MainWindow::onCharacterCreated);
     connect(lobbyScreen, &LobbyScreen::refreshRequested, &connection, &ServerConnection::listGames);
@@ -148,13 +175,13 @@ void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayer
     const CharacterAppearance appearance = MainWindowConstants::toAppearance(config);
 
     if (joiningGame) {
-        connection.joinGame(pendingInviteCode.toStdString(), config.name.toStdString(),
-                            sessionToken.toStdString(), appearance);
+        this->connection.joinGame(pendingInviteCode.toStdString(), config.name.toStdString(),
+                                  sessionToken.toStdString(), appearance);
     } else {
-        connection.createGame(QString("Partida de %1").arg(config.name).toStdString(),
-                              config.name.toStdString(),
-                              static_cast<uint8_t>(multiplayer ? maxPlayers : 1), appearance,
-                              mapId.toStdString());
+        this->connection.createGame(QString("Partida de %1").arg(config.name).toStdString(),
+                                    config.name.toStdString(),
+                                    static_cast<uint8_t>(multiplayer ? maxPlayers : 1), appearance,
+                                    mapId.toStdString());
     }
     joiningGame = false;
 }
@@ -237,7 +264,7 @@ void MainWindow::onConnectionLost(const QString& reason) {
     close();
 }
 void MainWindow::onLeaveGame() {
-    connection.quitGame();
+    this->connection.quitGame();
     inGame = false;
     ownPlayerId.reset();
     sessionToken.clear();

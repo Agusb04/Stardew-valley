@@ -73,6 +73,7 @@ target_sources(taller_server
     commands/interaction/InteractChestCommand.cpp
     commands/interaction/InteractNpcCommand.cpp
     commands/interaction/PlaceDecorationCommand.cpp
+    commands/movement/FaceDirectionCommand.cpp
     commands/movement/MoveCommand.cpp
     PUBLIC
     # .h files
@@ -184,5 +185,6 @@ target_sources(taller_server
     commands/interaction/InteractChestCommand.h
     commands/interaction/InteractNpcCommand.h
     commands/interaction/PlaceDecorationCommand.h
+    commands/movement/FaceDirectionCommand.h
     commands/movement/MoveCommand.h
 )

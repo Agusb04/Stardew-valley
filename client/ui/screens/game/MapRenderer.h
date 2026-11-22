@@ -20,7 +20,7 @@
 // se agrandan al doble.
 class MapRenderer {
 public:
-    static constexpr int CELL_PX = 32;
+    static constexpr int CELL_PX = 48;
 
     // Prepara los cargadores de imágenes (carpeta assets). Devuelve false si no hay tiles de suelo.
     bool load(SDL2pp::Renderer& renderer, const QString& assetsDir);

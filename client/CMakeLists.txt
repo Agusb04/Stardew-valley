@@ -45,7 +45,8 @@ target_sources(taller_client
     ui/screens/game/EntityRenderer.h
     character/CharacterRenderer.h
     character/CharacterRenderer.cpp
-
+    game/ClientState.h
+    game/ClientState.cpp
     # Clases Qt del editor que el cliente reutiliza para dibujar el mundo (no van en taller_common:
     # el servidor y los tests no usan Qt).
     ${CMAKE_SOURCE_DIR}/editor/view/Tileset.cpp
