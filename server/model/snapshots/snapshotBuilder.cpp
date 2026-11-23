@@ -88,8 +88,10 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
                 if (!stack.has_value()) {
                     continue;
                 }
-                dto.inventory.push_back(ItemDTO{stack->item.id, stack->quantity,
-                                                static_cast<uint8_t>(stack->item.quality)});
+                ItemDTO item{stack->item.id, stack->quantity,
+                             static_cast<uint8_t>(stack->item.quality)};
+                item.slot = slot;
+                dto.inventory.push_back(item);
             }
         }
 

@@ -6,13 +6,7 @@
 #include <utility>
 
 #include "../GameCommand.h"
-
-enum class ChatMode : uint8_t {
-    AUTO,
-    BROADCAST,
-    PRIVATE,
-};
-
+#include "common/constants/model/ChatMode.h"
 class ChatCommand: public GameCommand {
     ChatMode mode;
     std::string text;

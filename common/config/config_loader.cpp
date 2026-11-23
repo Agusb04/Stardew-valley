@@ -213,12 +213,13 @@ void load_player(const toml::table& root, GameConfig& config) {
             require_integer(player, "initial_gold_min", "[player]"), "player.initial_gold_min");
     config.player.initial_gold_max = checked_uint32(
             require_integer(player, "initial_gold_max", "[player]"), "player.initial_gold_max");
-
+    config.player.run_speed_multiplier = require_number(player, "run_speed_multiplier", "[player]");
     require_positive(config.player.initial_health, "player.initial_health");
     require_positive(config.player.initial_energy, "player.initial_energy");
     require_positive(config.player.weapon_damage, "player.weapon_damage");
     require_positive(config.player.movement_speed, "player.movement_speed");
     require_positive(config.player.action_energy_cost, "player.action_energy_cost");
+    require_positive(config.player.run_speed_multiplier, "player.run_speed_multiplier");
     if (config.player.initial_gold_min > config.player.initial_gold_max) {
         throw std::runtime_error("player.initial_gold_min cannot be greater than initial_gold_max");
     }
@@ -244,6 +245,24 @@ void load_persistence(const toml::table& root, GameConfig& config) {
         throw std::runtime_error("persistence.save_dir no puede estar vacío");
     }
     config.persistence.save_dir = std::move(save_dir);
+}
+
+// Sección opcional: si falta, se usan la carpeta y el mundo por defecto.
+void load_maps(const toml::table& root, GameConfig& config) {
+    if (root.get("maps") == nullptr) {
+        return;
+    }
+    const toml::table& maps = require_table(root, "maps");
+    std::string dir = require_string(maps, "dir", "[maps]");
+    std::string default_map = require_string(maps, "default_map", "[maps]");
+    if (dir.empty()) {
+        throw std::runtime_error("maps.dir no puede estar vacío");
+    }
+    if (default_map.empty()) {
+        throw std::runtime_error("maps.default_map no puede estar vacío");
+    }
+    config.maps.dir = std::move(dir);
+    config.maps.default_map = std::move(default_map);
 }
 
 void load_enemies(const toml::table& root, GameConfig& config) {
@@ -477,6 +496,7 @@ GameConfig ConfigLoader::load(const std::filesystem::path& path) {
         load_player(root, config);
         load_audio(root, config);
         load_persistence(root, config);
+        load_maps(root, config);
         load_enemies(root, config);
         load_materials(root, config);
         load_prices(root, config);

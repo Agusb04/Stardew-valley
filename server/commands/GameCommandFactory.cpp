@@ -20,6 +20,7 @@
 #include "interaction/InteractChestCommand.h"
 #include "interaction/InteractNpcCommand.h"
 #include "interaction/PlaceDecorationCommand.h"
+#include "movement/FaceDirectionCommand.h"
 #include "movement/MoveCommand.h"
 
 namespace {
@@ -32,6 +33,7 @@ std::string receiveString(Protocol& protocol) {
 
 GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::MOVE] = &GameCommandFactory::createMoveCommand;
+    commands[GameOperation::FACE_DIRECTION] = &GameCommandFactory::createFaceDirectionCommand;
     commands[GameOperation::SELECT_SLOT] = &GameCommandFactory::createSelectSlotCommand;
     commands[GameOperation::INTERACT_NPC] = &GameCommandFactory::createInteractNpcCommand;
     commands[GameOperation::PLACE_DECORATION] = &GameCommandFactory::createPlaceDecorationCommand;
@@ -57,7 +59,14 @@ GameCommandFactory::GameCommandFactory() {
 std::unique_ptr<GameCommand> GameCommandFactory::createMoveCommand(uint16_t clientId,
                                                                    Protocol& protocol) {
     uint8_t direction = protocol.receiveByte();
-    return std::make_unique<MoveCommand>(clientId, static_cast<Direction>(direction));
+    bool running = protocol.receiveByte() != 0;
+    return std::make_unique<MoveCommand>(clientId, static_cast<Direction>(direction), running);
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createFaceDirectionCommand(uint16_t clientId,
+                                                                            Protocol& protocol) {
+    uint8_t direction = protocol.receiveByte();
+    return std::make_unique<FaceDirectionCommand>(clientId, static_cast<Direction>(direction));
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createSelectSlotCommand(uint16_t clientId,

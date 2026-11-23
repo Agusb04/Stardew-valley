@@ -52,7 +52,8 @@ QColor seamColor(const Seam& seam) {
 
 }  // namespace
 
-WorldMapView::WorldMapView(QWidget* parent): QGraphicsView(parent), world(new QGraphicsScene(this)) {
+WorldMapView::WorldMapView(QWidget* parent):
+        QGraphicsView(parent), world(new QGraphicsScene(this)) {
     setScene(world);
     setBackgroundBrush(QColor(245, 245, 245));
 }

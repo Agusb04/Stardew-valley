@@ -1,31 +1,102 @@
 #include "server/model/map/gameMap.h"
 
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
+#include <string>
 #include <unordered_map>
+#include <utility>
 
-#include "common/constants/model/DungeonLimits.h"
-#include "common/constants/model/MapLayout.h"
+#include "common/map/WorldLayout.h"
+#include "common/map/ZoneCatalog.h"
+#include "server/constants/model/TileGrid.h"
 
-GameMap::GameMap() { initializeDefaultPois(); }
-// Posiciones provisorias (ver MapLayout): más adelante GameMap las leerá de un archivo de mapa.
-void GameMap::initializeDefaultPois() {
-    pointsOfInterest[PointOfInterest::FARM_HOUSE] = {MapLayout::FARM_HOUSE, MapZone::FARM, 0};
-    pointsOfInterest[PointOfInterest::PLAYER_BED] = {MapLayout::PLAYER_BED, MapZone::FARM, 0};
+namespace {
 
-    pointsOfInterest[PointOfInterest::MARKET_PIERRE] = {MapLayout::MARKET_PIERRE,
-                                                        MapZone::TOWN_MARKET, 0};
-    pointsOfInterest[PointOfInterest::MARKET_CLINT] = {MapLayout::MARKET_CLINT,
-                                                       MapZone::TOWN_MARKET, 0};
-    pointsOfInterest[PointOfInterest::MARKET_MARNIE] = {MapLayout::MARKET_MARNIE,
-                                                        MapZone::TOWN_MARKET, 0};
-    pointsOfInterest[PointOfInterest::MARKET_ROBIN] = {MapLayout::MARKET_ROBIN,
-                                                       MapZone::TOWN_MARKET, 0};
+// El centro de la celda: así la posición cae siempre dentro de la celda aunque haya error de
+// redondeo, y la distancia entre dos puntos de interés es la de sus celdas.
+Position cellCenter(int32_t x, int32_t y) {
+    return {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f};
+}
 
-    pointsOfInterest[PointOfInterest::COMMUNITY_CENTER_ENTRANCE] = {
-            MapLayout::COMMUNITY_CENTER_ENTRANCE, MapZone::COMMUNITY_CENTER, 0};
+bool isPortal(const Marker& marker) {
+    return (marker.type == MarkerType::DOOR || marker.type == MarkerType::STAIRS) &&
+           marker.destination.has_value();
+}
 
-    pointsOfInterest[PointOfInterest::DUNGEON_ENTRANCE] = {MapLayout::DUNGEON_ENTRANCE,
-                                                           MapZone::DUNGEON, DUNGEON_MIN_LEVEL};
+const Marker* portalAt(const Zone& zone, int32_t x, int32_t y) {
+    const auto it =
+            std::find_if(zone.markers.begin(), zone.markers.end(), [&](const Marker& marker) {
+                return isPortal(marker) && marker.x == x && marker.y == y;
+            });
+    return it != zone.markers.end() ? &*it : nullptr;
+}
+
+const Zone& requireZone(const WorldMap& world, MapZone type, uint8_t level) {
+    const Zone* zone = world.findZone(type, level);
+    if (zone == nullptr) {
+        throw std::runtime_error("El mapa no tiene la zona " + zoneLabel(type, level));
+    }
+    return *zone;
+}
+
+const Marker& requireMarker(const Zone& zone, MarkerType type, std::optional<NpcType> npc) {
+    const auto it =
+            std::find_if(zone.markers.begin(), zone.markers.end(), [&](const Marker& marker) {
+                return marker.type == type && (!npc.has_value() || marker.npc == npc);
+            });
+    if (it != zone.markers.end()) {
+        return *it;
+    }
+    throw std::runtime_error("La zona '" + zone.name + "' no tiene el marcador que usa el juego");
+}
+
+MapPosition centerOf(const Zone& zone, const Marker& marker) {
+    return {cellCenter(marker.x, marker.y), zone.type, 0};
+}
+
+// La celda de enfrente del marcador (donde aparece quien llega por ahí o se para a usarlo).
+MapPosition frontOf(const Zone& zone, const Marker& marker) {
+    return {cellCenter(arrivalX(marker), arrivalY(marker)), zone.type, 0};
+}
+
+}  // namespace
+
+GameMap::GameMap(std::shared_ptr<const WorldMap> world): world(std::move(world)) {
+    if (this->world == nullptr) {
+        throw std::invalid_argument("GameMap necesita un mundo");
+    }
+    buildPointsOfInterest();
+}
+
+// Los puntos de interés salen de los marcadores que dejó el editor. El validador del mapa ya
+// comprobó que existen; si falta alguno acá es un mapa que no pasó por el validador.
+void GameMap::buildPointsOfInterest() {
+    const Zone& farm = requireZone(*world, MapZone::FARM, 0);
+    const Zone& cabin = requireZone(*world, MapZone::CABIN, 0);
+    const Zone& communityCenter = requireZone(*world, MapZone::COMMUNITY_CENTER, 0);
+    const Zone& dungeonLand = requireZone(*world, MapZone::DUNGEON_LAND, 0);
+
+    // La casa de la granja es la puerta de la cabaña, vista desde afuera.
+    pointsOfInterest[PointOfInterest::FARM_HOUSE] =
+            frontOf(farm, requireMarker(farm, MarkerType::DOOR, std::nullopt));
+    // Donde aparecen los jugadores y donde se despiertan: frente a la primera cama de la cabaña.
+    pointsOfInterest[PointOfInterest::PLAYER_BED] =
+            frontOf(cabin, requireMarker(cabin, MarkerType::BED, std::nullopt));
+
+    const auto addMerchant = [this](PointOfInterest poi, MapZone shopZone, NpcType npc) {
+        const Zone& shop = requireZone(*world, shopZone, 0);
+        pointsOfInterest[poi] = centerOf(shop, requireMarker(shop, MarkerType::NPC, npc));
+    };
+    addMerchant(PointOfInterest::MARKET_PIERRE, MapZone::PIERRE_SHOP, NpcType::PIERRE);
+    addMerchant(PointOfInterest::MARKET_CLINT, MapZone::CLINT_SHOP, NpcType::CLINT);
+    addMerchant(PointOfInterest::MARKET_MARNIE, MapZone::MARNIE_SHOP, NpcType::MARNIE);
+    addMerchant(PointOfInterest::MARKET_ROBIN, MapZone::ROBIN_SHOP, NpcType::ROBIN);
+
+    pointsOfInterest[PointOfInterest::COMMUNITY_CENTER_ENTRANCE] = centerOf(
+            communityCenter, requireMarker(communityCenter, MarkerType::DOOR, std::nullopt));
+    pointsOfInterest[PointOfInterest::DUNGEON_ENTRANCE] =
+            frontOf(dungeonLand, requireMarker(dungeonLand, MarkerType::DOOR, std::nullopt));
 }
 
 void GameMap::updatePlayerPosition(uint16_t playerId, const MapPosition& newPos) {
@@ -43,44 +114,100 @@ MapPosition GameMap::getPoiPosition(PointOfInterest poi) const {
     if (it != pointsOfInterest.end()) {
         return it->second;
     }
-    // Todos los POI se registran en initializeDefaultPois: llegar acá es un error de programación
+    // Todos los POI se registran en buildPointsOfInterest: llegar acá es un error de programación
     // y no conviene ocultarlo devolviendo una posición cualquiera.
     throw std::out_of_range("Punto de interés no registrado en el mapa");
 }
 
-bool GameMap::isPositionWalkable(const MapPosition& pos) {
-    if (pos.position.x < 0.0f || pos.position.y < 0.0f) {
+bool GameMap::isPositionWalkable(const MapPosition& pos) const {
+    const Zone* zone = world->findZone(pos.zone, pos.dungeonLevel);
+    if (zone == nullptr) {
         return false;
     }
+    const TileGrid::Index cell = TileGrid::toIndex(pos.position);
+    return isWalkableCell(*zone, cell.x, cell.y);
+}
 
-    switch (pos.zone) {
-        case MapZone::FARM:
-            return pos.position.x <= MapLayout::FARM_SIZE && pos.position.y <= MapLayout::FARM_SIZE;
-        case MapZone::TOWN_MARKET:
-            return pos.position.x <= MapLayout::TOWN_MARKET_SIZE &&
-                   pos.position.y <= MapLayout::TOWN_MARKET_SIZE;
-        case MapZone::COMMUNITY_CENTER:
-            return pos.position.x <= MapLayout::COMMUNITY_CENTER_SIZE &&
-                   pos.position.y <= MapLayout::COMMUNITY_CENTER_SIZE;
-        case MapZone::DUNGEON:
-            return pos.position.x <= MapLayout::DUNGEON_SIZE &&
-                   pos.position.y <= MapLayout::DUNGEON_SIZE &&
-                   (pos.dungeonLevel >= DUNGEON_MIN_LEVEL && pos.dungeonLevel <= DUNGEON_MAX_LEVEL);
-        case MapZone::CABIN:
-        case MapZone::PIERRE_LAND:
-        case MapZone::CLINT_LAND:
-        case MapZone::MARNIE_LAND:
-        case MapZone::ROBIN_LAND:
-        case MapZone::COMMUNITY_CENTER_LAND:
-        case MapZone::DUNGEON_LAND:
-        case MapZone::PIERRE_SHOP:
-        case MapZone::CLINT_SHOP:
-        case MapZone::MARNIE_SHOP:
-        case MapZone::ROBIN_SHOP:
-            // Provisorio: el servidor todavía no usa las zonas del mapa mundi del editor.
-            return false;
+std::optional<GameMap::Step> GameMap::resolveStep(const MapPosition& from,
+                                                  const Position& next) const {
+    const Zone* zone = world->findZone(from.zone, from.dungeonLevel);
+    if (zone == nullptr) {
+        return std::nullopt;
     }
-    return false;
+
+    const TileGrid::Index cell = TileGrid::toIndex(next);
+    const bool insideZone =
+            cell.x >= 0 && cell.y >= 0 && cell.x < zone->width && cell.y < zone->height;
+
+    if (insideZone) {
+        // Las puertas y escaleras están en celdas bloqueadas (son parte del edificio): se usan
+        // caminando contra ellas, así que se miran antes que la colisión.
+        if (const Marker* portal = portalAt(*zone, cell.x, cell.y)) {
+            const Destination& to = *portal->destination;
+            const std::optional<MapPosition> arrival =
+                    arrivalPoint(from.zone, from.dungeonLevel, to.zone, to.level);
+            if (!arrival.has_value()) {
+                return std::nullopt;
+            }
+            return Step{*arrival, true};
+        }
+        if (!isWalkableCell(*zone, cell.x, cell.y)) {
+            return std::nullopt;
+        }
+        return Step{MapPosition{next, from.zone, from.dungeonLevel}, false};
+    }
+
+    // Salió del borde de la zona: solo las zonas exteriores están colocadas en el mapa mundi y se
+    // pasa de una a otra caminando. En un interior o en la mazmorra el borde es una pared.
+    const Placement* here = world->findPlacement(from.zone);
+    if (here == nullptr || from.dungeonLevel != 0) {
+        return std::nullopt;
+    }
+    const int32_t worldX = here->x + cell.x;
+    const int32_t worldY = here->y + cell.y;
+    for (const Placement& other: world->layout) {
+        const Zone* neighbour = world->findZone(other.zone, 0);
+        if (neighbour == nullptr || other.zone == from.zone) {
+            continue;
+        }
+        const int32_t localX = worldX - other.x;
+        const int32_t localY = worldY - other.y;
+        if (localX < 0 || localY < 0 || localX >= neighbour->width || localY >= neighbour->height) {
+            continue;
+        }
+        if (!isWalkableCell(*neighbour, localX, localY)) {
+            return std::nullopt;
+        }
+        const Position local{next.x + static_cast<float>(here->x - other.x),
+                             next.y + static_cast<float>(here->y - other.y)};
+        return Step{MapPosition{local, other.zone, 0}, false};
+    }
+    return std::nullopt;
+}
+
+// El destino de una puerta o escalera es una zona (y un nivel); el jugador aparece frente al
+// marcador de esa zona que vuelve a la de origen. Es la regla de llegada del editor (arrivalX y
+// arrivalY): así editor, validador y servidor hablan de lo mismo.
+std::optional<MapPosition> GameMap::arrivalPoint(MapZone fromZone, uint8_t fromLevel,
+                                                 MapZone toZone, uint8_t toLevel) const {
+    const Zone* target = world->findZone(toZone, toLevel);
+    if (target == nullptr) {
+        return std::nullopt;
+    }
+    // Es la misma regla que usa el validador (isReturnMarker): al salir de la mazmorra, de
+    // cualquier nivel, se llega a la puerta de entrada de la mazmorra, sin importar el nivel.
+    const bool dungeonExit = fromZone == MapZone::DUNGEON && toZone != MapZone::DUNGEON;
+    const auto it =
+            std::find_if(target->markers.begin(), target->markers.end(), [&](const Marker& back) {
+                return isPortal(back) && back.destination->zone == fromZone &&
+                       (dungeonExit || back.destination->level == fromLevel);
+            });
+    if (it != target->markers.end()) {
+        MapPosition arrival = frontOf(*target, *it);
+        arrival.dungeonLevel = toLevel;
+        return arrival;
+    }
+    return std::nullopt;
 }
 
 bool GameMap::isInInteractionRange(const MapPosition& pos1, const MapPosition& pos2,

@@ -94,7 +94,7 @@ WorldProgressionService::ZoneChangeResult WorldProgressionService::changePlayerZ
         uint16_t playerId, const MapPosition& destination) {
     ZoneChangeResult result;
     Player* player = players.getPlayer(playerId);
-    if (player == nullptr || !GameMap::isPositionWalkable(destination)) {
+    if (player == nullptr || !gameMap.isPositionWalkable(destination)) {
         return result;
     }
 

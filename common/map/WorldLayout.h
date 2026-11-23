@@ -22,7 +22,8 @@ struct WorldRect {
 // El lado que comparten dos zonas exteriores que se tocan. (fromX, fromY) y (toX, toY) son los
 // extremos del tramo compartido sobre las líneas de la grilla del mapa mundi (la línea x = 5 está
 // entre las celdas 4 y 5); es un segmento horizontal o vertical y mide tantas celdas como la
-// distancia entre los extremos. Dos zonas que solo se tocan en una esquina no comparten ningún lado.
+// distancia entre los extremos. Dos zonas que solo se tocan en una esquina no comparten ningún
+// lado.
 struct Seam {
     MapZone first;
     MapZone second;

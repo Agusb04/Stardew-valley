@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <random>
 #include <string>
@@ -89,9 +90,16 @@ private:
 
     void handleBundleEvent(BundleId id, const BundleEvent& event);
 
+    bool applyMove(uint16_t id, const PlayerService::MoveResult& result);
+
 public:
+    // Con el mundo por defecto de la config (config.maps.default_map). Lanza MapLoadError si no se
+    // puede cargar.
     explicit GameWorld(const GameConfig& config);
-    GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo);
+    // `world` es el mundo que se juega: de él salen la colisión, las puertas, las posiciones de los
+    // comerciantes y la cama, y las celdas donde aparecen rocas y enemigos en la mazmorra.
+    GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
+              std::shared_ptr<const WorldMap> world);
 
     GameWorld(const GameWorld&) = delete;
     GameWorld& operator=(const GameWorld&) = delete;
@@ -191,7 +199,9 @@ public:
     bool movePlayer(uint16_t id, float dx, float dy, float deltaTime);
     // Movimiento pedido por un cliente: avanza un paso fijo, pero solo si el jugador acumuló
     // tiempo de movimiento suficiente. Limita la velocidad sin importar cuántos comandos lleguen.
-    bool movePlayerByCommand(uint16_t id, float dx, float dy);
+    bool movePlayerByCommand(uint16_t id, float dx, float dy, bool running = false);
+    // Cambia la dirección de mirada sin desplazar al jugador (comando FACE_DIRECTION).
+    bool faceDirection(uint16_t id, Direction direction);
     bool changePlayerZone(uint16_t id, const MapPosition& destination);
 
     // Planta en el tile inmediatamente delante del jugador, según su orientación,

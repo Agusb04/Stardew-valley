@@ -159,6 +159,12 @@ const char* AudioManager::soundEffectPath(SoundEffect effect) {
             return "assets/Audio/SFX/attack.wav";
         case SoundEffect::COLLECT_ANIMAL_PRODUCT:
             return "assets/Audio/SFX/collect_animal_product.wav";
+        case SoundEffect::NPC_INTERACT:
+            return "assets/Audio/SFX/npc_interact.wav";
+        case SoundEffect::CHEST_OPEN:
+            return "assets/Audio/SFX/chest_open.wav";
+        case SoundEffect::PLACE_DECORATION:
+            return "assets/Audio/SFX/place_decoration.wav";
         case SoundEffect::GIFT:
             return "assets/Audio/SFX/gift.wav";
         case SoundEffect::DONATE:

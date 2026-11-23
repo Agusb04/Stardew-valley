@@ -61,17 +61,27 @@ struct PlayerConfig {
     float initial_health{100.0F};
     float initial_energy{100.0F};
     float weapon_damage{10.0F};
-    float movement_speed{100.0F};
+    // En celdas por segundo (una unidad de posición es una celda del mapa).
+    float movement_speed{5.0F};
     // Energía que consume cada acción exitosa (herramientas y ataque).
     float action_energy_cost{2.0F};
     std::uint32_t initial_gold_min{0};
     std::uint32_t initial_gold_max{100};
+    // Multiplicador de velocidad al correr (Shift).
+    float run_speed_multiplier{1.5F};
 };
 
 // Persistencia de partidas en disco (server).
 struct PersistenceConfig {
     // Carpeta donde el servidor guarda una partida por archivo (`<CODIGO>.toml`).
     std::string save_dir{"saves"};
+};
+
+// Mundos jugables (server). Cada mundo es un archivo `<mapId>.toml` hecho con el editor.
+struct MapsConfig {
+    std::string dir{"maps"};
+    // Mundo que se usa cuando el cliente no pide ninguno (mapId vacío o "default").
+    std::string default_map{"mundo_ejemplo"};
 };
 
 struct AudioConfig {
@@ -125,6 +135,7 @@ struct GameConfig {
     PlayerConfig player;
     AudioConfig audio;
     PersistenceConfig persistence;
+    MapsConfig maps;
 
     std::unordered_map<EnemyType, EnemyStatsConfig> enemies;
     std::unordered_map<MineralType, MaterialConfig> materials;

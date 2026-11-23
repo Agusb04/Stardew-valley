@@ -27,6 +27,7 @@ target_sources(taller_server
     model/items/ItemCatalog.cpp
     model/items/itemFactory.cpp
     model/map/gameMap.cpp
+    model/map/worldMapCatalog.cpp
     model/merchants/marketCatalog.cpp
     model/merchants/animalTradeService.cpp
     model/merchants/merchant.cpp
@@ -72,6 +73,7 @@ target_sources(taller_server
     commands/interaction/InteractChestCommand.cpp
     commands/interaction/InteractNpcCommand.cpp
     commands/interaction/PlaceDecorationCommand.cpp
+    commands/movement/FaceDirectionCommand.cpp
     commands/movement/MoveCommand.cpp
     PUBLIC
     # .h files
@@ -125,6 +127,7 @@ target_sources(taller_server
     model/items/ItemId.h
     model/map/gameMap.h
     model/map/mapTypes.h
+    model/map/worldMapCatalog.h
     model/merchants/marketCatalog.h
     model/merchants/animalTradeService.h
     model/merchants/merchant.h
@@ -182,5 +185,6 @@ target_sources(taller_server
     commands/interaction/InteractChestCommand.h
     commands/interaction/InteractNpcCommand.h
     commands/interaction/PlaceDecorationCommand.h
+    commands/movement/FaceDirectionCommand.h
     commands/movement/MoveCommand.h
 )

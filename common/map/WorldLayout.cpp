@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <vector>
 
 #include "common/map/ZoneCatalog.h"
 
@@ -32,16 +33,18 @@ std::vector<PlacedZone> placedZones(const WorldMap& map) {
 // en coordenadas del mapa mundi. Si el lado es vertical se recorren filas y se mira la última
 // columna de la zona de la izquierda contra la primera de la de la derecha; si es horizontal se
 // recorren columnas y se mira la última fila de la de arriba contra la primera de la de abajo.
-void countCells(const PlacedZone& a, const PlacedZone& b, bool vertical, int32_t start,
-                int32_t end, Seam& seam) {
+void countCells(const PlacedZone& a, const PlacedZone& b, bool vertical, int32_t start, int32_t end,
+                Seam& seam) {
     for (int32_t position = start; position < end; ++position) {
         bool walkableA = false;
         bool walkableB = false;
         if (vertical) {
             // a está a la izquierda de b o al revés: la celda de a es la de su columna pegada a b.
             const bool aIsLeft = a.rect.x + a.rect.width == b.rect.x;
-            walkableA = isWalkableCell(*a.zone, aIsLeft ? a.rect.width - 1 : 0, position - a.rect.y);
-            walkableB = isWalkableCell(*b.zone, aIsLeft ? 0 : b.rect.width - 1, position - b.rect.y);
+            walkableA =
+                    isWalkableCell(*a.zone, aIsLeft ? a.rect.width - 1 : 0, position - a.rect.y);
+            walkableB =
+                    isWalkableCell(*b.zone, aIsLeft ? 0 : b.rect.width - 1, position - b.rect.y);
         } else {
             const bool aIsAbove = a.rect.y + a.rect.height == b.rect.y;
             walkableA =
@@ -62,9 +65,9 @@ void countCells(const PlacedZone& a, const PlacedZone& b, bool vertical, int32_t
 bool isWalkableCell(const Zone& zone, int32_t x, int32_t y) {
     const auto expected =
             static_cast<std::size_t>(zone.width) * static_cast<std::size_t>(zone.height);
-    const bool layersOk = zone.width > 0 && zone.height > 0 && zone.ground.cells.size() == expected &&
-                          zone.objects.cells.size() == expected &&
-                          zone.collision.cells.size() == expected;
+    const bool layersOk =
+            zone.width > 0 && zone.height > 0 && zone.ground.cells.size() == expected &&
+            zone.objects.cells.size() == expected && zone.collision.cells.size() == expected;
     if (!layersOk || x < 0 || y < 0 || x >= zone.width || y >= zone.height) {
         return false;
     }
@@ -95,9 +98,7 @@ std::vector<Seam> findSeams(const WorldMap& map) {
             const int32_t rowStart = std::max(a.rect.y, b.rect.y);
             const int32_t rowEnd = std::min(a.rect.y + a.rect.height, b.rect.y + b.rect.height);
             if (sideBySide && rowStart < rowEnd) {
-                const int32_t boundary = a.rect.x + a.rect.width == b.rect.x ?
-                                                 b.rect.x :
-                                                 a.rect.x;
+                const int32_t boundary = a.rect.x + a.rect.width == b.rect.x ? b.rect.x : a.rect.x;
                 seam.fromX = boundary;
                 seam.toX = boundary;
                 seam.fromY = rowStart;
@@ -107,15 +108,14 @@ std::vector<Seam> findSeams(const WorldMap& map) {
                 continue;
             }
 
-            // Lado horizontal: una termina justo donde empieza la otra, y comparten algunas columnas.
+            // Lado horizontal: una termina justo donde empieza la otra, y comparten algunas
+            // columnas.
             const bool stacked =
                     a.rect.y + a.rect.height == b.rect.y || b.rect.y + b.rect.height == a.rect.y;
             const int32_t columnStart = std::max(a.rect.x, b.rect.x);
             const int32_t columnEnd = std::min(a.rect.x + a.rect.width, b.rect.x + b.rect.width);
             if (stacked && columnStart < columnEnd) {
-                const int32_t boundary = a.rect.y + a.rect.height == b.rect.y ?
-                                                 b.rect.y :
-                                                 a.rect.y;
+                const int32_t boundary = a.rect.y + a.rect.height == b.rect.y ? b.rect.y : a.rect.y;
                 seam.fromY = boundary;
                 seam.toY = boundary;
                 seam.fromX = columnStart;

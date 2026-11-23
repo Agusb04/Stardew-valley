@@ -1,0 +1,330 @@
+#include "GameView.h"
+
+#include <SDL.h>
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QImage>
+#include <QMouseEvent>
+#include <QPaintEvent>
+#include <QResizeEvent>
+#include <QShowEvent>
+#include <QSizePolicy>
+#include <QTimer>
+#include <QWheelEvent>
+#include <algorithm>
+#include <cmath>
+#include <exception>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "Camera.h"
+#include "SDL2pp/SDL2pp.hh"
+#include "common/map/MapSerializer.h"
+
+namespace {
+
+// La carpeta assets: junto al ejecutable (build/assets) o en el directorio actual.
+QString findAssetsDir() {
+    const QString besideBinary = QCoreApplication::applicationDirPath() + "/assets";
+    if (QFileInfo(besideBinary).isDir())
+        return besideBinary;
+    return QDir::currentPath() + "/assets";
+}
+
+// El archivo del mundo: junto al ejecutable (build/maps), en el directorio actual o, para correr
+// desde la raíz del repo, en common/map. Devuelve "" si no está en ningún lado.
+QString findMapFile(const std::string& mapId) {
+    const QString name = QString::fromStdString(mapId) + ".toml";
+    const QString candidates[] = {QCoreApplication::applicationDirPath() + "/maps/" + name,
+                                  QDir::currentPath() + "/maps/" + name,
+                                  QDir::currentPath() + "/common/map/" + name};
+    const auto* found = std::find_if(std::begin(candidates), std::end(candidates),
+                                     [](const QString& path) { return QFileInfo::exists(path); });
+    return found != std::end(candidates) ? *found : QString();
+}
+
+}  // namespace
+
+GameView::GameView(QWidget* parent): QWidget(parent), renderTimer_(new QTimer(this)) {
+    setAttribute(Qt::WA_NativeWindow);
+    setAttribute(Qt::WA_NoSystemBackground);
+    setAttribute(Qt::WA_OpaquePaintEvent);
+    setAutoFillBackground(false);
+    setFocusPolicy(Qt::NoFocus);
+    setMouseTracking(true);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
+    renderTimer_->setTimerType(Qt::PreciseTimer);
+    renderTimer_->setInterval(16);
+    connect(renderTimer_, &QTimer::timeout, this, &GameView::renderFrame);
+}
+
+bool GameView::initializeSdl() {
+    if (renderer_)
+        return true;
+
+    try {
+        sdl_ = std::make_unique<SDL2pp::SDL>(SDL_INIT_VIDEO);
+
+        SDL_Window* raw = SDL_CreateWindowFrom(reinterpret_cast<void*>(winId()));
+        if (!raw)
+            throw SDL2pp::Exception("SDL_CreateWindowFrom");
+        window_ = std::make_unique<SDL2pp::Window>(raw);
+
+        try {
+            renderer_ = std::make_unique<SDL2pp::Renderer>(*window_, -1, SDL_RENDERER_ACCELERATED);
+        } catch (const SDL2pp::Exception&) {
+            renderer_ = std::make_unique<SDL2pp::Renderer>(*window_, -1, SDL_RENDERER_SOFTWARE);
+        }
+
+        if (!mapRenderer_.load(*renderer_, findAssetsDir()))
+            emit errorOccurred("No se pudieron cargar los tiles del mapa (carpeta assets)");
+        mapRenderer_.setWorld(world_);
+        if (!playerRenderer_.load(*renderer_))
+            emit errorOccurred("No se pudo inicializar PlayerRenderer");
+        if (!entityRenderer_.load(*renderer_))
+            emit errorOccurred("No se pudo inicializar EntityRenderer");
+    } catch (const SDL2pp::Exception& e) {
+        emit errorOccurred(QString("SDL: %1 (%2)")
+                                   .arg(QString::fromStdString(e.GetSDLFunction()),
+                                        QString::fromStdString(e.GetSDLError())));
+        shutdownSdl();
+        return false;
+    }
+    return true;
+}
+
+void GameView::start() {
+    if (renderTimer_->isActive())
+        return;
+    if (width() <= 0 || height() <= 0)
+        return;
+    if (!initializeSdl())
+        return;
+    applyViewportSize();
+    renderTimer_->start();
+}
+
+void GameView::stop() { renderTimer_->stop(); }
+
+void GameView::showEvent(QShowEvent* e) {
+    QWidget::showEvent(e);
+    start();
+}
+void GameView::hideEvent(QHideEvent* e) {
+    stop();
+    QWidget::hideEvent(e);
+}
+
+void GameView::resizeEvent(QResizeEvent* e) {
+    QWidget::resizeEvent(e);
+    if (!renderer_)
+        start();
+    applyViewportSize();
+}
+
+void GameView::paintEvent(QPaintEvent*) {}
+
+std::optional<std::pair<uint16_t, uint16_t>> GameView::screenToTile(const QPoint& pos) const {
+    if (state_ == nullptr || state_->ownPlayer() == nullptr) {
+        return std::nullopt;
+    }
+    const float tile = static_cast<float>(MapRenderer::CELL_PX);
+    const int x = static_cast<int>(std::floor((pos.x() - width() / 2) / tile + camera_.x));
+    const int y = static_cast<int>(std::floor((pos.y() - height() / 2) / tile + camera_.y));
+    if (x < 0 || y < 0) {
+        return std::nullopt;
+    }
+    return std::make_pair(static_cast<uint16_t>(x), static_cast<uint16_t>(y));
+}
+
+void GameView::mousePressEvent(QMouseEvent* event) {
+    const auto tile = screenToTile(event->pos());
+    if (tile.has_value()) {
+        emit tileClicked(tile->first, tile->second, event->button());
+    }
+}
+
+void GameView::mouseMoveEvent(QMouseEvent* event) {
+    hoveredTile_ = screenToTile(event->pos());
+    if (hoveredTile_.has_value()) {
+        emit tileHovered(hoveredTile_->first, hoveredTile_->second);
+    }
+}
+
+void GameView::wheelEvent(QWheelEvent* event) {
+    emit slotScrolled(event->angleDelta().y() > 0 ? 1 : -1);
+}
+
+std::optional<uint8_t> GameView::npcPoiAt(uint16_t x, uint16_t y) const {
+    const PlayerDTO* self = state_ != nullptr ? state_->ownPlayer() : nullptr;
+    if (self == nullptr || world_ == nullptr) {
+        return std::nullopt;
+    }
+    const Zone* zone = world_->findZone(static_cast<MapZone>(self->zone), self->dungeonLevel);
+    if (zone == nullptr) {
+        return std::nullopt;
+    }
+    for (const Marker& marker: zone->markers) {
+        if (marker.type != MarkerType::NPC || !marker.npc.has_value() ||
+            marker.x != static_cast<int32_t>(x) || marker.y != static_cast<int32_t>(y)) {
+            continue;
+        }
+        switch (*marker.npc) {
+            case NpcType::PIERRE:
+                return static_cast<uint8_t>(PointOfInterest::MARKET_PIERRE);
+            case NpcType::CLINT:
+                return static_cast<uint8_t>(PointOfInterest::MARKET_CLINT);
+            case NpcType::MARNIE:
+                return static_cast<uint8_t>(PointOfInterest::MARKET_MARNIE);
+            case NpcType::ROBIN:
+                return static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN);
+        }
+    }
+    return std::nullopt;
+}
+
+void GameView::applyViewportSize() {
+    if (!window_)
+        return;
+    const double dpr = devicePixelRatioF();
+    const SDL2pp::Point target(static_cast<int>(width() * dpr), static_cast<int>(height() * dpr));
+    if (target.x <= 0 || target.y <= 0)
+        return;
+    if (window_->GetSize() != target)
+        window_->SetSize(target);
+}
+
+void GameView::renderFrame() {
+    if (!renderer_ || state_ == nullptr)
+        return;
+    try {
+        SDL_PumpEvents();
+        applyViewportSize();
+
+        const SDL2pp::Point viewport(width(), height());
+        if (viewport.x <= 0 || viewport.y <= 0)
+            return;
+        const std::string& mapId = state_->current().mapId;
+        if (!mapId.empty() && mapId != mapId_) {
+            loadMap(mapId);
+        }
+        renderer_->SetDrawColor(SDL2pp::Color(24, 24, 24, 255));
+        renderer_->Clear();
+
+        const PlayerDTO* own = state_->ownPlayer();
+        // Los renderers de jugadores y entidades anclan el sprite en el centro-abajo del punto
+        // (x, y), pero el mapa dibuja cada celda desde su esquina: por eso la cámara de los
+        // sprites va media celda más abajo, y la del mapa media celda más a la derecha.
+        const Zone* currentZone =
+                (world_ && own) ?
+                        world_->findZone(static_cast<MapZone>(own->zone), own->dungeonLevel) :
+                        nullptr;
+        if (own) {
+            if (currentZone != nullptr) {
+                camera_.clampTo(static_cast<float>(own->x), static_cast<float>(own->y) + 0.5f,
+                                currentZone->width, currentZone->height, viewport.x, viewport.y);
+            } else {
+                camera_.centerOn(static_cast<float>(own->x), static_cast<float>(own->y) + 0.5f);
+            }
+        }
+
+        // Recopilar drawables
+        struct Drawable {
+            float y;
+            int kind;
+            const void* ptr;
+        };
+        std::vector<Drawable> drawables;
+        for (const auto& p: state_->current().players) {
+            if (own && (p.zone != own->zone || p.dungeonLevel != own->dungeonLevel))
+                continue;
+            drawables.push_back({static_cast<float>(p.y), 0, &p});
+        }
+        for (const auto& e: state_->current().entities) {
+            if (own && (e.zone != own->zone || e.dungeonLevel != own->dungeonLevel))
+                continue;
+            drawables.push_back({static_cast<float>(e.y), 1, &e});
+        }
+        for (const auto& it: state_->current().items) {
+            if (own && (it.zone != own->zone || it.dungeonLevel != own->dungeonLevel))
+                continue;
+            drawables.push_back({static_cast<float>(it.y), 2, &it});
+        }
+        std::sort(drawables.begin(), drawables.end(),
+                  [](const Drawable& a, const Drawable& b) { return a.y < b.y; });
+
+        // Render
+        mapRenderer_.render(*renderer_, viewport, camera_.x + 0.5f, camera_.y,
+                            own ? static_cast<MapZone>(own->zone) : MapZone::FARM,
+                            own ? own->dungeonLevel : 0);
+
+        if (hoveredTile_.has_value()) {
+            const int sx = camera_.toScreenX(hoveredTile_->first, viewport.x);
+            const int sy = camera_.toScreenY(hoveredTile_->second, viewport.y);
+            renderer_->SetDrawColor(SDL2pp::Color(255, 255, 255, 255));
+            renderer_->DrawRect(SDL2pp::Rect(sx, sy, MapRenderer::CELL_PX, MapRenderer::CELL_PX));
+        }
+
+        std::vector<PlayerDTO> visiblePlayers;
+        std::vector<EntityDTO> visibleEntities;
+        std::vector<GroundItemDTO> visibleItems;
+        for (const auto& d: drawables) {
+            if (d.kind == 0)
+                visiblePlayers.push_back(*static_cast<const PlayerDTO*>(d.ptr));
+            if (d.kind == 1)
+                visibleEntities.push_back(*static_cast<const EntityDTO*>(d.ptr));
+            if (d.kind == 2)
+                visibleItems.push_back(*static_cast<const GroundItemDTO*>(d.ptr));
+        }
+        playerRenderer_.render(*renderer_, camera_, viewport, visiblePlayers,
+                               own ? std::optional<uint16_t>{own->id} : std::nullopt);
+        entityRenderer_.render(*renderer_, camera_, viewport, visibleEntities, visibleItems);
+
+        renderer_->Present();
+    } catch (const SDL2pp::Exception& e) {
+        renderTimer_->stop();
+        emit errorOccurred(QString("Render: %1").arg(QString::fromStdString(e.GetSDLError())));
+    }
+}
+void GameView::loadMap(const std::string& mapId) {
+    // Se recuerda el id aunque falle, así no se reintenta (ni se repite el error) en cada snapshot.
+    mapId_ = mapId;
+    const QString path = findMapFile(mapId);
+    if (path.isEmpty()) {
+        emit errorOccurred(QString("No se encontró el mapa '%1' (maps/%1.toml)")
+                                   .arg(QString::fromStdString(mapId)));
+        return;
+    }
+    try {
+        world_ = std::make_shared<const WorldMap>(MapSerializer::load(path.toStdString()));
+        mapRenderer_.setWorld(world_);
+    } catch (const std::exception& error) {
+        emit errorOccurred(QString("No se pudo cargar el mapa '%1': %2")
+                                   .arg(QString::fromStdString(mapId), error.what()));
+    }
+}
+void GameView::bindState(const ClientState& state) { state_ = &state; }
+
+void GameView::reset() {
+    mapId_.clear();
+    world_.reset();
+    hoveredTile_.reset();
+    mapRenderer_.setWorld(nullptr);
+}
+
+
+void GameView::shutdownSdl() {
+    renderTimer_->stop();
+    mapRenderer_.shutdown();
+    playerRenderer_.shutdown();
+    entityRenderer_.shutdown();
+    renderer_.reset();
+    window_.reset();
+    sdl_.reset();
+}
+GameView::~GameView() { shutdownSdl(); }

@@ -4,7 +4,9 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "client/network/NetworkClient.h"
@@ -29,6 +31,30 @@ public:
                     const std::string& mapId = "default");
     void joinGame(const std::string& inviteCode, const std::string& playerName,
                   const std::string& sessionToken = {}, const CharacterAppearance& appearance = {});
+
+    void move(uint8_t direction, bool running = false);
+    void face(uint8_t direction);
+    void dropItem(uint8_t slot, uint8_t quantity);
+    void placeDecoration(uint8_t slot, uint32_t x, uint32_t y);
+    void interactChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,
+                       uint8_t action);
+    void cheat(uint8_t code, uint8_t bundle, int32_t amount);
+    void selectSlot(uint8_t slot);
+    void interactNpc(uint8_t poi);
+    void useTool(uint8_t toolId);
+    void plantCrop(uint8_t cropId);
+    void harvestCrop();
+    void attack(uint8_t direction);
+    void collectAnimalProduct();
+    void chatCommand(const std::string& command);
+    void chatBroadcast(const std::string& message);
+    void chatPrivate(const std::string& recipientName, const std::string& message);
+    void giveGift(uint16_t recipientId, uint8_t slot, uint8_t quantity);
+    void respondGift(uint32_t giftId, bool accept);
+    void donateBundleItem(uint8_t bundleId, uint8_t slot, uint8_t quantity);
+    void donateMoney(uint32_t amount);
+    void acceptEndDay();
+
 
 signals:
     void lobbyResponse(const LobbyResponseMsg& response);

@@ -49,9 +49,13 @@ void CheatService::apply(uint16_t playerId, CheatCode code, uint8_t bundle, int3
                 if (current.zone != MapZone::DUNGEON || current.dungeonLevel >= DUNGEON_MAX_LEVEL) {
                     break;
                 }
-                world.changePlayerZone(playerId,
-                                       MapPosition{current.position, MapZone::DUNGEON,
-                                                   static_cast<uint8_t>(current.dungeonLevel + 1)});
+                const auto nextLevel = static_cast<uint8_t>(current.dungeonLevel + 1);
+                // Aparece frente a la escalera por la que se llega a ese nivel desde este.
+                const std::optional<MapPosition> arrival = world.gameMap.arrivalPoint(
+                        MapZone::DUNGEON, current.dungeonLevel, MapZone::DUNGEON, nextLevel);
+                if (arrival.has_value()) {
+                    world.changePlayerZone(playerId, *arrival);
+                }
                 break;
             }
             case CheatCode::CARE_ALL_CROPS:

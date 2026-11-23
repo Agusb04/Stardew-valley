@@ -31,17 +31,21 @@ void ServerProtocol::sendGameList(const std::vector<GameInfo>& games) {
     }
 }
 void ServerProtocol::sendGameCreated(uint16_t gameId, const std::string& inviteCode,
-                                     const std::string& sessionToken, uint8_t maxPlayers) {
+                                     const std::string& sessionToken, uint8_t maxPlayers,
+                                     uint16_t playerId) {
     sendByte(static_cast<uint8_t>(GameResultCode::OK));
     sendU16(gameId);
     sendString(inviteCode);
     sendString(sessionToken);
     sendByte(maxPlayers);
+    sendU16(playerId);
 }
-void ServerProtocol::sendGameJoined(uint16_t gameId, const std::string& sessionToken) {
+void ServerProtocol::sendGameJoined(uint16_t gameId, const std::string& sessionToken,
+                                    uint16_t playerId) {
     sendByte(static_cast<uint8_t>(GameResultCode::OK));
     sendU16(gameId);
     sendString(sessionToken);
+    sendU16(playerId);
 }
 void ServerProtocol::sendOk() { sendByte(static_cast<uint8_t>(GameResultCode::OK)); }
 void ServerProtocol::sendError(GameResultCode code) { sendByte(static_cast<uint8_t>(code)); }
@@ -132,6 +136,7 @@ void ServerProtocol::sendItemDTO(const ItemDTO& item) {
     sendU16(item.itemId);
     sendByte(item.count);
     sendByte(item.quality);
+    sendByte(item.slot);
 }
 
 void ServerProtocol::sendNotifications(const std::vector<Notification>& notifications) {

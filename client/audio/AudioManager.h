@@ -20,6 +20,9 @@ enum class SoundEffect {
     HARVEST_CROP,
     ATTACK,
     COLLECT_ANIMAL_PRODUCT,
+    NPC_INTERACT,
+    CHEST_OPEN,
+    PLACE_DECORATION,
     GIFT,
     DONATE,
     END_DAY

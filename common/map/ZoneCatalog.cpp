@@ -1,6 +1,8 @@
 #include "common/map/ZoneCatalog.h"
 
 #include <algorithm>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -71,10 +73,11 @@ std::string mapZoneName(MapZone type) {
 }
 
 std::optional<MapZone> mapZoneFromName(const std::string& name) {
-    for (const ZoneInfo& info: zoneCatalog()) {
-        if (name == info.enumName) {
-            return info.type;
-        }
+    const auto& catalog = zoneCatalog();
+    const auto it = std::find_if(catalog.begin(), catalog.end(),
+                                 [&name](const ZoneInfo& info) { return name == info.enumName; });
+    if (it != catalog.end()) {
+        return it->type;
     }
     if (name == "DUNGEON") {
         return MapZone::DUNGEON;

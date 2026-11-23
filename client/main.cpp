@@ -1,5 +1,8 @@
 #include <QApplication>
+#include <QGuiApplication>
 #include <QMessageBox>
+#include <QScreen>
+#include <QSettings>
 #include <QTimer>
 #include <exception>
 #include <iostream>
@@ -39,12 +42,23 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    QSettings settings("StardewValley", "TP");
+    bool fullscreen = settings.value("fullscreen", true).toBool();
+
     MainWindow window(*connection, audioManager);
-    window.show();
+    if (fullscreen) {
+        QScreen* screen = QGuiApplication::primaryScreen();
+        if (screen) {
+            window.setGeometry(screen->geometry());
+        }
+        window.setWindowState(Qt::WindowFullScreen);
+        window.show();
+    } else {
+        window.showMaximized();
+    }
     window.raise();
     window.activateWindow();
     QTimer::singleShot(0, &window, [&window]() {
-        window.centerOnScreen();
         window.raise();
         window.activateWindow();
         window.setFocus();

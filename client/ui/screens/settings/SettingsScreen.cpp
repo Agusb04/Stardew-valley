@@ -1,6 +1,8 @@
 #include "SettingsScreen.h"
 
+#include <QCheckBox>
 #include <QLabel>
+#include <QSettings>
 #include <QSlider>
 #include <QVBoxLayout>
 #include <cstdint>
@@ -39,13 +41,11 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
 
     auto* musicValue =
             createVolumeLabel(QString::number(audioManager.getMusicVolume()) + "%", this);
-
     auto* musicSlider = createVolumeSlider(audioManager.getMusicVolume(), this);
     musicSlider->setObjectName("musicVolumeSlider");
 
     auto* soundValue =
             createVolumeLabel(QString::number(audioManager.getSoundVolume()) + "%", this);
-
     auto* soundSlider = createVolumeSlider(audioManager.getSoundVolume(), this);
     soundSlider->setObjectName("soundVolumeSlider");
 
@@ -66,7 +66,20 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
         soundValue->setText(QString::number(value) + "%");
     });
 
+    fullscreenCheck = new QCheckBox("Pantalla completa", this);
+    QSettings settings("StardewValley", "TP");
+    fullscreenCheck->setChecked(settings.value("fullscreen", true).toBool());
+    connect(fullscreenCheck, &QCheckBox::toggled, this, &SettingsScreen::onFullscreenToggled);
+    controlsLayout->addSpacing(18);
+    controlsLayout->addWidget(fullscreenCheck, 0, Qt::AlignCenter);
+
     mainLayout->addLayout(controlsLayout);
     mainLayout->addStretch();
     addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
+}
+
+void SettingsScreen::onFullscreenToggled(bool checked) {
+    QSettings settings("StardewValley", "TP");
+    settings.setValue("fullscreen", checked);
+    emit fullscreenToggled(checked);
 }

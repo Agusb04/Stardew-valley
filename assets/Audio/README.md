@@ -22,27 +22,33 @@ El efecto de UI ya existente es:
 
 - `selector_click.wav`: botones, flechas y demás interacciones de interfaz.
 
-## Catálogo de gameplay preparado
+## Catálogo de gameplay
 
-Estos nombres quedan reservados para las acciones de gameplay que el servidor ya implementa o tiene avanzadas. Los archivos WAV pueden incorporarse cuando se conecte la vista jugable y el input del cliente:
+Los siguientes nombres son contratos estables del cliente. Cada acción ya conectada llama al `SoundEffect` correspondiente. Para cambiar un sonido, reemplazá el WAV conservando exactamente el nombre del archivo.
 
 - `select_slot.wav`: cambiar el slot activo del inventario.
-- `tool_use.wav`: uso genérico de una herramienta.
-- `watering_can.wav`: uso específico de la regadera.
+- `tool_use.wav`: herramienta genérica (pico/pala y otras herramientas sin sonido específico).
+- `watering_can.wav`: uso de la regadera.
 - `plant_crop.wav`: plantar un cultivo.
 - `harvest_crop.wav`: cosechar un cultivo.
 - `attack.wav`: ataque del jugador.
 - `collect_animal_product.wav`: recoger un producto animal.
+- `npc_interact.wav`: interactuar con un NPC.
+- `chest_open.wav`: interactuar/abrir un cofre.
+- `place_decoration.wav`: colocar una decoración.
+- `end_day.wav`: confirmación de inicio del fin de día.
+
+También quedan reservados para las pantallas que todavía no disparan esas acciones:
+
 - `gift.wav`: ofrecer/confirmar un regalo.
 - `donate.wav`: donar un ítem o dinero al centro comunitario.
-- `end_day.wav`: comenzar/cerrar el fin de día.
 
-No se incluyen WAV vacíos ni placeholders: si un archivo todavía no existe, `AudioManager` informa la ruta faltante y el cliente continúa funcionando.
+Todos estos WAV se incluyen inicialmente como placeholders silenciosos válidos. Podés reemplazarlos uno por uno sin recompilar ni modificar C++.
 
-Ejemplo de uso futuro:
+Ejemplo interno:
 
 ```cpp
- audioManager.playSound(SoundEffect::ATTACK);
+audioManager.playSound(SoundEffect::ATTACK);
 ```
 
 El volumen se controla con `sound_volume` y con el slider de efectos de sonido de Settings.

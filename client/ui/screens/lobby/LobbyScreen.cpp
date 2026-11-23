@@ -84,6 +84,9 @@ void LobbyScreen::onEnter() {
 void LobbyScreen::setGames(const std::vector<GameInfo>& games) {
     gamesList->clear();
     for (const GameInfo& game: games) {
+        if (game.maxPlayers <= 1) {
+            continue;  // Solo mostrar partidas que aceptan más de 1 jugador
+        }
         const QString text = QString("%1  (%2)  %3/%4 jugadores")
                                      .arg(QString::fromStdString(game.gameName))
                                      .arg(QString::fromStdString(game.ownerName))

@@ -15,6 +15,5 @@
 // orden del catálogo, pegadas por los lados. Como el borde de cada zona está bloqueado, no se puede
 // pasar de una a otra caminando hasta que el usuario abra pasos en los bordes.
 //
-// Los tamaños de las zonas salen del catálogo; cada nivel de la mazmorra mide 31x31 celdas
-// (equivale a los 500 de MapLayout.h a razón de 16 unidades por celda).
+// Los tamaños de las zonas salen del catálogo; cada nivel de la mazmorra mide 31x31 celdas.
 WorldMap createNewWorld(const std::string& name);

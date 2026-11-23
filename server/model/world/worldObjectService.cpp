@@ -1,6 +1,7 @@
 #include "server/model/world/worldObjectService.h"
 
 #include <algorithm>
+#include <vector>
 
 #include "common/constants/model/ItemType.h"
 #include "server/model/items/ItemCatalog.h"
@@ -79,14 +80,17 @@ bool WorldObjectService::placeDecoration(uint16_t playerId, uint8_t slot,
 }
 
 void WorldObjectService::collectPlacedObjects(std::vector<PlacedObjectSave>& out) const {
-    for (const Chest& chest: chests) {
-        out.push_back(PlacedObjectSave{chest.getId(), static_cast<uint16_t>(ItemId::CHEST),
-                                       chest.getPosition().x, chest.getPosition().y});
-    }
-    for (const PlacedDecoration& decoration: decorations) {
-        out.push_back(PlacedObjectSave{decoration.id, decoration.itemId, decoration.position.x,
-                                       decoration.position.y});
-    }
+    out.reserve(out.size() + chests.size() + decorations.size());
+    std::transform(chests.begin(), chests.end(), std::back_inserter(out),
+                   [](const Chest& chest) -> PlacedObjectSave {
+                       return {chest.getId(), static_cast<uint16_t>(ItemId::CHEST),
+                               chest.getPosition().x, chest.getPosition().y};
+                   });
+    std::transform(decorations.begin(), decorations.end(), std::back_inserter(out),
+                   [](const PlacedDecoration& decoration) -> PlacedObjectSave {
+                       return {decoration.id, decoration.itemId, decoration.position.x,
+                               decoration.position.y};
+                   });
 }
 
 void WorldObjectService::restore(const std::vector<PlacedObjectSave>& objects) {

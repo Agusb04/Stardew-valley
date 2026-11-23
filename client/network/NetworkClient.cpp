@@ -147,3 +147,93 @@ std::optional<ServerMessage> NetworkClient::tryPopMessage() {
     }
     return message;
 }
+void NetworkClient::move(uint8_t direction, bool running) {
+    send([direction, running](ClientProtocol& protocol) {
+        protocol.sendMoveCommand(direction, running);
+    });
+}
+void NetworkClient::face(uint8_t direction) {
+    send([direction](ClientProtocol& protocol) { protocol.sendFaceDirection(direction); });
+}
+void NetworkClient::dropItem(uint8_t slot, uint8_t quantity) {
+    send([slot, quantity](ClientProtocol& protocol) { protocol.sendDropItem(slot, quantity); });
+}
+void NetworkClient::placeDecoration(uint8_t slot, uint32_t x, uint32_t y) {
+    send([slot, x, y](ClientProtocol& protocol) { protocol.sendPlaceDecoration(slot, x, y); });
+}
+void NetworkClient::interactChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
+                                  uint8_t quantity, uint8_t action) {
+    send([chestId, playerSlot, chestSlot, quantity, action](ClientProtocol& protocol) {
+        protocol.sendInteractChest(chestId, playerSlot, chestSlot, quantity, action);
+    });
+}
+void NetworkClient::cheat(uint8_t code, uint8_t bundle, int32_t amount) {
+    send([code, bundle, amount](ClientProtocol& protocol) {
+        protocol.sendCheat(code, bundle, amount);
+    });
+}
+void NetworkClient::selectSlot(uint8_t slot) {
+    send([slot](ClientProtocol& protocol) { protocol.sendSelectSlot(slot); });
+}
+
+void NetworkClient::interactNpc(uint8_t poi) {
+    send([poi](ClientProtocol& protocol) { protocol.sendInteractNPC(poi); });
+}
+
+void NetworkClient::useTool(uint8_t toolId) {
+    send([toolId](ClientProtocol& protocol) { protocol.sendUseTool(toolId); });
+}
+
+void NetworkClient::plantCrop(uint8_t cropId) {
+    send([cropId](ClientProtocol& protocol) { protocol.sendPlantCrop(cropId); });
+}
+
+void NetworkClient::harvestCrop() {
+    send([](ClientProtocol& protocol) { protocol.sendHarvestCrop(); });
+}
+
+void NetworkClient::attack(uint8_t direction) {
+    send([direction](ClientProtocol& protocol) { protocol.sendAttack(direction); });
+}
+
+void NetworkClient::collectAnimalProduct() {
+    send([](ClientProtocol& protocol) { protocol.sendCollectAnimalProduct(); });
+}
+
+void NetworkClient::chatCommand(const std::string& command) {
+    send([command](ClientProtocol& protocol) { protocol.sendChatCommand(command); });
+}
+
+void NetworkClient::chatBroadcast(const std::string& message) {
+    send([message](ClientProtocol& protocol) { protocol.sendChatBroadcast(message); });
+}
+
+void NetworkClient::chatPrivate(const std::string& recipientName, const std::string& message) {
+    send([recipientName, message](ClientProtocol& protocol) {
+        protocol.sendChatPrivate(recipientName, message);
+    });
+}
+
+void NetworkClient::giveGift(uint16_t recipientId, uint8_t slot, uint8_t quantity) {
+    send([recipientId, slot, quantity](ClientProtocol& protocol) {
+        protocol.sendGiveGift(recipientId, slot, quantity);
+    });
+}
+
+void NetworkClient::respondGift(uint32_t giftId, bool accept) {
+    send([giftId, accept](ClientProtocol& protocol) { protocol.sendRespondGift(giftId, accept); });
+}
+
+void NetworkClient::donateBundleItem(uint8_t bundleId, uint8_t slot, uint8_t quantity) {
+    send([bundleId, slot, quantity](ClientProtocol& protocol) {
+        protocol.sendDonateBundleItem(bundleId, slot, quantity);
+    });
+}
+
+void NetworkClient::donateMoney(uint32_t amount) {
+    send([amount](ClientProtocol& protocol) { protocol.sendDonateMoney(amount); });
+}
+
+void NetworkClient::acceptEndDay() {
+    send([](ClientProtocol& protocol) { protocol.sendAcceptEndDay(); });
+}

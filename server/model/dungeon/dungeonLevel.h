@@ -1,8 +1,11 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include "common/config/game_config.h"
@@ -29,6 +32,13 @@ private:
     uint16_t nextId{1};
     // Contador compartido entre niveles de la misma mazmorra.
     std::shared_ptr<HordeIdGenerator> hordeIds;
+    // Celdas caminables del nivel (centros de celda, tomadas del mapa) donde pueden aparecer rocas
+    // y enemigos; `freeCells` son las que quedan sin usar en el reparto actual.
+    std::vector<Position> spawnCells;
+    std::vector<Position> freeCells;
+
+    std::optional<Position> takeFreeCell();
+    std::vector<Position> cellsNear(const Position& center, std::size_t count) const;
 
     MineralType getMineralType();
     void generateNodes();
@@ -44,7 +54,7 @@ private:
 
 public:
     DungeonLevel(uint8_t levelNumber, const GameConfig& config,
-                 std::shared_ptr<HordeIdGenerator> hordeIds);
+                 std::shared_ptr<HordeIdGenerator> hordeIds, std::vector<Position> spawnCells);
 
     DungeonLevel(const DungeonLevel&) = delete;
     DungeonLevel& operator=(const DungeonLevel&) = delete;
@@ -65,6 +75,7 @@ public:
     Enemy* addEnemy(std::unique_ptr<Enemy> enemy) {
         Enemy* inserted = enemy.get();
         enemies.push_back(std::move(enemy));
+        // cppcheck-suppress returnDanglingLifetime ; falso positivo: el Enemy ahora es de `enemies`
         return inserted;
     }
     RockNode* findUnminedRockAt(const Position& tilePosition);

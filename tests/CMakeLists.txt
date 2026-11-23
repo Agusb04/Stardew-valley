@@ -2,6 +2,7 @@ target_sources(taller_tests
     PRIVATE
     ProtocolTest.cpp
     client_network_test.cpp
+    game_map_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
     ../server/lobby/commands/LobbyCommandFactory.cpp
@@ -35,6 +36,7 @@ target_sources(taller_tests
     ../server/model/items/itemFactory.cpp
     ../server/model/items/ItemCatalog.cpp
     ../server/model/map/gameMap.cpp
+    ../server/model/map/worldMapCatalog.cpp
     ../server/model/merchants/marketCatalog.cpp
     ../server/model/merchants/animalTradeService.cpp
     ../server/model/merchants/merchant.cpp
@@ -74,5 +76,6 @@ target_sources(taller_tests
     ../server/commands/interaction/InteractChestCommand.cpp
     ../server/commands/interaction/InteractNpcCommand.cpp
     ../server/commands/interaction/PlaceDecorationCommand.cpp
+    ../server/commands/movement/FaceDirectionCommand.cpp
     ../server/commands/movement/MoveCommand.cpp
 )

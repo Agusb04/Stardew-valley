@@ -1,0 +1,85 @@
+#include "ClientState.h"
+
+#include <algorithm>
+#include <cstdlib>
+
+void ClientState::apply(const Snapshot& s) {
+    if (hasSnapshot_ && s.tickId <= snapshot_.tickId) {
+        return;
+    }
+    snapshot_ = s;
+    hasSnapshot_ = true;
+}
+
+void ClientState::reset() {
+    snapshot_ = Snapshot{};
+    hasSnapshot_ = false;
+    ownPlayerId_.reset();
+}
+
+void ClientState::setOwnPlayerId(std::optional<uint16_t> id) { ownPlayerId_ = id; }
+
+const Snapshot& ClientState::current() const { return snapshot_; }
+
+const PlayerDTO* ClientState::ownPlayer() const {
+    if (!ownPlayerId_.has_value()) {
+        return nullptr;
+    }
+    const auto it =
+            std::find_if(snapshot_.players.begin(), snapshot_.players.end(),
+                         [this](const PlayerDTO& player) { return player.id == *ownPlayerId_; });
+    return it == snapshot_.players.end() ? nullptr : &(*it);
+}
+
+const EntityDTO* ClientState::entityAt(uint16_t x, uint16_t y) const {
+    const PlayerDTO* self = ownPlayer();
+    if (self == nullptr) {
+        return nullptr;
+    }
+    const auto it = std::find_if(snapshot_.entities.begin(), snapshot_.entities.end(),
+                                 [self, x, y](const EntityDTO& entity) {
+                                     return entity.zone == self->zone &&
+                                            entity.dungeonLevel == self->dungeonLevel &&
+                                            entity.x == x && entity.y == y;
+                                 });
+    return it == snapshot_.entities.end() ? nullptr : &(*it);
+}
+
+const ItemDTO* ClientState::itemInSlot(uint8_t slot) const {
+    const PlayerDTO* self = ownPlayer();
+    if (self == nullptr) {
+        return nullptr;
+    }
+    const auto it = std::find_if(self->inventory.begin(), self->inventory.end(),
+                                 [slot](const ItemDTO& item) { return item.slot == slot; });
+    return it == self->inventory.end() ? nullptr : &(*it);
+}
+
+Direction ClientState::directionTo(const PlayerDTO& from, uint16_t tileX, uint16_t tileY) {
+    const int dx = static_cast<int>(tileX) - static_cast<int>(from.x);
+    const int dy = static_cast<int>(tileY) - static_cast<int>(from.y);
+    if (std::abs(dx) >= std::abs(dy)) {
+        return dx < 0 ? Direction::LEFT : Direction::RIGHT;
+    }
+    return dy < 0 ? Direction::UP : Direction::DOWN;
+}
+
+const GroundItemDTO* ClientState::groundItemAt(uint16_t x, uint16_t y) const {
+    const PlayerDTO* self = ownPlayer();
+    if (self == nullptr) {
+        return nullptr;
+    }
+    const auto it = std::find_if(snapshot_.items.begin(), snapshot_.items.end(),
+                                 [self, x, y](const GroundItemDTO& item) {
+                                     return item.zone == self->zone &&
+                                            item.dungeonLevel == self->dungeonLevel &&
+                                            item.x == x && item.y == y;
+                                 });
+    return it == snapshot_.items.end() ? nullptr : &(*it);
+}
+
+const EntityDTO* ClientState::entityById(uint16_t id) const {
+    const auto it = std::find_if(snapshot_.entities.begin(), snapshot_.entities.end(),
+                                 [id](const EntityDTO& entity) { return entity.id == id; });
+    return it == snapshot_.entities.end() ? nullptr : &(*it);
+}

@@ -46,6 +46,7 @@ protected:
                                ScreenType targetScreen = ScreenType::MainMenu);
 
     void paintEvent(QPaintEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
     void playUiClick();
 
 private:

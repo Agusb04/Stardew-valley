@@ -19,8 +19,9 @@ namespace {
 constexpr uint8_t CROP_SEED_REWARD_QUANTITY = 5;
 constexpr uint32_t METALS_REWARD_GOLD = 500;
 constexpr float COMBAT_REWARD_VITAL_BUFF = 0.25f;
-constexpr float ANIMAL_REWARD_SPACING = 5.0f;
-constexpr float ANIMAL_REWARD_Y_OFFSET = 5.0f;
+// En celdas del mapa.
+constexpr float ANIMAL_REWARD_SPACING = 2.0f;
+constexpr float ANIMAL_REWARD_Y_OFFSET = 2.0f;
 constexpr uint32_t COW_FALLBACK_BUY_PRICE = 80;
 constexpr uint32_t CHICKEN_FALLBACK_BUY_PRICE = 20;
 constexpr AnimalType ANIMAL_REWARD_ENTRIES[] = {AnimalType::COW, AnimalType::CHICKEN,
@@ -53,11 +54,13 @@ void BundleRewardService::giveGoldToAll(uint32_t amount) {
 }
 
 void BundleRewardService::giveAnimalReward() {
-    const MapPosition bed = map.getPoiPosition(PointOfInterest::PLAYER_BED);
+    // Los animales aparecen en la granja, frente a la puerta de la cabaña.
+    const MapPosition house = map.getPoiPosition(PointOfInterest::FARM_HOUSE);
     uint8_t index = 0;
     for (const AnimalType type: ANIMAL_REWARD_ENTRIES) {
-        const Position position{bed.position.x + static_cast<float>(index) * ANIMAL_REWARD_SPACING,
-                                bed.position.y + ANIMAL_REWARD_Y_OFFSET};
+        const Position position{
+                house.position.x + static_cast<float>(index) * ANIMAL_REWARD_SPACING,
+                house.position.y + ANIMAL_REWARD_Y_OFFSET};
         ++index;
         if (farm.addAnimal(type, position)) {
             continue;

@@ -67,6 +67,11 @@ void BaseScreen::paintEvent(QPaintEvent* event) {
     QWidget::paintEvent(event);
 }
 
+void BaseScreen::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    update();  // forzar repintado del fondo escalado
+}
+
 void BaseScreen::playUiClick() {
     if (audioManager != nullptr) {
         audioManager->playUiClick();

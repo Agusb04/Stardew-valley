@@ -4,6 +4,7 @@
 #include <limits>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include "common/constants/model/MapZone.h"
 #include "server/model/gameWorld.h"
