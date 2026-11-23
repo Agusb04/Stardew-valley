@@ -56,13 +56,13 @@ bool sameKind(const ItemStack& stack, const Item& item) {
 }  // namespace
 
 uint32_t Inventory::totalOf(const Item& item) const {
-    uint32_t total = 0;
-    for (const auto& slot: inventorySlots) {
-        if (slot.has_value() && sameKind(*slot, item)) {
-            total += slot->quantity;
-        }
-    }
-    return total;
+    return std::accumulate(inventorySlots.begin(), inventorySlots.end(), uint32_t{0},
+                           [&item](uint32_t total, const auto& slot) {
+                               if (slot.has_value() && sameKind(*slot, item)) {
+                                   return total + slot->quantity;
+                               }
+                               return total;
+                           });
 }
 
 uint32_t Inventory::spaceFor(const Item& item) const {

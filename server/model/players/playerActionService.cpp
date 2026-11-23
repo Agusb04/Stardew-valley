@@ -46,7 +46,7 @@ bool matchesDirection(const Position& origin, const Position& target, Direction 
     }
 }
 
-Enemy* nearestEnemy(DungeonLevel& level, const Position& origin, Direction direction) {
+Enemy* nearestEnemy(const DungeonLevel& level, const Position& origin, Direction direction) {
     Enemy* nearest = nullptr;
     float nearestDistance = ATTACK_RADIUS;
 

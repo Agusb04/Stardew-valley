@@ -44,11 +44,10 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
                             const SDL2pp::Point& viewport, const std::vector<PlayerDTO>& players,
                             const std::optional<uint16_t>& ownId) {
     // Filtrar por zona/nivel del jugador propio
-    const PlayerDTO* own = nullptr;
-    for (const auto& p: players) {
-        if (ownId.has_value() && p.id == *ownId)
-            own = &p;
-    }
+    const auto ownIt = std::find_if(
+            players.begin(), players.end(),
+            [&ownId](const PlayerDTO& player) { return ownId.has_value() && player.id == *ownId; });
+    const PlayerDTO* own = ownIt != players.end() ? &(*ownIt) : nullptr;
 
     std::vector<const PlayerDTO*> ordered;
     for (const auto& p: players) {

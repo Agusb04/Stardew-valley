@@ -74,52 +74,52 @@ MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager,
 
     connect(inGameScreen, &InGameScreen::moveRequested, &connection, &ServerConnection::move);
     connect(inGameScreen, &InGameScreen::selectSlotRequested, this, [this](uint8_t slot) {
-        audioManager.playSound(SoundEffect::SELECT_SLOT);
-        connection.selectSlot(slot);
+        this->audioManager.playSound(SoundEffect::SELECT_SLOT);
+        this->connection.selectSlot(slot);
     });
     connect(inGameScreen, &InGameScreen::toolRequested, this,
             [this](uint8_t tool, uint8_t direction) {
                 if (tool == static_cast<uint8_t>(Tools::WATERING_CAN)) {
-                    audioManager.playSound(SoundEffect::WATERING_CAN);
+                    this->audioManager.playSound(SoundEffect::WATERING_CAN);
                 } else {
-                    audioManager.playSound(SoundEffect::TOOL_USE);
+                    this->audioManager.playSound(SoundEffect::TOOL_USE);
                 }
-                connection.face(direction);
-                connection.useTool(tool);
+                this->connection.face(direction);
+                this->connection.useTool(tool);
             });
     connect(inGameScreen, &InGameScreen::attackRequested, this, [this](uint8_t direction) {
-        audioManager.playSound(SoundEffect::ATTACK);
-        connection.attack(direction);
+        this->audioManager.playSound(SoundEffect::ATTACK);
+        this->connection.attack(direction);
     });
     connect(inGameScreen, &InGameScreen::harvestRequested, this, [this](uint8_t direction) {
-        audioManager.playSound(SoundEffect::HARVEST_CROP);
-        connection.face(direction);
-        connection.harvestCrop();
+        this->audioManager.playSound(SoundEffect::HARVEST_CROP);
+        this->connection.face(direction);
+        this->connection.harvestCrop();
     });
     connect(inGameScreen, &InGameScreen::collectRequested, this, [this](uint8_t direction) {
-        audioManager.playSound(SoundEffect::COLLECT_ANIMAL_PRODUCT);
-        connection.face(direction);
-        connection.collectAnimalProduct();
+        this->audioManager.playSound(SoundEffect::COLLECT_ANIMAL_PRODUCT);
+        this->connection.face(direction);
+        this->connection.collectAnimalProduct();
     });
     connect(inGameScreen, &InGameScreen::plantRequested, this,
             [this](uint8_t crop, uint8_t direction) {
-                audioManager.playSound(SoundEffect::PLANT_CROP);
-                connection.face(direction);
-                connection.plantCrop(crop);
+                this->audioManager.playSound(SoundEffect::PLANT_CROP);
+                this->connection.face(direction);
+                this->connection.plantCrop(crop);
             });
     connect(inGameScreen, &InGameScreen::decorationRequested, this,
             [this](uint8_t slot, uint16_t x, uint16_t y) {
-                audioManager.playSound(SoundEffect::PLACE_DECORATION);
-                connection.placeDecoration(slot, x, y);
+                this->audioManager.playSound(SoundEffect::PLACE_DECORATION);
+                this->connection.placeDecoration(slot, x, y);
             });
     connect(inGameScreen, &InGameScreen::npcRequested, this, [this](uint8_t poi) {
-        audioManager.playSound(SoundEffect::NPC_INTERACT);
-        connection.interactNpc(poi);
+        this->audioManager.playSound(SoundEffect::NPC_INTERACT);
+        this->connection.interactNpc(poi);
     });
     connect(inGameScreen, &InGameScreen::chestRequested, this,
             [this](uint16_t chestId, uint8_t slot) {
-                audioManager.playSound(SoundEffect::CHEST_OPEN);
-                connection.interactChest(chestId, slot, 0, 1, 0);
+                this->audioManager.playSound(SoundEffect::CHEST_OPEN);
+                this->connection.interactChest(chestId, slot, 0, 1, 0);
             });
     connect(inGameScreen, &InGameScreen::cheatRequested, &connection, &ServerConnection::cheat);
     connect(characterScreen, &CharacterCreationScreen::characterCreated, this,
@@ -132,7 +132,7 @@ MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager,
     connect(&connection, &ServerConnection::snapshotReceived, this,
             &MainWindow::onSnapshotReceived);
     connect(&connection, &ServerConnection::endDayOkReceived, this,
-            [this]() { audioManager.playSound(SoundEffect::END_DAY); });
+            [this]() { this->audioManager.playSound(SoundEffect::END_DAY); });
     connect(&connection, &ServerConnection::connectionLost, this, &MainWindow::onConnectionLost);
     connect(inGameScreen, &InGameScreen::leaveRequested, this, &MainWindow::onLeaveGame);
     onChangeScreenRequested(ScreenType::MainMenu);

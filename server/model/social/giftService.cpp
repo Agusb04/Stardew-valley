@@ -155,7 +155,8 @@ void GiftService::remapPlayerId(uint16_t oldId, uint16_t newId) {
     if (oldId == newId)
         return;
 
-    for (auto& [giftId, gift]: pending) {
+    for (auto& entry: pending) {
+        auto& gift = entry.second;
         if (gift.senderId == oldId) {
             gift.senderId = newId;
         }
