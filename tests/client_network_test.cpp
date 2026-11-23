@@ -186,7 +186,7 @@ TEST(ClientProtocolTest, SnapshotRoundTrip) {
     player.gold = 500;
     player.selectedSlot = 3;
     player.inventory.push_back(ItemDTO{9, 4, 2});
-    player.appearance = CharacterAppearance{7, 8, 9, 10, 11, 12};
+    player.appearance = CharacterAppearance{7, 8, 4, 9, 10, 11, 12};
     player.zone = static_cast<uint8_t>(MapZone::DUNGEON);
     player.dungeonLevel = 4;
     snapshot.players.push_back(player);
@@ -213,6 +213,7 @@ TEST(ClientProtocolTest, SnapshotRoundTrip) {
     EXPECT_EQ(received.players[0].gold, 500u);
     EXPECT_EQ(received.players[0].selectedSlot, 3);
     EXPECT_EQ(received.players[0].appearance.skinIndex, 7);
+    EXPECT_EQ(received.players[0].appearance.hairColorIndex, 4);
     EXPECT_EQ(received.players[0].appearance.accessoryIndex, 12);
     EXPECT_EQ(received.players[0].zone, static_cast<uint8_t>(MapZone::DUNGEON));
     EXPECT_EQ(received.players[0].dungeonLevel, 4);
@@ -267,9 +268,10 @@ TEST(ClientProtocolTest, LobbyRequestsAreParsedByServerFactory) {
     constexpr uint16_t CLIENT_ID = 1;
 
     pair.client.sendListGames();
+    pair.client.sendListSavedGames();
     pair.client.sendCreateGame("granja", "alice", 4);
     pair.client.sendJoinGame("ABC234", "bob", "token-bob");
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
         const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
         EXPECT_NE(factory.createCommand(CLIENT_ID, operation, pair.server), nullptr);
     }

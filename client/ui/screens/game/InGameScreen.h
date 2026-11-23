@@ -3,15 +3,20 @@
 
 #include <QLabel>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QSet>
 #include <QTimer>
 #include <QVector>
 #include <optional>
 #include <utility>
+#include <vector>
 
+#include "GameOverlays.h"
 #include "GameView.h"
 #include "client/game/ClientState.h"
 #include "common/constants/model/Direction.h"
+#include "common/messages/ChatDTO.h"
+#include "common/messages/GiftDTO.h"
 #include "common/snapshots/Snapshot.h"
 #include "ui/screens/BaseScreen.h"
 class InGameScreen: public BaseScreen {
@@ -21,6 +26,12 @@ public:
     explicit InGameScreen(QWidget* parent = nullptr);
 
     void setStatus(const QString& text);
+    void showNotifications(const std::vector<Notification>& notifications);
+    void showChat(const ChatDTO& chat);
+    void showGiftOffer(const GiftOfferDTO& offer);
+    void showGiftResult(const GiftResultDTO& result);
+    void showEndDayOk();
+    void showDayEnded(uint16_t dayNumber);
     void updateSnapshot(const Snapshot& snapshot);
     void setOwnPlayerId(std::optional<uint16_t> id);
     // Olvida la partida actual (al salir al lobby).
@@ -40,7 +51,18 @@ signals:
     void npcRequested(uint8_t poi);
     void chestRequested(uint16_t chestId, uint8_t slot);
     void cheatRequested(uint8_t code, uint8_t bundle, int32_t amount);
+    void chatSubmitted(const QString& text);
+    void convertRequested();
+    void exitRequested();
+    void volumesChanged(int sound, int music);
+    void donateRequested(uint8_t bundle, uint8_t slot, uint8_t quantity);
+    void moneyRequested(uint32_t amount);
+    void giftAnswered(uint32_t giftId, bool accept);
+    void endDayAccepted();
     void leaveRequested();
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
 
 private slots:
     void onTileHovered(uint16_t x, uint16_t y);
@@ -55,6 +77,9 @@ private:
     void useSelectedToolAt(uint16_t x, uint16_t y);
     void interactAt(uint16_t x, uint16_t y);
     Direction currentDirection() const;
+    void openOverlay(QWidget* overlay);
+    void hideAllOverlays();
+    void closeTopOverlay();
 
     QLabel* statusLabel = nullptr;
     GameView* gameView = nullptr;
@@ -63,6 +88,7 @@ private:
     QLabel* dayLabel = nullptr;
     QLabel* goldLabel = nullptr;
     QLabel* energyLabel = nullptr;
+    QLabel* healthLabel = nullptr;
     QLabel* slotLabel = nullptr;
     QLabel* nameLabel = nullptr;
     QPushButton* leaveButton = nullptr;
@@ -73,6 +99,18 @@ private:
     std::optional<std::pair<uint16_t, uint16_t>> hoveredTile_;
     QSet<int> pressedKeys;
     QTimer* moveTimer = nullptr;
+    int toastSequence_ = 0;
+    QString lastHotbarKey_;
+
+    // Overlays
+    ChatOverlay* chatOverlay = nullptr;
+    MenuOverlay* menuOverlay = nullptr;
+    MapOverlay* mapOverlay = nullptr;
+    CommunityOverlay* communityOverlay = nullptr;
+    GiftDialog* giftDialog = nullptr;
+    EndDayOverlay* endDayOverlay = nullptr;
+    CheatPanel* cheatPanel = nullptr;
+    std::vector<QWidget*> openOverlays_;
 };
 
 #endif  // IN_GAME_SCREEN_H

@@ -24,6 +24,8 @@ target_sources(taller_client
     ui/screens/settings/SettingsScreen.cpp
     ui/screens/buttons/SpriteButton.cpp
     ui/screens/buttons/SpriteButton.h
+    ui/screens/resume/ResumeGameScreen.h
+    ui/screens/resume/ResumeGameScreen.cpp
     ui/screens/lobby/LobbyScreen.h
     ui/screens/lobby/LobbyScreen.cpp
     ui/utils/SpriteUtils.h
@@ -43,6 +45,10 @@ target_sources(taller_client
     ui/screens/game/PlayerRenderer.h
     ui/screens/game/EntityRenderer.cpp
     ui/screens/game/EntityRenderer.h
+    ui/screens/game/GameOverlays.cpp
+    ui/screens/game/GameOverlays.h
+    ui/screens/game/HudSprite.cpp
+    ui/screens/game/HudSprite.h
     character/CharacterRenderer.h
     character/CharacterRenderer.cpp
     game/ClientState.h

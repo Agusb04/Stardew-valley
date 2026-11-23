@@ -1,9 +1,12 @@
 #include "InGameScreen.h"
 
 #include <QHBoxLayout>
+#include <QImage>
 #include <QKeyEvent>
+#include <QPixmap>
 #include <QVBoxLayout>
 #include <utility>
+#include <vector>
 
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
@@ -45,6 +48,62 @@ std::optional<uint8_t> cropForSeed(uint16_t itemId) {
 
 bool isDecoration(uint16_t itemId) { return itemId >= static_cast<uint16_t>(ItemId::CHEST); }
 
+QPixmap itemIcon(uint16_t itemId) {
+    const char* path = nullptr;
+    switch (static_cast<ItemId>(itemId)) {
+        case ItemId::PICKAXE:
+            path = "assets/Misc/pickaxe.png";
+            break;
+        case ItemId::SHOVEL:
+            path = "assets/Misc/shovel.png";
+            break;
+        case ItemId::SWORD:
+            path = "assets/Misc/sword.png";
+            break;
+        case ItemId::WATERING_CAN:
+            path = "assets/Misc/basket.png";
+            break;
+        case ItemId::MILK:
+            path = "assets/Farm/Animals/milk.png";
+            break;
+        case ItemId::EGG:
+            path = "assets/Farm/Animals/egg.png";
+            break;
+        case ItemId::CHEST:
+            path = "assets/Caverns/items and trap_animation/chest/chest_1.png";
+            break;
+        default:
+            break;
+    }
+
+    QImage image;
+    if (path != nullptr) {
+        image = QImage(path);
+    } else if (itemId >= static_cast<uint16_t>(ItemId::STRAWBERRY) &&
+               itemId <= static_cast<uint16_t>(ItemId::PUMPKIN)) {
+        image = QImage("assets/Farm/Crops/Spring Crops.png")
+                        .copy(7 * 16, (itemId - static_cast<uint16_t>(ItemId::STRAWBERRY)) * 32, 16,
+                              32);
+    } else if (itemId >= static_cast<uint16_t>(ItemId::STRAWBERRY_SEED) &&
+               itemId <= static_cast<uint16_t>(ItemId::PUMPKIN_SEED)) {
+        image = QImage("assets/Farm/Crops/Spring Crops.png")
+                        .copy(6 * 16,
+                              (itemId - static_cast<uint16_t>(ItemId::STRAWBERRY_SEED)) * 32, 16,
+                              32);
+    } else if (itemId >= static_cast<uint16_t>(ItemId::COAL) &&
+               itemId <= static_cast<uint16_t>(ItemId::GOLD)) {
+        const int row = itemId == static_cast<uint16_t>(ItemId::COAL)   ? 0 :
+                        itemId == static_cast<uint16_t>(ItemId::SILVER) ? 1 :
+                        itemId == static_cast<uint16_t>(ItemId::LAPIS)  ? 2 :
+                                                                          3;
+        image = QImage("assets/Caverns/Mining/ore.png").copy(87, row * 31, 29, 31);
+    }
+    if (image.isNull()) {
+        return QPixmap();
+    }
+    return QPixmap::fromImage(image).scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
+}
+
 }  // namespace
 
 InGameScreen::InGameScreen(QWidget* parent):
@@ -53,14 +112,17 @@ InGameScreen::InGameScreen(QWidget* parent):
     dayLabel = new QLabel("Día 1 — 06:00", this);
     goldLabel = new QLabel("Oro: 0", this);
     energyLabel = new QLabel("Energía: 0/0", this);
+    healthLabel = new QLabel("Vida: 0/0", this);
     slotLabel = new QLabel("Slot: 1", this);
     nameLabel = new QLabel("", this);
     leaveButton = new QPushButton("Salir", this);
+    leaveButton->setVisible(false);
 
     const QString hudStyle = "padding: 4px; color: white; background: #202020;";
     dayLabel->setStyleSheet(hudStyle);
     goldLabel->setStyleSheet(hudStyle);
     energyLabel->setStyleSheet(hudStyle);
+    healthLabel->setStyleSheet(hudStyle);
     slotLabel->setStyleSheet(hudStyle);
     nameLabel->setStyleSheet(hudStyle);
     leaveButton->setStyleSheet("padding: 4px; color: white; background: #8B0000;");
@@ -71,10 +133,15 @@ InGameScreen::InGameScreen(QWidget* parent):
     hudLayout->addWidget(dayLabel);
     hudLayout->addWidget(goldLabel);
     hudLayout->addWidget(energyLabel);
+    hudLayout->addWidget(healthLabel);
     hudLayout->addWidget(nameLabel);
     hudLayout->addStretch();
     hudLayout->addWidget(slotLabel);
     hudLayout->addWidget(leaveButton);
+
+    for (QLabel* label: {dayLabel, goldLabel, energyLabel, healthLabel, slotLabel, nameLabel}) {
+        label->setVisible(false);
+    }
 
     // Layout principal: HUD arriba, GameView abajo
     auto* mainLayout = new QVBoxLayout(this);
@@ -90,11 +157,11 @@ InGameScreen::InGameScreen(QWidget* parent):
 
     // Hotbar (9 slots)
     auto* hotbarLayout = new QHBoxLayout();
-    hotbarLayout->setContentsMargins(4, 0, 4, 4);
+    hotbarLayout->setContentsMargins(4, 0, 4, 24);
     hotbarLayout->setSpacing(2);
     for (int i = 0; i < 9; ++i) {
         auto* slot = new QLabel(this);
-        slot->setFixedSize(32, 32);
+        slot->setFixedSize(26, 26);
         slot->setStyleSheet("background: #333; border: 1px solid #555; color: white;");
         slot->setAlignment(Qt::AlignCenter);
         slot->setText(QString::number(i + 1));
@@ -115,6 +182,36 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(gameView, &GameView::tileHovered, this, &InGameScreen::onTileHovered);
     connect(gameView, &GameView::tileClicked, this, &InGameScreen::onTileClicked);
     connect(gameView, &GameView::slotScrolled, this, &InGameScreen::onSlotScrolled);
+
+    chatOverlay = new ChatOverlay(this);
+    menuOverlay = new MenuOverlay(this);
+    mapOverlay = new MapOverlay(this);
+    communityOverlay = new CommunityOverlay(this);
+    giftDialog = new GiftDialog(this);
+    endDayOverlay = new EndDayOverlay(this);
+    cheatPanel = new CheatPanel(this);
+
+    connect(chatOverlay, &ChatOverlay::messageSubmitted, this, &InGameScreen::chatSubmitted);
+    connect(menuOverlay, &MenuOverlay::convertRequested, this, &InGameScreen::convertRequested);
+    connect(menuOverlay, &MenuOverlay::exitRequested, this, &InGameScreen::exitRequested);
+    connect(menuOverlay, &MenuOverlay::volumesChanged, this, &InGameScreen::volumesChanged);
+    connect(communityOverlay, &CommunityOverlay::donateRequested, this,
+            &InGameScreen::donateRequested);
+    connect(communityOverlay, &CommunityOverlay::moneyRequested, this,
+            &InGameScreen::moneyRequested);
+    connect(giftDialog, &GiftDialog::answered, this, &InGameScreen::giftAnswered);
+    connect(endDayOverlay, &EndDayOverlay::accepted, this, &InGameScreen::endDayAccepted);
+    connect(cheatPanel, &CheatPanel::cheatRequested, this, &InGameScreen::cheatRequested);
+}
+
+void InGameScreen::resizeEvent(QResizeEvent* event) {
+    BaseScreen::resizeEvent(event);
+    if (!openOverlays_.empty()) {
+        QWidget* top = openOverlays_.back();
+        top->move(
+                mapToGlobal(QPoint((width() - top->width()) / 2, (height() - top->height()) / 2)));
+        top->raise();
+    }
 }
 
 void InGameScreen::setStatus(const QString& text) {
@@ -236,9 +333,94 @@ void InGameScreen::onSlotScrolled(int delta) {
     emit selectSlotRequested(static_cast<uint8_t>(next));
 }
 
+void InGameScreen::hideAllOverlays() {
+    for (QWidget* open: openOverlays_) {
+        open->hide();
+    }
+    openOverlays_.clear();
+    // Forzar repintado del área que ocupaban: si no, queda la imagen del popup anterior.
+    update();
+}
+
+void InGameScreen::openOverlay(QWidget* overlay) {
+    if (overlay == nullptr) {
+        return;
+    }
+    hideAllOverlays();
+    const QPoint local = overlay == chatOverlay ? QPoint(8, height() - overlay->height() - 48) :
+                                                  QPoint((width() - overlay->width()) / 2,
+                                                         (height() - overlay->height()) / 2);
+    overlay->move(mapToGlobal(local));
+    overlay->show();
+    overlay->raise();
+    openOverlays_.push_back(overlay);
+    pressedKeys.clear();
+    setFocus();
+}
+
+void InGameScreen::closeTopOverlay() {
+    if (openOverlays_.empty()) {
+        return;
+    }
+    hideAllOverlays();
+    setFocus();
+}
+
+void InGameScreen::showChat(const ChatDTO& chat) { chatOverlay->append(chat); }
+
+void InGameScreen::showGiftOffer(const GiftOfferDTO& offer) {
+    giftDialog->setOffer(offer);
+    openOverlay(giftDialog);
+}
+
+void InGameScreen::showGiftResult(const GiftResultDTO& result) {
+    setStatus(QString::fromStdString(result.message));
+}
+
+void InGameScreen::showEndDayOk() { openOverlay(endDayOverlay); }
+
+void InGameScreen::showDayEnded(uint16_t dayNumber) {
+    endDayOverlay->showDayEnd(dayNumber);
+    openOverlay(endDayOverlay);
+}
+
+void InGameScreen::showNotifications(const std::vector<Notification>& notifications) {
+    state_.applyNotifications(notifications);
+    if (!isVisible()) {
+        return;
+    }
+    for (const Notification& notification: notifications) {
+        QString text;
+        switch (notification.type) {
+            case NotificationType::WATER_NEEDED:
+                text = "Un cultivo necesita agua";
+                break;
+            case NotificationType::MILK_READY:
+                text = "Una vaca está lista para ordeñar";
+                break;
+            case NotificationType::EGGS_READY:
+                text = "Hay huevos listos para recoger";
+                break;
+        }
+        auto* toast = new QLabel(text, this);
+        toast->setStyleSheet(
+                "padding: 6px; color: white; background: rgba(40, 90, 40, 220); border: 1px "
+                "solid #8f8;");
+        toast->setFixedWidth(240);
+        toast->move(width() - 260, 40 + (toastSequence_++ % 5) * 34);
+        toast->show();
+        QTimer::singleShot(3500, toast, &QObject::deleteLater);
+    }
+}
+
 void InGameScreen::reset() {
     state_.reset();
     hoveredTile_.reset();
+    lastHotbarKey_.clear();
+    for (QWidget* overlay: openOverlays_) {
+        overlay->hide();
+    }
+    openOverlays_.clear();
     gameView->reset();
     setStatus(QString());
 }
@@ -252,22 +434,40 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         return;
     }
 
-    dayLabel->setText(QString("Día %1 — %2:%3")
-                              .arg(current.dayNumber)
-                              .arg(current.hour, 2, 10, QChar('0'))
-                              .arg(current.minute, 2, 10, QChar('0')));
-    goldLabel->setText(QString("Oro: %1").arg(player->gold));
-    energyLabel->setText(QString("Energía: %1/%2").arg(player->energy).arg(player->maxEnergy));
-    slotLabel->setText(QString("Slot: %1").arg(player->selectedSlot + 1));
-    nameLabel->setText(QString::fromStdString(player->name));
+    QString hotbarKey = QString::number(player->selectedSlot);
+    for (const ItemDTO& item: player->inventory) {
+        hotbarKey += QString("|%1/%2/%3").arg(item.itemId).arg(item.count).arg(item.slot);
+    }
+    if (hotbarKey == lastHotbarKey_) {
+        return;
+    }
+    lastHotbarKey_ = hotbarKey;
 
     for (int i = 0; i < 9 && i < static_cast<int>(hotbarSlots.size()); ++i) {
+        QLabel* slot = hotbarSlots[i];
         if (i == player->selectedSlot) {
-            hotbarSlots[i]->setStyleSheet(
-                    "background: #555; border: 2px solid #FFD700; color: white;");
+            slot->setStyleSheet("background: #555; border: 2px solid #FFD700; color: white;");
         } else {
-            hotbarSlots[i]->setStyleSheet(
-                    "background: #333; border: 1px solid #555; color: white;");
+            slot->setStyleSheet("background: #333; border: 1px solid #555; color: white;");
+        }
+
+        const ItemDTO* item = state_.itemInSlot(static_cast<uint8_t>(i));
+        if (item == nullptr) {
+            slot->setPixmap(QPixmap());
+            slot->setText(QString::number(i + 1));
+            slot->setToolTip(QString());
+        } else {
+            const QPixmap icon = itemIcon(item->itemId);
+            slot->setPixmap(icon);
+            slot->setText(QString());
+            slot->setToolTip(QString("Slot %1 — x%2").arg(i + 1).arg(item->count));
+        }
+    }
+
+    if (current.isGameWon) {
+        endDayOverlay->showVictory();
+        if (openOverlays_.empty() || openOverlays_.back() != endDayOverlay) {
+            openOverlay(endDayOverlay);
         }
     }
 }
@@ -288,11 +488,47 @@ void InGameScreen::onExit() {
 }
 
 void InGameScreen::keyPressEvent(QKeyEvent* event) {
-    pressedKeys.insert(event->key());
+    if (event->key() == Qt::Key_Escape && !openOverlays_.empty()) {
+        closeTopOverlay();
+        return;
+    }
     if (event->isAutoRepeat()) {
+        if (openOverlays_.empty()) {
+            pressedKeys.insert(event->key());
+        }
         BaseScreen::keyPressEvent(event);
         return;
     }
+
+    switch (event->key()) {
+        case Qt::Key_E:
+            openOverlay(menuOverlay);
+            return;
+        case Qt::Key_M:
+            mapOverlay->setData(gameView->world(), state_.current());
+            openOverlay(mapOverlay);
+            return;
+        case Qt::Key_F:
+            communityOverlay->setBundles(state_.current().communityCenter.bundles);
+            openOverlay(communityOverlay);
+            return;
+        case Qt::Key_F1:
+            openOverlay(cheatPanel);
+            return;
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+        case Qt::Key_T:
+            openOverlay(chatOverlay);
+            chatOverlay->focusInput();
+            return;
+        default:
+            break;
+    }
+
+    if (!openOverlays_.empty()) {
+        return;
+    }
+    pressedKeys.insert(event->key());
 
     if (event->key() >= Qt::Key_1 && event->key() <= Qt::Key_9) {
         emit selectSlotRequested(static_cast<uint8_t>(event->key() - Qt::Key_1));
@@ -312,6 +548,11 @@ void InGameScreen::keyReleaseEvent(QKeyEvent* event) {
 
 void InGameScreen::sendMovement() {
     const bool running = pressedKeys.contains(Qt::Key_Shift);
+    const bool moving = pressedKeys.contains(Qt::Key_W) || pressedKeys.contains(Qt::Key_Up) ||
+                        pressedKeys.contains(Qt::Key_S) || pressedKeys.contains(Qt::Key_Down) ||
+                        pressedKeys.contains(Qt::Key_A) || pressedKeys.contains(Qt::Key_Left) ||
+                        pressedKeys.contains(Qt::Key_D) || pressedKeys.contains(Qt::Key_Right);
+    gameView->setLocalMovement(moving, running);
     if (pressedKeys.contains(Qt::Key_W) || pressedKeys.contains(Qt::Key_Up)) {
         emit moveRequested(static_cast<uint8_t>(Direction::UP), running);
     } else if (pressedKeys.contains(Qt::Key_S) || pressedKeys.contains(Qt::Key_Down)) {

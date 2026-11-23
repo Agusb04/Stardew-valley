@@ -42,7 +42,7 @@ LobbyScreen::LobbyScreen(QWidget* parent): BaseScreen(parent) {
 
     QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
     SpriteUtils::ButtonStateRects joinRects =
-            SpriteUtils::getGrid3x4Rects(buttonsSheet, 1);  // Fila 1
+            SpriteUtils::getGrid3x5Rects(buttonsSheet, 1);  // Fila 1
 
     joinButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, joinRects.normal, joinRects.hover,
                                   joinRects.pressed, joinRects.disabled, this);

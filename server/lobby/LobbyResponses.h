@@ -19,6 +19,7 @@ struct LobbyCommandResponse {
     std::optional<std::string> sessionToken;  // en CREATE_GAME y JOIN_GAME exitosos
     std::optional<uint8_t> maxPlayers{};      // tamaño efectivo de la partida (solo CREATE_GAME)
     std::optional<uint16_t> playerId{};
+    std::optional<std::vector<SavedGameInfo>> savedGames{};  // LIST_SAVED_GAMES
 };
 
 #endif

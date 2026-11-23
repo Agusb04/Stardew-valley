@@ -46,6 +46,7 @@ struct PlayerSave {
     uint32_t gold{0};
     uint8_t skinIndex{0};
     uint8_t hairIndex{0};
+    uint8_t hairColorIndex{0};
     uint8_t shirtIndex{0};
     uint8_t pantsIndex{0};
     uint8_t hatIndex{0};

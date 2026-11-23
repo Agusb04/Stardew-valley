@@ -2,6 +2,8 @@
 #define GAMEINFO_H
 #include <cstdint>
 #include <string>
+
+#include "common/constants/model/CharacterAppearance.h"
 struct GameInfo {
     uint16_t id{0};
     std::string gameName;
@@ -10,5 +12,16 @@ struct GameInfo {
     uint8_t maxPlayers{0};
     uint8_t currentPlayers{0};
     std::string mapId{"default"};
+};
+
+// Partida guardada en disco, con los datos que pide el enunciado para "Retomar partida".
+struct SavedGameInfo {
+    std::string inviteCode;
+    std::string gameName;
+    std::string playerName;
+    CharacterAppearance appearance;
+    bool isMultiplayer{false};
+    uint8_t maxPlayers{0};
+    uint16_t day{1};
 };
 #endif

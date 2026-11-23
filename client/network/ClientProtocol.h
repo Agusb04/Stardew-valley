@@ -24,6 +24,7 @@ public:
 
     // Pedidos de lobby
     void sendListGames();
+    void sendListSavedGames();
     void sendCreateGame(const std::string& gameName, const std::string& playerName,
                         uint8_t maxPlayers, const CharacterAppearance& appearance = {},
                         const std::string& mapId = "default");

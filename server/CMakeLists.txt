@@ -9,6 +9,7 @@ target_sources(taller_server
     lobby/commands/createGame/CreateGameCommand.cpp
     lobby/commands/joinGame/JoinGameCommand.cpp
     lobby/commands/listGames/ListGamesCommand.cpp
+    lobby/commands/listSavedGames/ListSavedGamesCommand.cpp
     lobby/commands/quitGame/QuitGameCommand.cpp
     model/community/bundleRewardService.cpp
     model/community/communityCenter.cpp
@@ -100,6 +101,7 @@ target_sources(taller_server
     lobby/commands/createGame/CreateGameCommand.h
     lobby/commands/joinGame/JoinGameCommand.h
     lobby/commands/listGames/ListGamesCommand.h
+    lobby/commands/listSavedGames/ListSavedGamesCommand.h
     lobby/commands/quitGame/QuitGameCommand.h
     model/community/bundleRewardService.h
     model/community/communityCenter.h

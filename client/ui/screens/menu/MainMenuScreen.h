@@ -15,6 +15,7 @@ public:
 private slots:
     void newGame();
     void showLobby();
+    void resumeGame();
     void openEditor();
     void exitApp();
     void showSettings();
@@ -22,6 +23,7 @@ private slots:
 private:
     SpriteButton* newGameButton;
     SpriteButton* lobbyButton;
+    SpriteButton* resumeButton;
     SpriteButton* editorButton;
     SpriteButton* exitButton;
     SpriteButton* settingsButton;

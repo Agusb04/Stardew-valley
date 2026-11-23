@@ -1,0 +1,142 @@
+#ifndef GAME_OVERLAYS_H
+#define GAME_OVERLAYS_H
+
+#include <QLineEdit>
+#include <QTextEdit>
+#include <QWidget>
+#include <memory>
+#include <vector>
+
+#include "common/map/MapData.h"
+#include "common/messages/ChatDTO.h"
+#include "common/messages/GiftDTO.h"
+#include "common/snapshots/CommunityCenterDTO.h"
+#include "common/snapshots/Snapshot.h"
+
+class QLabel;
+class QPushButton;
+class QSlider;
+class QVBoxLayout;
+
+// HUD superior dibujado sobre el sprite del reloj del juego.
+class HudWidget: public QWidget {
+    Q_OBJECT
+public:
+    explicit HudWidget(QWidget* parent = nullptr);
+    void setTime(uint8_t hour, uint8_t minute);
+    void setData(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold, uint16_t energy,
+                 uint16_t maxEnergy, uint16_t hp, uint16_t maxHp, uint8_t selectedSlot);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+
+private:
+    uint16_t day_{1};
+    uint8_t hour_{6};
+    uint8_t minute_{0};
+    uint32_t gold_{0};
+    uint16_t energy_{0};
+    uint16_t maxEnergy_{1};
+    uint16_t hp_{0};
+    uint16_t maxHp_{1};
+    uint8_t selectedSlot_{0};
+};
+
+// Chat flotante: muestra broadcast/privado y permite escribir comandos.
+class ChatOverlay: public QWidget {
+    Q_OBJECT
+public:
+    explicit ChatOverlay(QWidget* parent = nullptr);
+    void append(const ChatDTO& chat);
+    void focusInput();
+signals:
+    void messageSubmitted(const QString& text);
+
+private:
+    QTextEdit* history = nullptr;
+    QLineEdit* input = nullptr;
+};
+
+// Menú in-game (E / Escape): volúmenes, código multiplayer y salir.
+class MenuOverlay: public QWidget {
+    Q_OBJECT
+public:
+    explicit MenuOverlay(QWidget* parent = nullptr);
+signals:
+    void convertRequested();
+    void exitRequested();
+    void volumesChanged(int sound, int music);
+
+private:
+    QSlider* sound = nullptr;
+    QSlider* music = nullptr;
+};
+
+// Mapa general (M): zonas del WorldMap y posiciones en tiempo real.
+class MapOverlay: public QWidget {
+    Q_OBJECT
+public:
+    explicit MapOverlay(QWidget* parent = nullptr);
+    void setData(std::shared_ptr<const WorldMap> world, const Snapshot& snapshot);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+
+private:
+    std::shared_ptr<const WorldMap> world_;
+    Snapshot snapshot_;
+};
+
+// Progreso del centro comunitario (F) y botones de donación.
+class CommunityOverlay: public QWidget {
+    Q_OBJECT
+public:
+    explicit CommunityOverlay(QWidget* parent = nullptr);
+    void setBundles(const std::vector<BundleProgressDTO>& bundles);
+signals:
+    void donateRequested(uint8_t bundle, uint8_t slot, uint8_t quantity);
+    void moneyRequested(uint32_t amount);
+
+private:
+    QVBoxLayout* list = nullptr;
+};
+
+// Propuesta de regalo con Aceptar / Rechazar.
+class GiftDialog: public QWidget {
+    Q_OBJECT
+public:
+    explicit GiftDialog(QWidget* parent = nullptr);
+    void setOffer(const GiftOfferDTO& offer);
+signals:
+    void answered(uint32_t giftId, bool accept);
+
+private:
+    QLabel* description = nullptr;
+    uint32_t currentId = 0;
+};
+
+// Confirmación de fin de día y pantalla de victoria.
+class EndDayOverlay: public QWidget {
+    Q_OBJECT
+public:
+    explicit EndDayOverlay(QWidget* parent = nullptr);
+    void showDayEnd(uint16_t day);
+    void showVictory();
+signals:
+    void accepted();
+
+private:
+    QLabel* message = nullptr;
+    QPushButton* accept = nullptr;
+};
+
+// Panel de cheats (F1).
+class CheatPanel: public QWidget {
+    Q_OBJECT
+public:
+    explicit CheatPanel(QWidget* parent = nullptr);
+signals:
+    void cheatRequested(uint8_t code, uint8_t bundle, int32_t amount);
+};
+
+#endif  // GAME_OVERLAYS_H

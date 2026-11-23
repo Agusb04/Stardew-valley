@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QVBoxLayout>
 #include <vector>
 
@@ -40,6 +41,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
 
     // 2. Selectores de apariencia modulares
     hairSelector = new ValueSelectorWidget("Peinado:", VALID_HAIR_STYLES, 0, this);
+    hairColorSelector = new ValueSelectorWidget("Color de pelo:", 8, 0, this);
     shirtSelector = new ValueSelectorWidget("Camisa:", TOTAL_SHIRTS, config.shirtIndex, this);
     pantsSelector = new ValueSelectorWidget("Pantalón:", PANTS_STYLES, config.pantsIndex, this);
     hatSelector = new ValueSelectorWidget("Sombrero:", TOTAL_HATS, config.hatIndex, this);
@@ -48,6 +50,10 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
 
     connect(hairSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
         config.hairIndex = val;
+        updatePreview();
+    });
+    connect(hairColorSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        config.hairColorIndex = val;
         updatePreview();
     });
     connect(shirtSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
@@ -109,6 +115,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     formLayout->setSpacing(12);
     formLayout->addWidget(nameInput, 0, Qt::AlignCenter);
     formLayout->addWidget(hairSelector, 0, Qt::AlignCenter);
+    formLayout->addWidget(hairColorSelector, 0, Qt::AlignCenter);
     formLayout->addWidget(shirtSelector, 0, Qt::AlignCenter);
     formLayout->addWidget(pantsSelector, 0, Qt::AlignCenter);
     formLayout->addWidget(hatSelector, 0, Qt::AlignCenter);
@@ -119,7 +126,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
 
     // 5. Botón de Confirmación
     QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
-    SpriteUtils::ButtonStateRects confirmRects = SpriteUtils::getGrid3x4Rects(buttonsSheet, 0);
+    SpriteUtils::ButtonStateRects confirmRects = SpriteUtils::getGrid3x5Rects(buttonsSheet, 0);
 
     confirmButton =
             new SpriteButton(UIPaths::LOBBY_BUTTONS, confirmRects.normal, confirmRects.hover,
@@ -176,6 +183,7 @@ void CharacterCreationScreen::onEnter() {
     config = CharacterConfig{};
     nameInput->setErrorState(false);
     hairSelector->setValue(0);
+    hairColorSelector->setValue(0);
     shirtSelector->setValue(0);
     pantsSelector->setValue(0);
     hatSelector->setValue(0);
@@ -239,6 +247,13 @@ void CharacterCreationScreen::confirm() {
     }
 
     nameInput->setErrorState(false);
+
+    if (config.shirtIndex <= 0 || config.pantsIndex <= 0) {
+        QMessageBox::warning(this, QStringLiteral("Stardew Valley"),
+                             QStringLiteral("Elegí camisa y pantalón antes de continuar."));
+        return;
+    }
+
     emit characterCreated(config, maxPlayersInput->value(), multiplayerCheck->isChecked(),
                           mapSelector->currentText());
 }

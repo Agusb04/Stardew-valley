@@ -16,6 +16,7 @@ ServerConnection::ServerConnection(const std::string& host, const std::string& s
 }
 
 void ServerConnection::listGames() { client.listGames(); }
+void ServerConnection::listSavedGames() { client.listSavedGames(); }
 
 void ServerConnection::convertToMultiplayer() { client.convertToMultiplayer(); }
 

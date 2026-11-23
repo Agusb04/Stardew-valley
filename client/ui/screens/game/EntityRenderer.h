@@ -11,6 +11,7 @@
 #include "common/constants/model/EntityType.h"
 #include "common/snapshots/EntityDTO.h"
 #include "common/snapshots/GroundItemDTO.h"
+
 class EntityRenderer {
 public:
     bool load(SDL2pp::Renderer& renderer);
@@ -19,11 +20,12 @@ public:
     void shutdown();
 
 private:
-    SDL2pp::Texture* entityTexture(EntityType type, uint8_t subType, uint8_t state);
-    QImage loadEntityImage(EntityType type, uint8_t subType, uint8_t state);
+    QImage entityImage(EntityType type, uint8_t subType, uint8_t state) const;
+    QImage groundImage(const GroundItemDTO& item) const;
+    SDL2pp::Texture* texture(uint64_t key, const QImage& image);
 
     SDL2pp::Renderer* renderer_ = nullptr;
     TextureCache cache_;
 };
 
-#endif
+#endif  // ENTITY_RENDERER_H

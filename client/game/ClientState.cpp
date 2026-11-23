@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <vector>
 
 void ClientState::apply(const Snapshot& s) {
     if (hasSnapshot_ && s.tickId <= snapshot_.tickId) {
@@ -15,9 +16,16 @@ void ClientState::reset() {
     snapshot_ = Snapshot{};
     hasSnapshot_ = false;
     ownPlayerId_.reset();
+    alerts_.clear();
 }
 
 void ClientState::setOwnPlayerId(std::optional<uint16_t> id) { ownPlayerId_ = id; }
+
+void ClientState::applyNotifications(const std::vector<Notification>& notifications) {
+    alerts_ = notifications;
+}
+
+const std::vector<Notification>& ClientState::alerts() const { return alerts_; }
 
 const Snapshot& ClientState::current() const { return snapshot_; }
 

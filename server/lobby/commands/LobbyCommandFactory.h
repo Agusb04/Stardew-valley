@@ -12,6 +12,7 @@ class LobbyCommandFactory: public CommandFactoryBase<LobbyCommand, LobbyOperatio
     static std::unique_ptr<LobbyCommand> createCreateGameCommand(uint16_t clientId,
                                                                  Protocol& protocol);
     static std::unique_ptr<LobbyCommand> createListGamesCommand(uint16_t clientId, Protocol&);
+    static std::unique_ptr<LobbyCommand> createListSavedGamesCommand(uint16_t clientId, Protocol&);
     static std::unique_ptr<LobbyCommand> createConvertToMultiplayerCommand(uint16_t clientId,
                                                                            Protocol&);
     static std::unique_ptr<LobbyCommand> createQuitGameCommand(uint16_t clientId, Protocol&);

@@ -12,6 +12,7 @@
 #include "createGame/CreateGameCommand.h"
 #include "joinGame/JoinGameCommand.h"
 #include "listGames/ListGamesCommand.h"
+#include "listSavedGames/ListSavedGamesCommand.h"
 #include "quitGame/QuitGameCommand.h"
 #include "server/network/NetworkLimits.h"
 
@@ -87,6 +88,7 @@ CharacterAppearance receiveAppearance(Protocol& protocol) {
     CharacterAppearance appearance;
     appearance.skinIndex = protocol.receiveByte();
     appearance.hairIndex = protocol.receiveByte();
+    appearance.hairColorIndex = protocol.receiveByte();
     appearance.shirtIndex = protocol.receiveByte();
     appearance.pantsIndex = protocol.receiveByte();
     appearance.hatIndex = protocol.receiveByte();
@@ -99,6 +101,7 @@ LobbyCommandFactory::LobbyCommandFactory() {
     commands[LobbyOperation::JOIN_GAME] = &LobbyCommandFactory::createJoinGameCommand;
     commands[LobbyOperation::CREATE_GAME] = &LobbyCommandFactory::createCreateGameCommand;
     commands[LobbyOperation::LIST_GAMES] = &LobbyCommandFactory::createListGamesCommand;
+    commands[LobbyOperation::LIST_SAVED_GAMES] = &LobbyCommandFactory::createListSavedGamesCommand;
     commands[LobbyOperation::CONVERT_TO_MULTIPLAYER] =
             &LobbyCommandFactory::createConvertToMultiplayerCommand;
     commands[LobbyOperation::QUIT_GAME] = &LobbyCommandFactory::createQuitGameCommand;
@@ -128,6 +131,11 @@ std::unique_ptr<LobbyCommand> LobbyCommandFactory::createCreateGameCommand(uint1
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createListGamesCommand(uint16_t clientId,
                                                                           Protocol&) {
     return std::make_unique<ListGamesCommand>(clientId);
+}
+
+std::unique_ptr<LobbyCommand> LobbyCommandFactory::createListSavedGamesCommand(uint16_t clientId,
+                                                                               Protocol&) {
+    return std::make_unique<ListSavedGamesCommand>(clientId);
 }
 
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createConvertToMultiplayerCommand(

@@ -94,6 +94,7 @@ public:
     GameResultCode quitGame(uint16_t clientId);
 
     std::vector<GameInfo> getListGames() const;
+    std::vector<SavedGameInfo> getSavedGames() const;
 
     std::shared_ptr<GameLoop> getGameLoop(uint16_t gameId);
     std::shared_ptr<GameLoop> getGameForPlayer(uint16_t clientId);

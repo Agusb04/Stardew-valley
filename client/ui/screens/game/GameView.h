@@ -11,6 +11,7 @@
 
 #include "Camera.h"
 #include "EntityRenderer.h"
+#include "HudSprite.h"
 #include "MapRenderer.h"
 #include "PlayerRenderer.h"
 #include "client/game/ClientState.h"
@@ -44,9 +45,11 @@ public:
     void start();
     void stop();
     void bindState(const ClientState& state);
+    void setLocalMovement(bool moving, bool running);
 
     // Devuelve el PointOfInterest de un marcador NPC en la celda, si hay uno.
     std::optional<uint8_t> npcPoiAt(uint16_t x, uint16_t y) const;
+    std::shared_ptr<const WorldMap> world() const { return world_; }
 
     // Olvida la partida anterior (snapshots, mapa y jugador propio).
     void reset();
@@ -80,12 +83,19 @@ private:
     std::unique_ptr<SDL2pp::SDL> sdl_;
     std::unique_ptr<SDL2pp::Window> window_;
     std::unique_ptr<SDL2pp::Renderer> renderer_;
+    std::unique_ptr<SDL2pp::Texture> alertTexture_;
 
     // Sub-renderers
     Camera camera_;
+    float cameraSmoothX_ = 0.0F;
+    float cameraSmoothY_ = 0.0F;
+    bool cameraSmoothInit_ = false;
+    bool localMoving_ = false;
+    bool localRunning_ = false;
     MapRenderer mapRenderer_;
     PlayerRenderer playerRenderer_;
     EntityRenderer entityRenderer_;
+    HudSprite hud_;
 
     // Qt
     QTimer* renderTimer_ = nullptr;

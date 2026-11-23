@@ -23,6 +23,7 @@
 
 #include "Camera.h"
 #include "SDL2pp/SDL2pp.hh"
+#include "TextureCache.h"
 #include "common/map/MapSerializer.h"
 
 namespace {
@@ -88,6 +89,10 @@ bool GameView::initializeSdl() {
             emit errorOccurred("No se pudo inicializar PlayerRenderer");
         if (!entityRenderer_.load(*renderer_))
             emit errorOccurred("No se pudo inicializar EntityRenderer");
+        const QImage alert = QImage("assets/Misc/expression_alerted.png")
+                                     .scaled(16, 16, Qt::KeepAspectRatio, Qt::FastTransformation);
+        alertTexture_ = textureFromImage(*renderer_, alert);
+        hud_.load(*renderer_);
     } catch (const SDL2pp::Exception& e) {
         emit errorOccurred(QString("SDL: %1 (%2)")
                                    .arg(QString::fromStdString(e.GetSDLFunction()),
@@ -225,11 +230,22 @@ void GameView::renderFrame() {
                         world_->findZone(static_cast<MapZone>(own->zone), own->dungeonLevel) :
                         nullptr;
         if (own) {
-            if (currentZone != nullptr) {
-                camera_.clampTo(static_cast<float>(own->x), static_cast<float>(own->y) + 0.5f,
-                                currentZone->width, currentZone->height, viewport.x, viewport.y);
+            const float targetX = static_cast<float>(own->x);
+            const float targetY = static_cast<float>(own->y) + 0.5f;
+            if (!cameraSmoothInit_) {
+                cameraSmoothX_ = targetX;
+                cameraSmoothY_ = targetY;
+                cameraSmoothInit_ = true;
             } else {
-                camera_.centerOn(static_cast<float>(own->x), static_cast<float>(own->y) + 0.5f);
+                constexpr float CAMERA_SMOOTHING = 0.25F;
+                cameraSmoothX_ += (targetX - cameraSmoothX_) * CAMERA_SMOOTHING;
+                cameraSmoothY_ += (targetY - cameraSmoothY_) * CAMERA_SMOOTHING;
+            }
+            if (currentZone != nullptr) {
+                camera_.clampTo(cameraSmoothX_, cameraSmoothY_, currentZone->width,
+                                currentZone->height, viewport.x, viewport.y);
+            } else {
+                camera_.centerOn(cameraSmoothX_, cameraSmoothY_);
             }
         }
 
@@ -281,9 +297,40 @@ void GameView::renderFrame() {
             if (d.kind == 2)
                 visibleItems.push_back(*static_cast<const GroundItemDTO*>(d.ptr));
         }
+        uint16_t heldItemId = 0;
+        if (own != nullptr) {
+            const ItemDTO* held = state_->itemInSlot(own->selectedSlot);
+            if (held != nullptr) {
+                heldItemId = held->itemId;
+            }
+        }
         playerRenderer_.render(*renderer_, camera_, viewport, visiblePlayers,
-                               own ? std::optional<uint16_t>{own->id} : std::nullopt);
+                               own ? std::optional<uint16_t>{own->id} : std::nullopt, heldItemId,
+                               state_->current().tickId, localMoving_, localRunning_);
         entityRenderer_.render(*renderer_, camera_, viewport, visibleEntities, visibleItems);
+
+        if (alertTexture_ != nullptr && own != nullptr) {
+            for (const Notification& alert: state_->alerts()) {
+                if (alert.zone != static_cast<MapZone>(own->zone) ||
+                    alert.dungeonLevel != own->dungeonLevel) {
+                    continue;
+                }
+                const int x = camera_.toScreenX(alert.position.x, viewport.x);
+                const int y = camera_.toScreenY(alert.position.y, viewport.y);
+                renderer_->Copy(*alertTexture_, SDL2pp::NullOpt,
+                                SDL2pp::Rect(x - 8, y - 24, 16, 16));
+            }
+        }
+
+        if (own != nullptr) {
+            SDL2pp::Texture* hud = hud_.get(state_->current().dayNumber, state_->current().hour,
+                                            state_->current().minute, own->gold);
+            if (hud != nullptr) {
+                renderer_->Copy(*hud, SDL2pp::NullOpt,
+                                SDL2pp::Rect(viewport.x - HudSprite::WIDTH, 4, HudSprite::WIDTH,
+                                             HudSprite::HEIGHT));
+            }
+        }
 
         renderer_->Present();
     } catch (const SDL2pp::Exception& e) {
@@ -310,9 +357,17 @@ void GameView::loadMap(const std::string& mapId) {
 }
 void GameView::bindState(const ClientState& state) { state_ = &state; }
 
+void GameView::setLocalMovement(bool moving, bool running) {
+    localMoving_ = moving;
+    localRunning_ = running;
+}
+
 void GameView::reset() {
     mapId_.clear();
     world_.reset();
+    cameraSmoothInit_ = false;
+    localMoving_ = false;
+    localRunning_ = false;
     hoveredTile_.reset();
     mapRenderer_.setWorld(nullptr);
 }
@@ -323,6 +378,8 @@ void GameView::shutdownSdl() {
     mapRenderer_.shutdown();
     playerRenderer_.shutdown();
     entityRenderer_.shutdown();
+    alertTexture_.reset();
+    hud_.shutdown();
     renderer_.reset();
     window_.reset();
     sdl_.reset();

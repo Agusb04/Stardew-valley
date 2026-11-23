@@ -10,6 +10,7 @@ target_sources(taller_tests
     ../server/lobby/commands/createGame/CreateGameCommand.cpp
     ../server/lobby/commands/joinGame/JoinGameCommand.cpp
     ../server/lobby/commands/listGames/ListGamesCommand.cpp
+    ../server/lobby/commands/listSavedGames/ListSavedGamesCommand.cpp
     ../server/lobby/commands/quitGame/QuitGameCommand.cpp
     ../server/network/acceptor_thread.cpp
     ../server/network/ClientConnection.cpp

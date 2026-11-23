@@ -44,6 +44,7 @@ public:
     NetworkClient& operator=(const NetworkClient&) = delete;
 
     void listGames();
+    void listSavedGames();
     void convertToMultiplayer();
     void quitGame();
     void createGame(const std::string& gameName, const std::string& playerName, uint8_t maxPlayers,

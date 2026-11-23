@@ -62,6 +62,7 @@ private:
     SpriteButton* confirmButton = nullptr;
 
     ValueSelectorWidget* hairSelector = nullptr;
+    ValueSelectorWidget* hairColorSelector = nullptr;
     ValueSelectorWidget* shirtSelector = nullptr;
     ValueSelectorWidget* pantsSelector = nullptr;
     ValueSelectorWidget* hatSelector = nullptr;

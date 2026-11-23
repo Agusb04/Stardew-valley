@@ -1,9 +1,40 @@
 #include "CharacterRenderer.h"
 
+#include <QColor>
 #include <QImage>
 #include <QPainter>
+#include <algorithm>
+#include <array>
 
 #include "common/constants/ui/SpritesSizes.h"
+#include "server/model/items/ItemId.h"
+
+namespace {
+
+constexpr std::array<const char*, 8> HAIR_COLORS = {"#5b3a22", "#c79a3b", "#2a2222", "#9b3b22",
+                                                    "#3b5ea8", "#3c8a4a", "#b0528a", "#b9b9b9"};
+
+// Recolora el peinado manteniendo el sombreado original (se escala la luminancia).
+QPixmap tintHair(const QPixmap& hair, int colorIndex) {
+    QImage image = hair.toImage().convertToFormat(QImage::Format_ARGB32);
+    const QColor base(HAIR_COLORS[static_cast<std::size_t>(colorIndex) % HAIR_COLORS.size()]);
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor pixel = image.pixelColor(x, y);
+            if (pixel.alpha() == 0) {
+                continue;
+            }
+            // Multiplicar canal por canal conserva el sombreado del sprite original.
+            image.setPixelColor(
+                    x, y,
+                    QColor(pixel.red() * base.red() / 255, pixel.green() * base.green() / 255,
+                           pixel.blue() * base.blue() / 255, pixel.alpha()));
+        }
+    }
+    return QPixmap::fromImage(image);
+}
+
+}  // namespace
 
 CharacterRenderer::CharacterRenderer():
         bodySheet(loadTransparentPixmap(BODY_SHEET_PATH)),
@@ -21,24 +52,27 @@ QPixmap CharacterRenderer::loadTransparentPixmap(const QString& path) {
     return QPixmap::fromImage(image.convertToFormat(QImage::Format_ARGB32_Premultiplied));
 }
 
-QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction direction) const {
+QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction direction, int frame,
+                                   uint16_t heldItemId) const {
     QPixmap result(FRAME_WIDTH, FRAME_HEIGHT);
     result.fill(Qt::transparent);
 
     QPainter painter(&result);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
 
-    drawBody(painter, direction);
-    drawPants(painter, config, direction);
+    drawBody(painter, direction, frame);
+    drawPants(painter, config, direction, frame);
+    drawArms(painter, direction, frame);
     drawShirt(painter, config, direction);
     drawHair(painter, config, direction);
     drawHat(painter, config, direction);
     drawAccessory(painter, config, direction);
+    drawHeldItem(painter, heldItemId, direction, frame);
 
     return result;
 }
 
-void CharacterRenderer::drawBody(QPainter& painter, Direction direction) const {
+void CharacterRenderer::drawBody(QPainter& painter, Direction direction, int frame) const {
     if (bodySheet.isNull())
         return;
 
@@ -54,16 +88,23 @@ void CharacterRenderer::drawBody(QPainter& painter, Direction direction) const {
         painter.translate(FRAME_WIDTH, 0);
         painter.scale(-1, 1);
     }
-    painter.drawPixmap(BODY_OFFSET_X, BODY_OFFSET_Y, bodySheet, 0, y, FRAME_WIDTH, FRAME_HEIGHT);
+    // Mitad superior fija (cara estable) y mitad inferior con el frame de caminata.
+    painter.drawPixmap(BODY_OFFSET_X, BODY_OFFSET_Y, bodySheet, 0, y, FRAME_WIDTH,
+                       FRAME_HEIGHT / 2);
+    const int legX = std::min(frame * FRAME_WIDTH, bodySheet.width() - FRAME_WIDTH);
+    painter.drawPixmap(BODY_OFFSET_X, BODY_OFFSET_Y + FRAME_HEIGHT / 2, bodySheet, legX,
+                       y + FRAME_HEIGHT / 2, FRAME_WIDTH, FRAME_HEIGHT / 2);
     painter.restore();
 }
 
 void CharacterRenderer::drawPants(QPainter& painter, const CharacterConfig& config,
-                                  Direction direction) const {
-    if (pantsSheet.isNull() || config.pantsIndex <= 0)
+                                  Direction direction, int frame) const {
+    if (pantsSheet.isNull())
         return;
 
-    const int style = (config.pantsIndex - 1) % PANTS_STYLES;
+    // Sin pantalón elegido se dibuja la "ropa interior" (primer estilo del sheet),
+    // para que el personaje nunca aparezca con el cuerpo desnudo.
+    const int style = config.pantsIndex <= 0 ? 0 : (config.pantsIndex - 1) % PANTS_STYLES;
     const int x = (style % PANTS_STYLES_PER_ROW) * PANTS_STYLE_WIDTH;
 
     int y = (style / PANTS_STYLES_PER_ROW) * PANTS_STYLE_HEIGHT;
@@ -78,7 +119,9 @@ void CharacterRenderer::drawPants(QPainter& painter, const CharacterConfig& conf
         painter.translate(FRAME_WIDTH, 0);
         painter.scale(-1, 1);
     }
-    painter.drawPixmap(PANTS_OFFSET_X, PANTS_OFFSET_Y, pantsSheet, x, y, PANTS_FRAME_WIDTH,
+    const int srcX =
+            std::min(x + frame * PANTS_FRAME_WIDTH, pantsSheet.width() - PANTS_FRAME_WIDTH);
+    painter.drawPixmap(PANTS_OFFSET_X, PANTS_OFFSET_Y, pantsSheet, srcX, y, PANTS_FRAME_WIDTH,
                        PANTS_FRAME_HEIGHT);
     painter.restore();
 }
@@ -172,8 +215,10 @@ void CharacterRenderer::drawHair(QPainter& painter, const CharacterConfig& confi
     }
 
     // Se suma 'hatOffsetY' a la posición Y en pantalla
-    painter.drawPixmap(HAIR_OFFSET_X, HAIR_OFFSET_Y + hatOffsetY, hairSheet, col * HAIR_W,
-                       row * HAIR_H, HAIR_W, HAIR_H);
+    const QPixmap hairTile = hairSheet.copy(col * HAIR_W, row * HAIR_H, HAIR_W, HAIR_H);
+    const QPixmap tinted =
+            config.hairColorIndex > 0 ? tintHair(hairTile, config.hairColorIndex) : hairTile;
+    painter.drawPixmap(HAIR_OFFSET_X, HAIR_OFFSET_Y + hatOffsetY, tinted);
     painter.restore();
 }
 
@@ -247,4 +292,63 @@ void CharacterRenderer::drawAccessory(QPainter& painter, const CharacterConfig& 
     painter.drawPixmap(ACCESSORY_OFFSET_X, ACCESSORY_OFFSET_Y, accessorySheet, srcX, srcY,
                        ACCESSORY_W, ACCESSORY_H);
     painter.restore();
+}
+
+void CharacterRenderer::drawArms(QPainter& painter, Direction direction, int frame) const {
+    if (bodySheet.isNull()) {
+        return;
+    }
+
+    int y = BODY_FRONT_OFFSET_Y;
+    if (direction == Direction::LEFT || direction == Direction::RIGHT) {
+        y = BODY_SIDE_OFFSET_Y;
+    } else if (direction == Direction::UP) {
+        y = BODY_BACK_OFFSET_Y;
+    }
+
+    const int srcX = 104 + (frame % 2) * 16;
+
+    painter.save();
+    if (direction == Direction::LEFT) {
+        painter.translate(FRAME_WIDTH, 0);
+        painter.scale(-1, 1);
+    }
+    painter.drawPixmap(0, 0, bodySheet, srcX, y, FRAME_WIDTH, FRAME_HEIGHT);
+    painter.restore();
+}
+
+void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Direction direction,
+                                     int frame) const {
+    if (itemId == 0 || direction == Direction::UP) {
+        return;
+    }
+
+    const char* path = nullptr;
+    switch (static_cast<ItemId>(itemId)) {
+        case ItemId::PICKAXE:
+            path = "assets/Misc/pickaxe.png";
+            break;
+        case ItemId::SHOVEL:
+            path = "assets/Misc/shovel.png";
+            break;
+        case ItemId::SWORD:
+            path = "assets/Misc/sword.png";
+            break;
+        case ItemId::WATERING_CAN:
+            path = "assets/Misc/basket.png";
+            break;
+        default:
+            return;
+    }
+
+    const QPixmap icon(path);
+    if (icon.isNull()) {
+        return;
+    }
+    // Herramientas pequeñas (9x9) centradas en la mano del frame del cuerpo.
+    const QPixmap small = icon.scaled(9, 9, Qt::KeepAspectRatio, Qt::FastTransformation);
+    const bool side = direction == Direction::LEFT || direction == Direction::RIGHT;
+    const int x = (side ? 6 : 5) + (frame % 2);
+    const int y = (side ? 13 : 15) + (frame % 2);
+    painter.drawPixmap(x, y, small);
 }

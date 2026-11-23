@@ -14,6 +14,7 @@
 
 class QStackedWidget;
 class LobbyScreen;
+class ResumeGameScreen;
 class InGameScreen;
 class SettingsScreen;
 
@@ -33,6 +34,7 @@ private slots:
     void onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
                             const QString& mapId);
     void onJoinRequested(const QString& inviteCode, const QString& playerName);
+    void onResumeRequested(const QString& inviteCode, const QString& playerName);
     void onLobbyResponse(const LobbyResponseMsg& response);
     void onSnapshotReceived(const Snapshot& snapshot);
     void onConnectionLost(const QString& reason);
@@ -48,6 +50,7 @@ private:
     QStackedWidget* stackedWidget;
     QMap<ScreenType, BaseScreen*> screens;
     LobbyScreen* lobbyScreen = nullptr;
+    ResumeGameScreen* resumeScreen = nullptr;
     InGameScreen* inGameScreen = nullptr;
     SettingsScreen* settingsScreen = nullptr;
     CharacterCreationScreen* characterScreen = nullptr;

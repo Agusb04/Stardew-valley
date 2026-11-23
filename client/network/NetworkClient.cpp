@@ -111,6 +111,9 @@ void NetworkClient::send(Request request) {
 void NetworkClient::listGames() {
     send([](ClientProtocol& protocol) { protocol.sendListGames(); });
 }
+void NetworkClient::listSavedGames() {
+    send([](ClientProtocol& protocol) { protocol.sendListSavedGames(); });
+}
 
 void NetworkClient::convertToMultiplayer() {
     send([](ClientProtocol& protocol) { protocol.sendConvertToMultiplayer(); });

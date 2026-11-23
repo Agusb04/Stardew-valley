@@ -13,6 +13,8 @@ inline constexpr const char* SETTINGS_BUTTON = "assets/Menu/SettingsButton.png";
 inline constexpr const char* SETTINGS_LOGIC_BUTTONS = "assets/Menu/SettingsLogicButtons.png";
 inline constexpr const char* LOGO = "assets/Menu/Logo.png";
 inline constexpr const char* PLAIN_TEXT_INPUT = "assets/Menu/PlainText.png";
+inline constexpr const char* MAIL_BACKGROUND = "assets/Menu/mail.png";
+inline constexpr const char* SAVED_GAMES_ICON = "assets/Menu/special_orders.png";
 
 }  // namespace UIPaths
 

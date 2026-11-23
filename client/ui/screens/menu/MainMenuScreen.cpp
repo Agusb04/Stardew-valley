@@ -32,10 +32,11 @@ MainMenuScreen::MainMenuScreen(QWidget* parent): BaseScreen(parent) {
     QPixmap mainButtonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
     QPixmap settingsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::SETTINGS_BUTTON);
 
-    SpriteUtils::ButtonStateRects newGameRects = SpriteUtils::getGrid3x4Rects(mainButtonsSheet, 0);
-    SpriteUtils::ButtonStateRects lobbyRects = SpriteUtils::getGrid3x4Rects(mainButtonsSheet, 1);
-    SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getGrid3x4Rects(mainButtonsSheet, 2);
-    SpriteUtils::ButtonStateRects editorRects = SpriteUtils::getGrid3x4Rects(mainButtonsSheet, 3);
+    SpriteUtils::ButtonStateRects newGameRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 0);
+    SpriteUtils::ButtonStateRects lobbyRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 1);
+    SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 2);
+    SpriteUtils::ButtonStateRects editorRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 3);
+    SpriteUtils::ButtonStateRects resumeRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 4);
 
     SpriteUtils::ButtonStateRects settingsRects = SpriteUtils::getGrid2x2Rects(settingsSheet);
 
@@ -47,6 +48,8 @@ MainMenuScreen::MainMenuScreen(QWidget* parent): BaseScreen(parent) {
                                    lobbyRects.pressed, lobbyRects.disabled, this);
     editorButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, editorRects.normal, editorRects.hover,
                                     editorRects.pressed, editorRects.disabled, this);
+    resumeButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, resumeRects.normal, resumeRects.hover,
+                                    resumeRects.pressed, resumeRects.disabled, this);
     exitButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, exitRects.normal, exitRects.hover,
                                   exitRects.pressed, exitRects.disabled, this);
 
@@ -67,6 +70,7 @@ MainMenuScreen::MainMenuScreen(QWidget* parent): BaseScreen(parent) {
     configureBtn(newGameButton);
     configureBtn(lobbyButton);
     configureBtn(editorButton);
+    configureBtn(resumeButton);
     configureBtn(exitButton);
 
     settingsButton->setFixedSize(56, 56);
@@ -79,6 +83,7 @@ MainMenuScreen::MainMenuScreen(QWidget* parent): BaseScreen(parent) {
     mainLayout->addWidget(newGameButton, 0, Qt::AlignCenter);
     mainLayout->addWidget(lobbyButton, 0, Qt::AlignCenter);
     mainLayout->addWidget(editorButton, 0, Qt::AlignCenter);
+    mainLayout->addWidget(resumeButton, 0, Qt::AlignCenter);
     mainLayout->addWidget(exitButton, 0, Qt::AlignCenter);
 
     mainLayout->addStretch(2);
@@ -94,6 +99,7 @@ MainMenuScreen::MainMenuScreen(QWidget* parent): BaseScreen(parent) {
     connect(newGameButton, &QPushButton::clicked, this, &MainMenuScreen::newGame);
     connect(lobbyButton, &QPushButton::clicked, this, &MainMenuScreen::showLobby);
     connect(editorButton, &QPushButton::clicked, this, &MainMenuScreen::openEditor);
+    connect(resumeButton, &QPushButton::clicked, this, &MainMenuScreen::resumeGame);
     connect(exitButton, &QPushButton::clicked, this, &MainMenuScreen::exitApp);
     connect(settingsButton, &QPushButton::clicked, this, &MainMenuScreen::showSettings);
 }
@@ -101,6 +107,8 @@ MainMenuScreen::MainMenuScreen(QWidget* parent): BaseScreen(parent) {
 void MainMenuScreen::newGame() { emit requestScreenChange(ScreenType::CreateGame); }
 
 void MainMenuScreen::showLobby() { emit requestScreenChange(ScreenType::Lobby); }
+
+void MainMenuScreen::resumeGame() { emit requestScreenChange(ScreenType::ResumeGame); }
 
 void MainMenuScreen::openEditor() {
     // emit requestScreenChange(ScreenType::Editor);

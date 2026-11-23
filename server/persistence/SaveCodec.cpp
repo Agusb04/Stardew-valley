@@ -174,6 +174,7 @@ toml::table encodePlayer(const PlayerSave& player) {
     put(table, "gold", player.gold);
     put(table, "skin", player.skinIndex);
     put(table, "hair", player.hairIndex);
+    put(table, "hair_color", player.hairColorIndex);
     put(table, "shirt", player.shirtIndex);
     put(table, "pants", player.pantsIndex);
     put(table, "hat", player.hatIndex);
@@ -207,6 +208,10 @@ PlayerSave decodePlayer(const toml::table& table) {
     player.gold = requireInt<uint32_t>(table, "gold", context);
     player.skinIndex = requireInt<uint8_t>(table, "skin", context);
     player.hairIndex = requireInt<uint8_t>(table, "hair", context);
+    // Los guardados anteriores al color de pelo no tienen la clave: default 0.
+    player.hairColorIndex = table.get("hair_color") != nullptr ?
+                                    requireInt<uint8_t>(table, "hair_color", context) :
+                                    0;
     player.shirtIndex = requireInt<uint8_t>(table, "shirt", context);
     player.pantsIndex = requireInt<uint8_t>(table, "pants", context);
     player.hatIndex = requireInt<uint8_t>(table, "hat", context);
