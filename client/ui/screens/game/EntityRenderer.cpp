@@ -1,7 +1,9 @@
 #include "EntityRenderer.h"
 
 #include <QImage>
+#include <QString>
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -12,6 +14,7 @@
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/MineralType.h"
+#include "common/constants/model/QualityLevel.h"
 #include "common/snapshots/PositionScale.h"
 #include "server/constants/model/CropState.h"
 #include "server/model/items/ItemId.h"
@@ -24,11 +27,13 @@ constexpr const char* COW_IMAGE = "assets/Farm/Animals/Female Cow Brown.png";
 constexpr const char* CHICKEN_IMAGE = "assets/Farm/Animals/Chicken Red.png";
 constexpr const char* MILK_IMAGE = "assets/Farm/Animals/milk.png";
 constexpr const char* EGG_IMAGE = "assets/Farm/Animals/egg.png";
-constexpr const char* SKELETON_IDLE =
-        "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_idle.png";
-constexpr const char* ORC_IDLE = "assets/Caverns/Enemies/Orcs/Orc_Idle.png";
-constexpr const char* VAMPIRE_IDLE = "assets/Caverns/Enemies/Vampire/enemies-vampire_idle.png";
-constexpr const char* SKULL_IDLE = "assets/Caverns/Enemies/Skull/Idle/v1/skull_v1_1.png";
+constexpr const char* SKELETON_WALK =
+        "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_movement.png";
+constexpr const char* ORC_WALK = "assets/Caverns/Enemies/Orcs/Orc_Walk.png";
+constexpr const char* VAMPIRE_WALK = "assets/Caverns/Enemies/Vampire/enemies-vampire_movement.png";
+constexpr const char* SKULL_IDLE_PATTERN = "assets/Caverns/Enemies/Skull/Idle/v1/skull_v1_%1.png";
+constexpr float ENEMY_FRAME_SECONDS = 0.12F;
+constexpr int ENEMY_FRAME_SLOTS = 10;  // módulo acotado para que la cache no crezca sin límite
 constexpr const char* CHEST_IMAGE = "assets/Caverns/items and trap_animation/chest/chest_1.png";
 
 constexpr int CROP_FRAME_W = 16;
@@ -120,7 +125,48 @@ SDL2pp::Texture* EntityRenderer::texture(uint64_t key, const QImage& image) {
     return cache_.get(key, [&]() { return textureFromImage(*renderer_, image); });
 }
 
-QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t state) const {
+const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType) {
+    const auto cached = enemyFrames_.find(subType);
+    if (cached != enemyFrames_.end()) {
+        return cached->second;
+    }
+
+    std::vector<QImage> frames;
+    switch (static_cast<EnemyType>(subType)) {
+        case EnemyType::ORC: {
+            const QImage sheet = loadImage(ORC_WALK);  // 8 celdas de 100x100
+            for (int i = 0; i < 8; ++i) {
+                frames.push_back(crop(sheet, i * 100 + 32, 25, 32, 50));
+            }
+            break;
+        }
+        case EnemyType::SKELETON: {
+            const QImage sheet = loadImage(SKELETON_WALK);  // 10 celdas de 32x32
+            for (int i = 0; i < 10; ++i) {
+                frames.push_back(crop(sheet, i * 32 + 8, 0, 16, 32));
+            }
+            break;
+        }
+        case EnemyType::VAMPIRE_MALE:
+        case EnemyType::VAMPIRE_FEMALE: {
+            const QImage sheet = loadImage(VAMPIRE_WALK);  // 8 celdas de 32x32
+            for (int i = 0; i < 8; ++i) {
+                frames.push_back(crop(sheet, i * 32 + 4, 0, 16, 32));
+            }
+            break;
+        }
+        case EnemyType::SKULL_BLUE_FLAME:
+        case EnemyType::SKULL_GREEN_FLAME:
+            for (int i = 1; i <= 4; ++i) {
+                frames.push_back(
+                        loadImage(QString(SKULL_IDLE_PATTERN).arg(i).toUtf8().constData()));
+            }
+            break;
+    }
+    return enemyFrames_.emplace(subType, std::move(frames)).first->second;
+}
+
+QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t state, int frame) {
     const QImage crops = loadImage(CROPS_SHEET);
     switch (type) {
         case EntityType::CROP: {
@@ -135,20 +181,14 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             return crop(ore, 3 * ORE_FRAME_W, oreRow(subType) * ORE_FRAME_H, ORE_FRAME_W,
                         ORE_FRAME_H);
         }
-        case EntityType::ENEMY:
-            switch (static_cast<EnemyType>(subType)) {
-                case EnemyType::ORC:
-                    return crop(loadImage(ORC_IDLE), 32, 25, 32, 50);
-                case EnemyType::VAMPIRE_MALE:
-                case EnemyType::VAMPIRE_FEMALE:
-                    return crop(loadImage(VAMPIRE_IDLE), 0, 0, 16, 32);
-                case EnemyType::SKULL_BLUE_FLAME:
-                case EnemyType::SKULL_GREEN_FLAME:
-                    return loadImage(SKULL_IDLE);
-                case EnemyType::SKELETON:
-                default:
-                    return crop(loadImage(SKELETON_IDLE), 0, 0, 16, 32);
+        case EntityType::ENEMY: {
+            const std::vector<QImage>& frames = enemyFrames(subType);
+            if (frames.empty()) {
+                return QImage();
             }
+            const std::size_t index = static_cast<std::size_t>(std::max(0, frame)) % frames.size();
+            return frames[index];
+        }
         case EntityType::CHEST:
             return loadImage(CHEST_IMAGE);
         case EntityType::DECORATION:
@@ -206,11 +246,19 @@ QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
 void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
                             const SDL2pp::Point& viewport, const std::vector<EntityDTO>& entities,
                             const std::vector<GroundItemDTO>& items) {
+    const float now =
+            std::chrono::duration<float>(std::chrono::steady_clock::now().time_since_epoch())
+                    .count();
     for (const auto& e: entities) {
         const EntityType type = static_cast<EntityType>(e.entityType);
-        const uint64_t key = (static_cast<uint64_t>(type) << 24) |
+        const int frame = type == EntityType::ENEMY ? static_cast<int>(now / ENEMY_FRAME_SECONDS) +
+                                                              static_cast<int>(e.id) :
+                                                      0;
+        const int cacheFrame = frame % ENEMY_FRAME_SLOTS;
+        const uint64_t key = (static_cast<uint64_t>(cacheFrame) << 40) |
+                             (static_cast<uint64_t>(type) << 24) |
                              (static_cast<uint64_t>(e.subType) << 16) | e.state;
-        SDL2pp::Texture* tex = texture(key, entityImage(type, e.subType, e.state));
+        SDL2pp::Texture* tex = texture(key, entityImage(type, e.subType, e.state, frame));
         if (tex == nullptr) {
             continue;
         }
@@ -243,9 +291,35 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         const int screenX = camera.toScreenX(PositionScale::toCells(item.x), viewport.x);
         const int screenY = camera.toScreenY(PositionScale::toCells(item.y), viewport.y);
         const int size = camera.tilePx;
-        renderer.Copy(*tex, SDL2pp::NullOpt,
-                      SDL2pp::Rect(screenX - size / 2, screenY - size + camera.tilePx, size, size));
+        const SDL2pp::Rect dst(screenX - size / 2, screenY - size + camera.tilePx, size, size);
+        renderer.Copy(*tex, SDL2pp::NullOpt, dst);
+
+        // Distintivo de calidad: plateado, dorado, violeta o contorno blanco (el nivel base no
+        // lleva marca). El mismo QualityLevel que usa el servidor para el precio.
+        switch (static_cast<QualityLevel>(item.item.quality)) {
+            case QualityLevel::GOOD:
+                renderer.SetDrawColor(SDL2pp::Color(200, 200, 205, 255));
+                break;
+            case QualityLevel::EXCELLENT:
+                renderer.SetDrawColor(SDL2pp::Color(235, 190, 60, 255));
+                break;
+            case QualityLevel::INCREDIBLE:
+                renderer.SetDrawColor(SDL2pp::Color(165, 90, 220, 255));
+                break;
+            case QualityLevel::PERFECT:
+                renderer.SetDrawColor(SDL2pp::Color(255, 255, 255, 255));
+                renderer.DrawRect(dst);
+                break;
+            case QualityLevel::BASE:
+            default:
+                continue;
+        }
+        const int badge = std::max(5, size / 8);
+        renderer.FillRect(SDL2pp::Rect(dst.x + dst.w - badge - 2, dst.y + 2, badge, badge));
     }
 }
 
-void EntityRenderer::shutdown() { cache_.clear(); }
+void EntityRenderer::shutdown() {
+    cache_.clear();
+    enemyFrames_.clear();
+}

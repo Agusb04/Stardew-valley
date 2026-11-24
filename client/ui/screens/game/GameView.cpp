@@ -338,7 +338,8 @@ void GameView::renderFrame() {
 
         if (own != nullptr) {
             SDL2pp::Texture* hud = hud_.get(state_->current().dayNumber, state_->current().hour,
-                                            state_->current().minute, own->gold);
+                                            state_->current().minute, own->gold, own->hp,
+                                            own->maxHp, own->energy, own->maxEnergy);
             if (hud != nullptr) {
                 renderer_->Copy(*hud, SDL2pp::NullOpt,
                                 SDL2pp::Rect(viewport.x - HudSprite::WIDTH, 4, HudSprite::WIDTH,

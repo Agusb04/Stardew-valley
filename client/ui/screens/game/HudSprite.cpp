@@ -13,7 +13,8 @@ namespace {
 constexpr int SCALE = 4;
 }
 
-QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold) {
+QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold, uint16_t hp,
+                      uint16_t maxHp, uint16_t energy, uint16_t maxEnergy) {
     QImage image(HudSprite::WIDTH, HudSprite::HEIGHT, QImage::Format_ARGB32);
     image.fill(Qt::transparent);
     QPainter painter(&image);
@@ -68,18 +69,44 @@ QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold)
         painter.drawText(QRect(32 + 2 * SCALE + i * 27 + 4, 184, 24, 44), Qt::AlignCenter,
                          goldText.mid(i, 1));
     }
+
+    const auto bar = [&painter](int y, const QString& label, uint16_t value, uint16_t maximum,
+                                const QColor& color) {
+        const QFont labelFont("Sans", 12, QFont::Bold);
+        painter.setFont(labelFont);
+        painter.setPen(QColor(255, 255, 255));
+        painter.drawText(QRect(8, y, 54, 20), Qt::AlignLeft | Qt::AlignVCenter, label);
+
+        const QRect track(64, y, 210, 20);
+        painter.fillRect(track, QColor(50, 42, 36));
+        const float ratio =
+                maximum > 0 ? std::clamp(static_cast<float>(value) / maximum, 0.0F, 1.0F) : 0.0F;
+        if (ratio > 0.0F) {
+            painter.fillRect(QRect(track.x(), track.y(), static_cast<int>(track.width() * ratio),
+                                   track.height()),
+                             color);
+        }
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRect(track);
+        painter.setPen(QColor(255, 255, 255));
+        painter.drawText(track, Qt::AlignCenter, QString("%1/%2").arg(value).arg(maximum));
+    };
+    bar(240, "VIDA", hp, maxHp, QColor(190, 55, 55));
+    bar(268, "ENERGIA", energy, maxEnergy, QColor(70, 165, 80));
+
     painter.end();
     return image;
 }
 
 void HudSprite::load(SDL2pp::Renderer& renderer) { renderer_ = &renderer; }
 
-SDL2pp::Texture* HudSprite::get(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold) {
-    const uint64_t key = static_cast<uint64_t>(day) | (static_cast<uint64_t>(hour) << 16) |
-                         (static_cast<uint64_t>(minute) << 24) |
-                         (static_cast<uint64_t>(gold) << 32);
+SDL2pp::Texture* HudSprite::get(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold,
+                                uint16_t hp, uint16_t maxHp, uint16_t energy, uint16_t maxEnergy) {
+    const Key key{day, hour, minute, gold, hp, maxHp, energy, maxEnergy};
     if (texture_ == nullptr || key_ != key) {
-        texture_ = textureFromImage(*renderer_, renderHudImage(day, hour, minute, gold));
+        texture_ = textureFromImage(
+                *renderer_, renderHudImage(day, hour, minute, gold, hp, maxHp, energy, maxEnergy));
         key_ = key;
     }
     return texture_.get();
@@ -88,5 +115,5 @@ SDL2pp::Texture* HudSprite::get(uint16_t day, uint8_t hour, uint8_t minute, uint
 void HudSprite::shutdown() {
     texture_.reset();
     renderer_ = nullptr;
-    key_ = 0;
+    key_ = Key{};
 }
