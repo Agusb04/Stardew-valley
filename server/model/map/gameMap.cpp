@@ -128,6 +128,32 @@ bool GameMap::isPositionWalkable(const MapPosition& pos) const {
     return isWalkableCell(*zone, cell.x, cell.y);
 }
 
+bool GameMap::isStepClear(const MapPosition& from, const Position& next) const {
+    const Zone* zone = world->findZone(from.zone, from.dungeonLevel);
+    if (zone == nullptr) {
+        return false;
+    }
+    const float dx = next.x - from.position.x;
+    const float dy = next.y - from.position.y;
+    const float length = std::hypot(dx, dy);
+    constexpr float MARGIN = 0.35F;
+    const Position probe = length > 0.001F ? Position{next.x + dx / length * MARGIN,
+                                                      next.y + dy / length * MARGIN} :
+                                             next;
+    const TileGrid::Index cell = TileGrid::toIndex(probe);
+    if (cell.x < 0 || cell.y < 0 || cell.x >= zone->width || cell.y >= zone->height) {
+        // El margen se sale de la zona: se permite llegar al borde y es resolveStep el que decide
+        // si se cruza a la zona vecina.
+        return true;
+    }
+    // Las puertas y escaleras viven en celdas bloqueadas: el margen no debe impedir llegar a
+    // ellas, si no el jugador nunca puede entrar o salir de una zona.
+    if (portalAt(*zone, cell.x, cell.y) != nullptr) {
+        return true;
+    }
+    return isWalkableCell(*zone, cell.x, cell.y);
+}
+
 std::optional<GameMap::Step> GameMap::resolveStep(const MapPosition& from,
                                                   const Position& next) const {
     const Zone* zone = world->findZone(from.zone, from.dungeonLevel);
@@ -151,7 +177,7 @@ std::optional<GameMap::Step> GameMap::resolveStep(const MapPosition& from,
             }
             return Step{*arrival, true};
         }
-        if (!isWalkableCell(*zone, cell.x, cell.y)) {
+        if (!isStepClear(from, next)) {
             return std::nullopt;
         }
         return Step{MapPosition{next, from.zone, from.dungeonLevel}, false};

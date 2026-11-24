@@ -1,6 +1,7 @@
 #include "server/model/gameWorld.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -105,7 +106,30 @@ bool GameWorld::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
 }
 
 bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy, bool running) {
-    return applyMove(id, playerService.movePlayerByCommand(id, dx, dy, running));
+    Player* player = playerService.getPlayer(id);
+    const MapPosition previous = player != nullptr ? player->getMapPosition() : MapPosition{};
+
+    const PlayerService::MoveResult result = playerService.movePlayerByCommand(id, dx, dy, running);
+    if (!result.moved || result.portal.has_value() || player == nullptr) {
+        return applyMove(id, result);
+    }
+
+    // Las rocas están en celdas caminables del mapa: sin este chequeo el jugador podía meterse
+    // dentro del sprite. Se pican desde la celda de al lado, así que bloquearlas no rompe la
+    // minería.
+    const MapPosition current = player->getMapPosition();
+    const float length = std::hypot(dx, dy);
+    const Position probe = length > 0.001F ? Position{current.position.x + dx / length * 0.5F,
+                                                      current.position.y + dy / length * 0.5F} :
+                                             current.position;
+    if (current.zone == MapZone::DUNGEON && current.dungeonLevel >= DUNGEON_MIN_LEVEL &&
+        current.dungeonLevel <= DUNGEON_MAX_LEVEL &&
+        dungeon.getLevel(current.dungeonLevel).findUnminedRockAt(probe) != nullptr) {
+        player->setMapPosition(previous);
+        gameMap.updatePlayerPosition(id, previous);
+        return false;
+    }
+    return applyMove(id, result);
 }
 
 bool GameWorld::faceDirection(uint16_t id, Direction direction) {

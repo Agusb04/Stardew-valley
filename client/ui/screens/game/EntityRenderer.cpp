@@ -193,8 +193,9 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             return loadImage(static_cast<AnimalType>(subType) == AnimalType::COW ? COW_IMAGE :
                                                                                    CHICKEN_IMAGE);
         case EntityType::ROCK: {
-            // El sheet tiene 4 columnas con el montón cada vez más gastado.
-            const int stage = std::min<int>(state, 3);
+            // Columnas 2 y 3 del sheet tienen un contorno blanco que parecía un borde agregado;
+            // solo se usan las dos primeras etapas del montón.
+            const int stage = state >= 2 ? 1 : 0;
             const QImage ore = loadImage(ORE_SHEET);
             return crop(ore, stage * ORE_FRAME_W, oreRow(subType) * ORE_FRAME_H, ORE_FRAME_W,
                         ORE_FRAME_H);
