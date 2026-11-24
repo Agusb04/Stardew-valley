@@ -235,9 +235,9 @@ void GameView::renderFrame() {
         renderer_->Clear();
 
         const PlayerDTO* own = state_->ownPlayer();
-        // Los renderers de jugadores y entidades anclan el sprite en el centro-abajo del punto
-        // (x, y), pero el mapa dibuja cada celda desde su esquina: por eso la cámara de los
-        // sprites va media celda más abajo, y la del mapa media celda más a la derecha.
+        // Los sprites se anclan por los pies en el borde inferior de su celda (SpriteAnchor).
+        // La cámara va media celda más abajo que la posición lógica para que ese borde quede en
+        // el centro de la pantalla; mapa, sprites y hover comparten la misma cámara en X.
         const Zone* currentZone =
                 (world_ && own) ?
                         world_->findZone(static_cast<MapZone>(own->zone), own->dungeonLevel) :
@@ -289,7 +289,7 @@ void GameView::renderFrame() {
                   [](const Drawable& a, const Drawable& b) { return a.y < b.y; });
 
         // Render
-        mapRenderer_.render(*renderer_, viewport, camera_.x + 0.5f, camera_.y,
+        mapRenderer_.render(*renderer_, viewport, camera_.x, camera_.y,
                             own ? static_cast<MapZone>(own->zone) : MapZone::FARM,
                             own ? own->dungeonLevel : 0);
 

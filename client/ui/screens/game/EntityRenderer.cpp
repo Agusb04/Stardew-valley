@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "SpriteAnchor.h"
 #include "TextureCache.h"
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/CropSpecies.h"
@@ -322,8 +323,9 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
 
         // El mineral se centra en su celda: con la ancla de los sprites altos quedaría media
         // celda abajo y el click daría una celda distinta de la que tiene la roca.
-        const int dstY =
-                type == EntityType::ROCK ? screenY - drawH / 2 : screenY - drawH + camera.tilePx;
+        const int dstY = type == EntityType::ROCK ?
+                                 screenY - drawH / 2 :
+                                 SpriteAnchor::feetY(screenY, camera.tilePx) - drawH;
         SDL2pp::Rect dst(screenX - drawW / 2, dstY, drawW, drawH);
         renderer.Copy(*tex, SDL2pp::NullOpt, dst);
     }
@@ -338,7 +340,8 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         const int screenX = camera.toScreenX(PositionScale::toCells(item.x), viewport.x);
         const int screenY = camera.toScreenY(PositionScale::toCells(item.y), viewport.y);
         const int size = camera.tilePx;
-        const SDL2pp::Rect dst(screenX - size / 2, screenY - size + camera.tilePx, size, size);
+        const SDL2pp::Rect dst(screenX - size / 2,
+                               SpriteAnchor::feetY(screenY, camera.tilePx) - size, size, size);
         renderer.Copy(*tex, SDL2pp::NullOpt, dst);
 
         // Distintivo de calidad: plateado, dorado, violeta o contorno blanco (el nivel base no

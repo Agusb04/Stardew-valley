@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "SpriteAnchor.h"
 #include "TextureCache.h"
 #include "common/constants/model/PlayerState.h"
 #include "common/snapshots/PositionScale.h"
@@ -181,7 +182,8 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
 
         const int drawW = (CharacterRenderer::FRAME_WIDTH * camera.tilePx) / 16;
         const int drawH = (CharacterRenderer::FRAME_HEIGHT * camera.tilePx) / 16;
-        SDL2pp::Rect dst(screenX - drawW / 2, screenY - drawH + camera.tilePx, drawW, drawH);
+        SDL2pp::Rect dst(screenX - drawW / 2, SpriteAnchor::feetY(screenY, camera.tilePx) - drawH,
+                         drawW, drawH);
         renderer.Copy(*texture, SDL2pp::NullOpt, dst);
 
         SDL2pp::Texture* label = nameTexture(*p);
