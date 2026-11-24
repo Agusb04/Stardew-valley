@@ -192,8 +192,11 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             return loadImage(static_cast<AnimalType>(subType) == AnimalType::COW ? COW_IMAGE :
                                                                                    CHICKEN_IMAGE);
         case EntityType::ROCK: {
+            // El sheet tiene 4 columnas con el montón cada vez más gastado.
+            const int stage = std::min<int>(state, 3);
             const QImage ore = loadImage(ORE_SHEET);
-            return crop(ore, ORE_FRAME_W, oreRow(subType) * ORE_FRAME_H, ORE_FRAME_W, ORE_FRAME_H);
+            return crop(ore, stage * ORE_FRAME_W, oreRow(subType) * ORE_FRAME_H, ORE_FRAME_W,
+                        ORE_FRAME_H);
         }
         case EntityType::ENEMY: {
             const std::vector<QImage>& frames = enemyFrames(subType, state);
@@ -268,6 +271,9 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
                     .count();
     for (const auto& e: entities) {
         const EntityType type = static_cast<EntityType>(e.entityType);
+        if (type == EntityType::ROCK && e.state == 255) {
+            continue;  // ya se minó: el servidor manda 255 hasta que se re-genera el nivel
+        }
         int frame = 0;
         if (type == EntityType::ENEMY) {
             if (e.state == 1) {
@@ -312,7 +318,11 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             drawH = camera.tilePx * 3;
         }
 
-        SDL2pp::Rect dst(screenX - drawW / 2, screenY - drawH + camera.tilePx, drawW, drawH);
+        // El mineral se centra en su celda: con la ancla de los sprites altos quedaría media
+        // celda abajo y el click daría una celda distinta de la que tiene la roca.
+        const int dstY =
+                type == EntityType::ROCK ? screenY - drawH / 2 : screenY - drawH + camera.tilePx;
+        SDL2pp::Rect dst(screenX - drawW / 2, dstY, drawW, drawH);
         renderer.Copy(*tex, SDL2pp::NullOpt, dst);
     }
 

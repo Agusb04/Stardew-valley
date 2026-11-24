@@ -260,7 +260,7 @@ void GameWorld::updateTick(float deltaTime) {
     clock.advance(deltaTime);
 
     playerService.advanceMoveBudgets(deltaTime);
-    playerService.advanceAttackAnimations(deltaTime);
+    playerService.advanceActions(deltaTime);
 
     farm.updateTick(deltaTime);
     dungeon.updateTick(deltaTime);

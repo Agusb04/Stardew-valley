@@ -28,7 +28,7 @@ bool PlayerRenderer::load(SDL2pp::Renderer& renderer) {
 }
 
 SDL2pp::Texture* PlayerRenderer::spriteFor(const PlayerDTO& player, int frame, uint16_t heldItemId,
-                                           int attackFrame) {
+                                           int actionFrame, uint8_t actionState) {
     const CharacterAppearance& a = player.appearance;
 
     // Empaquetado compacto: caben color de pelo, frame y objeto en 64 bits sin solapes.
@@ -42,7 +42,8 @@ SDL2pp::Texture* PlayerRenderer::spriteFor(const PlayerDTO& player, int frame, u
     key |= static_cast<uint64_t>(player.direction & 0x3) << 36;
     key |= static_cast<uint64_t>(frame & 0x3) << 38;
     key |= static_cast<uint64_t>(heldItemId & 0x3FF) << 40;
-    key |= static_cast<uint64_t>((attackFrame + 1) & 0x7) << 50;
+    key |= static_cast<uint64_t>((actionFrame + 1) & 0xF) << 53;
+    key |= static_cast<uint64_t>(actionState & 0x7) << 57;
 
 
     return cache_.get(key, [&]() -> std::unique_ptr<SDL2pp::Texture> {
@@ -56,8 +57,9 @@ SDL2pp::Texture* PlayerRenderer::spriteFor(const PlayerDTO& player, int frame, u
         config.hatIndex = a.hatIndex;
         config.accessoryIndex = a.accessoryIndex;
 
-        const QPixmap composed = characterRenderer_.compose(
-                config, static_cast<Direction>(player.direction), frame, heldItemId, attackFrame);
+        const QPixmap composed =
+                characterRenderer_.compose(config, static_cast<Direction>(player.direction), frame,
+                                           heldItemId, actionFrame, actionState);
 
         return textureFromImage(*renderer_, composed.toImage());
     });
@@ -115,15 +117,33 @@ int PlayerRenderer::advanceFrame(const PlayerDTO& player, float frameDelta, bool
     return state.frame;
 }
 
-int PlayerRenderer::attackFrameFor(uint16_t playerId, uint8_t state, float frameDelta) {
-    if (state != static_cast<uint8_t>(PlayerState::ATTACKING)) {
-        attackTimers_.erase(playerId);
-        return -1;
+int PlayerRenderer::actionFrameFor(uint16_t playerId, uint8_t state, float frameDelta) {
+    int frames = 0;
+    float frameSeconds = 0.0F;
+    switch (static_cast<PlayerState>(state)) {
+        case PlayerState::ATTACKING:
+            frames = 4;
+            frameSeconds = 0.0625F;  // strip de 10 frames recortado a 4 pasos
+            break;
+        case PlayerState::MINING:
+            frames = 10;
+            frameSeconds = 0.05F;  // strip MINING de 10 frames
+            break;
+        case PlayerState::DIGGING:
+            frames = 13;
+            frameSeconds = 0.05F;  // strip DIG de 13 frames
+            break;
+        case PlayerState::WATERING:
+            frames = 5;
+            frameSeconds = 0.08F;  // strip WATERING de 5 frames
+            break;
+        default:
+            actionTimers_.erase(playerId);
+            return -1;
     }
-    float& elapsed = attackTimers_[playerId];
+    float& elapsed = actionTimers_[playerId];
     elapsed += frameDelta;
-    constexpr float ATTACK_FRAME_SECONDS = 0.0625F;  // 4 frames en 250 ms
-    return std::min(static_cast<int>(elapsed / ATTACK_FRAME_SECONDS), 3);
+    return std::min(static_cast<int>(elapsed / frameSeconds), frames - 1);
 }
 
 void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
@@ -154,8 +174,8 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
 
         const bool isOwn = ownId.has_value() && p->id == *ownId;
         const int frame = advanceFrame(*p, frameDelta, isOwn && localMoving, isOwn && localRunning);
-        const int attackFrame = attackFrameFor(p->id, p->state, frameDelta);
-        SDL2pp::Texture* texture = spriteFor(*p, frame, heldItemId, attackFrame);
+        const int actionFrame = actionFrameFor(p->id, p->state, frameDelta);
+        SDL2pp::Texture* texture = spriteFor(*p, frame, heldItemId, actionFrame, p->state);
         if (!texture)
             continue;
 
@@ -177,5 +197,5 @@ void PlayerRenderer::shutdown() {
     cache_.clear();
     nameCache_.clear();
     animations_.clear();
-    attackTimers_.clear();
+    actionTimers_.clear();
 }

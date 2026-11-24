@@ -43,7 +43,8 @@ private:
     // Estado del ciclo diario
     bool isUnconscious{false};
     bool readyForNextDay{false};
-    float attackAnimationSeconds{0.0F};
+    PlayerState actionState{PlayerState::NORMAL};
+    float actionSeconds{0.0F};
 
     Inventory inventory;
 
@@ -77,11 +78,19 @@ public:
     void startNewDay(bool sleptInBed);
     void setReadyForNextDay(bool ready);
 
-    void markAttacking() { attackAnimationSeconds = 0.25F; }
-    void advanceAttack(float deltaTime) {
-        attackAnimationSeconds = std::max(0.0F, attackAnimationSeconds - deltaTime);
+    void markAction(PlayerState state, float duration) {
+        actionState = state;
+        actionSeconds = duration;
     }
-    bool isAttacking() const { return attackAnimationSeconds > 0.0F; }
+    void markAttacking() { markAction(PlayerState::ATTACKING, 0.25F); }
+    void advanceAction(float deltaTime) {
+        actionSeconds = std::max(0.0F, actionSeconds - deltaTime);
+        if (actionSeconds <= 0.0F) {
+            actionState = PlayerState::NORMAL;
+        }
+    }
+    bool hasAction() const { return actionSeconds > 0.0F; }
+    PlayerState getActionState() const { return actionState; }
     bool isReadyForNextDay() const;
 
     // Slot de la hotbar seleccionado.

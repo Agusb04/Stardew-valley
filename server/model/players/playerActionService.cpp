@@ -100,6 +100,21 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
     const MapPosition mapPosition = player->getMapPosition();
     const MapPosition target = interactionTarget(*player);
 
+    // Duración de cada strip de acción del editor (10/13/5 frames a 20 Hz).
+    switch (tool) {
+        case Tools::PICKAXE:
+            player->markAction(PlayerState::MINING, 0.50F);
+            break;
+        case Tools::SHOVEL:
+            player->markAction(PlayerState::DIGGING, 0.65F);
+            break;
+        case Tools::WATERING_CAN:
+            player->markAction(PlayerState::WATERING, 0.40F);
+            break;
+        default:
+            break;
+    }
+
     switch (tool) {
         case Tools::SHOVEL: {
             if (mapPosition.zone != MapZone::FARM ||

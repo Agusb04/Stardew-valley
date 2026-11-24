@@ -203,10 +203,10 @@ void PlayerService::advanceMoveBudgets(float deltaTime) {
     }
 }
 
-void PlayerService::advanceAttackAnimations(float deltaTime) {
+void PlayerService::advanceActions(float deltaTime) {
     for (auto& [id, player]: players) {
         static_cast<void>(id);
-        player.advanceAttack(deltaTime);
+        player.advanceAction(deltaTime);
     }
 }
 
