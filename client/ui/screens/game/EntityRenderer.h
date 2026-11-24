@@ -27,6 +27,7 @@ private:
     SDL2pp::Texture* texture(uint64_t key, const QImage& image);
 
     std::unordered_map<uint32_t, std::vector<QImage>> enemyFrames_;
+    std::unordered_map<uint16_t, float> deathStart_;
     SDL2pp::Renderer* renderer_ = nullptr;
     TextureCache cache_;
 };

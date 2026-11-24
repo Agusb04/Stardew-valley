@@ -6,6 +6,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <unordered_map>
 #include <vector>
 
 #include "Camera.h"
@@ -36,15 +37,18 @@ private:
     };
 
     // Compone y cachea el sprite de un jugador.
-    SDL2pp::Texture* spriteFor(const PlayerDTO& player, int frame, uint16_t heldItemId);
+    SDL2pp::Texture* spriteFor(const PlayerDTO& player, int frame, uint16_t heldItemId,
+                               int attackFrame);
     SDL2pp::Texture* nameTexture(const PlayerDTO& player);
     int advanceFrame(const PlayerDTO& player, float frameDelta, bool moving, bool running);
+    int attackFrameFor(uint16_t playerId, uint8_t state, float frameDelta);
 
     SDL2pp::Renderer* renderer_ = nullptr;
     CharacterRenderer characterRenderer_;
     TextureCache cache_;
     TextureCache nameCache_;
     std::unordered_map<uint16_t, AnimationState> animations_;
+    std::unordered_map<uint16_t, float> attackTimers_;
 };
 
 #endif

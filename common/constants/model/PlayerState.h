@@ -4,8 +4,9 @@
 
 enum class PlayerState : uint8_t {
     NORMAL,
-    WEAKENED,    // Vida <= 20% (Efectividad reducida al 50%)
-    TIRED,       // Energía <= 10% (Velocidad reducida al 50%)
-    UNCONSCIOUS  // Vida == 0 o Energía == 0 (Cae inconsciente, finaliza jornada)
+    WEAKENED,     // Vida <= 20% (Efectividad reducida al 50%)
+    TIRED,        // Energía <= 10% (Velocidad reducida al 50%)
+    UNCONSCIOUS,  // Vida == 0 o Energía == 0 (Cae inconsciente, finaliza jornada)
+    ATTACKING     // Transitorio: el cliente dibuja el golpe con la espada
 };
 #endif

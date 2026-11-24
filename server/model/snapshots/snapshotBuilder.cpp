@@ -74,7 +74,8 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
         dto.x = toPosition(player.getPosition().x);
         dto.y = toPosition(player.getPosition().y);
         dto.direction = static_cast<uint8_t>(player.getFacingDirection());
-        dto.state = static_cast<uint8_t>(playerStateOf(player));
+        dto.state = player.isAttacking() ? static_cast<uint8_t>(PlayerState::ATTACKING) :
+                                           static_cast<uint8_t>(playerStateOf(player));
         dto.hp = toU16(player.getHealth());
         dto.maxHp = toU16(player.getMaxHealth());
         dto.energy = toU16(player.getEnergy());

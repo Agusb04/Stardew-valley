@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "TextureCache.h"
+#include "common/constants/model/PlayerState.h"
 #include "common/snapshots/PositionScale.h"
 #include "ui/screens/joinGame/CharacterConfig.h"
 
@@ -26,8 +27,8 @@ bool PlayerRenderer::load(SDL2pp::Renderer& renderer) {
     return true;
 }
 
-SDL2pp::Texture* PlayerRenderer::spriteFor(const PlayerDTO& player, int frame,
-                                           uint16_t heldItemId) {
+SDL2pp::Texture* PlayerRenderer::spriteFor(const PlayerDTO& player, int frame, uint16_t heldItemId,
+                                           int attackFrame) {
     const CharacterAppearance& a = player.appearance;
 
     // Empaquetado compacto: caben color de pelo, frame y objeto en 64 bits sin solapes.
@@ -41,6 +42,7 @@ SDL2pp::Texture* PlayerRenderer::spriteFor(const PlayerDTO& player, int frame,
     key |= static_cast<uint64_t>(player.direction & 0x3) << 36;
     key |= static_cast<uint64_t>(frame & 0x3) << 38;
     key |= static_cast<uint64_t>(heldItemId & 0x3FF) << 40;
+    key |= static_cast<uint64_t>((attackFrame + 1) & 0x7) << 50;
 
 
     return cache_.get(key, [&]() -> std::unique_ptr<SDL2pp::Texture> {
@@ -55,7 +57,7 @@ SDL2pp::Texture* PlayerRenderer::spriteFor(const PlayerDTO& player, int frame,
         config.accessoryIndex = a.accessoryIndex;
 
         const QPixmap composed = characterRenderer_.compose(
-                config, static_cast<Direction>(player.direction), frame, heldItemId);
+                config, static_cast<Direction>(player.direction), frame, heldItemId, attackFrame);
 
         return textureFromImage(*renderer_, composed.toImage());
     });
@@ -113,6 +115,17 @@ int PlayerRenderer::advanceFrame(const PlayerDTO& player, float frameDelta, bool
     return state.frame;
 }
 
+int PlayerRenderer::attackFrameFor(uint16_t playerId, uint8_t state, float frameDelta) {
+    if (state != static_cast<uint8_t>(PlayerState::ATTACKING)) {
+        attackTimers_.erase(playerId);
+        return -1;
+    }
+    float& elapsed = attackTimers_[playerId];
+    elapsed += frameDelta;
+    constexpr float ATTACK_FRAME_SECONDS = 0.0625F;  // 4 frames en 250 ms
+    return std::min(static_cast<int>(elapsed / ATTACK_FRAME_SECONDS), 3);
+}
+
 void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
                             const SDL2pp::Point& viewport, const std::vector<PlayerDTO>& players,
                             const std::optional<uint16_t>& ownId, uint16_t heldItemId,
@@ -141,7 +154,8 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
 
         const bool isOwn = ownId.has_value() && p->id == *ownId;
         const int frame = advanceFrame(*p, frameDelta, isOwn && localMoving, isOwn && localRunning);
-        SDL2pp::Texture* texture = spriteFor(*p, frame, heldItemId);
+        const int attackFrame = attackFrameFor(p->id, p->state, frameDelta);
+        SDL2pp::Texture* texture = spriteFor(*p, frame, heldItemId, attackFrame);
         if (!texture)
             continue;
 
@@ -163,4 +177,5 @@ void PlayerRenderer::shutdown() {
     cache_.clear();
     nameCache_.clear();
     animations_.clear();
+    attackTimers_.clear();
 }

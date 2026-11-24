@@ -19,8 +19,7 @@
 
 namespace {
 
-constexpr float ATTACK_RADIUS = 2.5f;
-constexpr float CLOSE_ATTACK_RADIUS = 1.2f;  // a esta distancia no hace falta mirar al enemigo
+constexpr float ATTACK_RADIUS = 3.0f;
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
@@ -32,22 +31,7 @@ MapPosition interactionTarget(const Player& player) {
             current.dungeonLevel};
 }
 
-bool matchesDirection(const Position& origin, const Position& target, Direction direction) {
-    switch (direction) {
-        case Direction::UP:
-            return target.y <= origin.y;
-        case Direction::DOWN:
-            return target.y >= origin.y;
-        case Direction::LEFT:
-            return target.x <= origin.x;
-        case Direction::RIGHT:
-            return target.x >= origin.x;
-        default:
-            return false;
-    }
-}
-
-Enemy* nearestEnemy(const DungeonLevel& level, const Position& origin, Direction direction) {
+Enemy* nearestEnemy(const DungeonLevel& level, const Position& origin) {
     Enemy* nearest = nullptr;
     float nearestDistance = ATTACK_RADIUS;
 
@@ -56,10 +40,6 @@ Enemy* nearestEnemy(const DungeonLevel& level, const Position& origin, Direction
             continue;
         }
         const float distance = distanceBetween(enemy->getPosition(), origin);
-        if (distance > CLOSE_ATTACK_RADIUS &&
-            !matchesDirection(origin, enemy->getPosition(), direction)) {
-            continue;
-        }
         if (distance <= nearestDistance) {
             nearest = enemy.get();
             nearestDistance = distance;
@@ -254,6 +234,7 @@ PlayerActionService::AttackResult PlayerActionService::attack(uint16_t playerId,
     }
 
     player->setFacingDirection(direction);
+    player->markAttacking();
 
     const MapPosition mapPosition = player->getMapPosition();
     if (mapPosition.zone != MapZone::DUNGEON || mapPosition.dungeonLevel < DUNGEON_MIN_LEVEL ||
@@ -261,8 +242,7 @@ PlayerActionService::AttackResult PlayerActionService::attack(uint16_t playerId,
         return {};
     }
 
-    Enemy* target = nearestEnemy(dungeon.getLevel(mapPosition.dungeonLevel), mapPosition.position,
-                                 direction);
+    Enemy* target = nearestEnemy(dungeon.getLevel(mapPosition.dungeonLevel), mapPosition.position);
     if (target == nullptr) {
         return {};
     }

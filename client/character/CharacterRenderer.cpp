@@ -53,7 +53,7 @@ QPixmap CharacterRenderer::loadTransparentPixmap(const QString& path) {
 }
 
 QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction direction, int frame,
-                                   uint16_t heldItemId) const {
+                                   uint16_t heldItemId, int attackFrame) const {
     QPixmap result(FRAME_WIDTH, FRAME_HEIGHT);
     result.fill(Qt::transparent);
 
@@ -67,7 +67,7 @@ QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction dire
     drawHair(painter, config, direction);
     drawHat(painter, config, direction);
     drawAccessory(painter, config, direction);
-    drawHeldItem(painter, heldItemId, direction, frame);
+    drawHeldItem(painter, heldItemId, direction, frame, attackFrame);
 
     return result;
 }
@@ -318,7 +318,7 @@ void CharacterRenderer::drawArms(QPainter& painter, Direction direction, int fra
 }
 
 void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Direction direction,
-                                     int frame) const {
+                                     int frame, int attackFrame) const {
     if (itemId == 0 || direction == Direction::UP) {
         return;
     }
@@ -350,5 +350,18 @@ void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Directi
     const bool side = direction == Direction::LEFT || direction == Direction::RIGHT;
     const int x = (side ? 6 : 5) + (frame % 2);
     const int y = (side ? 13 : 15) + (frame % 2);
-    painter.drawPixmap(x, y, small);
+    if (attackFrame < 0) {
+        painter.drawPixmap(x, y, small);
+        return;
+    }
+
+    // Barrido de la espada alrededor de la mano: 4 pasos en 250 ms, sin tocar el resto del sprite.
+    constexpr int ATTACK_FRAMES = 4;
+    constexpr int ANGLES[] = {-70, -25, 25, 70};
+    const int index = std::clamp(attackFrame, 0, ATTACK_FRAMES - 1);
+    painter.save();
+    painter.translate(x + small.width() / 2, y + small.height() / 2);
+    painter.rotate(static_cast<qreal>(ANGLES[index]));
+    painter.drawPixmap(-small.width() / 2, -small.height() / 2, small);
+    painter.restore();
 }

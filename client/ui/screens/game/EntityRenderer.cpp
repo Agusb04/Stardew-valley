@@ -31,11 +31,15 @@ constexpr const char* SKELETON_WALK =
         "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_movement.png";
 constexpr const char* SKELETON_ATTACK =
         "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_attack.png";
+constexpr const char* SKELETON_DEATH =
+        "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_death.png";
+constexpr const char* ORC_DEATH = "assets/Caverns/Enemies/Orcs/Orc_Death.png";
+constexpr const char* VAMPIRE_DEATH = "assets/Caverns/Enemies/Vampire/enemies-vampire_death.png";
 constexpr const char* ORC_WALK = "assets/Caverns/Enemies/Orcs/Orc_Walk.png";
 constexpr const char* VAMPIRE_WALK = "assets/Caverns/Enemies/Vampire/enemies-vampire_movement.png";
 constexpr const char* SKULL_IDLE_PATTERN = "assets/Caverns/Enemies/Skull/Idle/v1/skull_v1_%1.png";
 constexpr float ENEMY_FRAME_SECONDS = 0.12F;
-constexpr int ENEMY_FRAME_SLOTS = 10;  // módulo acotado para que la cache no crezca sin límite
+constexpr int ENEMY_FRAME_SLOTS = 20;  // tapa el strip de muerte más largo (17 frames)
 constexpr const char* CHEST_IMAGE = "assets/Caverns/items and trap_animation/chest/chest_1.png";
 
 constexpr int CROP_FRAME_W = 16;
@@ -137,17 +141,20 @@ const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t 
     std::vector<QImage> frames;
     switch (static_cast<EnemyType>(subType)) {
         case EnemyType::ORC: {
-            const QImage sheet = loadImage(ORC_WALK);  // 8 celdas de 100x100
-            for (int i = 0; i < 8; ++i) {
+            const bool dead = state == 1;
+            const QImage sheet = loadImage(dead ? ORC_DEATH : ORC_WALK);
+            const int count = dead ? 4 : 8;
+            for (int i = 0; i < count; ++i) {
                 frames.push_back(crop(sheet, i * 100 + 32, 25, 32, 50));
             }
             break;
         }
         case EnemyType::SKELETON: {
-            // state 2 = golpeando (lo manda el servidor durante el cooldown de ataque).
-            const bool attacking = state == 2;
-            const QImage sheet = loadImage(attacking ? SKELETON_ATTACK : SKELETON_WALK);
-            const int count = attacking ? 9 : 10;  // 288px vs 320px, celdas de 32x32
+            // state 1 = muerto, state 2 = golpeando, el resto = caminando.
+            const QImage sheet = loadImage(state == 1 ? SKELETON_DEATH :
+                                           state == 2 ? SKELETON_ATTACK :
+                                                        SKELETON_WALK);
+            const int count = state == 1 ? 17 : (state == 2 ? 9 : 10);
             for (int i = 0; i < count; ++i) {
                 frames.push_back(crop(sheet, i * 32 + 8, 0, 16, 32));
             }
@@ -155,8 +162,10 @@ const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t 
         }
         case EnemyType::VAMPIRE_MALE:
         case EnemyType::VAMPIRE_FEMALE: {
-            const QImage sheet = loadImage(VAMPIRE_WALK);  // 8 celdas de 32x32
-            for (int i = 0; i < 8; ++i) {
+            const bool dead = state == 1;
+            const QImage sheet = loadImage(dead ? VAMPIRE_DEATH : VAMPIRE_WALK);
+            const int count = dead ? 14 : 8;
+            for (int i = 0; i < count; ++i) {
                 frames.push_back(crop(sheet, i * 32 + 4, 0, 16, 32));
             }
             break;
@@ -191,7 +200,10 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             if (frames.empty()) {
                 return QImage();
             }
-            const std::size_t index = static_cast<std::size_t>(std::max(0, frame)) % frames.size();
+            const int last = static_cast<int>(frames.size()) - 1;
+            const std::size_t index =
+                    state == 1 ? static_cast<std::size_t>(std::clamp(frame, 0, last)) :
+                                 static_cast<std::size_t>(std::max(0, frame)) % frames.size();
             return frames[index];
         }
         case EntityType::CHEST:
@@ -256,9 +268,23 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
                     .count();
     for (const auto& e: entities) {
         const EntityType type = static_cast<EntityType>(e.entityType);
-        const int frame = type == EntityType::ENEMY ? static_cast<int>(now / ENEMY_FRAME_SECONDS) +
-                                                              static_cast<int>(e.id) :
-                                                      0;
+        int frame = 0;
+        if (type == EntityType::ENEMY) {
+            if (e.state == 1) {
+                // Muerto: se reproduce una vez y se queda en el último frame (no hace un loop).
+                const auto start = deathStart_.find(e.id);
+                if (start == deathStart_.end()) {
+                    deathStart_[e.id] = now;
+                }
+                // Se acota al frame final antes de entrar en la key de cache: si el índice
+                // siguiera creciendo, el módulo volvería al frame 0 y la muerte haría un loop.
+                frame = std::min(static_cast<int>((now - deathStart_[e.id]) / ENEMY_FRAME_SECONDS),
+                                 ENEMY_FRAME_SLOTS - 1);
+            } else {
+                deathStart_.erase(e.id);
+                frame = static_cast<int>(now / ENEMY_FRAME_SECONDS) + static_cast<int>(e.id);
+            }
+        }
         const int cacheFrame = frame % ENEMY_FRAME_SLOTS;
         const uint64_t key = (static_cast<uint64_t>(cacheFrame) << 40) |
                              (static_cast<uint64_t>(type) << 24) |
@@ -331,4 +357,5 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
 void EntityRenderer::shutdown() {
     cache_.clear();
     enemyFrames_.clear();
+    deathStart_.clear();
 }
