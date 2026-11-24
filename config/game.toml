@@ -57,7 +57,7 @@ default_map = "mundo_ejemplo"
 [enemies.skeleton]
 health = 40.0
 damage = 10.0
-speed = 30.0
+speed = 5.0
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.60
@@ -66,7 +66,7 @@ minimum_dungeon_level = 1
 [enemies.orc]
 health = 70.0
 damage = 20.0
-speed = 35.0
+speed = 5.5
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.50
@@ -75,7 +75,7 @@ minimum_dungeon_level = 2
 [enemies.vampire_male]
 health = 120.0
 damage = 40.0
-speed = 45.0
+speed = 6.5
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.30
@@ -84,7 +84,7 @@ minimum_dungeon_level = 6
 [enemies.vampire_female]
 health = 100.0
 damage = 25.0
-speed = 70.0
+speed = 8.0
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.30
@@ -93,7 +93,7 @@ minimum_dungeon_level = 6
 [enemies.skull_blue_flame]
 health = 1.0
 damage = 15.0
-speed = 25.0
+speed = 6.5
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.20
@@ -102,7 +102,7 @@ minimum_dungeon_level = 1
 [enemies.skull_green_flame]
 health = 1.0
 damage = 30.0
-speed = 12.5
+speed = 3.25
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.20

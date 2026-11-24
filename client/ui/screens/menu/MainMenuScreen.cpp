@@ -1,8 +1,12 @@
 #include "MainMenuScreen.h"
 
+#include <QCoreApplication>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPixmap>
+#include <QProcess>
 #include <QRect>
 #include <QSize>
 #include <QVBoxLayout>
@@ -120,7 +124,17 @@ void MainMenuScreen::resumeGame() { emit requestScreenChange(ScreenType::ResumeG
 
 void MainMenuScreen::openEditor() {
     playUiClick();
-    // emit requestScreenChange(ScreenType::Editor);
+    // El editor es un programa separado, al lado del cliente en build/.
+    const QString editor = QCoreApplication::applicationDirPath() + "/taller_editor";
+    if (!QFileInfo::exists(editor)) {
+        QMessageBox::warning(this, "Editor",
+                             "No se encontró taller_editor junto al cliente. "
+                             "Compilá con -DTALLER_EDITOR=ON.");
+        return;
+    }
+    if (!QProcess::startDetached(editor, {})) {
+        QMessageBox::warning(this, "Editor", "No se pudo iniciar el editor.");
+    }
 }
 
 void MainMenuScreen::showSettings() {
