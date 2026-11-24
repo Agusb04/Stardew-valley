@@ -65,6 +65,7 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private slots:
+    void onEndDayAccepted();
     void onTileHovered(uint16_t x, uint16_t y);
     void onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button);
     void onSlotScrolled(int delta);
@@ -98,6 +99,9 @@ private:
     ClientState state_;
     std::optional<std::pair<uint16_t, uint16_t>> hoveredTile_;
     std::optional<std::pair<uint8_t, uint8_t>> lastZone_;
+    // El mismo overlay se usa para confirmar el fin del día y para avisar que ya pasó. Solo el
+    // primero debe mandar EndDayOk al servidor.
+    bool endDayNeedsConfirmation_ = false;
     // Orden de pulsación: gana la dirección apretada más recientemente, no un orden fijo.
     QList<int> pressedKeys;
     QTimer* moveTimer = nullptr;

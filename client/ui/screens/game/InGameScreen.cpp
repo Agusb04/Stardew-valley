@@ -231,7 +231,7 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(communityOverlay, &CommunityOverlay::moneyRequested, this,
             &InGameScreen::moneyRequested);
     connect(giftDialog, &GiftDialog::answered, this, &InGameScreen::giftAnswered);
-    connect(endDayOverlay, &EndDayOverlay::accepted, this, &InGameScreen::endDayAccepted);
+    connect(endDayOverlay, &EndDayOverlay::accepted, this, &InGameScreen::onEndDayAccepted);
     connect(cheatPanel, &CheatPanel::cheatRequested, this, &InGameScreen::cheatRequested);
 }
 
@@ -399,11 +399,25 @@ void InGameScreen::showGiftResult(const GiftResultDTO& result) {
     setStatus(QString::fromStdString(result.message));
 }
 
-void InGameScreen::showEndDayOk() { openOverlay(endDayOverlay); }
+void InGameScreen::showEndDayOk() {
+    endDayNeedsConfirmation_ = true;
+    endDayOverlay->showDayEnd(static_cast<uint16_t>(state_.current().dayNumber + 1));
+    openOverlay(endDayOverlay);
+}
 
 void InGameScreen::showDayEnded(uint16_t dayNumber) {
+    endDayNeedsConfirmation_ = false;
     endDayOverlay->showDayEnd(dayNumber);
     openOverlay(endDayOverlay);
+}
+
+void InGameScreen::onEndDayAccepted() {
+    const bool confirm = endDayNeedsConfirmation_;
+    endDayNeedsConfirmation_ = false;
+    closeTopOverlay();
+    if (confirm) {
+        emit endDayAccepted();
+    }
 }
 
 void InGameScreen::showNotifications(const std::vector<Notification>& notifications) {
@@ -438,6 +452,8 @@ void InGameScreen::showNotifications(const std::vector<Notification>& notificati
 void InGameScreen::reset() {
     state_.reset();
     hoveredTile_.reset();
+    lastZone_.reset();
+    endDayNeedsConfirmation_ = false;
     lastHotbarKey_.clear();
     for (QWidget* overlay: openOverlays_) {
         overlay->hide();
