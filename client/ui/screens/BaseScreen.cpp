@@ -2,11 +2,13 @@
 
 #include <QPainter>
 
+#include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteUtils.h"
 
-BaseScreen::BaseScreen(QWidget* parent): QWidget(parent) {}
+BaseScreen::BaseScreen(QWidget* parent, AudioManager* audioManager):
+        QWidget(parent), audioManager(audioManager) {}
 
 SpriteButton* BaseScreen::createBackButton(ScreenType targetScreen) {
     const QString logicPath = UIPaths::SETTINGS_LOGIC_BUTTONS;
@@ -26,8 +28,10 @@ SpriteButton* BaseScreen::createBackButton(ScreenType targetScreen) {
     // Sugerimos un tamaño mínimo/preferido
     backBtn->setMinimumSize(120, 40);
 
-    connect(backBtn, &QPushButton::clicked, this,
-            [this, targetScreen]() { emit requestScreenChange(targetScreen); });
+    connect(backBtn, &QPushButton::clicked, this, [this, targetScreen]() {
+        playUiClick();
+        emit requestScreenChange(targetScreen);
+    });
 
     return backBtn;
 }
@@ -66,4 +70,10 @@ void BaseScreen::paintEvent(QPaintEvent* event) {
 void BaseScreen::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
     update();  // forzar repintado del fondo escalado
+}
+
+void BaseScreen::playUiClick() {
+    if (audioManager != nullptr) {
+        audioManager->playUiClick();
+    }
 }

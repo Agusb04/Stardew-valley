@@ -200,7 +200,7 @@ private:
     QString selectedSpriteId;
     QAction* placeSpriteAction = nullptr;        // el botón "Colocar sprite"
     std::vector<SpritePalette*> spritePalettes;  // las pestañas de sprites, una por categoría
-    QLabel* paletteLabel = nullptr;  // el texto de abajo de la paleta (qué hay elegido)
+    QLabel* paletteLabel = nullptr;              // el texto de abajo de la paleta (qué hay elegido)
 
     // Para la herramienta de mover: el objeto agarrado (posición en la lista de sprites de la zona
     // `movingZone`) y la última celda sobre la que pasó el mouse (-1 si salió de la zona).

@@ -67,7 +67,7 @@ bool WorldProgressionService::advanceToNextDay() {
     farm.advanceDay();
     dungeon.resetSpawns();
 
-    players.forEachPlayer([this, &allBundlesCompleted](uint16_t id, Player& player) {
+    players.forEachPlayer([this, &allBundlesCompleted](uint16_t id, const Player& player) {
         if (player.getMapPosition().zone == MapZone::DUNGEON) {
             allBundlesCompleted |= handleBundleEvent(
                     BundleId::COMBAT,
