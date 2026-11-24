@@ -9,7 +9,7 @@
 
 #include "common/config/game_config.h"
 
-enum class MusicTrack { STARTUP };
+enum class MusicTrack { STARTUP, TOWN, DUNGEON };
 
 enum class SoundEffect {
     UI_CLICK,
@@ -52,7 +52,7 @@ public:
     bool isAvailable() const { return available; }
 
 private:
-    static std::string startupMusicPath();
+    static std::string musicPath(MusicTrack track);
     static const char* soundEffectPath(SoundEffect effect);
 
     Mix_Music* loadMusic(const std::string& path);

@@ -63,16 +63,9 @@ void AudioManager::playMusic(MusicTrack track) {
         return;
     }
 
-    std::string path;
-    switch (track) {
-        case MusicTrack::STARTUP:
-            path = startupMusicPath();
-            break;
-    }
-
+    const std::string path = musicPath(track);
     if (path.empty()) {
-        std::cerr << "Música de inicio no encontrada. Copiá startup.ogg, startup.mp3 o "
-                     "startup.wav en assets/Audio/Music/."
+        std::cerr << "Música no encontrada para la pista solicitada en assets/Audio/Music/."
                   << std::endl;
         return;
     }
@@ -128,10 +121,23 @@ void AudioManager::setSoundVolume(std::uint8_t volume) {
     }
 }
 
-std::string AudioManager::startupMusicPath() {
-    constexpr std::array<const char*, 3> candidates = {"assets/Audio/Music/startup.ogg",
-                                                       "assets/Audio/Music/startup.mp3",
-                                                       "assets/Audio/Music/startup.wav"};
+std::string AudioManager::musicPath(MusicTrack track) {
+    std::array<const char*, 3> candidates{};
+
+    switch (track) {
+        case MusicTrack::STARTUP:
+            candidates = {"assets/Audio/Music/startup.ogg", "assets/Audio/Music/startup.mp3",
+                          "assets/Audio/Music/startup.wav"};
+            break;
+        case MusicTrack::TOWN:
+            candidates = {"assets/Audio/Music/town.ogg", "assets/Audio/Music/town.mp3",
+                          "assets/Audio/Music/town.wav"};
+            break;
+        case MusicTrack::DUNGEON:
+            candidates = {"assets/Audio/Music/dungeon.ogg", "assets/Audio/Music/dungeon.mp3",
+                          "assets/Audio/Music/dungeon.wav"};
+            break;
+    }
 
     for (const char* path: candidates) {
         if (std::filesystem::exists(path)) {

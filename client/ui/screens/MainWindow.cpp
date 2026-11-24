@@ -6,6 +6,7 @@
 #include <QSettings>
 #include <QStackedWidget>
 #include <QStringList>
+#include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
@@ -13,6 +14,7 @@
 #include "client/audio/AudioManager.h"
 #include "common/constants/lobby/GameResultCode.h"
 #include "common/constants/lobby/LobbyTexts.h"
+#include "common/constants/model/MapZone.h"
 #include "common/constants/model/Tools.h"
 #include "ui/screens/game/InGameScreen.h"
 #include "ui/screens/joinGame/CharacterCreationScreen.h"
@@ -70,6 +72,36 @@ QString describeError(GameResultCode code) {
     return LobbyTexts::INVALID_OPERATION;
 }
 }  // namespace MainWindowConstants
+
+
+namespace {
+constexpr uint8_t AMBIENT_NONE = 0;
+constexpr uint8_t AMBIENT_TOWN = 1;
+constexpr uint8_t AMBIENT_DUNGEON = 2;
+
+bool isTownZone(MapZone zone) {
+    switch (zone) {
+        case MapZone::TOWN_MARKET:
+        case MapZone::COMMUNITY_CENTER:
+        case MapZone::PIERRE_LAND:
+        case MapZone::CLINT_LAND:
+        case MapZone::MARNIE_LAND:
+        case MapZone::ROBIN_LAND:
+        case MapZone::COMMUNITY_CENTER_LAND:
+        case MapZone::DUNGEON_LAND:
+        case MapZone::PIERRE_SHOP:
+        case MapZone::CLINT_SHOP:
+        case MapZone::MARNIE_SHOP:
+        case MapZone::ROBIN_SHOP:
+            return true;
+        case MapZone::FARM:
+        case MapZone::DUNGEON:
+        case MapZone::CABIN:
+            return false;
+    }
+    return false;
+}
+}  // namespace
 
 MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager, QWidget* parent):
         QMainWindow(parent),
@@ -365,6 +397,8 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
 void MainWindow::enterGame(const QString& playerName, const QString& description,
                            const QString& token, std::optional<uint16_t> playerId) {
     audioManager.playUiClick();
+    audioManager.stopMusic();
+    ambientMusicArea.reset();
     inGame = true;
     sessionToken = token;
     if (!pendingInviteCode.isEmpty()) {
@@ -383,6 +417,38 @@ void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
     if (!inGame) {
         return;
     }
+
+    if (ownPlayerId.has_value()) {
+        const auto playerIt =
+                std::find_if(snapshot.players.begin(), snapshot.players.end(),
+                             [this](const PlayerDTO& player) { return player.id == *ownPlayerId; });
+
+        if (playerIt != snapshot.players.end()) {
+            const MapZone zone = static_cast<MapZone>(playerIt->zone);
+            uint8_t nextArea = AMBIENT_NONE;
+            if (zone == MapZone::DUNGEON) {
+                nextArea = AMBIENT_DUNGEON;
+            } else if (isTownZone(zone)) {
+                nextArea = AMBIENT_TOWN;
+            }
+
+            if (!ambientMusicArea.has_value() || *ambientMusicArea != nextArea) {
+                ambientMusicArea = nextArea;
+                switch (nextArea) {
+                    case AMBIENT_DUNGEON:
+                        audioManager.playMusic(MusicTrack::DUNGEON);
+                        break;
+                    case AMBIENT_TOWN:
+                        audioManager.playMusic(MusicTrack::TOWN);
+                        break;
+                    default:
+                        audioManager.stopMusic();
+                        break;
+                }
+            }
+        }
+    }
+
     inGameScreen->updateSnapshot(snapshot);
 }
 
@@ -396,6 +462,8 @@ void MainWindow::onLeaveGame() {
     this->connection.quitGame();
     inGame = false;
     ownPlayerId.reset();
+    ambientMusicArea.reset();
+    audioManager.playMusic(MusicTrack::STARTUP);
     sessionToken.clear();
     inGameScreen->reset();
     setWindowTitle("Stardew Valley - Lobby");

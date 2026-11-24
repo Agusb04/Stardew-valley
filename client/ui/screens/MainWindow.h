@@ -63,6 +63,7 @@ private:
     std::optional<uint16_t> ownPlayerId;
     bool inGame = false;
     bool joiningGame = false;
+    std::optional<uint8_t> ambientMusicArea;
 };
 
 #endif  // MAIN_WINDOW_H
