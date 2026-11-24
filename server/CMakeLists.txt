@@ -54,8 +54,8 @@ target_sources(taller_server
     network/ClientConnection.cpp
     network/Receiver.cpp
     network/Sender.cpp
-    persistence/SaveCodec.cpp
-    persistence/SaveStore.cpp
+    infrastructure/persistence/SaveCodec.cpp
+    infrastructure/persistence/SaveStore.cpp
     protocol/ServerProtocol.cpp
     commands/GameCommandFactory.cpp
     commands/action/AttackCommand.cpp
@@ -82,16 +82,18 @@ target_sources(taller_server
     gameMode.h
     gameState.h
     lobby/Lobby.h
-    persistence/SaveCodec.h
-    persistence/SaveData.h
-    persistence/SaveStore.h
+    contracts/persistence/ISaveStore.h
+    contracts/persistence/SaveData.h
+    contracts/persistence/SaveError.h
+    infrastructure/persistence/SaveCodec.h
+    infrastructure/persistence/SaveStore.h
+    model/persistence/ItemConversion.h
     lobby/InviteCodeFormat.h
     lobby/CreateGameResult.h
     lobby/JoinGameResult.h
     lobby/LobbyResponses.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h
-    constants/model/CropState.h
     constants/model/MovementLimits.h
     constants/model/StartingLoadout.h
     constants/model/SoilState.h
@@ -126,7 +128,6 @@ target_sources(taller_server
     model/items/itemFactory.h
     model/items/ItemCatalog.h
     model/items/ItemDefinition.h
-    model/items/ItemId.h
     model/map/gameMap.h
     model/map/mapTypes.h
     model/map/worldMapCatalog.h

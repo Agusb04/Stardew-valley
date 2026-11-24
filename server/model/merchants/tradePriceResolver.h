@@ -5,8 +5,8 @@
 #include <optional>
 
 #include "common/config/game_config.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/QualityLevel.h"
-#include "server/model/items/ItemId.h"
 
 class TradePriceResolver {
 private:

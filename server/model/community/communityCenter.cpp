@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
-#include "server/persistence/SaveError.h"
+#include "server/contracts/persistence/SaveError.h"
 
 namespace {
 

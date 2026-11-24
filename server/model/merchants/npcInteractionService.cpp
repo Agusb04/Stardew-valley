@@ -6,9 +6,9 @@
 #include <string>
 #include <utility>
 
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/QualityLevel.h"
 #include "server/model/farming/farm.h"
-#include "server/model/items/ItemId.h"
 #include "server/model/merchants/animalTradeService.h"
 #include "server/model/merchants/marketCatalog.h"
 #include "server/model/merchants/merchantCommandParser.h"

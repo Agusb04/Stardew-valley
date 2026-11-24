@@ -10,9 +10,9 @@
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/Position.h"
 #include "common/notifications/Notification.h"
+#include "server/contracts/persistence/SaveData.h"
 #include "server/model/farming/animal.h"
 #include "server/model/farming/farmTile.h"
-#include "server/persistence/SaveData.h"
 
 // Producto de un animal (huevos o leche): suelto en el suelo o recién recolectado.
 // El paso a Item (id, nombre, tipo) lo hace quien lo recibe.

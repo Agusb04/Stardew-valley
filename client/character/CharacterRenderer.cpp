@@ -6,8 +6,8 @@
 #include <algorithm>
 #include <array>
 
+#include "common/constants/model/ItemId.h"
 #include "common/constants/ui/SpritesSizes.h"
-#include "server/model/items/ItemId.h"
 
 namespace {
 

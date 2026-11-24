@@ -11,9 +11,9 @@
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/PlayerState.h"
 #include "common/constants/model/Position.h"
+#include "server/contracts/persistence/SaveData.h"
 #include "server/model/entities/inventory.h"
 #include "server/model/map/mapTypes.h"
-#include "server/persistence/SaveData.h"
 
 class Player {
 private:

@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-#include "server/model/items/ItemId.h"
+#include "common/constants/model/ItemId.h"
 
 enum class TradeStatus : uint8_t {
     SUCCESS,

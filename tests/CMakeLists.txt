@@ -18,8 +18,8 @@ target_sources(taller_tests
     ../server/network/Sender.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
-    ../server/persistence/SaveCodec.cpp
-    ../server/persistence/SaveStore.cpp
+    ../server/infrastructure/persistence/SaveCodec.cpp
+    ../server/infrastructure/persistence/SaveStore.cpp
     ../server/model/community/bundleRewardService.cpp
     ../server/model/community/communityCenter.cpp
     ../server/model/community/communityCenterService.cpp

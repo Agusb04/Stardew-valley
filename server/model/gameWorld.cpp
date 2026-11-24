@@ -10,10 +10,10 @@
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
+#include "server/contracts/persistence/SaveError.h"
 #include "server/model/map/worldMapCatalog.h"
+#include "server/model/persistence/ItemConversion.h"
 #include "server/model/snapshots/snapshotBuilder.h"
-#include "server/persistence/ItemConversion.h"
-#include "server/persistence/SaveError.h"
 
 namespace {
 

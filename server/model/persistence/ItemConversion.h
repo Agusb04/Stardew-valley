@@ -1,9 +1,9 @@
 #ifndef ITEM_CONVERSION_H
 #define ITEM_CONVERSION_H
 
+#include "server/contracts/persistence/SaveData.h"
+#include "server/contracts/persistence/SaveError.h"
 #include "server/model/entities/item.h"
-#include "server/persistence/SaveData.h"
-#include "server/persistence/SaveError.h"
 
 namespace ItemConversion {
 

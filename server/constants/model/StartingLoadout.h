@@ -3,7 +3,7 @@
 
 #include <array>
 
-#include "server/model/items/ItemId.h"
+#include "common/constants/model/ItemId.h"
 
 // Herramientas con las que empieza cada jugador, en el orden de la barra de acceso rápido.
 inline constexpr std::array<ItemId, 4> STARTING_TOOLS = {ItemId::PICKAXE, ItemId::WATERING_CAN,

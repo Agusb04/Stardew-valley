@@ -24,6 +24,7 @@
 #include "common/networking/socket.h"
 #include "gtest/gtest.h"
 #include "server/commands/GameCommandFactory.h"
+#include "server/infrastructure/persistence/SaveStore.h"
 #include "server/lobby/Lobby.h"
 #include "server/lobby/commands/LobbyCommandFactory.h"
 #include "server/model/map/worldMapCatalog.h"
@@ -31,7 +32,6 @@
 #include "server/network/NetworkLimits.h"
 #include "server/network/SenderMessages/LobbyResponseMessage.h"
 #include "server/network/acceptor_thread.h"
-#include "server/persistence/SaveStore.h"
 #include "server/protocol/ServerProtocol.h"
 #include "tests/test_config.h"
 namespace {

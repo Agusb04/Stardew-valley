@@ -12,8 +12,8 @@
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/EntityType.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/Tools.h"
-#include "server/model/items/ItemId.h"
 
 namespace {
 

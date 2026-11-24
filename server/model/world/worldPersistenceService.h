@@ -1,6 +1,6 @@
 #pragma once
 
-#include "server/persistence/SaveData.h"
+#include "server/contracts/persistence/SaveData.h"
 
 class GameWorld;
 

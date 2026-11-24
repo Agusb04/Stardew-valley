@@ -28,10 +28,12 @@ target_sources(taller_common
     constants/model/CheatCode.h
     constants/model/CharacterAppearance.h
     constants/model/CropSpecies.h
+    constants/model/CropState.h
     constants/model/Direction.h
     constants/model/DungeonLimits.h
     constants/model/EnemyType.h
     constants/model/EntityType.h
+    constants/model/ItemId.h
     constants/model/ItemType.h
     constants/model/MapZone.h
     constants/model/MineralType.h

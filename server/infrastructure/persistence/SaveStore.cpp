@@ -1,4 +1,4 @@
-#include "server/persistence/SaveStore.h"
+#include "server/infrastructure/persistence/SaveStore.h"
 
 #include <algorithm>
 #include <fstream>
@@ -9,8 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "server/contracts/persistence/SaveError.h"
 #include "server/lobby/InviteCodeFormat.h"
-#include "server/persistence/SaveError.h"
 
 namespace {
 constexpr const char* SAVE_EXTENSION = ".toml";

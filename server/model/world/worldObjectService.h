@@ -4,8 +4,8 @@
 #include <vector>
 
 #include "common/constants/model/Position.h"
+#include "server/contracts/persistence/SaveData.h"
 #include "server/model/entities/chest.h"
-#include "server/persistence/SaveData.h"
 
 class PlayerService;
 

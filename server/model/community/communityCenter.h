@@ -11,10 +11,10 @@
 
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/EnemyType.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/QualityLevel.h"
 #include "common/snapshots/CommunityCenterDTO.h"
-#include "server/model/items/ItemId.h"
-#include "server/persistence/SaveData.h"
+#include "server/contracts/persistence/SaveData.h"
 
 struct BundleRequirement {
     ItemId itemId;

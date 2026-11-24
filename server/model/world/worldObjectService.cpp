@@ -4,9 +4,9 @@
 #include <vector>
 
 #include "common/constants/model/ItemType.h"
+#include "server/contracts/persistence/SaveError.h"
 #include "server/model/items/ItemCatalog.h"
 #include "server/model/players/playerService.h"
-#include "server/persistence/SaveError.h"
 
 WorldObjectService::WorldObjectService(PlayerService& players): players(players) {}
 

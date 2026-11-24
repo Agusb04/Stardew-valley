@@ -1,8 +1,8 @@
 #ifndef SAVE_CODEC_H
 #define SAVE_CODEC_H
 
-#include "server/persistence/SaveData.h"
-#include "server/persistence/SaveError.h"
+#include "server/contracts/persistence/SaveData.h"
+#include "server/contracts/persistence/SaveError.h"
 #include <toml++/toml.hpp>
 
 namespace SaveCodec {

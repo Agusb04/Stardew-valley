@@ -7,9 +7,9 @@
 #include <utility>
 
 #include "server/constants/model/StartingLoadout.h"
+#include "server/contracts/persistence/SaveError.h"
 #include "server/model/items/ItemCatalog.h"
-#include "server/persistence/ItemConversion.h"
-#include "server/persistence/SaveError.h"
+#include "server/model/persistence/ItemConversion.h"
 
 namespace {
 

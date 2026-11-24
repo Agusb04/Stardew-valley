@@ -11,12 +11,12 @@
 #include <utility>
 #include <vector>
 
+#include "server/contracts/persistence/ISaveStore.h"
 #include "server/gameMode.h"
 #include "server/lobby/InviteCodeFormat.h"
-#include "server/persistence/SaveStore.h"
 
 Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops, LobbyLimits limits,
-             SaveStore* store):
+             ISaveStore* store):
         config(config),
         autoStartGameLoops(autoStartGameLoops),
         limits(limits),

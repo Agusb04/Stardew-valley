@@ -30,7 +30,7 @@ struct LobbyLimits {
     std::size_t maxGames{NetworkLimits::MAX_GAMES};
 };
 
-class SaveStore;
+class ISaveStore;
 
 class Lobby {
 private:
@@ -42,7 +42,7 @@ private:
     const GameConfig& config;
     bool autoStartGameLoops;
     LobbyLimits limits;
-    SaveStore* store;                               // nullptr = sin persistencia; no es dueño
+    ISaveStore* store;                              // nullptr = sin persistencia; no es dueño
     WorldMapCatalog mapCatalog;                     // mundos jugables, compartidos entre partidas
     std::function<std::string()> inviteCodeSource;  // vacío = aleatorio (solo tests lo cambian)
 
@@ -50,7 +50,7 @@ public:
     // Con un `store`, las partidas se guardan al cerrar el día y con saveAll(), y un JOIN_GAME con
     // el código de una partida guardada (que no está en memoria) la carga desde el disco.
     explicit Lobby(const GameConfig& config, bool autoStartGameLoops = false,
-                   LobbyLimits limits = LobbyLimits{}, SaveStore* store = nullptr);
+                   LobbyLimits limits = LobbyLimits{}, ISaveStore* store = nullptr);
     ~Lobby();
 
     Lobby(const Lobby&) = delete;

@@ -13,13 +13,13 @@
 #include "TextureCache.h"
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/CropSpecies.h"
+#include "common/constants/model/CropState.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/EntityType.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/MineralType.h"
 #include "common/constants/model/QualityLevel.h"
 #include "common/snapshots/PositionScale.h"
-#include "server/constants/model/CropState.h"
-#include "server/model/items/ItemId.h"
 
 namespace {
 

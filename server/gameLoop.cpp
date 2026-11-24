@@ -10,6 +10,8 @@
 #include <utility>
 #include <vector>
 
+#include "server/contracts/persistence/ISaveStore.h"
+#include "server/contracts/persistence/SaveData.h"
 #include "server/network/NetworkLimits.h"
 #include "server/network/SenderMessages/ChatMessage.h"
 #include "server/network/SenderMessages/DayEndMessages.h"
@@ -17,8 +19,6 @@
 #include "server/network/SenderMessages/GiftResultMessage.h"
 #include "server/network/SenderMessages/NotificationMessage.h"
 #include "server/network/SenderMessages/SnapshotMessage.h"
-#include "server/persistence/SaveData.h"
-#include "server/persistence/SaveStore.h"
 
 namespace {
 constexpr auto TICK_DURATION = std::chrono::milliseconds(5);
@@ -526,7 +526,7 @@ bool GameLoop::writeSaveLocked() const {
     return saveStore->save(data);
 }
 
-void GameLoop::enablePersistence(SaveStore* store, std::string inviteCode) {
+void GameLoop::enablePersistence(ISaveStore* store, std::string inviteCode) {
     std::lock_guard<std::mutex> lock(loopMtx);
     saveStore = store;
     saveInviteCode = std::move(inviteCode);
