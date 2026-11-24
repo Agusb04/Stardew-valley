@@ -205,6 +205,20 @@ std::optional<MapPosition> GameMap::arrivalPoint(MapZone fromZone, uint8_t fromL
     if (it != target->markers.end()) {
         MapPosition arrival = frontOf(*target, *it);
         arrival.dungeonLevel = toLevel;
+        // Llegar un poco más lejos evita aparecer pegado al marcador de retorno. Se prueba una
+        // celda más abajo y, si da a la pared, los costados; si ninguna sirve, se mantiene la
+        // celda de enfrente de siempre.
+        const Position candidates[] = {
+                {arrival.position.x, arrival.position.y + 1.0F},
+                {arrival.position.x - 1.0F, arrival.position.y},
+                {arrival.position.x + 1.0F, arrival.position.y},
+        };
+        for (const Position& candidate: candidates) {
+            if (isPositionWalkable({candidate, arrival.zone, toLevel})) {
+                arrival.position = candidate;
+                break;
+            }
+        }
         return arrival;
     }
     return std::nullopt;

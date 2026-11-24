@@ -97,6 +97,7 @@ private:
     // Estado
     ClientState state_;
     std::optional<std::pair<uint16_t, uint16_t>> hoveredTile_;
+    std::optional<std::pair<uint8_t, uint8_t>> lastZone_;
     // Orden de pulsación: gana la dirección apretada más recientemente, no un orden fijo.
     QList<int> pressedKeys;
     QTimer* moveTimer = nullptr;

@@ -89,6 +89,7 @@ public:
     MoveResult movePlayer(uint16_t id, float dx, float dy, float deltaTime, bool running = false);
     MoveResult movePlayerByCommand(uint16_t id, float dx, float dy, bool running = false);
     void advanceMoveBudgets(float deltaTime);
+    void setPortalCooldown(uint16_t id);
 
     const GameMap& getMap() const { return gameMap; }
 
@@ -100,6 +101,7 @@ private:
     GameMap& gameMap;
     std::unordered_map<uint16_t, Player> players;
     std::unordered_map<uint16_t, float> moveBudgetSeconds;
+    std::unordered_map<uint16_t, float> portalCooldownSeconds;
     std::unordered_set<uint16_t> connectedPlayers;
     std::mt19937 rng{std::random_device{}()};
 };

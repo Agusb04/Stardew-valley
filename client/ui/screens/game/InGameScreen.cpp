@@ -456,6 +456,15 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         return;
     }
 
+    if (lastZone_.has_value() &&
+        (lastZone_->first != player->zone || lastZone_->second != player->dungeonLevel)) {
+        // Al cruzar una puerta se suelta el input: con la tecla todavía apretada el jugador
+        // reaparecería y volvería a entrar por el marcador de retorno.
+        pressedKeys.clear();
+        gameView->setLocalMovement(false, false);
+    }
+    lastZone_ = std::make_pair(player->zone, player->dungeonLevel);
+
     QString hotbarKey = QString::number(player->selectedSlot);
     for (const ItemDTO& item: player->inventory) {
         hotbarKey += QString("|%1/%2/%3").arg(item.itemId).arg(item.count).arg(item.slot);
@@ -501,12 +510,14 @@ void InGameScreen::onEnter() {
     moveTimer->start();
     setFocus();
     pressedKeys.clear();
+    lastZone_.reset();
 }
 
 void InGameScreen::onExit() {
     gameView->stop();
     moveTimer->stop();
     pressedKeys.clear();
+    lastZone_.reset();
 }
 
 void InGameScreen::keyPressEvent(QKeyEvent* event) {

@@ -99,6 +99,11 @@ private:
     QTimer* renderTimer_ = nullptr;
     std::chrono::steady_clock::time_point lastFrameTime_{};
     bool hasLastFrameTime_ = false;
+    // Fundido corto al cambiar de zona para disimular el salto de cámara al cruzar una puerta.
+    float zoneFade_ = 0.0F;
+    uint8_t lastZone_ = 0;
+    uint8_t lastDungeonLevel_ = 0;
+    bool hasLastZone_ = false;
 
     // Estado
     std::shared_ptr<const WorldMap> world_;

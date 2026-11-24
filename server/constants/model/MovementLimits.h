@@ -10,6 +10,10 @@ inline constexpr float COMMAND_STEP_SECONDS = 0.025f;
 // este tope. Los comandos que exceden lo acumulado se descartan, así que la velocidad sostenida
 // nunca supera la velocidad del jugador, sin importar cuántos comandos envíe el cliente.
 inline constexpr float BUDGET_CAP_SECONDS = 0.25f;
+
+// Después de cruzar una puerta o escalera el jugador no puede moverse durante este tiempo. Sin
+// este descanso, la tecla todavía apretada lo devolvería por el marcador de retorno apenas aparece.
+inline constexpr float PORTAL_COOLDOWN_SECONDS = 0.45f;
 }  // namespace MovementLimits
 
 #endif  // MOVEMENT_LIMITS_H

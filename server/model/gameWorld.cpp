@@ -128,6 +128,9 @@ bool GameWorld::applyMove(uint16_t id, const PlayerService::MoveResult& result) 
 bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {
     const WorldProgressionService::ZoneChangeResult result =
             progression.changePlayerZone(id, destination);
+    if (result.success) {
+        playerService.setPortalCooldown(id);
+    }
     if (result.allBundlesCompleted) {
         finish();
     }

@@ -242,6 +242,14 @@ void GameView::renderFrame() {
                 (world_ && own) ?
                         world_->findZone(static_cast<MapZone>(own->zone), own->dungeonLevel) :
                         nullptr;
+        if (own &&
+            (!hasLastZone_ || lastZone_ != own->zone || lastDungeonLevel_ != own->dungeonLevel)) {
+            zoneFade_ = 1.0F;
+            lastZone_ = own->zone;
+            lastDungeonLevel_ = own->dungeonLevel;
+            hasLastZone_ = true;
+        }
+
         // El DTO trae centi-celdas: la posición es continua y no hace falta interpolar. La
         // cámara sigue directo al jugador, así que no hay deslizamiento al soltar la tecla.
         if (own) {
@@ -338,6 +346,15 @@ void GameView::renderFrame() {
             }
         }
 
+        if (zoneFade_ > 0.0F) {
+            constexpr float FADE_SECONDS = 0.15F;
+            renderer_->SetDrawBlendMode(SDL_BLENDMODE_BLEND);
+            renderer_->SetDrawColor(0, 0, 0, static_cast<uint8_t>(zoneFade_ * 255.0F));
+            renderer_->FillRect(SDL2pp::Rect(0, 0, viewport.x, viewport.y));
+            renderer_->SetDrawBlendMode(SDL_BLENDMODE_NONE);
+            zoneFade_ = std::max(0.0F, zoneFade_ - frameDelta / FADE_SECONDS);
+        }
+
         renderer_->Present();
     } catch (const SDL2pp::Exception& e) {
         renderTimer_->stop();
@@ -372,6 +389,8 @@ void GameView::reset() {
     mapId_.clear();
     world_.reset();
     hasLastFrameTime_ = false;
+    zoneFade_ = 0.0F;
+    hasLastZone_ = false;
     localMoving_ = false;
     localRunning_ = false;
     hoveredTile_.reset();
