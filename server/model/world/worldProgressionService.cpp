@@ -155,7 +155,11 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
             }
 
             if (nearestDistance > ENEMY_ATTACK_RANGE) {
-                enemy->moveTowards(target->getPosition(), deltaTime);
+                const Position next = enemy->stepTowards(target->getPosition(), deltaTime);
+                // Sin esta validación los enemigos atravesaban paredes para perseguir al jugador.
+                if (gameMap.isPositionWalkable({next, MapZone::DUNGEON, level})) {
+                    enemy->setPosition(next);
+                }
                 continue;
             }
 

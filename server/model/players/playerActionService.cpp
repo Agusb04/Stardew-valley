@@ -19,7 +19,8 @@
 
 namespace {
 
-constexpr float ATTACK_RADIUS = 2.0f;
+constexpr float ATTACK_RADIUS = 2.5f;
+constexpr float CLOSE_ATTACK_RADIUS = 1.2f;  // a esta distancia no hace falta mirar al enemigo
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
@@ -51,11 +52,14 @@ Enemy* nearestEnemy(const DungeonLevel& level, const Position& origin, Direction
     float nearestDistance = ATTACK_RADIUS;
 
     for (auto& enemy: level.getEnemies()) {
-        if (enemy->getIsDead() || enemy->getIsImmortal() ||
-            !matchesDirection(origin, enemy->getPosition(), direction)) {
+        if (enemy->getIsDead() || enemy->getIsImmortal()) {
             continue;
         }
         const float distance = distanceBetween(enemy->getPosition(), origin);
+        if (distance > CLOSE_ATTACK_RADIUS &&
+            !matchesDirection(origin, enemy->getPosition(), direction)) {
+            continue;
+        }
         if (distance <= nearestDistance) {
             nearest = enemy.get();
             nearestDistance = distance;

@@ -43,6 +43,7 @@ private:
     MineralType getMineralType();
     void generateNodes();
     void enemySpawn();
+    void ensureEnemy();
     bool rollChance(float probability);
     int chance();
 

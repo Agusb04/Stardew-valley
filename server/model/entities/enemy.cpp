@@ -15,26 +15,21 @@ void Enemy::takeDamage(float damage) {
     }
 }
 
-void Enemy::moveTowards(Position target, float deltaTime) {
-    if (isDead)
-        return;
-
+Position Enemy::stepTowards(Position target, float deltaTime) const {
     const float dx = target.x - position.x;
     const float dy = target.y - position.y;
     const float distance = std::sqrt(dx * dx + dy * dy);
 
     if (distance <= 0.001f) {
-        return;
+        return position;
     }
 
     const float step = movementSpeed * deltaTime;
     if (step >= distance) {
-        position = target;
-        return;
+        return target;
     }
 
-    position.x += (dx / distance) * step;
-    position.y += (dy / distance) * step;
+    return {position.x + (dx / distance) * step, position.y + (dy / distance) * step};
 }
 
 uint32_t Enemy::calculateGoldDrop() const {

@@ -29,6 +29,8 @@ constexpr const char* MILK_IMAGE = "assets/Farm/Animals/milk.png";
 constexpr const char* EGG_IMAGE = "assets/Farm/Animals/egg.png";
 constexpr const char* SKELETON_WALK =
         "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_movement.png";
+constexpr const char* SKELETON_ATTACK =
+        "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_attack.png";
 constexpr const char* ORC_WALK = "assets/Caverns/Enemies/Orcs/Orc_Walk.png";
 constexpr const char* VAMPIRE_WALK = "assets/Caverns/Enemies/Vampire/enemies-vampire_movement.png";
 constexpr const char* SKULL_IDLE_PATTERN = "assets/Caverns/Enemies/Skull/Idle/v1/skull_v1_%1.png";
@@ -125,8 +127,9 @@ SDL2pp::Texture* EntityRenderer::texture(uint64_t key, const QImage& image) {
     return cache_.get(key, [&]() { return textureFromImage(*renderer_, image); });
 }
 
-const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType) {
-    const auto cached = enemyFrames_.find(subType);
+const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t state) {
+    const uint32_t key = (static_cast<uint32_t>(state) << 8) | subType;
+    const auto cached = enemyFrames_.find(key);
     if (cached != enemyFrames_.end()) {
         return cached->second;
     }
@@ -141,8 +144,11 @@ const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType) {
             break;
         }
         case EnemyType::SKELETON: {
-            const QImage sheet = loadImage(SKELETON_WALK);  // 10 celdas de 32x32
-            for (int i = 0; i < 10; ++i) {
+            // state 2 = golpeando (lo manda el servidor durante el cooldown de ataque).
+            const bool attacking = state == 2;
+            const QImage sheet = loadImage(attacking ? SKELETON_ATTACK : SKELETON_WALK);
+            const int count = attacking ? 9 : 10;  // 288px vs 320px, celdas de 32x32
+            for (int i = 0; i < count; ++i) {
                 frames.push_back(crop(sheet, i * 32 + 8, 0, 16, 32));
             }
             break;
@@ -163,7 +169,7 @@ const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType) {
             }
             break;
     }
-    return enemyFrames_.emplace(subType, std::move(frames)).first->second;
+    return enemyFrames_.emplace(key, std::move(frames)).first->second;
 }
 
 QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t state, int frame) {
@@ -178,11 +184,10 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
                                                                                    CHICKEN_IMAGE);
         case EntityType::ROCK: {
             const QImage ore = loadImage(ORE_SHEET);
-            return crop(ore, 3 * ORE_FRAME_W, oreRow(subType) * ORE_FRAME_H, ORE_FRAME_W,
-                        ORE_FRAME_H);
+            return crop(ore, ORE_FRAME_W, oreRow(subType) * ORE_FRAME_H, ORE_FRAME_W, ORE_FRAME_H);
         }
         case EntityType::ENEMY: {
-            const std::vector<QImage>& frames = enemyFrames(subType);
+            const std::vector<QImage>& frames = enemyFrames(subType, state);
             if (frames.empty()) {
                 return QImage();
             }
@@ -268,8 +273,12 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
 
         int drawW = camera.tilePx;
         int drawH = camera.tilePx * 2;
-        if (type == EntityType::ANIMAL || type == EntityType::ROCK || type == EntityType::CHEST ||
-            type == EntityType::DECORATION) {
+        if (type == EntityType::ROCK) {
+            // El mineral ocupa una sola celda: dibujarlo más alto lo mete en la pared de arriba.
+            drawW = camera.tilePx;
+            drawH = camera.tilePx;
+        } else if (type == EntityType::ANIMAL || type == EntityType::CHEST ||
+                   type == EntityType::DECORATION) {
             drawW = camera.tilePx * 2;
             drawH = camera.tilePx * 2;
         } else if (type == EntityType::ENEMY) {

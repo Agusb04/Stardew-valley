@@ -141,7 +141,8 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
         for (const auto& enemy: dungeonLevel.getEnemies()) {
             snapshot.entities.push_back(
                     makeEntity(enemy->getId(), EntityType::ENEMY, enemy->getPosition(),
-                               static_cast<uint8_t>(enemy->getType()), enemy->getIsDead() ? 1 : 0,
+                               static_cast<uint8_t>(enemy->getType()),
+                               enemy->getIsDead() ? 1 : (enemy->isAttacking() ? 2 : 0),
                                MapZone::DUNGEON, level));
         }
     }

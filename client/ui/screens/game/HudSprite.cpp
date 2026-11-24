@@ -72,12 +72,12 @@ QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold,
 
     const auto bar = [&painter](int y, const QString& label, uint16_t value, uint16_t maximum,
                                 const QColor& color) {
-        const QFont labelFont("Sans", 12, QFont::Bold);
+        const QFont labelFont("Sans", 10, QFont::Bold);
         painter.setFont(labelFont);
         painter.setPen(QColor(255, 255, 255));
-        painter.drawText(QRect(8, y, 54, 20), Qt::AlignLeft | Qt::AlignVCenter, label);
+        painter.drawText(QRect(8, y, 70, 20), Qt::AlignLeft | Qt::AlignVCenter, label);
 
-        const QRect track(64, y, 210, 20);
+        const QRect track(80, y, 194, 20);
         painter.fillRect(track, QColor(50, 42, 36));
         const float ratio =
                 maximum > 0 ? std::clamp(static_cast<float>(value) / maximum, 0.0F, 1.0F) : 0.0F;
