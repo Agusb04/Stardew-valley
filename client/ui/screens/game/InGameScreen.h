@@ -34,6 +34,7 @@ public:
     void showDayEnded(uint16_t dayNumber);
     void updateSnapshot(const Snapshot& snapshot);
     void setOwnPlayerId(std::optional<uint16_t> id);
+    void setGameInfo(const QString& inviteCode, bool multiplayer);
     // Olvida la partida actual (al salir al lobby).
     void reset();
     void onEnter() override;
@@ -55,6 +56,7 @@ signals:
     void convertRequested();
     void exitRequested();
     void volumesChanged(int sound, int music);
+    void fullscreenToggled(bool enabled);
     void donateRequested(uint8_t bundle, uint8_t slot, uint8_t quantity);
     void moneyRequested(uint32_t amount);
     void giftAnswered(uint32_t giftId, bool accept);

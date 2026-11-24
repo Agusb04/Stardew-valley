@@ -5,6 +5,7 @@
 #include <QKeyEvent>
 #include <QPixmap>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -39,10 +40,12 @@ std::optional<Direction> directionForKey(int key) {
 // sola dirección por comando, así que no hay movimiento diagonal: elegir por orden fijo hacía
 // que soltar una tecla redirigiera al jugador de golpe.
 std::optional<Direction> activeDirection(const QList<int>& pressedKeys) {
-    for (auto it = pressedKeys.crbegin(); it != pressedKeys.crend(); ++it) {
-        if (std::optional<Direction> direction = directionForKey(*it)) {
-            return direction;
-        }
+    std::optional<Direction> result;
+    if (std::any_of(pressedKeys.crbegin(), pressedKeys.crend(), [&result](int key) {
+            result = directionForKey(key);
+            return result.has_value();
+        })) {
+        return result;
     }
     return std::nullopt;
 }
@@ -226,6 +229,7 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(menuOverlay, &MenuOverlay::convertRequested, this, &InGameScreen::convertRequested);
     connect(menuOverlay, &MenuOverlay::exitRequested, this, &InGameScreen::exitRequested);
     connect(menuOverlay, &MenuOverlay::volumesChanged, this, &InGameScreen::volumesChanged);
+    connect(menuOverlay, &MenuOverlay::fullscreenToggled, this, &InGameScreen::fullscreenToggled);
     connect(communityOverlay, &CommunityOverlay::donateRequested, this,
             &InGameScreen::donateRequested);
     connect(communityOverlay, &CommunityOverlay::moneyRequested, this,
@@ -520,6 +524,10 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
 }
 
 void InGameScreen::setOwnPlayerId(std::optional<uint16_t> id) { state_.setOwnPlayerId(id); }
+
+void InGameScreen::setGameInfo(const QString& inviteCode, bool multiplayer) {
+    menuOverlay->setGameInfo(inviteCode, multiplayer);
+}
 
 void InGameScreen::onEnter() {
     gameView->start();

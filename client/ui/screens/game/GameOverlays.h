@@ -13,6 +13,11 @@
 #include "common/snapshots/CommunityCenterDTO.h"
 #include "common/snapshots/Snapshot.h"
 
+class QCheckBox;
+class QLabel;
+class QPushButton;
+class QSlider;
+
 class QLabel;
 class QPushButton;
 class QSlider;
@@ -62,14 +67,19 @@ class MenuOverlay: public QWidget {
     Q_OBJECT
 public:
     explicit MenuOverlay(QWidget* parent = nullptr);
+    void setGameInfo(const QString& inviteCode, bool multiplayer);
 signals:
     void convertRequested();
     void exitRequested();
+    void fullscreenToggled(bool enabled);
     void volumesChanged(int sound, int music);
 
 private:
     QSlider* sound = nullptr;
     QSlider* music = nullptr;
+    QCheckBox* fullscreen = nullptr;
+    QPushButton* convert = nullptr;
+    QLabel* inviteLabel = nullptr;
 };
 
 // Mapa general (M): zonas del WorldMap y posiciones en tiempo real.

@@ -20,7 +20,7 @@ public:
 
 signals:
     void refreshRequested();
-    void resumeRequested(const QString& inviteCode, const QString& playerName);
+    void resumeRequested(const QString& inviteCode, const QString& playerName, bool multiplayer);
 
 private slots:
     void loadSelected();

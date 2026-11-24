@@ -34,11 +34,12 @@ private slots:
     void onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
                             const QString& mapId);
     void onJoinRequested(const QString& inviteCode, const QString& playerName);
-    void onResumeRequested(const QString& inviteCode, const QString& playerName);
+    void onResumeRequested(const QString& inviteCode, const QString& playerName, bool multiplayer);
     void onLobbyResponse(const LobbyResponseMsg& response);
     void onSnapshotReceived(const Snapshot& snapshot);
     void onConnectionLost(const QString& reason);
     void onLeaveGame();
+    void onExitToMenu();
     void onFullscreenToggled(bool fullscreen);
 
 private:
@@ -60,6 +61,7 @@ private:
     std::optional<uint16_t> ownPlayerId;
     bool inGame = false;
     bool joiningGame = false;
+    bool gameIsMultiplayer = false;
 };
 
 #endif  // MAIN_WINDOW_H

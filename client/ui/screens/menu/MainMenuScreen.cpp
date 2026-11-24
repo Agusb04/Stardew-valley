@@ -1,10 +1,15 @@
 #include "MainMenuScreen.h"
 
+#include <QCoreApplication>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPixmap>
+#include <QProcess>
 #include <QRect>
 #include <QSize>
+#include <QStringList>
 #include <QVBoxLayout>
 
 #include "common/constants/ui/UIConstants.h"
@@ -111,7 +116,17 @@ void MainMenuScreen::showLobby() { emit requestScreenChange(ScreenType::Lobby); 
 void MainMenuScreen::resumeGame() { emit requestScreenChange(ScreenType::ResumeGame); }
 
 void MainMenuScreen::openEditor() {
-    // emit requestScreenChange(ScreenType::Editor);
+    const QString appDir = QCoreApplication::applicationDirPath();
+    const QString editorPath = appDir + QStringLiteral("/taller_editor");
+    if (!QFileInfo::exists(editorPath)) {
+        QMessageBox::warning(this, QStringLiteral("Stardew Valley"),
+                             QStringLiteral("No se encontró el editor en:\n%1").arg(editorPath));
+        return;
+    }
+    if (!QProcess::startDetached(editorPath, QStringList(), appDir)) {
+        QMessageBox::warning(this, QStringLiteral("Stardew Valley"),
+                             QStringLiteral("No se pudo iniciar el editor."));
+    }
 }
 
 void MainMenuScreen::showSettings() { emit requestScreenChange(ScreenType::Settings); }

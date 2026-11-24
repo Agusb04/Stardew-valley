@@ -162,12 +162,13 @@ MainWindow::MainWindow(ServerConnection& connection, QWidget* parent):
     });
     connect(inGameScreen, &InGameScreen::convertRequested, &connection,
             &ServerConnection::convertToMultiplayer);
+    connect(inGameScreen, &InGameScreen::fullscreenToggled, this, &MainWindow::onFullscreenToggled);
     connect(inGameScreen, &InGameScreen::volumesChanged, this, [](int sound, int music) {
         QSettings settings("StardewValley", "TP");
         settings.setValue("sound_volume", sound);
         settings.setValue("music_volume", music);
     });
-    connect(inGameScreen, &InGameScreen::exitRequested, this, &MainWindow::onLeaveGame);
+    connect(inGameScreen, &InGameScreen::exitRequested, this, &MainWindow::onExitToMenu);
     connect(inGameScreen, &InGameScreen::donateRequested, &connection,
             &ServerConnection::donateBundleItem);
     connect(inGameScreen, &InGameScreen::moneyRequested, &connection,
@@ -260,17 +261,20 @@ void MainWindow::onJoinRequested(const QString& inviteCode, const QString& playe
     }
     pendingPlayerName = playerName;
     pendingInviteCode = inviteCode;
+    gameIsMultiplayer = true;
     joiningGame = true;
     // Ir a la pantalla de customización antes de unirse
     onChangeScreenRequested(ScreenType::CreateGame);
 }
 
-void MainWindow::onResumeRequested(const QString& inviteCode, const QString& playerName) {
+void MainWindow::onResumeRequested(const QString& inviteCode, const QString& playerName,
+                                   bool multiplayer) {
     if (inGame) {
         return;
     }
     pendingPlayerName = playerName;
     pendingInviteCode = inviteCode;
+    gameIsMultiplayer = multiplayer;
     joiningGame = false;
     QSettings settings("StardewValley", "TP");
     const QString token = settings.value("session/" + inviteCode, QString()).toString();
@@ -314,6 +318,7 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
                 }
 
                 pendingInviteCode = QString::fromStdString(response.inviteCode.value_or(""));
+                gameIsMultiplayer = response.maxPlayers.value_or(0) > 1;
                 enterGame(pendingPlayerName, description,
                           QString::fromStdString(response.sessionToken.value_or("")),
                           response.playerId);
@@ -328,6 +333,12 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
                 return;
             }
             break;
+        case LobbyOperation::CONVERT_TO_MULTIPLAYER:
+            if (response.ok()) {
+                gameIsMultiplayer = true;
+                inGameScreen->setGameInfo(pendingInviteCode, true);
+            }
+            return;
         default:
             return;
     }
@@ -346,6 +357,7 @@ void MainWindow::enterGame(const QString& playerName, const QString& description
     ownPlayerId = playerId;
     inGameScreen->reset();
     inGameScreen->setOwnPlayerId(playerId);
+    inGameScreen->setGameInfo(pendingInviteCode, gameIsMultiplayer);
     setWindowTitle(QString("Stardew Valley - %1 (%2)").arg(description, playerName));
     onChangeScreenRequested(ScreenType::InGame);
 }
@@ -367,9 +379,21 @@ void MainWindow::onLeaveGame() {
     inGame = false;
     ownPlayerId.reset();
     sessionToken.clear();
+    gameIsMultiplayer = false;
     inGameScreen->reset();
     setWindowTitle("Stardew Valley - Lobby");
     onChangeScreenRequested(ScreenType::Lobby);
+}
+
+void MainWindow::onExitToMenu() {
+    this->connection.quitGame();
+    inGame = false;
+    ownPlayerId.reset();
+    sessionToken.clear();
+    gameIsMultiplayer = false;
+    inGameScreen->reset();
+    setWindowTitle("Stardew Valley");
+    onChangeScreenRequested(ScreenType::MainMenu);
 }
 
 void MainWindow::onFullscreenToggled(bool fullscreen) {

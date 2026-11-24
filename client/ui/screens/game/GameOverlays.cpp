@@ -1,5 +1,6 @@
 #include "GameOverlays.h"
 
+#include <QCheckBox>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -7,6 +8,7 @@
 #include <QPainter>
 #include <QPen>
 #include <QPushButton>
+#include <QSettings>
 #include <QSlider>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -185,17 +187,33 @@ MenuOverlay::MenuOverlay(QWidget* parent): QWidget(parent) {
     layout->addRow("Volumen de sonido", sound);
     layout->addRow("Volumen de música", music);
 
-    auto* convert = new QPushButton("Código Multiplayer", this);
+    fullscreen = new QCheckBox("Pantalla completa", this);
+    QSettings settings("StardewValley", "TP");
+    fullscreen->setChecked(settings.value("fullscreen", true).toBool());
+    layout->addRow("Pantalla completa", fullscreen);
+
+    convert = new QPushButton("Convertir a multiplayer", this);
+    inviteLabel = new QLabel(this);
+    inviteLabel->setVisible(false);
     auto* exit = new QPushButton("Salir de la partida", this);
     layout->addRow(convert);
+    layout->addRow("Código de invitación", inviteLabel);
     layout->addRow(exit);
+
     connect(convert, &QPushButton::clicked, this, &MenuOverlay::convertRequested);
     connect(exit, &QPushButton::clicked, this, &MenuOverlay::exitRequested);
+    connect(fullscreen, &QCheckBox::toggled, this, &MenuOverlay::fullscreenToggled);
     connect(sound, &QSlider::valueChanged, this,
             [this]() { emit volumesChanged(sound->value(), music->value()); });
     connect(music, &QSlider::valueChanged, this,
             [this]() { emit volumesChanged(sound->value(), music->value()); });
-    resize(300, 160);
+    resize(340, 220);
+}
+
+void MenuOverlay::setGameInfo(const QString& inviteCode, bool multiplayer) {
+    convert->setEnabled(!multiplayer);
+    inviteLabel->setVisible(multiplayer && !inviteCode.isEmpty());
+    inviteLabel->setText(inviteCode);
 }
 
 MapOverlay::MapOverlay(QWidget* parent): QWidget(parent) {
