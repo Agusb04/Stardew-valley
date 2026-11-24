@@ -59,6 +59,7 @@ target_sources(taller_common
     snapshots/GroundItemDTO.h
     snapshots/ItemDTO.h
     snapshots/PlayerDTO.h
+    snapshots/PositionScale.h
     snapshots/Snapshot.h
     thread.h
     map/MapData.h

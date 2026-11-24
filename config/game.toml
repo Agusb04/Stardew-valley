@@ -26,10 +26,10 @@ weapon_damage = 10.0
 
 # Velocidad base de movimiento en celdas por segundo: una unidad de posición es una celda del
 # mapa (se reduce a la mitad con energía <= 10%).
-movement_speed = 5.0
+movement_speed = 7.5
 
 # Multiplicador de velocidad al correr (Shift). Se aplica junto con la penalización por energía baja.
-run_speed_multiplier = 1.5
+run_speed_multiplier = 1.15
 
 # Energía que consume cada acción exitosa (usar herramienta o atacar).
 action_energy_cost = 2.0

@@ -2,8 +2,9 @@
 #define MOVEMENT_LIMITS_H
 
 namespace MovementLimits {
-// Cada comando de movimiento avanza al jugador el equivalente a este tiempo de marcha.
-inline constexpr float COMMAND_STEP_SECONDS = 0.05f;
+// Cada comando de movimiento avanza al jugador el equivalente a este tiempo de marcha. El cliente
+// envía un comando cada 25 ms, así que 0.025 s por comando mantiene la velocidad configurada.
+inline constexpr float COMMAND_STEP_SECONDS = 0.025f;
 
 // El jugador acumula "tiempo de movimiento" a medida que pasa el tiempo real del servidor, hasta
 // este tope. Los comandos que exceden lo acumulado se descartan, así que la velocidad sostenida

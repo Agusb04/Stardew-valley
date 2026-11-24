@@ -3,6 +3,7 @@
 
 
 #include <QWidget>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -87,9 +88,6 @@ private:
 
     // Sub-renderers
     Camera camera_;
-    float cameraSmoothX_ = 0.0F;
-    float cameraSmoothY_ = 0.0F;
-    bool cameraSmoothInit_ = false;
     bool localMoving_ = false;
     bool localRunning_ = false;
     MapRenderer mapRenderer_;
@@ -99,6 +97,8 @@ private:
 
     // Qt
     QTimer* renderTimer_ = nullptr;
+    std::chrono::steady_clock::time_point lastFrameTime_{};
+    bool hasLastFrameTime_ = false;
 
     // Estado
     std::shared_ptr<const WorldMap> world_;

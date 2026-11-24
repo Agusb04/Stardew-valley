@@ -12,6 +12,7 @@
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/MineralType.h"
+#include "common/snapshots/PositionScale.h"
 #include "server/constants/model/CropState.h"
 #include "server/model/items/ItemId.h"
 
@@ -214,8 +215,8 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             continue;
         }
 
-        const int screenX = camera.toScreenX(static_cast<float>(e.x), viewport.x);
-        const int screenY = camera.toScreenY(static_cast<float>(e.y), viewport.y);
+        const int screenX = camera.toScreenX(PositionScale::toCells(e.x), viewport.x);
+        const int screenY = camera.toScreenY(PositionScale::toCells(e.y), viewport.y);
 
         int drawW = camera.tilePx;
         int drawH = camera.tilePx * 2;
@@ -239,8 +240,8 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         if (tex == nullptr) {
             continue;
         }
-        const int screenX = camera.toScreenX(static_cast<float>(item.x), viewport.x);
-        const int screenY = camera.toScreenY(static_cast<float>(item.y), viewport.y);
+        const int screenX = camera.toScreenX(PositionScale::toCells(item.x), viewport.x);
+        const int screenY = camera.toScreenY(PositionScale::toCells(item.y), viewport.y);
         const int size = camera.tilePx;
         renderer.Copy(*tex, SDL2pp::NullOpt,
                       SDL2pp::Rect(screenX - size / 2, screenY - size + camera.tilePx, size, size));

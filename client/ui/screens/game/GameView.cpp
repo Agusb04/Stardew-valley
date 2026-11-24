@@ -14,6 +14,7 @@
 #include <QTimer>
 #include <QWheelEvent>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <exception>
 #include <memory>
@@ -25,6 +26,7 @@
 #include "SDL2pp/SDL2pp.hh"
 #include "TextureCache.h"
 #include "common/map/MapSerializer.h"
+#include "common/snapshots/PositionScale.h"
 
 namespace {
 
@@ -214,6 +216,17 @@ void GameView::renderFrame() {
         const SDL2pp::Point viewport(width(), height());
         if (viewport.x <= 0 || viewport.y <= 0)
             return;
+
+        const auto frameNow = std::chrono::steady_clock::now();
+        float frameDelta = 0.0F;
+        if (hasLastFrameTime_) {
+            frameDelta = std::chrono::duration<float>(frameNow - lastFrameTime_).count();
+        }
+        lastFrameTime_ = frameNow;
+        hasLastFrameTime_ = true;
+        // Un frame largo (alt-tab, resize) no debe adelantar la animación de golpe.
+        frameDelta = std::clamp(frameDelta, 0.0F, 0.1F);
+
         const std::string& mapId = state_->current().mapId;
         if (!mapId.empty() && mapId != mapId_) {
             loadMap(mapId);
@@ -229,23 +242,16 @@ void GameView::renderFrame() {
                 (world_ && own) ?
                         world_->findZone(static_cast<MapZone>(own->zone), own->dungeonLevel) :
                         nullptr;
+        // El DTO trae centi-celdas: la posición es continua y no hace falta interpolar. La
+        // cámara sigue directo al jugador, así que no hay deslizamiento al soltar la tecla.
         if (own) {
-            const float targetX = static_cast<float>(own->x);
-            const float targetY = static_cast<float>(own->y) + 0.5f;
-            if (!cameraSmoothInit_) {
-                cameraSmoothX_ = targetX;
-                cameraSmoothY_ = targetY;
-                cameraSmoothInit_ = true;
-            } else {
-                constexpr float CAMERA_SMOOTHING = 0.25F;
-                cameraSmoothX_ += (targetX - cameraSmoothX_) * CAMERA_SMOOTHING;
-                cameraSmoothY_ += (targetY - cameraSmoothY_) * CAMERA_SMOOTHING;
-            }
+            const float cameraX = PositionScale::toCells(own->x);
+            const float cameraY = PositionScale::toCells(own->y);
             if (currentZone != nullptr) {
-                camera_.clampTo(cameraSmoothX_, cameraSmoothY_, currentZone->width,
-                                currentZone->height, viewport.x, viewport.y);
+                camera_.clampTo(cameraX, cameraY + 0.5F, currentZone->width, currentZone->height,
+                                viewport.x, viewport.y);
             } else {
-                camera_.centerOn(cameraSmoothX_, cameraSmoothY_);
+                camera_.centerOn(cameraX, cameraY + 0.5F);
             }
         }
 
@@ -306,7 +312,7 @@ void GameView::renderFrame() {
         }
         playerRenderer_.render(*renderer_, camera_, viewport, visiblePlayers,
                                own ? std::optional<uint16_t>{own->id} : std::nullopt, heldItemId,
-                               state_->current().tickId, localMoving_, localRunning_);
+                               frameDelta, localMoving_, localRunning_);
         entityRenderer_.render(*renderer_, camera_, viewport, visibleEntities, visibleItems);
 
         if (alertTexture_ != nullptr && own != nullptr) {
@@ -365,7 +371,7 @@ void GameView::setLocalMovement(bool moving, bool running) {
 void GameView::reset() {
     mapId_.clear();
     world_.reset();
-    cameraSmoothInit_ = false;
+    hasLastFrameTime_ = false;
     localMoving_ = false;
     localRunning_ = false;
     hoveredTile_.reset();

@@ -16,6 +16,37 @@
 
 namespace {
 
+std::optional<Direction> directionForKey(int key) {
+    switch (key) {
+        case Qt::Key_W:
+        case Qt::Key_Up:
+            return Direction::UP;
+        case Qt::Key_S:
+        case Qt::Key_Down:
+            return Direction::DOWN;
+        case Qt::Key_A:
+        case Qt::Key_Left:
+            return Direction::LEFT;
+        case Qt::Key_D:
+        case Qt::Key_Right:
+            return Direction::RIGHT;
+        default:
+            return std::nullopt;
+    }
+}
+
+// La dirección que gana es la de la tecla apretada más recientemente. El protocolo manda una
+// sola dirección por comando, así que no hay movimiento diagonal: elegir por orden fijo hacía
+// que soltar una tecla redirigiera al jugador de golpe.
+std::optional<Direction> activeDirection(const QList<int>& pressedKeys) {
+    for (auto it = pressedKeys.crbegin(); it != pressedKeys.crend(); ++it) {
+        if (std::optional<Direction> direction = directionForKey(*it)) {
+            return direction;
+        }
+    }
+    return std::nullopt;
+}
+
 std::optional<Tools> toolForItem(uint16_t itemId) {
     switch (static_cast<ItemId>(itemId)) {
         case ItemId::PICKAXE:
@@ -172,7 +203,7 @@ InGameScreen::InGameScreen(QWidget* parent):
 
     // Timer de movimiento
     moveTimer = new QTimer(this);
-    moveTimer->setInterval(50);
+    moveTimer->setInterval(25);
     connect(moveTimer, &QTimer::timeout, this, &InGameScreen::sendMovement);
 
     setFocusPolicy(Qt::StrongFocus);
@@ -220,17 +251,8 @@ void InGameScreen::setStatus(const QString& text) {
 }
 
 Direction InGameScreen::currentDirection() const {
-    if (pressedKeys.contains(Qt::Key_W) || pressedKeys.contains(Qt::Key_Up)) {
-        return Direction::UP;
-    }
-    if (pressedKeys.contains(Qt::Key_S) || pressedKeys.contains(Qt::Key_Down)) {
-        return Direction::DOWN;
-    }
-    if (pressedKeys.contains(Qt::Key_A) || pressedKeys.contains(Qt::Key_Left)) {
-        return Direction::LEFT;
-    }
-    if (pressedKeys.contains(Qt::Key_D) || pressedKeys.contains(Qt::Key_Right)) {
-        return Direction::RIGHT;
+    if (std::optional<Direction> direction = activeDirection(pressedKeys)) {
+        return *direction;
     }
     const PlayerDTO* player = state_.ownPlayer();
     return player != nullptr ? static_cast<Direction>(player->direction) : Direction::DOWN;
@@ -494,7 +516,9 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
     }
     if (event->isAutoRepeat()) {
         if (openOverlays_.empty()) {
-            pressedKeys.insert(event->key());
+            if (!pressedKeys.contains(event->key())) {
+                pressedKeys.append(event->key());
+            }
         }
         BaseScreen::keyPressEvent(event);
         return;
@@ -528,7 +552,9 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
     if (!openOverlays_.empty()) {
         return;
     }
-    pressedKeys.insert(event->key());
+    if (!pressedKeys.contains(event->key())) {
+        pressedKeys.append(event->key());
+    }
 
     if (event->key() >= Qt::Key_1 && event->key() <= Qt::Key_9) {
         emit selectSlotRequested(static_cast<uint8_t>(event->key() - Qt::Key_1));
@@ -542,24 +568,15 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
 }
 
 void InGameScreen::keyReleaseEvent(QKeyEvent* event) {
-    pressedKeys.remove(event->key());
+    pressedKeys.removeAll(event->key());
     BaseScreen::keyReleaseEvent(event);
 }
 
 void InGameScreen::sendMovement() {
     const bool running = pressedKeys.contains(Qt::Key_Shift);
-    const bool moving = pressedKeys.contains(Qt::Key_W) || pressedKeys.contains(Qt::Key_Up) ||
-                        pressedKeys.contains(Qt::Key_S) || pressedKeys.contains(Qt::Key_Down) ||
-                        pressedKeys.contains(Qt::Key_A) || pressedKeys.contains(Qt::Key_Left) ||
-                        pressedKeys.contains(Qt::Key_D) || pressedKeys.contains(Qt::Key_Right);
-    gameView->setLocalMovement(moving, running);
-    if (pressedKeys.contains(Qt::Key_W) || pressedKeys.contains(Qt::Key_Up)) {
-        emit moveRequested(static_cast<uint8_t>(Direction::UP), running);
-    } else if (pressedKeys.contains(Qt::Key_S) || pressedKeys.contains(Qt::Key_Down)) {
-        emit moveRequested(static_cast<uint8_t>(Direction::DOWN), running);
-    } else if (pressedKeys.contains(Qt::Key_A) || pressedKeys.contains(Qt::Key_Left)) {
-        emit moveRequested(static_cast<uint8_t>(Direction::LEFT), running);
-    } else if (pressedKeys.contains(Qt::Key_D) || pressedKeys.contains(Qt::Key_Right)) {
-        emit moveRequested(static_cast<uint8_t>(Direction::RIGHT), running);
+    const std::optional<Direction> direction = activeDirection(pressedKeys);
+    gameView->setLocalMovement(direction.has_value(), running);
+    if (direction.has_value()) {
+        emit moveRequested(static_cast<uint8_t>(*direction), running);
     }
 }

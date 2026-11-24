@@ -12,12 +12,12 @@
 #include <vector>
 
 #include "TextureCache.h"
+#include "common/snapshots/PositionScale.h"
 #include "ui/screens/joinGame/CharacterConfig.h"
 
 namespace {
-constexpr float FRAME_SECONDS = 0.10F;
-constexpr float SNAPSHOT_TICK_SECONDS = 0.005F;  // TICK_DURATION del GameLoop del servidor
-constexpr float STOP_DELAY_SECONDS = 0.25F;
+constexpr float FRAME_SECONDS = 0.07F;
+constexpr float STOP_DELAY_SECONDS = 0.05F;
 constexpr int WALK_FRAMES = 4;
 }  // namespace
 
@@ -81,15 +81,13 @@ SDL2pp::Texture* PlayerRenderer::nameTexture(const PlayerDTO& player) {
     });
 }
 
-int PlayerRenderer::advanceFrame(const PlayerDTO& player, uint32_t tickId, bool moving,
+int PlayerRenderer::advanceFrame(const PlayerDTO& player, float frameDelta, bool moving,
                                  bool running) {
     AnimationState& state = animations_[player.id];
 
-    // El jugador propio usa el estado del teclado: el DTO llega truncado a celdas enteras
-    // y cambia recién cada ~200 ms, así que no sirve para detectar "estoy caminando".
-    const uint32_t ticks = tickId > state.lastTick ? tickId - state.lastTick : 0;
-    const float dt = moving ? 0.016F : std::min(ticks * SNAPSHOT_TICK_SECONDS, 0.1F);
-    state.lastTick = tickId;
+    // Reloj real del frame: si la animación usara un valor fijo de 16 ms, a menos de 62 fps las
+    // piernas se atrasarían respecto del suelo aunque la posición sea correcta.
+    const float dt = frameDelta;
 
     const bool moved = player.x != state.x || player.y != state.y;
     if (moved) {
@@ -118,7 +116,7 @@ int PlayerRenderer::advanceFrame(const PlayerDTO& player, uint32_t tickId, bool 
 void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
                             const SDL2pp::Point& viewport, const std::vector<PlayerDTO>& players,
                             const std::optional<uint16_t>& ownId, uint16_t heldItemId,
-                            uint32_t tickId, bool localMoving, bool localRunning) {
+                            float frameDelta, bool localMoving, bool localRunning) {
     const PlayerDTO* own = nullptr;
     for (const auto& p: players) {
         if (ownId.has_value() && p.id == *ownId)
@@ -135,22 +133,14 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
               [](const PlayerDTO* a, const PlayerDTO* b) { return a->y < b->y; });
 
     for (const PlayerDTO* p: ordered) {
-        // Interpolación visual: los snapshots llegan a 5 celdas/s y el DTO trunca a enteros.
-        AnimationState& anim = animations_[p->id];
-        if (!anim.initialized) {
-            anim.renderX = static_cast<float>(p->x);
-            anim.renderY = static_cast<float>(p->y);
-            anim.initialized = true;
-        } else {
-            constexpr float SMOOTHING = 0.35F;
-            anim.renderX += (static_cast<float>(p->x) - anim.renderX) * SMOOTHING;
-            anim.renderY += (static_cast<float>(p->y) - anim.renderY) * SMOOTHING;
-        }
-        const int screenX = camera.toScreenX(anim.renderX, viewport.x);
-        const int screenY = camera.toScreenY(anim.renderY, viewport.y);
+        // El DTO trae centi-celdas: se dibuja directo, sin interpolar ni suavizar.
+        const float renderX = PositionScale::toCells(p->x);
+        const float renderY = PositionScale::toCells(p->y);
+        const int screenX = camera.toScreenX(renderX, viewport.x);
+        const int screenY = camera.toScreenY(renderY, viewport.y);
 
         const bool isOwn = ownId.has_value() && p->id == *ownId;
-        const int frame = advanceFrame(*p, tickId, isOwn && localMoving, isOwn && localRunning);
+        const int frame = advanceFrame(*p, frameDelta, isOwn && localMoving, isOwn && localRunning);
         SDL2pp::Texture* texture = spriteFor(*p, frame, heldItemId);
         if (!texture)
             continue;

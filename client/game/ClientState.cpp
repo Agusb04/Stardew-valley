@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <vector>
 
+#include "common/snapshots/PositionScale.h"
+
 void ClientState::apply(const Snapshot& s) {
     if (hasSnapshot_ && s.tickId <= snapshot_.tickId) {
         return;
@@ -44,12 +46,13 @@ const EntityDTO* ClientState::entityAt(uint16_t x, uint16_t y) const {
     if (self == nullptr) {
         return nullptr;
     }
-    const auto it = std::find_if(snapshot_.entities.begin(), snapshot_.entities.end(),
-                                 [self, x, y](const EntityDTO& entity) {
-                                     return entity.zone == self->zone &&
-                                            entity.dungeonLevel == self->dungeonLevel &&
-                                            entity.x == x && entity.y == y;
-                                 });
+    const auto it = std::find_if(
+            snapshot_.entities.begin(), snapshot_.entities.end(),
+            [self, x, y](const EntityDTO& entity) {
+                return entity.zone == self->zone && entity.dungeonLevel == self->dungeonLevel &&
+                       static_cast<uint16_t>(PositionScale::toCells(entity.x)) == x &&
+                       static_cast<uint16_t>(PositionScale::toCells(entity.y)) == y;
+            });
     return it == snapshot_.entities.end() ? nullptr : &(*it);
 }
 
@@ -64,8 +67,8 @@ const ItemDTO* ClientState::itemInSlot(uint8_t slot) const {
 }
 
 Direction ClientState::directionTo(const PlayerDTO& from, uint16_t tileX, uint16_t tileY) {
-    const int dx = static_cast<int>(tileX) - static_cast<int>(from.x);
-    const int dy = static_cast<int>(tileY) - static_cast<int>(from.y);
+    const int dx = static_cast<int>(tileX) - static_cast<int>(PositionScale::toCells(from.x));
+    const int dy = static_cast<int>(tileY) - static_cast<int>(PositionScale::toCells(from.y));
     if (std::abs(dx) >= std::abs(dy)) {
         return dx < 0 ? Direction::LEFT : Direction::RIGHT;
     }
@@ -77,12 +80,13 @@ const GroundItemDTO* ClientState::groundItemAt(uint16_t x, uint16_t y) const {
     if (self == nullptr) {
         return nullptr;
     }
-    const auto it = std::find_if(snapshot_.items.begin(), snapshot_.items.end(),
-                                 [self, x, y](const GroundItemDTO& item) {
-                                     return item.zone == self->zone &&
-                                            item.dungeonLevel == self->dungeonLevel &&
-                                            item.x == x && item.y == y;
-                                 });
+    const auto it = std::find_if(
+            snapshot_.items.begin(), snapshot_.items.end(),
+            [self, x, y](const GroundItemDTO& item) {
+                return item.zone == self->zone && item.dungeonLevel == self->dungeonLevel &&
+                       static_cast<uint16_t>(PositionScale::toCells(item.x)) == x &&
+                       static_cast<uint16_t>(PositionScale::toCells(item.y)) == y;
+            });
     return it == snapshot_.items.end() ? nullptr : &(*it);
 }
 

@@ -17,6 +17,7 @@
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/CheatCode.h"
 #include "common/constants/model/MapZone.h"
+#include "common/snapshots/PositionScale.h"
 
 namespace {
 
@@ -247,8 +248,8 @@ void MapOverlay::paintEvent(QPaintEvent*) {
     painter.setBrush(Qt::white);
     for (const PlayerDTO& player: snapshot_.players) {
         const Placement* place = world_->findPlacement(static_cast<MapZone>(player.zone));
-        float wx = player.x;
-        float wy = player.y;
+        float wx = PositionScale::toCells(player.x);
+        float wy = PositionScale::toCells(player.y);
         if (place != nullptr) {
             wx += place->x;
             wy += place->y;
