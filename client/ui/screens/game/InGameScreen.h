@@ -34,7 +34,7 @@ public:
     void showDayEnded(uint16_t dayNumber);
     void updateSnapshot(const Snapshot& snapshot);
     void setOwnPlayerId(std::optional<uint16_t> id);
-    void setGameInfo(const QString& inviteCode, bool multiplayer);
+    void setGameInfo(const QString& inviteCode, bool multiplayer, bool owner);
     // Olvida la partida actual (al salir al lobby).
     void reset();
     void onEnter() override;
@@ -53,7 +53,7 @@ signals:
     void chestRequested(uint16_t chestId, uint8_t slot);
     void cheatRequested(uint8_t code, uint8_t bundle, int32_t amount);
     void chatSubmitted(const QString& text);
-    void convertRequested();
+    void convertRequested(uint8_t maxPlayers);
     void exitRequested();
     void volumesChanged(int sound, int music);
     void fullscreenToggled(bool enabled);

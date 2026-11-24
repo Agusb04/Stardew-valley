@@ -22,11 +22,12 @@ public:
 
 private:
     QImage entityImage(EntityType type, uint8_t subType, uint8_t state, int frame);
-    const std::vector<QImage>& enemyFrames(uint8_t subType);
+    const std::vector<QImage>& enemyFrames(uint8_t subType, uint8_t state);
     QImage groundImage(const GroundItemDTO& item) const;
     SDL2pp::Texture* texture(uint64_t key, const QImage& image);
 
-    std::unordered_map<uint8_t, std::vector<QImage>> enemyFrames_;
+    std::unordered_map<uint32_t, std::vector<QImage>> enemyFrames_;
+    std::unordered_map<uint16_t, float> deathStart_;
     SDL2pp::Renderer* renderer_ = nullptr;
     TextureCache cache_;
 };

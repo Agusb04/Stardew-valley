@@ -54,8 +54,13 @@ public:
     virtual bool shouldDropSilver() const { return false; }
 
     // Movimiento y combate
-    void moveTowards(Position target, float deltaTime);
+    // Devuelve la posición candidata: el mundo decide si es caminable antes de aplicarla.
+    Position stepTowards(Position target, float deltaTime) const;
+    void setPosition(Position newPosition) { position = newPosition; }
     bool canAttack() const { return attackCooldown <= 0.0f; }
+    // Ventana corta justo después del golpe: el snapshot la usa para dibujar la animación de
+    // ataque.
+    bool isAttacking() const { return attackCooldown > ATTACK_COOLDOWN_SECONDS - 0.25f; }
     void resetAttackCooldown() { attackCooldown = ATTACK_COOLDOWN_SECONDS; }
 
     // Getters

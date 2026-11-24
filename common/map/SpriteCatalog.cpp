@@ -12,7 +12,7 @@ int cellsFor(int pixels) { return (pixels + SPRITE_CELL_PIXELS - 1) / SPRITE_CEL
 // Arma la ficha de un sprite. El tamaño en celdas sale del tamaño de la imagen.
 SpriteDefinition makeSprite(const char* id, const char* name, SpriteCategory category,
                             const char* sheet, int x, int y, int width, int height) {
-    SpriteDefinition sprite;
+    SpriteDefinition sprite{};
     sprite.id = id;
     sprite.name = name;
     sprite.category = category;

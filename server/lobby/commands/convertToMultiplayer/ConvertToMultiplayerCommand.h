@@ -8,9 +8,11 @@
 class ConvertToMultiplayerCommand: public LobbyCommand {
 protected:
     uint16_t clientId;
+    uint8_t maxPlayers;
 
 public:
-    explicit ConvertToMultiplayerCommand(uint16_t clientId): clientId(clientId) {}
+    ConvertToMultiplayerCommand(uint16_t clientId, uint8_t maxPlayers):
+            clientId(clientId), maxPlayers(maxPlayers) {}
 
     LobbyCommandResponse execute(Lobby& lobby) override;
 };

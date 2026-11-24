@@ -10,6 +10,7 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QSlider>
+#include <QSpinBox>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
@@ -192,6 +193,12 @@ MenuOverlay::MenuOverlay(QWidget* parent): QWidget(parent) {
     fullscreen->setChecked(settings.value("fullscreen", true).toBool());
     layout->addRow("Pantalla completa", fullscreen);
 
+    maxPlayers = new QSpinBox(this);
+    maxPlayers->setRange(2, 8);
+    maxPlayers->setValue(4);
+    maxPlayers->setPrefix("Jugadores máx.: ");
+    layout->addRow("Nuevo tamaño", maxPlayers);
+
     convert = new QPushButton("Convertir a multiplayer", this);
     inviteLabel = new QLabel(this);
     inviteLabel->setVisible(false);
@@ -200,7 +207,8 @@ MenuOverlay::MenuOverlay(QWidget* parent): QWidget(parent) {
     layout->addRow("Código de invitación", inviteLabel);
     layout->addRow(exit);
 
-    connect(convert, &QPushButton::clicked, this, &MenuOverlay::convertRequested);
+    connect(convert, &QPushButton::clicked, this,
+            [this]() { emit convertRequested(static_cast<uint8_t>(maxPlayers->value())); });
     connect(exit, &QPushButton::clicked, this, &MenuOverlay::exitRequested);
     connect(fullscreen, &QCheckBox::toggled, this, &MenuOverlay::fullscreenToggled);
     connect(sound, &QSlider::valueChanged, this,
@@ -210,8 +218,11 @@ MenuOverlay::MenuOverlay(QWidget* parent): QWidget(parent) {
     resize(340, 220);
 }
 
-void MenuOverlay::setGameInfo(const QString& inviteCode, bool multiplayer) {
+void MenuOverlay::setGameInfo(const QString& inviteCode, bool multiplayer, bool owner) {
+    convert->setVisible(owner);
+    maxPlayers->setVisible(owner);
     convert->setEnabled(!multiplayer);
+    maxPlayers->setEnabled(!multiplayer);
     inviteLabel->setVisible(multiplayer && !inviteCode.isEmpty());
     inviteLabel->setText(inviteCode);
 }

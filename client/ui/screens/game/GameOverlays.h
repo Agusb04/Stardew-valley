@@ -17,10 +17,7 @@ class QCheckBox;
 class QLabel;
 class QPushButton;
 class QSlider;
-
-class QLabel;
-class QPushButton;
-class QSlider;
+class QSpinBox;
 class QVBoxLayout;
 
 // HUD superior dibujado sobre el sprite del reloj del juego.
@@ -67,9 +64,9 @@ class MenuOverlay: public QWidget {
     Q_OBJECT
 public:
     explicit MenuOverlay(QWidget* parent = nullptr);
-    void setGameInfo(const QString& inviteCode, bool multiplayer);
+    void setGameInfo(const QString& inviteCode, bool multiplayer, bool owner);
 signals:
-    void convertRequested();
+    void convertRequested(uint8_t maxPlayers);
     void exitRequested();
     void fullscreenToggled(bool enabled);
     void volumesChanged(int sound, int music);
@@ -79,6 +76,7 @@ private:
     QSlider* music = nullptr;
     QCheckBox* fullscreen = nullptr;
     QPushButton* convert = nullptr;
+    QSpinBox* maxPlayers = nullptr;
     QLabel* inviteLabel = nullptr;
 };
 

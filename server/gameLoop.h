@@ -87,7 +87,7 @@ public:
     bool onPlayerDisconnected(uint16_t clientId);
     void disconnectAndStopIfEmpty(uint16_t clientId);
     // Pasa la partida a modo multijugador. Solo el dueño (el creador) puede hacerlo.
-    GameResultCode convertToMultiplayer(uint16_t clientId);
+    GameResultCode convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers);
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);
 

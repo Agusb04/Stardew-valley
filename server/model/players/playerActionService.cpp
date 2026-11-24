@@ -19,7 +19,7 @@
 
 namespace {
 
-constexpr float ATTACK_RADIUS = 2.0f;
+constexpr float ATTACK_RADIUS = 3.0f;
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
@@ -31,28 +31,12 @@ MapPosition interactionTarget(const Player& player) {
             current.dungeonLevel};
 }
 
-bool matchesDirection(const Position& origin, const Position& target, Direction direction) {
-    switch (direction) {
-        case Direction::UP:
-            return target.y <= origin.y;
-        case Direction::DOWN:
-            return target.y >= origin.y;
-        case Direction::LEFT:
-            return target.x <= origin.x;
-        case Direction::RIGHT:
-            return target.x >= origin.x;
-        default:
-            return false;
-    }
-}
-
-Enemy* nearestEnemy(DungeonLevel& level, const Position& origin, Direction direction) {
+Enemy* nearestEnemy(const DungeonLevel& level, const Position& origin) {
     Enemy* nearest = nullptr;
     float nearestDistance = ATTACK_RADIUS;
 
     for (auto& enemy: level.getEnemies()) {
-        if (enemy->getIsDead() || enemy->getIsImmortal() ||
-            !matchesDirection(origin, enemy->getPosition(), direction)) {
+        if (enemy->getIsDead() || enemy->getIsImmortal()) {
             continue;
         }
         const float distance = distanceBetween(enemy->getPosition(), origin);
@@ -115,6 +99,21 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
 
     const MapPosition mapPosition = player->getMapPosition();
     const MapPosition target = interactionTarget(*player);
+
+    // Duración de cada strip de acción del editor (10/13/5 frames a 20 Hz).
+    switch (tool) {
+        case Tools::PICKAXE:
+            player->markAction(PlayerState::MINING, 0.50F);
+            break;
+        case Tools::SHOVEL:
+            player->markAction(PlayerState::DIGGING, 0.65F);
+            break;
+        case Tools::WATERING_CAN:
+            player->markAction(PlayerState::WATERING, 0.40F);
+            break;
+        default:
+            break;
+    }
 
     switch (tool) {
         case Tools::SHOVEL: {
@@ -250,6 +249,7 @@ PlayerActionService::AttackResult PlayerActionService::attack(uint16_t playerId,
     }
 
     player->setFacingDirection(direction);
+    player->markAttacking();
 
     const MapPosition mapPosition = player->getMapPosition();
     if (mapPosition.zone != MapZone::DUNGEON || mapPosition.dungeonLevel < DUNGEON_MIN_LEVEL ||
@@ -257,8 +257,7 @@ PlayerActionService::AttackResult PlayerActionService::attack(uint16_t playerId,
         return {};
     }
 
-    Enemy* target = nearestEnemy(dungeon.getLevel(mapPosition.dungeonLevel), mapPosition.position,
-                                 direction);
+    Enemy* target = nearestEnemy(dungeon.getLevel(mapPosition.dungeonLevel), mapPosition.position);
     if (target == nullptr) {
         return {};
     }

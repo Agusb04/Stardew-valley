@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <stdexcept>
@@ -30,6 +31,7 @@
 #include "server/network/NetworkLimits.h"
 #include "server/network/SenderMessages/LobbyResponseMessage.h"
 #include "server/network/acceptor_thread.h"
+#include "server/persistence/SaveStore.h"
 #include "server/protocol/ServerProtocol.h"
 #include "tests/test_config.h"
 namespace {
@@ -702,7 +704,7 @@ TEST(NetworkClientTest, QuitAndConvertWorkOverTheWire) {
     EXPECT_EQ(notInGame->operation, LobbyOperation::QUIT_GAME);
     EXPECT_EQ(notInGame->code, GameResultCode::INVALID_OPERATION);
 
-    alice.convertToMultiplayer();
+    alice.convertToMultiplayer(4);
     const auto converted = waitFor<LobbyResponseMsg>(alice);
     ASSERT_TRUE(converted.has_value());
     EXPECT_EQ(converted->operation, LobbyOperation::CONVERT_TO_MULTIPLAYER);
@@ -750,4 +752,51 @@ TEST(GameCommandFactoryTest, ParsesSelectSlotOperation) {
     const auto command = factory.createCommand(CLIENT_ID, GameOperation::SELECT_SLOT, pair.server);
     ASSERT_NE(command, nullptr);
     EXPECT_EQ(command->getClientId(), CLIENT_ID);
+}
+
+TEST(NetworkClientTest, ConvertedSinglePlayerCanBeJoinedAgainAfterQuit) {
+    const std::string saveDir = "/tmp/opencode/taller_rejoin_saves";
+    std::filesystem::remove_all(saveDir);
+    GameConfig config = makeTestConfig();
+    config.persistence.save_dir = saveDir;
+    SaveStore store(saveDir);
+    Lobby lobby{config, true, LobbyLimits{}, &store};
+    GameCommandFactory commandFactory;
+    LobbyCommandFactory lobbyCommandFactory;
+    uint16_t nextId = 1;
+    AcceptorThread acceptor(SERVER_PORT, [&](Socket&& peer) {
+        return std::make_unique<ClientConnection>(std::move(peer), commandFactory,
+                                                  lobbyCommandFactory, lobby, nextId++);
+    });
+    acceptor.start();
+
+    NetworkClient alice(LOCALHOST, SERVER_PORT);
+    const auto created = createGameAs(alice, "alice", 1);
+    ASSERT_TRUE(created.ok());
+    ASSERT_TRUE(created.inviteCode.has_value());
+    ASSERT_TRUE(created.sessionToken.has_value());
+    const std::string code = *created.inviteCode;
+    const std::string token = *created.sessionToken;
+
+    alice.convertToMultiplayer(4);
+    const auto converted = waitFor<LobbyResponseMsg>(alice);
+    ASSERT_TRUE(converted.has_value());
+    EXPECT_TRUE(converted->ok());
+
+    alice.quitGame();
+    const auto quit = waitFor<LobbyResponseMsg>(alice);
+    ASSERT_TRUE(quit.has_value());
+    EXPECT_TRUE(quit->ok());
+
+    NetworkClient returning(LOCALHOST, SERVER_PORT);
+    returning.joinGame(code, "alice", token);
+    const auto rejoined = waitFor<LobbyResponseMsg>(returning);
+    ASSERT_TRUE(rejoined.has_value()) << "no llegó respuesta de JOIN_GAME al reingresar";
+    EXPECT_EQ(rejoined->operation, LobbyOperation::JOIN_GAME);
+    EXPECT_EQ(rejoined->code, GameResultCode::OK) << "reingreso rechazado";
+
+    acceptor.stop();
+    acceptor.join();
+    lobby.stopAll();
+    std::filesystem::remove_all(saveDir);
 }

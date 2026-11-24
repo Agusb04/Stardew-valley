@@ -66,7 +66,8 @@ int DungeonLevel::chance() {
 
 void DungeonLevel::generateNodes() {
     std::uint32_t availableMaterialWeight = 0;
-    for (const auto& [mineral, material]: config.materials) {
+    for (const auto& entry: config.materials) {
+        const auto& material = entry.second;
         if (material.minimum_dungeon_level <= levelNumber) {
             availableMaterialWeight += material.spawn_weight;
         }
@@ -202,6 +203,27 @@ void DungeonLevel::populateSpawns() {
     std::shuffle(freeCells.begin(), freeCells.end(), rng);
     generateNodes();
     enemySpawn();
+    ensureEnemy();
+}
+
+void DungeonLevel::ensureEnemy() {
+    if (!enemies.empty() || spawnCells.empty()) {
+        return;
+    }
+
+    const auto cell = takeFreeCell();
+    const Position position = cell.has_value() ? *cell : spawnCells.front();
+    const auto skeleton = config.enemies.find(EnemyType::SKELETON);
+    if (skeleton != config.enemies.end() && levelNumber >= skeleton->second.minimum_dungeon_level) {
+        enemies.push_back(enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, position));
+        return;
+    }
+    for (const auto& [type, stats]: config.enemies) {
+        if (levelNumber >= stats.minimum_dungeon_level) {
+            enemies.push_back(enemyFactory.createEnemy(nextId++, type, position));
+            return;
+        }
+    }
 }
 
 void DungeonLevel::spawnOrcHorde(const Position& center) {

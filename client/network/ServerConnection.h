@@ -25,7 +25,7 @@ public:
 
     void listGames();
     void listSavedGames();
-    void convertToMultiplayer();
+    void convertToMultiplayer(uint8_t maxPlayers);
     void quitGame();
     void createGame(const std::string& gameName, const std::string& playerName, uint8_t maxPlayers,
                     const CharacterAppearance& appearance = {},

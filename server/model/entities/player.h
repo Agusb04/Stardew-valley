@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -42,6 +43,8 @@ private:
     // Estado del ciclo diario
     bool isUnconscious{false};
     bool readyForNextDay{false};
+    PlayerState actionState{PlayerState::NORMAL};
+    float actionSeconds{0.0F};
 
     Inventory inventory;
 
@@ -74,6 +77,20 @@ public:
     // Transición de día
     void startNewDay(bool sleptInBed);
     void setReadyForNextDay(bool ready);
+
+    void markAction(PlayerState state, float duration) {
+        actionState = state;
+        actionSeconds = duration;
+    }
+    void markAttacking() { markAction(PlayerState::ATTACKING, 0.25F); }
+    void advanceAction(float deltaTime) {
+        actionSeconds = std::max(0.0F, actionSeconds - deltaTime);
+        if (actionSeconds <= 0.0F) {
+            actionState = PlayerState::NORMAL;
+        }
+    }
+    bool hasAction() const { return actionSeconds > 0.0F; }
+    PlayerState getActionState() const { return actionState; }
     bool isReadyForNextDay() const;
 
     // Slot de la hotbar seleccionado.

@@ -321,7 +321,7 @@ JoinGameResult Lobby::joinGame(const std::string& inviteCode, uint16_t playerId,
     return JoinGameResult{GameResultCode::OK, gameId, gameLoop->getSessionToken(playerName)};
 }
 
-GameResultCode Lobby::convertToMultiplayer(uint16_t clientId) {
+GameResultCode Lobby::convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
     const auto playerIt = playerGames.find(clientId);
     if (playerIt == playerGames.end()) {
@@ -331,7 +331,10 @@ GameResultCode Lobby::convertToMultiplayer(uint16_t clientId) {
     if (gameIt == games.end()) {
         return GameResultCode::GAME_NOT_FOUND;
     }
-    return gameIt->second->convertToMultiplayer(clientId);
+    const auto serverLimit = static_cast<uint8_t>(
+            std::min<std::uint16_t>(config.game.max_players, std::numeric_limits<uint8_t>::max()));
+    const uint8_t clamped = std::clamp<uint8_t>(maxPlayers, 2, std::max<uint8_t>(serverLimit, 2));
+    return gameIt->second->convertToMultiplayer(clientId, clamped);
 }
 
 GameResultCode Lobby::quitGame(uint16_t clientId) {

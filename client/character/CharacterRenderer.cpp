@@ -14,6 +14,32 @@ namespace {
 constexpr std::array<const char*, 8> HAIR_COLORS = {"#5b3a22", "#c79a3b", "#2a2222", "#9b3b22",
                                                     "#3b5ea8", "#3c8a4a", "#b0528a", "#b9b9b9"};
 
+// Movimiento de la mano derivado de los strips de acciones del editor (centro de masa por frame,
+// escalado al sprite de 16x32). Se aplica SOLO al brazo y al item: el cuerpo, la cabeza, el pelo
+// y la ropa siguen siendo los del jugador.
+constexpr std::array<int, 10> MINING_DX = {0, 0, 0, 0, 0, 2, 6, 4, 2, 0};
+constexpr std::array<int, 10> MINING_DY = {0, 0, 0, 0, 0, -3, 0, 0, 0, 0};
+constexpr std::array<int, 13> DIG_DX = {0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0};
+constexpr std::array<int, 13> DIG_DY = {0, 0, 0, 0, 0, 0, 0, 0, -2, -2, 0, 0, 0};
+constexpr std::array<int, 4> ATTACK_ANGLES = {-70, -25, 25, 70};
+constexpr std::array<int, 5> WATER_ANGLES = {0, -12, -28, -42, -12};
+
+// PlayerState: 4 ATTACKING, 5 MINING, 6 DIGGING, 7 WATERING.
+void actionOffset(uint8_t state, int frame, int& dx, int& dy) {
+    dx = 0;
+    dy = 0;
+    if (frame < 0) {
+        return;
+    }
+    if (state == 5 && frame < static_cast<int>(MINING_DX.size())) {
+        dx = MINING_DX[frame];
+        dy = MINING_DY[frame];
+    } else if (state == 6 && frame < static_cast<int>(DIG_DX.size())) {
+        dx = DIG_DX[frame];
+        dy = DIG_DY[frame];
+    }
+}
+
 // Recolora el peinado manteniendo el sombreado original (se escala la luminancia).
 QPixmap tintHair(const QPixmap& hair, int colorIndex) {
     QImage image = hair.toImage().convertToFormat(QImage::Format_ARGB32);
@@ -53,7 +79,8 @@ QPixmap CharacterRenderer::loadTransparentPixmap(const QString& path) {
 }
 
 QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction direction, int frame,
-                                   uint16_t heldItemId) const {
+                                   uint16_t heldItemId, int actionFrame,
+                                   uint8_t actionState) const {
     QPixmap result(FRAME_WIDTH, FRAME_HEIGHT);
     result.fill(Qt::transparent);
 
@@ -62,12 +89,12 @@ QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction dire
 
     drawBody(painter, direction, frame);
     drawPants(painter, config, direction, frame);
-    drawArms(painter, direction, frame);
+    drawArms(painter, direction, frame, actionFrame, actionState);
     drawShirt(painter, config, direction);
     drawHair(painter, config, direction);
     drawHat(painter, config, direction);
     drawAccessory(painter, config, direction);
-    drawHeldItem(painter, heldItemId, direction, frame);
+    drawHeldItem(painter, heldItemId, direction, frame, actionFrame, actionState);
 
     return result;
 }
@@ -294,7 +321,8 @@ void CharacterRenderer::drawAccessory(QPainter& painter, const CharacterConfig& 
     painter.restore();
 }
 
-void CharacterRenderer::drawArms(QPainter& painter, Direction direction, int frame) const {
+void CharacterRenderer::drawArms(QPainter& painter, Direction direction, int frame, int actionFrame,
+                                 uint8_t actionState) const {
     if (bodySheet.isNull()) {
         return;
     }
@@ -308,17 +336,21 @@ void CharacterRenderer::drawArms(QPainter& painter, Direction direction, int fra
 
     const int srcX = 104 + (frame % 2) * 16;
 
+    int dx = 0;
+    int dy = 0;
+    actionOffset(actionState, actionFrame, dx, dy);
     painter.save();
     if (direction == Direction::LEFT) {
         painter.translate(FRAME_WIDTH, 0);
         painter.scale(-1, 1);
     }
+    painter.translate(dx, dy);
     painter.drawPixmap(0, 0, bodySheet, srcX, y, FRAME_WIDTH, FRAME_HEIGHT);
     painter.restore();
 }
 
 void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Direction direction,
-                                     int frame) const {
+                                     int frame, int actionFrame, uint8_t actionState) const {
     if (itemId == 0 || direction == Direction::UP) {
         return;
     }
@@ -350,5 +382,25 @@ void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Directi
     const bool side = direction == Direction::LEFT || direction == Direction::RIGHT;
     const int x = (side ? 6 : 5) + (frame % 2);
     const int y = (side ? 13 : 15) + (frame % 2);
-    painter.drawPixmap(x, y, small);
+    int dx = 0;
+    int dy = 0;
+    actionOffset(actionState, actionFrame, dx, dy);
+    int angle = 0;
+    if (actionState == 4 && actionFrame >= 0) {  // ATTACKING
+        angle = ATTACK_ANGLES[std::clamp(actionFrame, 0, 3)];
+    } else if (actionState == 7 && actionFrame >= 0) {  // WATERING
+        angle = WATER_ANGLES[std::clamp(actionFrame, 0, 4)];
+    }
+    const int dirAngle = side ? -35 : 0;
+
+    painter.save();
+    if (direction == Direction::LEFT) {
+        painter.translate(FRAME_WIDTH, 0);
+        painter.scale(-1, 1);
+    }
+    painter.translate(dx, dy);
+    painter.translate(x + small.width() / 2, y + small.height() / 2);
+    painter.rotate(static_cast<qreal>(dirAngle + angle));
+    painter.drawPixmap(-small.width() / 2, -small.height() / 2, small);
+    painter.restore();
 }

@@ -143,6 +143,7 @@ public:
     bool isDayEnding() const { return state == GameState::DAY_ENDING; }
     GameMode getMode() const { return mode; }
     void setMode(GameMode newMode) { mode = newMode; }
+    void setMaxPlayers(uint8_t maxPlayers) { gameInfo.maxPlayers = maxPlayers; }
     void activate() { state = GameState::ACTIVE; }
     void pause() { state = GameState::PAUSED; }
     void finish() { state = GameState::FINISHED; }

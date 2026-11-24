@@ -525,8 +525,8 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
 
 void InGameScreen::setOwnPlayerId(std::optional<uint16_t> id) { state_.setOwnPlayerId(id); }
 
-void InGameScreen::setGameInfo(const QString& inviteCode, bool multiplayer) {
-    menuOverlay->setGameInfo(inviteCode, multiplayer);
+void InGameScreen::setGameInfo(const QString& inviteCode, bool multiplayer, bool owner) {
+    menuOverlay->setGameInfo(inviteCode, multiplayer, owner);
 }
 
 void InGameScreen::onEnter() {

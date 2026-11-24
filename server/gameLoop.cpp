@@ -326,7 +326,7 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
     return GameResultCode::OK;
 }
 
-GameResultCode GameLoop::convertToMultiplayer(uint16_t clientId) {
+GameResultCode GameLoop::convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers) {
     std::lock_guard<std::mutex> lock(loopMtx);
     bool isOwner = false;
     gameWorld.withPlayer(clientId, [&](const Player& player) {
@@ -337,6 +337,7 @@ GameResultCode GameLoop::convertToMultiplayer(uint16_t clientId) {
         return GameResultCode::INVALID_OPERATION;
     }
     gameWorld.setMode(GameMode::MULTIPLAYER);
+    gameWorld.setMaxPlayers(maxPlayers);
     return GameResultCode::OK;
 }
 

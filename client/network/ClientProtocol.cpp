@@ -19,8 +19,9 @@ void ClientProtocol::sendListSavedGames() {
     sendByte(static_cast<uint8_t>(LobbyOperation::LIST_SAVED_GAMES));
 }
 
-void ClientProtocol::sendConvertToMultiplayer() {
+void ClientProtocol::sendConvertToMultiplayer(uint8_t maxPlayers) {
     sendByte(static_cast<uint8_t>(LobbyOperation::CONVERT_TO_MULTIPLAYER));
+    sendByte(maxPlayers);
 }
 
 void ClientProtocol::sendQuitGame() { sendByte(static_cast<uint8_t>(LobbyOperation::QUIT_GAME)); }

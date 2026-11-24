@@ -29,7 +29,7 @@ public:
                         uint8_t maxPlayers, const CharacterAppearance& appearance = {},
                         const std::string& mapId = "default");
     // sessionToken vacío para un jugador nuevo; el token recibido antes para reconectarse.
-    void sendConvertToMultiplayer();
+    void sendConvertToMultiplayer(uint8_t maxPlayers);
     void sendQuitGame();
     void sendJoinGame(const std::string& inviteCode, const std::string& playerName,
                       const std::string& sessionToken = {},

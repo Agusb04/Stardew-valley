@@ -74,7 +74,8 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
         dto.x = toPosition(player.getPosition().x);
         dto.y = toPosition(player.getPosition().y);
         dto.direction = static_cast<uint8_t>(player.getFacingDirection());
-        dto.state = static_cast<uint8_t>(playerStateOf(player));
+        dto.state = player.hasAction() ? static_cast<uint8_t>(player.getActionState()) :
+                                         static_cast<uint8_t>(playerStateOf(player));
         dto.hp = toU16(player.getHealth());
         dto.maxHp = toU16(player.getMaxHealth());
         dto.energy = toU16(player.getEnergy());
@@ -133,15 +134,18 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
     for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
         const DungeonLevel& dungeonLevel = context.dungeon.getLevel(level);
         for (const RockNode& rock: dungeonLevel.getRocks()) {
-            snapshot.entities.push_back(
-                    makeEntity(rock.getId(), EntityType::ROCK, rock.getPosition(),
-                               static_cast<uint8_t>(rock.getMineralType()),
-                               rock.getIsMined() ? 1 : 0, MapZone::DUNGEON, level));
+            snapshot.entities.push_back(makeEntity(
+                    rock.getId(), EntityType::ROCK, rock.getPosition(),
+                    static_cast<uint8_t>(rock.getMineralType()),
+                    rock.getIsMined() ? 255 :
+                                        static_cast<uint8_t>(rock.getDamageProgress() * 4.99F),
+                    MapZone::DUNGEON, level));
         }
         for (const auto& enemy: dungeonLevel.getEnemies()) {
             snapshot.entities.push_back(
                     makeEntity(enemy->getId(), EntityType::ENEMY, enemy->getPosition(),
-                               static_cast<uint8_t>(enemy->getType()), enemy->getIsDead() ? 1 : 0,
+                               static_cast<uint8_t>(enemy->getType()),
+                               enemy->getIsDead() ? 1 : (enemy->isAttacking() ? 2 : 0),
                                MapZone::DUNGEON, level));
         }
     }

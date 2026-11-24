@@ -89,6 +89,7 @@ public:
     MoveResult movePlayer(uint16_t id, float dx, float dy, float deltaTime, bool running = false);
     MoveResult movePlayerByCommand(uint16_t id, float dx, float dy, bool running = false);
     void advanceMoveBudgets(float deltaTime);
+    void advanceActions(float deltaTime);
     void setPortalCooldown(uint16_t id);
 
     const GameMap& getMap() const { return gameMap; }

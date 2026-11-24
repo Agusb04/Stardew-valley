@@ -115,8 +115,8 @@ void NetworkClient::listSavedGames() {
     send([](ClientProtocol& protocol) { protocol.sendListSavedGames(); });
 }
 
-void NetworkClient::convertToMultiplayer() {
-    send([](ClientProtocol& protocol) { protocol.sendConvertToMultiplayer(); });
+void NetworkClient::convertToMultiplayer(uint8_t maxPlayers) {
+    send([maxPlayers](ClientProtocol& protocol) { protocol.sendConvertToMultiplayer(maxPlayers); });
 }
 
 void NetworkClient::quitGame() {

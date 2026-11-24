@@ -87,7 +87,7 @@ public:
                             const CharacterAppearance& appearance = {});
 
     // El dueño de la partida la pasa a modo multijugador.
-    GameResultCode convertToMultiplayer(uint16_t clientId);
+    GameResultCode convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers);
 
     // El jugador abandona su partida (conserva su estado: puede volver con su token de sesión) y
     // queda libre para crear o unirse a otra.

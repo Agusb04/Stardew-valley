@@ -6,6 +6,7 @@
 #include <QVBoxLayout>
 #include <vector>
 
+#include "client/audio/AudioManager.h"
 #include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
@@ -17,7 +18,8 @@ constexpr int MAX_LENGTH_NAME = ProtocolLimits::MAX_PLAYER_NAME_LENGTH;
 constexpr int MAX_LENGTH_INVITE_CODE = ProtocolLimits::MAX_INVITE_CODE_LENGTH;
 }  // namespace LobbyScreenConstants
 
-LobbyScreen::LobbyScreen(QWidget* parent): BaseScreen(parent) {
+LobbyScreen::LobbyScreen(AudioManager& audioManager, QWidget* parent):
+        BaseScreen(parent, &audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     nameInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, this);
@@ -71,6 +73,7 @@ void LobbyScreen::setGames(const std::vector<GameInfo>&) {
 }
 
 void LobbyScreen::joinGame() {
+    playUiClick();
     const QString playerName = nameInput->text().trimmed();
     nameInput->setErrorState(playerName.isEmpty());
 

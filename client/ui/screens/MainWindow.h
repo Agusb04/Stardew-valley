@@ -12,6 +12,7 @@
 #include "ui/screens/joinGame/CharacterConfig.h"
 #include "ui/screens/joinGame/CharacterCreationScreen.h"
 
+class AudioManager;
 class QStackedWidget;
 class LobbyScreen;
 class ResumeGameScreen;
@@ -23,7 +24,8 @@ class MainWindow: public QMainWindow {
 
 public:
     // La conexión debe vivir más que la ventana.
-    explicit MainWindow(ServerConnection& connection, QWidget* parent = nullptr);
+    explicit MainWindow(ServerConnection& connection, AudioManager& audioManager,
+                        QWidget* parent = nullptr);
 
     // Centra la ventana en el área disponible del monitor principal.
     void centerOnScreen();
@@ -48,6 +50,7 @@ private:
                    std::optional<uint16_t> playerId);
 
     ServerConnection& connection;
+    AudioManager& audioManager;
     QStackedWidget* stackedWidget;
     QMap<ScreenType, BaseScreen*> screens;
     LobbyScreen* lobbyScreen = nullptr;
@@ -62,6 +65,8 @@ private:
     bool inGame = false;
     bool joiningGame = false;
     bool gameIsMultiplayer = false;
+    bool gameIsOwner = false;
+    std::optional<uint8_t> ambientMusicArea;
 };
 
 #endif  // MAIN_WINDOW_H

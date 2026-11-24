@@ -139,8 +139,8 @@ std::unique_ptr<LobbyCommand> LobbyCommandFactory::createListSavedGamesCommand(u
 }
 
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createConvertToMultiplayerCommand(
-        uint16_t clientId, Protocol&) {
-    return std::make_unique<ConvertToMultiplayerCommand>(clientId);
+        uint16_t clientId, Protocol& protocol) {
+    return std::make_unique<ConvertToMultiplayerCommand>(clientId, protocol.receiveByte());
 }
 
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createQuitGameCommand(uint16_t clientId,

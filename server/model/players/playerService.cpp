@@ -203,6 +203,13 @@ void PlayerService::advanceMoveBudgets(float deltaTime) {
     }
 }
 
+void PlayerService::advanceActions(float deltaTime) {
+    for (auto& [id, player]: players) {
+        static_cast<void>(id);
+        player.advanceAction(deltaTime);
+    }
+}
+
 void PlayerService::setPortalCooldown(uint16_t id) {
     portalCooldownSeconds[id] = MovementLimits::PORTAL_COOLDOWN_SECONDS;
 }

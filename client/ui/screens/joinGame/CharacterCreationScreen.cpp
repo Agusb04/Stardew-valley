@@ -8,6 +8,7 @@
 #include <QVBoxLayout>
 #include <vector>
 
+#include "client/audio/AudioManager.h"
 #include "client/ui/screens/buttons/SpriteButton.h"
 #include "client/ui/screens/joinGame/ValueSelectorWidget.h"
 #include "client/ui/utils/SpriteLineEdit.h"
@@ -30,7 +31,8 @@ const std::vector<int> CharacterCreationScreen::VALID_HAIR_STYLES = {
         44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,  62,  64, 65, 66,
         67, 68, 69, 70, 71, 80, 81, 82, 83, 84, 85, 86, 87, 96, 97, 98, 99, 101, 102, 103};
 
-CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(parent) {
+CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWidget* parent):
+        BaseScreen(parent, &audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     // 1. Campo de texto para el Nombre
@@ -49,6 +51,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
             new ValueSelectorWidget("Accesorio:", TOTAL_ACCESSORIES, config.accessoryIndex, this);
 
     connect(hairSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.hairIndex = val;
         updatePreview();
     });
@@ -57,18 +60,22 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
         updatePreview();
     });
     connect(shirtSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.shirtIndex = val;
         updatePreview();
     });
     connect(pantsSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.pantsIndex = val;
         updatePreview();
     });
     connect(hatSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.hatIndex = val;
         updatePreview();
     });
     connect(accessorySelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.accessoryIndex = val;
         updatePreview();
     });
@@ -82,6 +89,8 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     multiplayerCheck = new QCheckBox("Partida multijugador", this);
     multiplayerCheck->setChecked(false);
     maxPlayersInput->setEnabled(false);  // deshabilitado si no es multiplayer
+    connect(maxPlayersInput, QOverload<int>::of(&QSpinBox::valueChanged), this,
+            [this](int) { playUiClick(); });
 
     connect(multiplayerCheck, &QCheckBox::toggled, this, [this](bool checked) {
         maxPlayersInput->setEnabled(checked);
@@ -239,6 +248,7 @@ void CharacterCreationScreen::updatePreview() {
 QPixmap CharacterCreationScreen::generateCompositeSprite() { return renderer.compose(config); }
 
 void CharacterCreationScreen::confirm() {
+    playUiClick();
     config.name = nameInput->text().trimmed();
 
     if (config.name.isEmpty()) {
