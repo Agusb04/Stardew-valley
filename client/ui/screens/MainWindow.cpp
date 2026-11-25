@@ -173,6 +173,10 @@ MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager,
         this->audioManager.playSound(SoundEffect::NPC_INTERACT);
         this->connection.interactNpc(poi);
     });
+    connect(inGameScreen, &InGameScreen::treasureRequested, this, [this](uint16_t chestId) {
+        this->connection.interactChest(chestId, 0, 0, 1, 1);
+        this->audioManager.playSound(SoundEffect::CHEST_OPEN);
+    });
     connect(inGameScreen, &InGameScreen::chestRequested, this,
             [this](uint16_t chestId, uint8_t slot) {
                 this->audioManager.playSound(SoundEffect::CHEST_OPEN);

@@ -57,6 +57,39 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
         progression(clock, playerService, gameMap, farm, dungeon, npcInteractions,
                     communityCenterService) {}
 
+bool GameWorld::interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
+                                  uint8_t chestSlot, uint8_t quantity, bool deposit) {
+    Player* player = playerService.getPlayer(playerId);
+    if (player == nullptr || !playerService.isPlayerConnected(playerId) ||
+        player->getIsUnconscious() || quantity == 0) {
+        return false;
+    }
+    const MapPosition& where = player->getMapPosition();
+    if (where.zone != MapZone::DUNGEON) {
+        return worldObjects.interactWithChest(playerId, chestId, playerSlot, chestSlot, quantity,
+                                              deposit);
+    }
+    if (where.dungeonLevel < DUNGEON_MIN_LEVEL || where.dungeonLevel > DUNGEON_MAX_LEVEL ||
+        deposit) {
+        return false;
+    }
+    DungeonLevel& level = dungeon.getLevel(where.dungeonLevel);
+    const auto& treasures = level.getTreasures();
+    const auto it = std::find_if(treasures.begin(), treasures.end(),
+                                 [chestId](const auto& chest) { return chest.id == chestId; });
+    if (it == treasures.end() ||
+        !GameMap::isInInteractionRange(where, {it->position, MapZone::DUNGEON, where.dungeonLevel},
+                                       1.5F)) {
+        return false;
+    }
+    const uint32_t gold = level.claimTreasure(chestId);
+    if (gold == 0) {
+        return false;
+    }
+    player->addGoldenCoins(gold);
+    return true;
+}
+
 bool GameWorld::addPlayer(uint16_t id, const std::string& name,
                           const CharacterAppearance& appearance) {
     const std::size_t maxPlayers =

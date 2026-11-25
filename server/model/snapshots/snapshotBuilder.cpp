@@ -148,6 +148,17 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
                                enemy->getIsDead() ? 1 : (enemy->isAttacking() ? 2 : 0),
                                MapZone::DUNGEON, level));
         }
+        for (const auto& chest: dungeonLevel.getTreasures()) {
+            snapshot.entities.push_back(makeEntity(chest.id, EntityType::DUNGEON_CHEST,
+                                                   chest.position, 0, chest.gold == 0 ? 1 : 0,
+                                                   MapZone::DUNGEON, level));
+        }
+        for (const auto& trap: dungeonLevel.getTraps()) {
+            snapshot.entities.push_back(makeEntity(trap.id, EntityType::DUNGEON_TRAP, trap.position,
+                                                   static_cast<uint8_t>(trap.type),
+                                                   static_cast<uint8_t>(trap.state()),
+                                                   MapZone::DUNGEON, level));
+        }
         for (const SkullProjectile& projectile: dungeonLevel.getProjectiles()) {
             snapshot.entities.push_back(
                     makeEntity(projectile.id, EntityType::PROJECTILE, projectile.position,

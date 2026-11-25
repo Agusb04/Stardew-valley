@@ -51,6 +51,7 @@ signals:
     void plantRequested(uint8_t cropId, uint8_t direction);
     void decorationRequested(uint8_t slot, uint16_t x, uint16_t y);
     void npcRequested(uint8_t poi);
+    void treasureRequested(uint16_t chestId);
     void chestRequested(uint16_t chestId, uint8_t slot);
     void cheatRequested(uint8_t code, uint8_t bundle, int32_t amount);
     void chatSubmitted(const QString& text);

@@ -5,6 +5,7 @@
 
 #include "common/constants/model/DungeonLimits.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "server/constants/model/TileGrid.h"
 #include "server/model/community/communityCenterService.h"
 #include "server/model/dungeon/dungeon.h"
 #include "server/model/entities/player.h"
@@ -192,10 +193,36 @@ void WorldProgressionService::advanceProjectiles(DungeonLevel& dungeonLevel, uin
     });
 }
 
+void WorldProgressionService::updateTraps(DungeonLevel& dungeonLevel, uint8_t level,
+                                          float deltaTime) {
+    if (deltaTime <= 0.0F) {
+        return;
+    }
+    dungeonLevel.forEachTrap([&](DungeonTrap& trap) {
+        trap.advance(deltaTime);
+        if (trap.state() != DungeonTrapState::ACTIVE) {
+            return;
+        }
+        players.forEachPlayer([&](uint16_t id, Player& player) {
+            const auto& where = player.getMapPosition();
+            if (!players.isPlayerConnected(id) || player.getIsUnconscious() ||
+                where.zone != MapZone::DUNGEON || where.dungeonLevel != level ||
+                !TileGrid::sameTile(where.position, trap.position)) {
+                return;
+            }
+            if (trap.hitPlayers.insert(id).second) {
+                const float damage = trap.type == DungeonTrapType::SPIKES ? 10.0F : 15.0F;
+                applyEnemyDamage(player, damage, level);
+            }
+        });
+    });
+}
+
 void WorldProgressionService::updateEnemyCombat(float deltaTime) {
     for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
         DungeonLevel& dungeonLevel = dungeon.getLevel(level);
         advanceProjectiles(dungeonLevel, level, deltaTime);
+        updateTraps(dungeonLevel, level, deltaTime);
 
         for (auto& enemy: dungeonLevel.getEnemies()) {
             if (enemy->getIsDead()) {

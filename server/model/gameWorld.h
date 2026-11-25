@@ -179,10 +179,7 @@ public:
         return worldObjects.getDecorations();
     }
     bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
-                           uint8_t chestSlot, uint8_t quantity, bool deposit) {
-        return worldObjects.interactWithChest(playerId, chestId, playerSlot, chestSlot, quantity,
-                                              deposit);
-    }
+                           uint8_t chestSlot, uint8_t quantity, bool deposit);
     bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
         return worldObjects.placeDecoration(playerId, slot, position);
     }

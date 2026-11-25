@@ -14,6 +14,7 @@
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/CropState.h"
+#include "common/constants/model/DungeonHazard.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/ItemId.h"
@@ -215,6 +216,29 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
         }
         case EntityType::CHEST:
             return loadImage(CHEST_IMAGE);
+        case EntityType::DUNGEON_CHEST:
+            return loadImage(
+                    state == 0 ? CHEST_IMAGE :
+                                 "assets/Caverns/items and trap_animation/chest/chest_open_4.png");
+        case EntityType::DUNGEON_TRAP: {
+            const auto trapState = static_cast<DungeonTrapState>(state);
+            const auto trapType = static_cast<DungeonTrapType>(subType);
+            if (trapType == DungeonTrapType::SPIKES) {
+                const int stage = trapState == DungeonTrapState::ACTIVE ?
+                                          1 :
+                                          (trapState == DungeonTrapState::WARNING ? 4 : 3);
+                return QImage(QString("assets/Caverns/items and trap_animation/peaks/peaks_%1.png")
+                                      .arg(stage));
+            }
+            const int direction = trapType == DungeonTrapType::FLAME_DOWN ? 1 : 2;
+            const int stage = trapState == DungeonTrapState::ACTIVE ?
+                                      2 :
+                                      (trapState == DungeonTrapState::WARNING ? 1 : 4);
+            return QImage(QString("assets/Caverns/items and trap_animation/flamethrower/"
+                                  "flamethrower_%1_%2.png")
+                                  .arg(direction)
+                                  .arg(stage));
+        }
         case EntityType::DECORATION:
             return loadImage(decorationImage(subType));
         case EntityType::PROJECTILE:
@@ -322,6 +346,9 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         } else if (type == EntityType::ENEMY) {
             drawW = camera.tilePx * 2;
             drawH = camera.tilePx * 3;
+        } else if (type == EntityType::DUNGEON_CHEST || type == EntityType::DUNGEON_TRAP) {
+            drawW = camera.tilePx;
+            drawH = camera.tilePx;
         } else if (type == EntityType::PROJECTILE) {
             drawW = camera.tilePx / 2;
             drawH = camera.tilePx / 2;
@@ -329,10 +356,22 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
 
         // El mineral se centra en su celda: con la ancla de los sprites altos quedaría media
         // celda abajo y el click daría una celda distinta de la que tiene la roca.
-        const bool centered = type == EntityType::ROCK || type == EntityType::PROJECTILE;
-        const int dstY = centered ? screenY - drawH / 2 :
-                                    SpriteAnchor::feetY(screenY, camera.tilePx) - drawH;
-        SDL2pp::Rect dst(screenX - drawW / 2, dstY, drawW, drawH);
+        const bool centered = type == EntityType::ROCK || type == EntityType::PROJECTILE ||
+                              type == EntityType::DUNGEON_CHEST || type == EntityType::DUNGEON_TRAP;
+        int dstX = screenX - drawW / 2;
+        int dstY = centered ? screenY - drawH / 2 :
+                              SpriteAnchor::feetY(screenY, camera.tilePx) - drawH;
+        if (type == EntityType::DUNGEON_TRAP) {
+            const auto trapType = static_cast<DungeonTrapType>(e.subType);
+            if (trapType == DungeonTrapType::FLAME_DOWN) {
+                dstY -= camera.tilePx;
+                drawH *= 2;
+            } else if (trapType == DungeonTrapType::FLAME_RIGHT) {
+                dstX -= camera.tilePx;
+                drawW *= 2;
+            }
+        }
+        SDL2pp::Rect dst(dstX, dstY, drawW, drawH);
         renderer.Copy(*tex, SDL2pp::NullOpt, dst);
     }
 

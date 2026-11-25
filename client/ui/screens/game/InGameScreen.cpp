@@ -305,6 +305,13 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
             case EntityType::ANIMAL:
                 emit collectRequested(dirByte);
                 return;
+            case EntityType::DUNGEON_CHEST:
+                if (entity->state == 0) {
+                    emit treasureRequested(entity->id);
+                }
+                return;
+            case EntityType::DUNGEON_TRAP:
+                return;
             case EntityType::CHEST:
                 emit chestRequested(entity->id, player->selectedSlot);
                 return;

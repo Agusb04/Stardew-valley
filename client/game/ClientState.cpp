@@ -47,14 +47,24 @@ const EntityDTO* ClientState::entityAt(uint16_t x, uint16_t y) const {
     if (self == nullptr) {
         return nullptr;
     }
-    const auto it = std::find_if(
+    const auto matchesTile = [self, x, y](const EntityDTO& entity) {
+        return entity.entityType != static_cast<uint8_t>(EntityType::PROJECTILE) &&
+               entity.entityType != static_cast<uint8_t>(EntityType::DUNGEON_TRAP) &&
+               entity.zone == self->zone && entity.dungeonLevel == self->dungeonLevel &&
+               static_cast<uint16_t>(PositionScale::toCells(entity.x)) == x &&
+               static_cast<uint16_t>(PositionScale::toCells(entity.y)) == y;
+    };
+    // Si un enemigo pasa por encima del cofre, el click derecho sigue pudiendo abrirlo.
+    const auto treasure = std::find_if(
             snapshot_.entities.begin(), snapshot_.entities.end(),
-            [self, x, y](const EntityDTO& entity) {
-                return entity.entityType != static_cast<uint8_t>(EntityType::PROJECTILE) &&
-                       entity.zone == self->zone && entity.dungeonLevel == self->dungeonLevel &&
-                       static_cast<uint16_t>(PositionScale::toCells(entity.x)) == x &&
-                       static_cast<uint16_t>(PositionScale::toCells(entity.y)) == y;
+            [&matchesTile](const EntityDTO& entity) {
+                return entity.entityType == static_cast<uint8_t>(EntityType::DUNGEON_CHEST) &&
+                       matchesTile(entity);
             });
+    if (treasure != snapshot_.entities.end()) {
+        return &(*treasure);
+    }
+    const auto it = std::find_if(snapshot_.entities.begin(), snapshot_.entities.end(), matchesTile);
     return it == snapshot_.entities.end() ? nullptr : &(*it);
 }
 

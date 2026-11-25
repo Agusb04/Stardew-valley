@@ -22,8 +22,10 @@ bool isVampire(EnemyType type) {
 
 DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config,
                            std::shared_ptr<HordeIdGenerator> hordeIds,
-                           std::vector<Position> spawnCells):
+                           std::vector<Position> spawnCells,
+                           std::vector<std::pair<Position, DungeonTrapType>> wallTrapCells):
         levelNumber(levelNumber),
+        wallTrapCells(std::move(wallTrapCells)),
         config(config),
         enemyFactory(config),
         rng(std::random_device{}()),
@@ -197,15 +199,79 @@ bool DungeonLevel::rollChance(float probability) {
     return distribution(rng) < probability;
 }
 
+DungeonTrapState DungeonTrap::state() const {
+    if (phase < 2.5F) {
+        return DungeonTrapState::INACTIVE;
+    }
+    return phase < 3.0F ? DungeonTrapState::WARNING : DungeonTrapState::ACTIVE;
+}
+
+void DungeonTrap::advance(float deltaTime) {
+    if (deltaTime <= 0.0F) {
+        return;
+    }
+    phase += deltaTime;
+    if (phase >= 4.0F) {
+        phase = std::fmod(phase, 4.0F);
+        hitPlayers.clear();
+    }
+}
+
+void DungeonLevel::generateHazards() {
+    // Las hordas y las parejas pueden ocupar celdas que no retiraron de freeCells.
+    // Excluirlas antes de repartir los nuevos objetos.
+    std::erase_if(freeCells, [this](const Position& cell) {
+        return std::any_of(enemies.begin(), enemies.end(),
+                           [&cell](const auto& enemy) { return enemy->getPosition() == cell; });
+    });
+    // Primero reservar una celda junto a pared para el lanzallamas.
+    std::shuffle(wallTrapCells.begin(), wallTrapCells.end(), rng);
+    for (const auto& [position, type]: wallTrapCells) {
+        const auto cell = std::find_if(freeCells.begin(), freeCells.end(),
+                                       [&position](const auto& p) { return p == position; });
+        if (cell != freeCells.end()) {
+            traps.push_back({nextId++, position, type, 0.0F, {}});
+            freeCells.erase(cell);
+            break;
+        }
+    }
+    if (const auto cell = takeFreeCell()) {
+        treasures.push_back({nextId++, *cell, 100u * levelNumber});
+    }
+    for (int i = 0; i < 2; ++i) {
+        if (const auto cell = takeFreeCell()) {
+            traps.push_back({nextId++, *cell, DungeonTrapType::SPIKES, static_cast<float>(i), {}});
+        }
+    }
+}
+
+uint32_t DungeonLevel::claimTreasure(uint16_t id) {
+    const auto it = std::find_if(treasures.begin(), treasures.end(),
+                                 [id](const auto& chest) { return chest.id == id; });
+    if (it == treasures.end()) {
+        return 0;
+    }
+    return std::exchange(it->gold, 0u);
+}
+
+void DungeonLevel::forEachTrap(const std::function<void(DungeonTrap&)>& visit) {
+    for (auto& trap: traps) {
+        visit(trap);
+    }
+}
+
 void DungeonLevel::populateSpawns() {
     rocks.clear();
     clearEnemies();
+    treasures.clear();
+    traps.clear();
     // Cada reparto parte de todas las celdas libres, mezcladas.
     freeCells = spawnCells;
     std::shuffle(freeCells.begin(), freeCells.end(), rng);
     generateNodes();
     enemySpawn();
     ensureEnemy();
+    generateHazards();
 }
 
 void DungeonLevel::ensureEnemy() {
