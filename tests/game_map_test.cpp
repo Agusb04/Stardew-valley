@@ -7,6 +7,7 @@
 #include "common/map/MapData.h"
 #include "common/map/WorldLayout.h"
 #include "server/gameMode.h"
+#include "server/model/entities/enemy.h"
 #include "server/model/gameWorld.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/map/worldMapCatalog.h"
@@ -230,4 +231,74 @@ TEST(GameWorldMapTest, DungeonRocksAndEnemiesAppearOnWalkableCells) {
                     << "enemigo fuera de lugar en el nivel " << static_cast<int>(level);
         }
     }
+}
+
+
+TEST(GameWorldMapTest, IdleEnemyPatrolsHorizontallyAndTurnsAtLimits) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+
+    // Fila libre del nivel 1, lejos del jugador que sigue en la cabaña.
+    DungeonLevel& dungeon = world.getDungeon().getLevel(1);
+    dungeon.clearEnemies();
+    dungeon.clearRocks();
+    const Position start{4.5F, 3.5F};
+    Enemy* enemy = dungeon.addEnemy(std::make_unique<Enemy>(
+            1, EnemyType::SKELETON, start, testConfig().enemies.at(EnemyType::SKELETON)));
+    bool movedLeft = false;
+    bool movedRight = false;
+    Position previous = start;
+    for (int i = 0; i < 100; ++i) {
+        world.updateTick(0.05F);
+        const Position current = enemy->getPosition();
+        movedLeft |= current.x < previous.x;
+        movedRight |= current.x > previous.x;
+        EXPECT_FLOAT_EQ(current.y, start.y);
+        EXPECT_GE(current.x, start.x - 2.0F);
+        EXPECT_LE(current.x, start.x + 2.0F);
+        EXPECT_TRUE(world.getGameMap().isPositionWalkable(
+                at(MapZone::DUNGEON, current.x, current.y, 1)));
+        previous = current;
+    }
+    EXPECT_TRUE(movedLeft);
+    EXPECT_TRUE(movedRight);
+}
+
+TEST(GameWorldMapTest, EnemyPatrolReversesAtWallAndStillChasesNearbyPlayer) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+
+    DungeonLevel& dungeon = world.getDungeon().getLevel(1);
+    dungeon.clearEnemies();
+    dungeon.clearRocks();
+    // En la fila 1, la celda x=8 es una pared.
+    const Position start{7.5F, 1.5F};
+    Enemy* enemy = dungeon.addEnemy(std::make_unique<Enemy>(
+            1, EnemyType::SKELETON, start, testConfig().enemies.at(EnemyType::SKELETON)));
+    bool reversed = false;
+    for (int i = 0; i < 20; ++i) {
+        world.updateTick(0.05F);
+        const Position current = enemy->getPosition();
+        reversed |= current.x < start.x;
+        EXPECT_LT(current.x, 8.0F);
+        EXPECT_FLOAT_EQ(current.y, start.y);
+        EXPECT_TRUE(world.getGameMap().isPositionWalkable(
+                at(MapZone::DUNGEON, current.x, current.y, 1)));
+    }
+    EXPECT_TRUE(reversed);
+
+    // Se conserva el comportamiento de combate al acercarse un jugador.
+    enemy->setPosition(start);
+    enemy->resetPatrolOrigin();
+    world.getPlayer(1)->setMapPosition(at(MapZone::DUNGEON, 4.5F, 1.5F, 1));
+    world.updateTick(0.05F);
+    EXPECT_LT(enemy->getPosition().x, start.x);
 }

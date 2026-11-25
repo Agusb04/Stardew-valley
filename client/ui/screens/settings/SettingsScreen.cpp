@@ -28,7 +28,7 @@ QSlider* createVolumeSlider(int value, QWidget* parent) {
 }  // namespace
 
 SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
-        BaseScreen(parent, &audioManager) {
+        BaseScreen(parent, &audioManager), audioManager(audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     auto* mainLayout = new QVBoxLayout(this);
@@ -59,10 +59,14 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
 
     connect(musicSlider, &QSlider::valueChanged, this, [&audioManager, musicValue](int value) {
         audioManager.setMusicVolume(static_cast<std::uint8_t>(value));
+        QSettings settings("StardewValley", "TP");
+        settings.setValue("music_volume", value);
         musicValue->setText(QString::number(value) + "%");
     });
     connect(soundSlider, &QSlider::valueChanged, this, [&audioManager, soundValue](int value) {
         audioManager.setSoundVolume(static_cast<std::uint8_t>(value));
+        QSettings settings("StardewValley", "TP");
+        settings.setValue("sound_volume", value);
         soundValue->setText(QString::number(value) + "%");
     });
 
@@ -76,6 +80,11 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
     mainLayout->addLayout(controlsLayout);
     mainLayout->addStretch();
     addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
+}
+
+void SettingsScreen::onEnter() {
+    findChild<QSlider*>("musicVolumeSlider")->setValue(audioManager.getMusicVolume());
+    findChild<QSlider*>("soundVolumeSlider")->setValue(audioManager.getSoundVolume());
 }
 
 void SettingsScreen::onFullscreenToggled(bool checked) {

@@ -9,6 +9,7 @@
 #include <QPen>
 #include <QPushButton>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -181,10 +182,8 @@ MenuOverlay::MenuOverlay(QWidget* parent): QWidget(parent) {
     auto* layout = new QFormLayout(this);
     sound = new QSlider(Qt::Horizontal, this);
     sound->setRange(0, 100);
-    sound->setValue(80);
     music = new QSlider(Qt::Horizontal, this);
     music->setRange(0, 100);
-    music->setValue(80);
     layout->addRow("Volumen de sonido", sound);
     layout->addRow("Volumen de música", music);
 
@@ -216,6 +215,13 @@ MenuOverlay::MenuOverlay(QWidget* parent): QWidget(parent) {
     connect(music, &QSlider::valueChanged, this,
             [this]() { emit volumesChanged(sound->value(), music->value()); });
     resize(340, 220);
+}
+
+void MenuOverlay::setAudioVolumes(int soundVolume, int musicVolume) {
+    const QSignalBlocker soundBlocker(sound);
+    const QSignalBlocker musicBlocker(music);
+    sound->setValue(soundVolume);
+    music->setValue(musicVolume);
 }
 
 void MenuOverlay::setGameInfo(const QString& inviteCode, bool multiplayer, bool owner) {

@@ -75,7 +75,7 @@ QString describeError(GameResultCode code) {
 
 
 namespace {
-constexpr uint8_t AMBIENT_NONE = 0;
+constexpr uint8_t AMBIENT_GENERAL = 0;
 constexpr uint8_t AMBIENT_TOWN = 1;
 constexpr uint8_t AMBIENT_DUNGEON = 2;
 
@@ -222,7 +222,9 @@ MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager,
     connect(inGameScreen, &InGameScreen::convertRequested, &connection,
             &ServerConnection::convertToMultiplayer);
     connect(inGameScreen, &InGameScreen::fullscreenToggled, this, &MainWindow::onFullscreenToggled);
-    connect(inGameScreen, &InGameScreen::volumesChanged, this, [](int sound, int music) {
+    connect(inGameScreen, &InGameScreen::volumesChanged, this, [this](int sound, int music) {
+        this->audioManager.setSoundVolume(static_cast<uint8_t>(sound));
+        this->audioManager.setMusicVolume(static_cast<uint8_t>(music));
         QSettings settings("StardewValley", "TP");
         settings.setValue("sound_volume", sound);
         settings.setValue("music_volume", music);
@@ -433,6 +435,7 @@ void MainWindow::enterGame(const QString& playerName, const QString& description
     ownPlayerId = playerId;
     inGameScreen->reset();
     inGameScreen->setOwnPlayerId(playerId);
+    inGameScreen->setAudioVolumes(audioManager.getSoundVolume(), audioManager.getMusicVolume());
     inGameScreen->setGameInfo(pendingInviteCode, gameIsMultiplayer, gameIsOwner);
     setWindowTitle(QString("Stardew Valley - %1 (%2)").arg(description, playerName));
     onChangeScreenRequested(ScreenType::InGame);
@@ -450,7 +453,7 @@ void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
 
         if (playerIt != snapshot.players.end()) {
             const MapZone zone = static_cast<MapZone>(playerIt->zone);
-            uint8_t nextArea = AMBIENT_NONE;
+            uint8_t nextArea = AMBIENT_GENERAL;
             if (zone == MapZone::DUNGEON) {
                 nextArea = AMBIENT_DUNGEON;
             } else if (isTownZone(zone)) {
@@ -467,7 +470,7 @@ void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
                         audioManager.playMusic(MusicTrack::TOWN);
                         break;
                     default:
-                        audioManager.stopMusic();
+                        audioManager.playMusic(MusicTrack::GENERAL);
                         break;
                 }
             }
@@ -501,6 +504,8 @@ void MainWindow::onExitToMenu() {
     this->connection.quitGame();
     inGame = false;
     ownPlayerId.reset();
+    ambientMusicArea.reset();
+    audioManager.playMusic(MusicTrack::STARTUP);
     sessionToken.clear();
     gameIsMultiplayer = false;
     gameIsOwner = false;

@@ -65,6 +65,7 @@ class MenuOverlay: public QWidget {
 public:
     explicit MenuOverlay(QWidget* parent = nullptr);
     void setGameInfo(const QString& inviteCode, bool multiplayer, bool owner);
+    void setAudioVolumes(int soundVolume, int musicVolume);
 signals:
     void convertRequested(uint8_t maxPlayers);
     void exitRequested();

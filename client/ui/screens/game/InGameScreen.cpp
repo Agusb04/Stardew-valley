@@ -525,6 +525,10 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
 
 void InGameScreen::setOwnPlayerId(std::optional<uint16_t> id) { state_.setOwnPlayerId(id); }
 
+void InGameScreen::setAudioVolumes(int soundVolume, int musicVolume) {
+    menuOverlay->setAudioVolumes(soundVolume, musicVolume);
+}
+
 void InGameScreen::setGameInfo(const QString& inviteCode, bool multiplayer, bool owner) {
     menuOverlay->setGameInfo(inviteCode, multiplayer, owner);
 }
@@ -560,6 +564,7 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
     }
 
     switch (event->key()) {
+        case Qt::Key_Escape:
         case Qt::Key_E:
             openOverlay(menuOverlay);
             return;

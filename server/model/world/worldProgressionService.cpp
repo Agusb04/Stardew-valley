@@ -18,6 +18,7 @@ namespace {
 
 constexpr float BED_INTERACTION_RADIUS = 5.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
+constexpr float ENEMY_DETECTION_RANGE = 6.0f;
 constexpr float VAMPIRE_BLOOD_RADIUS = 5.0f;
 // Enunciado: vida <= 20% deja al jugador gravemente herido.
 constexpr float GRAVE_INJURY_HEALTH_RATIO = 0.2f;
@@ -144,22 +145,35 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
                 }
 
                 const float distance = distanceBetween(enemy->getPosition(), position.position);
-                if (target == nullptr || distance < nearestDistance) {
+                if (distance <= ENEMY_DETECTION_RANGE &&
+                    (target == nullptr || distance < nearestDistance)) {
                     target = &player;
                     nearestDistance = distance;
                 }
             });
 
-            if (target == nullptr) {
-                continue;
-            }
+            const MapPosition from{enemy->getPosition(), MapZone::DUNGEON, level};
+            const auto canMoveTo = [&](const Position& next) {
+                return gameMap.isPositionWalkable({next, MapZone::DUNGEON, level}) &&
+                       gameMap.isStepClear(from, next);
+            };
 
-            if (nearestDistance > ENEMY_ATTACK_RANGE) {
-                const Position next = enemy->stepTowards(target->getPosition(), deltaTime);
-                // Sin esta validación los enemigos atravesaban paredes para perseguir al jugador.
-                const MapPosition from{enemy->getPosition(), MapZone::DUNGEON, level};
-                if (gameMap.isStepClear(from, next)) {
+            if (target == nullptr || nearestDistance > ENEMY_ATTACK_RANGE) {
+                if (target != nullptr) {
+                    const Position next = enemy->stepTowards(target->getPosition(), deltaTime);
+                    if (canMoveTo(next)) {
+                        enemy->setPosition(next);
+                        enemy->resetPatrolOrigin();
+                        continue;
+                    }
+                }
+
+                // Sin objetivo cercano o con la persecución bloqueada, patrulla en horizontal.
+                const Position next = enemy->patrolStep(deltaTime);
+                if (canMoveTo(next) && dungeonLevel.findUnminedRockAt(next) == nullptr) {
                     enemy->setPosition(next);
+                } else {
+                    enemy->reversePatrol();
                 }
                 continue;
             }

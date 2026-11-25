@@ -14,6 +14,8 @@ protected:
     EnemyType type;
 
     Position position{0.0f, 0.0f};
+    Position patrolOrigin;
+    bool patrolRight{true};
 
     float maxHealth;
     float currentHealth;
@@ -31,6 +33,7 @@ public:
             id(id),
             type(type),
             position(startPosition),
+            patrolOrigin(startPosition),
             maxHealth(statsConfig.health),
             currentHealth(statsConfig.health),
             attackDamage(statsConfig.damage),
@@ -57,6 +60,9 @@ public:
     // Devuelve la posición candidata: el mundo decide si es caminable antes de aplicarla.
     Position stepTowards(Position target, float deltaTime) const;
     void setPosition(Position newPosition) { position = newPosition; }
+    void resetPatrolOrigin() { patrolOrigin = position; }
+    Position patrolStep(float deltaTime);
+    void reversePatrol() { patrolRight = !patrolRight; }
     bool canAttack() const { return attackCooldown <= 0.0f; }
     // Ventana corta justo después del golpe: el snapshot la usa para dibujar la animación de
     // ataque.

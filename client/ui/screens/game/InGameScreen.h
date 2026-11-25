@@ -35,6 +35,7 @@ public:
     void updateSnapshot(const Snapshot& snapshot);
     void setOwnPlayerId(std::optional<uint16_t> id);
     void setGameInfo(const QString& inviteCode, bool multiplayer, bool owner);
+    void setAudioVolumes(int soundVolume, int musicVolume);
     // Olvida la partida actual (al salir al lobby).
     void reset();
     void onEnter() override;

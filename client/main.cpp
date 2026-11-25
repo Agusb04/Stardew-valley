@@ -4,6 +4,8 @@
 #include <QScreen>
 #include <QSettings>
 #include <QTimer>
+#include <algorithm>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -30,7 +32,12 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    QSettings settings("StardewValley", "TP");
     AudioManager audioManager(config.audio);
+    audioManager.setMusicVolume(static_cast<uint8_t>(
+            std::clamp(settings.value("music_volume", config.audio.music_volume).toInt(), 0, 100)));
+    audioManager.setSoundVolume(static_cast<uint8_t>(
+            std::clamp(settings.value("sound_volume", config.audio.sound_volume).toInt(), 0, 100)));
     audioManager.playMusic(MusicTrack::STARTUP);
 
     std::unique_ptr<ServerConnection> connection;
@@ -42,7 +49,6 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    QSettings settings("StardewValley", "TP");
     bool fullscreen = settings.value("fullscreen", true).toBool();
 
     MainWindow window(*connection, audioManager);

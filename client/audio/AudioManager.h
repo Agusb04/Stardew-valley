@@ -9,7 +9,7 @@
 
 #include "common/config/game_config.h"
 
-enum class MusicTrack { STARTUP, TOWN, DUNGEON };
+enum class MusicTrack { STARTUP, TOWN, DUNGEON, GENERAL };
 
 enum class SoundEffect {
     UI_CLICK,
