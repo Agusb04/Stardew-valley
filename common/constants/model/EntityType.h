@@ -10,6 +10,7 @@ enum class EntityType : uint8_t {
     ROCK,
     CHEST,
     DECORATION,
+    PROJECTILE,
 };
 
 #endif  // ENTITY_TYPE_H

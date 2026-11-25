@@ -312,6 +312,8 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
             case EntityType::ROCK:
             case EntityType::DECORATION:
                 return;
+            case EntityType::PROJECTILE:
+                break;
         }
     }
 

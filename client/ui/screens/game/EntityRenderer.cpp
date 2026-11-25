@@ -39,6 +39,7 @@ constexpr const char* ORC_DEATH = "assets/Caverns/Enemies/Orcs/Orc_Death.png";
 constexpr const char* VAMPIRE_DEATH = "assets/Caverns/Enemies/Vampire/enemies-vampire_death.png";
 constexpr const char* ORC_WALK = "assets/Caverns/Enemies/Orcs/Orc_Walk.png";
 constexpr const char* VAMPIRE_WALK = "assets/Caverns/Enemies/Vampire/enemies-vampire_movement.png";
+constexpr const char* SKULL_FIRE = "assets/Caverns/Enemies/Skull/fire/fire_skull.png";
 constexpr const char* SKULL_IDLE_PATTERN = "assets/Caverns/Enemies/Skull/Idle/v1/skull_v1_%1.png";
 constexpr float ENEMY_FRAME_SECONDS = 0.12F;
 constexpr int ENEMY_FRAME_SLOTS = 20;  // tapa el strip de muerte más largo (17 frames)
@@ -216,6 +217,8 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             return loadImage(CHEST_IMAGE);
         case EntityType::DECORATION:
             return loadImage(decorationImage(subType));
+        case EntityType::PROJECTILE:
+            return loadImage(SKULL_FIRE);
     }
     return QImage();
 }
@@ -319,13 +322,16 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         } else if (type == EntityType::ENEMY) {
             drawW = camera.tilePx * 2;
             drawH = camera.tilePx * 3;
+        } else if (type == EntityType::PROJECTILE) {
+            drawW = camera.tilePx / 2;
+            drawH = camera.tilePx / 2;
         }
 
         // El mineral se centra en su celda: con la ancla de los sprites altos quedaría media
         // celda abajo y el click daría una celda distinta de la que tiene la roca.
-        const int dstY = type == EntityType::ROCK ?
-                                 screenY - drawH / 2 :
-                                 SpriteAnchor::feetY(screenY, camera.tilePx) - drawH;
+        const bool centered = type == EntityType::ROCK || type == EntityType::PROJECTILE;
+        const int dstY = centered ? screenY - drawH / 2 :
+                                    SpriteAnchor::feetY(screenY, camera.tilePx) - drawH;
         SDL2pp::Rect dst(screenX - drawW / 2, dstY, drawW, drawH);
         renderer.Copy(*tex, SDL2pp::NullOpt, dst);
     }

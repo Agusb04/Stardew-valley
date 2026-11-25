@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <vector>
 
+#include "common/constants/model/EntityType.h"
 #include "common/snapshots/PositionScale.h"
 
 void ClientState::apply(const Snapshot& s) {
@@ -49,7 +50,8 @@ const EntityDTO* ClientState::entityAt(uint16_t x, uint16_t y) const {
     const auto it = std::find_if(
             snapshot_.entities.begin(), snapshot_.entities.end(),
             [self, x, y](const EntityDTO& entity) {
-                return entity.zone == self->zone && entity.dungeonLevel == self->dungeonLevel &&
+                return entity.entityType != static_cast<uint8_t>(EntityType::PROJECTILE) &&
+                       entity.zone == self->zone && entity.dungeonLevel == self->dungeonLevel &&
                        static_cast<uint16_t>(PositionScale::toCells(entity.x)) == x &&
                        static_cast<uint16_t>(PositionScale::toCells(entity.y)) == y;
             });

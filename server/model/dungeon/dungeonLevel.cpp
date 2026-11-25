@@ -1,6 +1,8 @@
 #include "server/model/dungeon/dungeonLevel.h"
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
 #include <memory>
 #include <random>
 #include <stdexcept>
@@ -197,7 +199,7 @@ bool DungeonLevel::rollChance(float probability) {
 
 void DungeonLevel::populateSpawns() {
     rocks.clear();
-    enemies.clear();
+    clearEnemies();
     // Cada reparto parte de todas las celdas libres, mezcladas.
     freeCells = spawnCells;
     std::shuffle(freeCells.begin(), freeCells.end(), rng);
@@ -242,6 +244,32 @@ void DungeonLevel::spawnOrcHorde(const Position& center) {
                        return enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0,
                                                        hordeId);
                    });
+}
+
+bool DungeonLevel::launchSkullProjectile(const Enemy& enemy, const Position& target, float range) {
+    constexpr std::size_t MAX_PROJECTILES = 128;
+    if (projectiles.size() >= MAX_PROJECTILES || range <= 0.0F) {
+        return false;
+    }
+    const Position origin = enemy.getPosition();
+    const float dx = target.x - origin.x;
+    const float dy = target.y - origin.y;
+    const float distance = std::hypot(dx, dy);
+    const Position direction =
+            distance > 0.001F ? Position{dx / distance, dy / distance} : Position{1.0F, 0.0F};
+    projectiles.push_back(
+            {nextId++, enemy.getType(), origin, direction, range, enemy.getAttackDamage()});
+    return true;
+}
+
+void DungeonLevel::updateProjectiles(const std::function<bool(SkullProjectile&)>& advance) {
+    for (auto it = projectiles.begin(); it != projectiles.end();) {
+        if (advance(*it)) {
+            it = projectiles.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 void DungeonLevel::updateTick(float deltaTime) {

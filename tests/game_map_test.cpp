@@ -4,10 +4,12 @@
 #include <memory>
 #include <string>
 
+#include "common/constants/model/EntityType.h"
 #include "common/map/MapData.h"
 #include "common/map/WorldLayout.h"
 #include "server/gameMode.h"
 #include "server/model/entities/enemy.h"
+#include "server/model/entities/skull.h"
 #include "server/model/gameWorld.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/map/worldMapCatalog.h"
@@ -301,4 +303,101 @@ TEST(GameWorldMapTest, EnemyPatrolReversesAtWallAndStillChasesNearbyPlayer) {
     world.getPlayer(1)->setMapPosition(at(MapZone::DUNGEON, 4.5F, 1.5F, 1));
     world.updateTick(0.05F);
     EXPECT_LT(enemy->getPosition().x, start.x);
+}
+
+
+TEST(GameWorldMapTest, SkullFiresVisibleProjectileThatOnlyDamagesOnImpact) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+    DungeonLevel& level = world.getDungeon().getLevel(1);
+    level.clearEnemies();
+    level.clearRocks();
+    const auto& stats = testConfig().enemies.at(EnemyType::SKULL_BLUE_FLAME);
+    level.addEnemy(
+            std::make_unique<Skull>(100, EnemyType::SKULL_BLUE_FLAME, Position{3.5F, 3.5F}, stats));
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    player->setMapPosition(at(MapZone::DUNGEON, 6.5F, 3.5F, 1));
+    const float health = player->getHealth();
+    world.updateTick(0.05F);
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
+    ASSERT_EQ(level.getProjectiles().size(), 1U);
+    const Snapshot snapshot = world.makeSnapshot();
+    bool visible = false;
+    for (const auto& entity: snapshot.entities) {
+        if (entity.entityType == static_cast<uint8_t>(EntityType::PROJECTILE) &&
+            entity.dungeonLevel == 1) {
+            visible = true;
+        }
+    }
+    EXPECT_TRUE(visible);
+    for (int i = 0; i < 14; ++i) {
+        world.updateTick(0.05F);
+    }
+    EXPECT_FLOAT_EQ(player->getHealth(), health - stats.damage);
+    EXPECT_TRUE(level.getProjectiles().empty());
+}
+
+TEST(GameWorldMapTest, SkullProjectileDoesNotCrossLevels) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+    DungeonLevel& level = world.getDungeon().getLevel(1);
+    level.clearEnemies();
+    level.clearRocks();
+    const auto& stats = testConfig().enemies.at(EnemyType::SKULL_GREEN_FLAME);
+    Enemy* skull = level.addEnemy(std::make_unique<Skull>(100, EnemyType::SKULL_GREEN_FLAME,
+                                                          Position{3.5F, 3.5F}, stats));
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    const float health = player->getHealth();
+    ASSERT_TRUE(level.launchSkullProjectile(*skull, {6.5F, 3.5F}, 6.0F));
+    // El jugador está en otro nivel, aunque coincida su posición local con el disparo.
+    world.getDungeon().getLevel(2).clearEnemies();
+    player->setMapPosition(at(MapZone::DUNGEON, 6.5F, 3.5F, 2));
+    for (int i = 0; i < 25; ++i) {
+        world.updateTick(0.05F);
+    }
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
+    EXPECT_TRUE(level.getProjectiles().empty());
+}
+
+TEST(GameWorldMapTest, SkullProjectileCanBeDodgedAndStopsAtWall) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+    DungeonLevel& level = world.getDungeon().getLevel(1);
+    level.clearEnemies();
+    level.clearRocks();
+    const auto& stats = testConfig().enemies.at(EnemyType::SKULL_GREEN_FLAME);
+    // Una calavera fuera del listado permite probar un solo disparo, sin nuevos ataques.
+    const Skull skull(100, EnemyType::SKULL_GREEN_FLAME, {3.5F, 3.5F}, stats);
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    const float health = player->getHealth();
+    ASSERT_TRUE(level.launchSkullProjectile(skull, {6.5F, 3.5F}, 6.0F));
+    player->setMapPosition(at(MapZone::DUNGEON, 6.5F, 4.5F, 1));
+    for (int i = 0; i < 25; ++i) {
+        world.updateTick(0.05F);
+    }
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
+    EXPECT_TRUE(level.getProjectiles().empty());
+
+    // La pared de la fila 1 en x=8 bloquea el disparo hacia un jugador en x=9.
+    const Skull behindWall(101, EnemyType::SKULL_GREEN_FLAME, {7.5F, 1.5F}, stats);
+    ASSERT_TRUE(level.launchSkullProjectile(behindWall, {9.5F, 1.5F}, 6.0F));
+    player->setMapPosition(at(MapZone::DUNGEON, 9.5F, 1.5F, 1));
+    world.updateTick(0.2F);
+    EXPECT_TRUE(level.getProjectiles().empty());
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
 }

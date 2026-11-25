@@ -19,9 +19,16 @@ namespace {
 constexpr float BED_INTERACTION_RADIUS = 5.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
 constexpr float ENEMY_DETECTION_RANGE = 6.0f;
+constexpr float SKULL_PROJECTILE_SPEED = 5.0F;  // celdas por segundo
+constexpr float SKULL_PROJECTILE_HIT_RADIUS = 0.35F;
+constexpr float SKULL_PROJECTILE_MAX_STEP = 0.125F;
 constexpr float VAMPIRE_BLOOD_RADIUS = 5.0f;
 // Enunciado: vida <= 20% deja al jugador gravemente herido.
 constexpr float GRAVE_INJURY_HEALTH_RATIO = 0.2f;
+
+bool isSkull(EnemyType type) {
+    return type == EnemyType::SKULL_BLUE_FLAME || type == EnemyType::SKULL_GREEN_FLAME;
+}
 
 float distanceBetween(const Position& a, const Position& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
@@ -123,9 +130,72 @@ WorldProgressionService::ZoneChangeResult WorldProgressionService::changePlayerZ
     return result;
 }
 
+void WorldProgressionService::applyEnemyDamage(Player& target, float damage, uint8_t level) {
+    target.takeDamage(damage);
+    if (damage > 0.0F) {
+        communityCenterService.getCommunityCenter().registerPlayerDamage(target.getId());
+        if (target.getIsUnconscious() ||
+            target.getHealth() <= target.getMaxHealth() * GRAVE_INJURY_HEALTH_RATIO) {
+            dungeon.getLevel(level).notifyBloodAt(target.getPosition(), VAMPIRE_BLOOD_RADIUS);
+        }
+    }
+}
+
+void WorldProgressionService::advanceProjectiles(DungeonLevel& dungeonLevel, uint8_t level,
+                                                 float deltaTime) {
+    if (deltaTime <= 0.0F) {
+        return;
+    }
+    dungeonLevel.updateProjectiles([&](SkullProjectile& projectile) {
+        const auto hitsPlayer = [&]() {
+            Player* hit = nullptr;
+            float closest = SKULL_PROJECTILE_HIT_RADIUS;
+            players.forEachPlayer([&](uint16_t id, Player& player) {
+                const MapPosition& where = player.getMapPosition();
+                if (!players.isPlayerConnected(id) || player.getIsUnconscious() ||
+                    where.zone != MapZone::DUNGEON || where.dungeonLevel != level) {
+                    return;
+                }
+                const float distance = distanceBetween(projectile.position, where.position);
+                if (distance <= closest) {
+                    closest = distance;
+                    hit = &player;
+                }
+            });
+            if (hit == nullptr) {
+                return false;
+            }
+            applyEnemyDamage(*hit, projectile.damage, level);
+            return true;
+        };
+        if (hitsPlayer()) {
+            return true;
+        }
+        float travel = std::min(SKULL_PROJECTILE_SPEED * deltaTime, projectile.remainingDistance);
+        // Subpasos para detectar paredes y jugadores incluso con un tick largo.
+        while (travel > 0.0F) {
+            const float step = std::min(travel, SKULL_PROJECTILE_MAX_STEP);
+            const Position next{projectile.position.x + projectile.direction.x * step,
+                                projectile.position.y + projectile.direction.y * step};
+            if (!gameMap.isPositionWalkable({next, MapZone::DUNGEON, level}) ||
+                dungeonLevel.findUnminedRockAt(next) != nullptr) {
+                return true;
+            }
+            projectile.position = next;
+            projectile.remainingDistance -= step;
+            travel -= step;
+            if (hitsPlayer()) {
+                return true;
+            }
+        }
+        return projectile.remainingDistance <= 0.0F;
+    });
+}
+
 void WorldProgressionService::updateEnemyCombat(float deltaTime) {
     for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
         DungeonLevel& dungeonLevel = dungeon.getLevel(level);
+        advanceProjectiles(dungeonLevel, level, deltaTime);
 
         for (auto& enemy: dungeonLevel.getEnemies()) {
             if (enemy->getIsDead()) {
@@ -151,6 +221,14 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
                     nearestDistance = distance;
                 }
             });
+
+            // Las calaveras conservan su movimiento, pero atacan a distancia.
+            const bool ranged = isSkull(enemy->getType());
+            if (ranged && target != nullptr && enemy->canAttack() &&
+                dungeonLevel.launchSkullProjectile(*enemy, target->getPosition(),
+                                                   ENEMY_DETECTION_RANGE)) {
+                enemy->resetAttackCooldown();
+            }
 
             const MapPosition from{enemy->getPosition(), MapZone::DUNGEON, level};
             const auto canMoveTo = [&](const Position& next) {
@@ -178,18 +256,8 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
                 continue;
             }
 
-            if (enemy->canAttack()) {
-                const float damage = enemy->getAttackDamage();
-                target->takeDamage(damage);
-                if (damage > 0.0f) {
-                    communityCenterService.getCommunityCenter().registerPlayerDamage(
-                            target->getId());
-                    if (target->getIsUnconscious() ||
-                        target->getHealth() <= target->getMaxHealth() * GRAVE_INJURY_HEALTH_RATIO) {
-                        dungeon.getLevel(level).notifyBloodAt(target->getPosition(),
-                                                              VAMPIRE_BLOOD_RADIUS);
-                    }
-                }
+            if (!ranged && enemy->canAttack()) {
+                applyEnemyDamage(*target, enemy->getAttackDamage(), level);
                 enemy->resetAttackCooldown();
             }
         }
@@ -202,8 +270,7 @@ bool WorldProgressionService::levelHasSkull(uint8_t dungeonLevel) const {
     }
     const auto& enemies = dungeon.getLevel(dungeonLevel).getEnemies();
     return std::any_of(enemies.begin(), enemies.end(), [](const auto& enemy) {
-        return !enemy->getIsDead() && (enemy->getType() == EnemyType::SKULL_BLUE_FLAME ||
-                                       enemy->getType() == EnemyType::SKULL_GREEN_FLAME);
+        return !enemy->getIsDead() && isSkull(enemy->getType());
     });
 }
 

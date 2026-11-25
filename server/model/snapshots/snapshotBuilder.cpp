@@ -148,6 +148,11 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
                                enemy->getIsDead() ? 1 : (enemy->isAttacking() ? 2 : 0),
                                MapZone::DUNGEON, level));
         }
+        for (const SkullProjectile& projectile: dungeonLevel.getProjectiles()) {
+            snapshot.entities.push_back(
+                    makeEntity(projectile.id, EntityType::PROJECTILE, projectile.position,
+                               static_cast<uint8_t>(projectile.type), 0, MapZone::DUNGEON, level));
+        }
     }
 
     for (const Chest& chest: context.chests) {

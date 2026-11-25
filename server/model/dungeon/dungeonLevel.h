@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <random>
@@ -21,11 +22,22 @@ public:
     uint16_t next() { return nextId++; }
 };
 
+// Proyectil temporal de una calavera: viaja en línea recta, dentro de su nivel.
+struct SkullProjectile {
+    uint16_t id;
+    EnemyType type;
+    Position position;
+    Position direction;
+    float remainingDistance;
+    float damage;
+};
+
 class DungeonLevel {
 private:
     uint8_t levelNumber;
     std::vector<RockNode> rocks;
     std::vector<std::unique_ptr<Enemy>> enemies;
+    std::vector<SkullProjectile> projectiles;
     const GameConfig& config;
     EnemyFactory enemyFactory;
     std::mt19937 rng;
@@ -72,6 +84,11 @@ public:
     const std::vector<RockNode>& getRocks() const { return rocks; }
     const std::vector<std::unique_ptr<Enemy>>& getEnemies() const { return enemies; }
 
+    const std::vector<SkullProjectile>& getProjectiles() const { return projectiles; }
+    bool launchSkullProjectile(const Enemy& enemy, const Position& target, float range);
+    // El callback devuelve true si el proyectil debe desaparecer.
+    void updateProjectiles(const std::function<bool(SkullProjectile&)>& advance);
+
     // Escritura controlada: mantiene el invariante de que los enemigos se crean por el factory.
     Enemy* addEnemy(std::unique_ptr<Enemy> enemy) {
         Enemy* inserted = enemy.get();
@@ -85,5 +102,8 @@ public:
         rocks.emplace_back(id, mineral, position, config);
     }
     void clearRocks() { rocks.clear(); }
-    void clearEnemies() { enemies.clear(); }
+    void clearEnemies() {
+        enemies.clear();
+        projectiles.clear();
+    }
 };
