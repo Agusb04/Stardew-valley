@@ -43,9 +43,25 @@ constexpr const char* VAMPIRE_WALK = "assets/Caverns/Enemies/Vampire/enemies-vam
 constexpr const char* SKULL_FIRE = "assets/Caverns/Enemies/Skull/fire/fire_skull.png";
 constexpr const char* SKULL_IDLE_PATTERN = "assets/Caverns/Enemies/Skull/Idle/v1/skull_v1_%1.png";
 constexpr float ENEMY_FRAME_SECONDS = 0.12F;
+constexpr float NOT_OPENED = -1000.0F;
+constexpr float CHEST_OPEN_FRAME_SECONDS = 0.12F;
+constexpr int CHEST_OPEN_FRAMES = 4;
+constexpr float COIN_SECONDS = 1.4F;  // cuánto dura la moneda saliendo del cofre
+constexpr float COIN_FRAME_SECONDS = 0.1F;
+constexpr float COIN_RISE_CELLS = 1.2F;
+constexpr float COIN_FADE_SECONDS = 0.4F;
+constexpr int COIN_FRAMES = 4;
+constexpr const char* CHEST_OPEN_PATH = "assets/Caverns/items and trap_animation/chest/chest_open_";
+constexpr const char* COIN_PATH = "assets/Caverns/items and trap_animation/coin/coin_";
+constexpr float ANIMAL_FRAME_SECONDS = 0.18F;
+constexpr float ANIMAL_STILL_SECONDS = 0.4F;  // sin moverse este tiempo = quieto
+constexpr uint8_t ANIMAL_FACING_RIGHT = 2;
+constexpr int ANIMAL_FRAMES = 4;
 constexpr int ENEMY_FRAME_SLOTS = 20;  // tapa el strip de muerte más largo (17 frames)
 constexpr const char* CHEST_IMAGE = "assets/Caverns/items and trap_animation/chest/chest_1.png";
 
+constexpr int COW_FRAME_SIZE = 32;
+constexpr int CHICKEN_FRAME_SIZE = 16;
 constexpr int CROP_FRAME_W = 16;
 constexpr int CROP_FRAME_H = 32;
 constexpr int ORE_FRAME_W = 29;
@@ -119,6 +135,8 @@ const char* decorationImage(uint16_t itemId) {
             return "assets/Misc/spr_deco_flowers_house_01.png";
         case ItemId::BEAM:
             return "assets/Misc/spr_deco_beam.png";
+        case ItemId::FENCE:
+            return "assets/Misc/spr_deco_fence.png";
         default:
             return CHEST_IMAGE;
     }
@@ -192,9 +210,17 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             const int row = std::clamp<int>(subType, 0, 3) * CROP_FRAME_H;
             return crop(crops, cropColumn(state) * CROP_FRAME_W, row, CROP_FRAME_W, CROP_FRAME_H);
         }
-        case EntityType::ANIMAL:
-            return loadImage(static_cast<AnimalType>(subType) == AnimalType::COW ? COW_IMAGE :
-                                                                                   CHICKEN_IMAGE);
+        case EntityType::SOIL:
+            return loadImage(subType == 1 ? "assets/Misc/soil_watered.png" :
+                                            "assets/Misc/soil_tilled.png");
+        case EntityType::ANIMAL: {
+            // Hoja de animación: la primera fila es el animal de costado, mirando a la izquierda.
+            const bool cow = static_cast<AnimalType>(subType) == AnimalType::COW;
+            const int size = cow ? COW_FRAME_SIZE : CHICKEN_FRAME_SIZE;
+            const QImage sheet = loadImage(cow ? COW_IMAGE : CHICKEN_IMAGE);
+            const QImage image = crop(sheet, (frame % ANIMAL_FRAMES) * size, 0, size, size);
+            return (state & ANIMAL_FACING_RIGHT) != 0 ? image.mirrored(true, false) : image;
+        }
         case EntityType::ROCK: {
             // Columnas 2 y 3 del sheet tienen un contorno blanco que parecía un borde agregado;
             // solo se usan las dos primeras etapas del montón.
@@ -217,9 +243,12 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
         case EntityType::CHEST:
             return loadImage(CHEST_IMAGE);
         case EntityType::DUNGEON_CHEST:
-            return loadImage(
-                    state == 0 ? CHEST_IMAGE :
-                                 "assets/Caverns/items and trap_animation/chest/chest_open_4.png");
+            // Abierto: el cuadro `frame` (0 a 3) de la secuencia de apertura.
+            return state == 0 ?
+                           loadImage(CHEST_IMAGE) :
+                           QImage(QString("%1%2.png")
+                                          .arg(CHEST_OPEN_PATH)
+                                          .arg(std::clamp(frame, 0, CHEST_OPEN_FRAMES - 1) + 1));
         case EntityType::DUNGEON_TRAP: {
             const auto trapState = static_cast<DungeonTrapState>(state);
             const auto trapType = static_cast<DungeonTrapType>(subType);
@@ -230,14 +259,24 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
                 return QImage(QString("assets/Caverns/items and trap_animation/peaks/peaks_%1.png")
                                       .arg(stage));
             }
-            const int direction = trapType == DungeonTrapType::FLAME_DOWN ? 1 : 2;
+            // Las imágenes vienen para fuego hacia abajo (1) y hacia la derecha (2); las otras dos
+            // direcciones son las mismas espejadas.
+            const bool vertical = trapType == DungeonTrapType::FLAME_DOWN ||
+                                  trapType == DungeonTrapType::FLAME_UP;
             const int stage = trapState == DungeonTrapState::ACTIVE ?
                                       2 :
                                       (trapState == DungeonTrapState::WARNING ? 1 : 4);
-            return QImage(QString("assets/Caverns/items and trap_animation/flamethrower/"
-                                  "flamethrower_%1_%2.png")
-                                  .arg(direction)
-                                  .arg(stage));
+            const QImage image(QString("assets/Caverns/items and trap_animation/flamethrower/"
+                                       "flamethrower_%1_%2.png")
+                                       .arg(vertical ? 1 : 2)
+                                       .arg(stage));
+            if (trapType == DungeonTrapType::FLAME_UP) {
+                return image.mirrored(false, true);
+            }
+            if (trapType == DungeonTrapType::FLAME_LEFT) {
+                return image.mirrored(true, false);
+            }
+            return image;
         }
         case EntityType::DECORATION:
             return loadImage(decorationImage(subType));
@@ -293,6 +332,28 @@ QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
     }
 }
 
+void EntityRenderer::drawChestCoin(SDL2pp::Renderer& renderer, const Camera& camera,
+                                   const SDL2pp::Rect& chest, float elapsed, float now) {
+    const int coinFrame = static_cast<int>(now / COIN_FRAME_SECONDS) % COIN_FRAMES + 1;
+    const uint64_t key = 0xC0000000ULL | static_cast<uint64_t>(coinFrame);
+    SDL2pp::Texture* coin = texture(key, QImage(QString("%1%2.png").arg(COIN_PATH).arg(coinFrame)));
+    if (coin == nullptr) {
+        return;
+    }
+    // Sube desde la tapa del cofre y se desvanece al final.
+    const int size = camera.tilePx * 3 / 4;
+    const float progress = elapsed / COIN_SECONDS;
+    const int rise =
+            static_cast<int>(progress * COIN_RISE_CELLS * static_cast<float>(camera.tilePx));
+    const SDL2pp::Rect dst(chest.x + (chest.w - size) / 2, chest.y - size / 2 - rise, size, size);
+    const float remaining = COIN_SECONDS - elapsed;
+    const float alpha = remaining >= COIN_FADE_SECONDS ? 1.0F : remaining / COIN_FADE_SECONDS;
+    coin->SetBlendMode(SDL_BLENDMODE_BLEND);
+    coin->SetAlphaMod(static_cast<uint8_t>(alpha * 255.0F));
+    renderer.Copy(*coin, SDL2pp::NullOpt, dst);
+    coin->SetAlphaMod(255);
+}
+
 void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
                             const SDL2pp::Point& viewport, const std::vector<EntityDTO>& entities,
                             const std::vector<GroundItemDTO>& items) {
@@ -321,11 +382,51 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
                 frame = static_cast<int>(now / ENEMY_FRAME_SECONDS) + static_cast<int>(e.id);
             }
         }
+        // El servidor mueve a los animales: se dibujan donde están, mirando hacia donde caminan y
+        // quietos (primer cuadro) cuando no se mueven. El bit 1 del estado de dibujo es "mirando a
+        // la derecha".
+        uint8_t drawState = e.state;
+        if (type == EntityType::ANIMAL) {
+            AnimalMotion& motion = animalMotion_[e.id];
+            if (e.x != motion.lastX || e.y != motion.lastY) {
+                if (e.x != motion.lastX) {
+                    motion.facingRight = e.x > motion.lastX;
+                }
+                motion.lastX = e.x;
+                motion.lastY = e.y;
+                motion.lastMoved = now;
+            }
+            if (motion.facingRight) {
+                drawState = static_cast<uint8_t>(drawState | ANIMAL_FACING_RIGHT);
+            }
+            const bool walking = now - motion.lastMoved < ANIMAL_STILL_SECONDS;
+            frame = walking ? static_cast<int>(now / ANIMAL_FRAME_SECONDS) : 0;
+        }
+        // El cofre se abre en una animación (solo si se lo vio cerrarse a abrirse: uno que ya
+        // estaba abierto al llegar se muestra abierto del todo) y suelta una moneda que gira.
+        float chestOpenElapsed = -1.0F;
+        if (type == EntityType::DUNGEON_CHEST) {
+            ChestOpening& opening = chestOpenings_[e.id];
+            if (e.state == 0) {
+                opening.seenClosed = true;
+                opening.openedAt = NOT_OPENED;
+            } else if (opening.seenClosed && opening.openedAt == NOT_OPENED) {
+                opening.openedAt = now;
+            }
+            if (e.state != 0) {
+                chestOpenElapsed = opening.openedAt == NOT_OPENED ? -1.0F : now - opening.openedAt;
+                frame = chestOpenElapsed < 0.0F ?
+                                CHEST_OPEN_FRAMES - 1 :
+                                std::min(static_cast<int>(chestOpenElapsed /
+                                                          CHEST_OPEN_FRAME_SECONDS),
+                                         CHEST_OPEN_FRAMES - 1);
+            }
+        }
         const int cacheFrame = frame % ENEMY_FRAME_SLOTS;
         const uint64_t key = (static_cast<uint64_t>(cacheFrame) << 40) |
                              (static_cast<uint64_t>(type) << 24) |
-                             (static_cast<uint64_t>(e.subType) << 16) | e.state;
-        SDL2pp::Texture* tex = texture(key, entityImage(type, e.subType, e.state, frame));
+                             (static_cast<uint64_t>(e.subType) << 16) | drawState;
+        SDL2pp::Texture* tex = texture(key, entityImage(type, e.subType, drawState, frame));
         if (tex == nullptr) {
             continue;
         }
@@ -339,14 +440,19 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             // El mineral ocupa una sola celda: dibujarlo más alto lo mete en la pared de arriba.
             drawW = camera.tilePx;
             drawH = camera.tilePx;
-        } else if (type == EntityType::ANIMAL || type == EntityType::CHEST ||
-                   type == EntityType::DECORATION) {
+        } else if (type == EntityType::ANIMAL) {
+            // La vaca ocupa 2x2 celdas (frame de 32 px) y la gallina una sola (frame de 16 px).
+            const bool cow = static_cast<AnimalType>(e.subType) == AnimalType::COW;
+            drawW = camera.tilePx * (cow ? 2 : 1);
+            drawH = drawW;
+        } else if (type == EntityType::CHEST || type == EntityType::DECORATION) {
             drawW = camera.tilePx * 2;
             drawH = camera.tilePx * 2;
         } else if (type == EntityType::ENEMY) {
             drawW = camera.tilePx * 2;
             drawH = camera.tilePx * 3;
-        } else if (type == EntityType::DUNGEON_CHEST || type == EntityType::DUNGEON_TRAP) {
+        } else if (type == EntityType::DUNGEON_CHEST || type == EntityType::DUNGEON_TRAP ||
+                   type == EntityType::SOIL) {
             drawW = camera.tilePx;
             drawH = camera.tilePx;
         } else if (type == EntityType::PROJECTILE) {
@@ -370,10 +476,18 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             } else if (trapType == DungeonTrapType::FLAME_RIGHT) {
                 dstX -= camera.tilePx;
                 drawW *= 2;
+            } else if (trapType == DungeonTrapType::FLAME_UP) {
+                drawH *= 2;  // la pared está abajo: el fuego sube desde la celda de al lado
+            } else if (trapType == DungeonTrapType::FLAME_LEFT) {
+                drawW *= 2;  // la pared está a la derecha
             }
         }
         SDL2pp::Rect dst(dstX, dstY, drawW, drawH);
         renderer.Copy(*tex, SDL2pp::NullOpt, dst);
+
+        if (chestOpenElapsed >= 0.0F && chestOpenElapsed < COIN_SECONDS) {
+            drawChestCoin(renderer, camera, dst, chestOpenElapsed, now);
+        }
     }
 
     for (const auto& item: items) {

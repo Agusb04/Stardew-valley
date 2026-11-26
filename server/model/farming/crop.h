@@ -44,6 +44,7 @@ public:
     CropSpecies getSpecies() const { return species; }
     CropState getState() const { return state; }
     bool needsWater() const;
+    bool isWateredToday() const { return currentWaterToday > 0; }
     bool isReadyForHarvest() const;
     bool metWaterRequirements() const;
 

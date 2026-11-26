@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "common/config/game_config.h"
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/ItemId.h"
@@ -72,6 +73,9 @@ private:
         }
     };
 
+    uint32_t moneyRequired;
+    uint8_t skeletonStreakRequired;
+    uint8_t orcHordeKillsRequired;
     std::array<BundleState, BUNDLE_COUNT> bundles;
     std::set<uint8_t> skeletonLevels;
     std::map<VampirePairKey, VampirePairProgress> vampirePairs;
@@ -88,7 +92,7 @@ private:
     bool hasCompleteOrcGroup() const;
 
 public:
-    CommunityCenter();
+    explicit CommunityCenter(const CommunityConfig& config);
 
     uint8_t acceptedItemQuantity(BundleId id, ItemId itemId, QualityLevel quality,
                                  uint8_t available) const;

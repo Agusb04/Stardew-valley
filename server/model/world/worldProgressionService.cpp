@@ -106,8 +106,8 @@ bool WorldProgressionService::advanceToNextDay() {
         }
     });
 
-    const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
-    players.forEachPlayer([this, &bed](uint16_t id, Player& player) {
+    players.forEachPlayer([this](uint16_t id, Player& player) {
+        const MapPosition bed = players.bedOf(player);
         // Solo recupera el 100% si confirmó que quiere terminar el día, estaba consciente y en la
         // cama antes de terminar el día.
         const bool sleptInBed =
@@ -140,8 +140,18 @@ WorldProgressionService::ZoneChangeResult WorldProgressionService::changePlayerZ
         // El enunciado permite que los puntos de spawn cambien cada vez que se ingresa. Si no se
         // regenera, los enemigos muertos o desplazados de la visita anterior quedan tirados en su
         // lugar en vez de patrullar hasta detectar al jugador. Solo se toca el nivel de entrada
-        // para no alterar a otros jugadores que sigan en los demás niveles.
-        dungeon.getLevel(destination.dungeonLevel).populateSpawns();
+        // para no alterar a otros jugadores que sigan en los demás niveles. Si ya hay alguien
+        // adentro de ese nivel no se regenera: le borraría el nivel en plena partida.
+        bool levelOccupied = false;
+        players.forEachPlayer([&](uint16_t id, const Player& other) {
+            const MapPosition& where = other.getMapPosition();
+            levelOccupied = levelOccupied || (id != playerId && players.isPlayerConnected(id) &&
+                                              where.zone == MapZone::DUNGEON &&
+                                              where.dungeonLevel == destination.dungeonLevel);
+        });
+        if (!levelOccupied) {
+            dungeon.getLevel(destination.dungeonLevel).populateSpawns();
+        }
     }
 
     if (changesDungeonLevel) {
@@ -355,6 +365,7 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
                     std::shuffle(candidates.begin(), candidates.end(), patrolRng);
                     bool moved = false;
                     for (const Direction candidate: candidates) {
+                        // cppcheck-suppress useStlAlgorithm
                         if (tryDirection(candidate)) {
                             moved = true;
                             break;

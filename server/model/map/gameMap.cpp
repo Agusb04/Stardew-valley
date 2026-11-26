@@ -83,6 +83,11 @@ void GameMap::buildPointsOfInterest() {
     // Donde aparecen los jugadores y donde se despiertan: frente a la primera cama de la cabaña.
     pointsOfInterest[PointOfInterest::PLAYER_BED] =
             frontOf(cabin, requireMarker(cabin, MarkerType::BED, std::nullopt));
+    for (const Marker& marker: cabin.markers) {
+        if (marker.type == MarkerType::BED) {
+            playerBeds.push_back(frontOf(cabin, marker));
+        }
+    }
 
     const auto addMerchant = [this](PointOfInterest poi, MapZone shopZone, NpcType npc) {
         const Zone& shop = requireZone(*world, shopZone, 0);
@@ -240,6 +245,7 @@ std::optional<MapPosition> GameMap::arrivalPoint(MapZone fromZone, uint8_t fromL
                 {arrival.position.x + 1.0F, arrival.position.y},
         };
         for (const Position& candidate: candidates) {
+            // cppcheck-suppress useStlAlgorithm
             if (isPositionWalkable({candidate, arrival.zone, toLevel})) {
                 arrival.position = candidate;
                 break;

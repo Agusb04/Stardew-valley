@@ -42,6 +42,7 @@ public:
     const Position& getPosition() const { return position; }
 
     bool needsWater() const;
+    bool isWatered() const { return currentCrop.has_value() && currentCrop->isWateredToday(); }
 
     // Persistencia
     TileSave toSave() const;

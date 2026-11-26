@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -378,6 +379,40 @@ std::vector<SpriteDefinition> buildCatalog() {
     sprites.push_back(
             asBed(makeSprite("bed_double", "Cama doble", C::BEDS, interior, 80, 52, 32, 24)));
 
+    // ---- Lanzallamas: una celda sobre una pared, tiran fuego hacia el piso de al lado ----
+    const char* const nozzle = "Caverns/items and trap_animation/flamethrower/nozzle_";
+    const std::pair<const char*, Direction> flamethrowers[] = {{"down", Direction::DOWN},
+                                                               {"up", Direction::UP},
+                                                               {"left", Direction::LEFT},
+                                                               {"right", Direction::RIGHT}};
+    const char* const flameNames[] = {"Lanzallamas hacia abajo", "Lanzallamas hacia arriba",
+                                      "Lanzallamas hacia la izquierda",
+                                      "Lanzallamas hacia la derecha"};
+    int flameIndex = 0;
+    for (const auto& [suffix, direction]: flamethrowers) {
+        const std::string sheet = std::string(nozzle) + suffix + ".png";
+        SpriteDefinition flamethrower =
+                makeSprite(("flamethrower_" + std::string(suffix)).c_str(), flameNames[flameIndex],
+                           C::TRAPS, sheet.c_str(), 0, 0, 16, 16);
+        flamethrower.flameDirection = direction;
+        sprites.push_back(flamethrower);
+        ++flameIndex;
+    }
+
+    // Los pinchos del suelo: se ponen sobre piso y no bloquean el paso.
+    SpriteDefinition spikes =
+            makeSprite("floor_spikes", "Pinchos del suelo", C::TRAPS,
+                       "Caverns/items and trap_animation/peaks/peaks_3.png", 0, 0, 16, 16);
+    spikes.isSpikes = true;
+    sprites.push_back(spikes);
+
+    // Los árboles solo bloquean el tronco: la fila de abajo de la huella.
+    for (SpriteDefinition& sprite: sprites) {
+        if (sprite.category == C::TREES) {
+            sprite.blockedRows = 1;
+        }
+    }
+
     return sprites;
 }
 
@@ -407,6 +442,8 @@ std::string spriteCategoryName(SpriteCategory category) {
             return "Comerciantes";
         case SpriteCategory::DUNGEON_OBJECTS:
             return "Objetos de mazmorra";
+        case SpriteCategory::TRAPS:
+            return "Trampas";
     }
     return "?";
 }

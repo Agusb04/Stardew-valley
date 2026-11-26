@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "SDL2pp/SDL2pp.hh"
 #include "TextureCache.h"
@@ -32,9 +33,16 @@ public:
     void render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport, float cameraX,
                 float cameraY, MapZone zone, uint8_t level);
 
+    // Los sprites que se dibujan junto a los jugadores y no con el suelo (los árboles).
+    std::vector<const PlacedSprite*> sortedSprites(MapZone zone, uint8_t level) const;
+    void drawSprite(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport, float cameraX,
+                    float cameraY, const PlacedSprite& sprite);
+
     void shutdown();
 
 private:
+    static bool isSortedSprite(const PlacedSprite& sprite);
+
     enum Layer : uint64_t { GROUND = 0, OBJECT = 1 };
 
     SDL2pp::Texture* tileTexture(Layer layer, uint16_t tile);

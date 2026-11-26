@@ -9,6 +9,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include <toml++/toml.hpp>
 
@@ -181,6 +182,91 @@ MineralType parse_mineral_type(std::string_view value) {
     return mineral->second;
 }
 
+ItemId parse_bundle_item(std::string_view value, std::string_view context) {
+    static const std::unordered_map<std::string_view, ItemId> bundle_items{
+            {"coal", ItemId::COAL},
+            {"lapis", ItemId::LAPIS},
+            {"silver", ItemId::SILVER},
+            {"gold", ItemId::GOLD},
+            {"strawberry", ItemId::STRAWBERRY},
+            {"green_onion", ItemId::GREEN_ONION},
+            {"potato", ItemId::POTATO},
+            {"pumpkin", ItemId::PUMPKIN},
+            {"milk", ItemId::MILK},
+            {"egg", ItemId::EGG},
+    };
+
+    const auto item = bundle_items.find(value);
+    if (item == bundle_items.end()) {
+        throw std::runtime_error("Unknown item '" + std::string(value) + "' in " +
+                                 std::string(context));
+    }
+    return item->second;
+}
+
+QualityLevel parse_quality_level(std::string_view value, std::string_view context) {
+    static const std::unordered_map<std::string_view, QualityLevel> qualities{
+            {"base", QualityLevel::BASE},           {"good", QualityLevel::GOOD},
+            {"excellent", QualityLevel::EXCELLENT}, {"incredible", QualityLevel::INCREDIBLE},
+            {"perfect", QualityLevel::PERFECT},
+    };
+
+    const auto quality = qualities.find(value);
+    if (quality == qualities.end()) {
+        throw std::runtime_error("Unknown quality '" + std::string(value) + "' in " +
+                                 std::string(context));
+    }
+    return quality->second;
+}
+
+std::vector<BundleItemConfig> load_bundle_items(const toml::table& community,
+                                                std::string_view bundle_name) {
+    const std::string section = "[[community." + std::string(bundle_name) + "]]";
+    const toml::array* entries = community[bundle_name].as_array();
+    if (entries == nullptr || entries->empty()) {
+        throw std::runtime_error("Missing or empty " + section);
+    }
+
+    std::vector<BundleItemConfig> items;
+    for (const toml::node& node: *entries) {
+        const toml::table* entry = node.as_table();
+        if (entry == nullptr) {
+            throw std::runtime_error("Every entry in " + section + " must be a table");
+        }
+
+        BundleItemConfig values;
+        values.item = parse_bundle_item(require_string(*entry, "item", section), section);
+        values.quantity = checked_uint8(require_integer(*entry, "quantity", section),
+                                        section + ".quantity", 1);
+        values.min_quality =
+                parse_quality_level(require_string(*entry, "min_quality", section), section);
+        items.push_back(values);
+    }
+    return items;
+}
+
+void load_community(const toml::table& root, GameConfig& config) {
+    const toml::table& community = require_table(root, "community");
+    CommunityConfig& values = config.community;
+
+    values.crops = load_bundle_items(community, "crops");
+    values.metals = load_bundle_items(community, "metals");
+    values.animal_products = load_bundle_items(community, "animal_products");
+
+    values.money_required =
+            checked_uint32(require_integer(community, "money_required", "[community]"),
+                           "community.money_required");
+    values.skeleton_streak =
+            checked_uint8(require_integer(community, "skeleton_streak", "[community]"),
+                          "community.skeleton_streak", 1);
+    values.orc_horde_kills =
+            checked_uint8(require_integer(community, "orc_horde_kills", "[community]"),
+                          "community.orc_horde_kills", 1);
+    if (values.money_required == 0) {
+        throw std::runtime_error("community.money_required must be greater than zero");
+    }
+}
+
 void load_game_rules(const toml::table& root, GameConfig& config) {
     const toml::table& game = require_table(root, "game");
     const toml::table& day_duration = require_table(game, "day_duration");
@@ -214,6 +300,20 @@ void load_player(const toml::table& root, GameConfig& config) {
     config.player.initial_gold_max = checked_uint32(
             require_integer(player, "initial_gold_max", "[player]"), "player.initial_gold_max");
     config.player.run_speed_multiplier = require_number(player, "run_speed_multiplier", "[player]");
+    if (player.contains("health_regen_per_second")) {
+        config.player.health_regen_per_second =
+                require_number(player, "health_regen_per_second", "[player]");
+        if (config.player.health_regen_per_second < 0.0F) {
+            throw std::runtime_error("player.health_regen_per_second cannot be negative");
+        }
+    }
+    if (player.contains("health_regen_delay_seconds")) {
+        config.player.health_regen_delay_seconds =
+                require_number(player, "health_regen_delay_seconds", "[player]");
+        if (config.player.health_regen_delay_seconds < 0.0F) {
+            throw std::runtime_error("player.health_regen_delay_seconds cannot be negative");
+        }
+    }
     require_positive(config.player.initial_health, "player.initial_health");
     require_positive(config.player.initial_energy, "player.initial_energy");
     require_positive(config.player.weapon_damage, "player.weapon_damage");
@@ -503,6 +603,7 @@ GameConfig ConfigLoader::load(const std::filesystem::path& path) {
         load_animals(root, config);
         load_crops(root, config);
         load_quality(root, config);
+        load_community(root, config);
         return config;
     } catch (const toml::parse_error& error) {
         throw std::runtime_error("Could not parse TOML file '" + path.string() +

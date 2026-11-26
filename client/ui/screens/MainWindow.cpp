@@ -161,6 +161,8 @@ MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager,
                 this->connection.face(direction);
                 this->connection.plantCrop(crop);
             });
+    connect(inGameScreen, &InGameScreen::dropRequested, this,
+            [this](uint8_t slot, uint8_t quantity) { this->connection.dropItem(slot, quantity); });
     connect(inGameScreen, &InGameScreen::decorationRequested, this,
             [this](uint8_t slot, uint16_t x, uint16_t y) {
                 this->audioManager.playSound(SoundEffect::PLACE_DECORATION);

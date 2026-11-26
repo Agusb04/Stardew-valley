@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "common/constants/model/Direction.h"
 #include "common/constants/model/MapZone.h"
 #include "common/map/MapData.h"
 
@@ -23,7 +24,8 @@ enum class SpriteCategory : uint8_t {
     SIGNS,
     FENCES,
     NPCS,
-    DUNGEON_OBJECTS
+    DUNGEON_OBJECTS,
+    TRAPS
 };
 
 // Nombre en español de una categoría, para mostrar en la paleta.
@@ -63,6 +65,19 @@ struct SpriteDefinition {
     // la huella. -1 en ambas si el sprite no tiene puerta.
     int doorCellX = -1;
     int doorCellY = -1;
+
+    // Cuántas filas de abajo de la huella bloquean el paso. 0 = toda la huella (lo normal). Un
+    // árbol solo bloquea el tronco (la fila de abajo): se puede caminar por detrás de las hojas.
+    int blockedRows = 0;
+
+    // Para los lanzallamas: hacia dónde tiran fuego. Un lanzallamas ocupa UNA celda y solo se puede
+    // colocar sobre una celda bloqueada (una pared): el fuego sale hacia la celda de al lado en esa
+    // dirección, que tiene que ser piso. No bloquea nada por sí mismo: la pared ya lo hace.
+    std::optional<Direction> flameDirection;
+
+    // Para los pinchos del suelo: una celda de piso por la que se sigue caminando (no bloquea). En
+    // la mazmorra, cada pincho colocado es una trampa de pinchos en ese lugar.
+    bool isSpikes = false;
 
     bool hasDoor() const { return doorCellX >= 0 && doorCellY >= 0; }
 

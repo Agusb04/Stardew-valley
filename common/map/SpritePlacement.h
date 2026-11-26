@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "common/map/MapData.h"
@@ -22,6 +23,15 @@ struct SpriteFootprint {
 // `heightCells - 1` filas más arriba.
 SpriteFootprint footprintFromBottomLeft(const SpriteDefinition& sprite, int32_t cellX,
                                         int32_t cellY);
+
+// La parte de la huella que bloquea el paso: toda, o solo las `blockedRows` filas de abajo.
+SpriteFootprint collisionFootprint(const SpriteDefinition& sprite,
+                                   const SpriteFootprint& footprint);
+
+// La celda a la que tira fuego un lanzallamas colocado en (left, top): la de al lado, en su
+// dirección. Solo tiene sentido para sprites con `flameDirection`.
+std::pair<int32_t, int32_t> flameTargetCell(const SpriteDefinition& sprite, int32_t left,
+                                            int32_t top);
 
 // Un marcador que un sprite crea al colocarlo, y en qué celda de la zona queda.
 struct SpriteMarkerCell {

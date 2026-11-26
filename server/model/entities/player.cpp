@@ -39,6 +39,8 @@ Player::Player(uint16_t id, std::string name, Position startingPosition,
         mapPosition{startingPosition, MapZone::FARM, 0},
         maxHealth(config.initial_health),
         currentHealth(config.initial_health),
+        healthRegenPerSecond(config.health_regen_per_second),
+        healthRegenDelaySeconds(config.health_regen_delay_seconds),
         maxEnergy(config.initial_energy),
         currentEnergy(config.initial_energy),
         weaponDamage(config.weapon_damage),
@@ -112,6 +114,7 @@ void Player::takeDamage(float amount) {
         return;
 
     currentHealth -= amount;
+    secondsSinceDamage = 0.0f;
     updateStates();
 }
 
@@ -120,6 +123,18 @@ void Player::heal(float amount) {
         return;
 
     currentHealth = std::min(maxHealth, currentHealth + amount);
+}
+
+void Player::regenerateHealth(float deltaTime) {
+    if (isUnconscious || currentHealth <= 0.0f || healthRegenPerSecond <= 0.0f) {
+        return;
+    }
+    // La vida se recupera recién después de un rato sin recibir daño.
+    secondsSinceDamage += deltaTime;
+    if (secondsSinceDamage < healthRegenDelaySeconds) {
+        return;
+    }
+    heal(healthRegenPerSecond * deltaTime);
 }
 
 void Player::restoreEnergy(float amount) {

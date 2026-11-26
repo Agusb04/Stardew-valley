@@ -2,6 +2,22 @@
 
 #include <algorithm>
 
+#include "server/constants/model/TileGrid.h"
+
+std::optional<ItemStack> GroundItemService::takeAt(const MapPosition& cell) {
+    const auto found = std::find_if(items.begin(), items.end(), [&cell](const GroundItem& ground) {
+        return ground.position.zone == cell.zone &&
+               ground.position.dungeonLevel == cell.dungeonLevel &&
+               TileGrid::sameTile(ground.position.position, cell.position);
+    });
+    if (found == items.end()) {
+        return std::nullopt;
+    }
+    ItemStack stack = found->stack;
+    items.erase(found);
+    return stack;
+}
+
 void GroundItemService::drop(const ItemStack& stack, const MapPosition& position) {
     uint8_t remaining = stack.quantity;
 

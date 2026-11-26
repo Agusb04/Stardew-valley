@@ -15,6 +15,7 @@
 #include "common/constants/model/ItemId.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/Tools.h"
+#include "common/snapshots/PositionScale.h"
 
 namespace {
 
@@ -81,7 +82,12 @@ std::optional<uint8_t> cropForSeed(uint16_t itemId) {
     }
 }
 
-bool isDecoration(uint16_t itemId) { return itemId >= static_cast<uint16_t>(ItemId::CHEST); }
+// Decoraciones y animales (que se colocan en la granja igual que un mueble).
+bool isDecoration(uint16_t itemId) {
+    return itemId >= static_cast<uint16_t>(ItemId::CHEST) ||
+           itemId == static_cast<uint16_t>(ItemId::COW) ||
+           itemId == static_cast<uint16_t>(ItemId::CHICKEN);
+}
 
 QPixmap itemIcon(uint16_t itemId) {
     const char* path = nullptr;
@@ -107,6 +113,14 @@ QPixmap itemIcon(uint16_t itemId) {
         case ItemId::CHEST:
             path = "assets/Caverns/items and trap_animation/chest/chest_1.png";
             break;
+        case ItemId::COW:
+            return QPixmap::fromImage(
+                           QImage("assets/Farm/Animals/Female Cow Brown.png").copy(0, 0, 32, 32))
+                    .scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
+        case ItemId::CHICKEN:
+            return QPixmap::fromImage(
+                           QImage("assets/Farm/Animals/Chicken Red.png").copy(0, 0, 16, 16))
+                    .scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
         default:
             break;
     }
@@ -302,6 +316,15 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
     const Direction direction = ClientState::directionTo(*player, x, y);
     const uint8_t dirByte = static_cast<uint8_t>(direction);
 
+    // Los animales caminan: se recolecta donde está su sprite, no donde se los colocó.
+    if (const EntityDTO* animal = state_.animalAt(x, y); animal != nullptr) {
+        const Direction toAnimal = ClientState::directionTo(
+                *player, static_cast<uint16_t>(PositionScale::toCells(animal->x)),
+                static_cast<uint16_t>(PositionScale::toCells(animal->y)));
+        emit collectRequested(static_cast<uint8_t>(toAnimal));
+        return;
+    }
+
     if (const EntityDTO* entity = state_.entityAt(x, y); entity != nullptr) {
         switch (static_cast<EntityType>(entity->entityType)) {
             case EntityType::CROP:
@@ -323,6 +346,7 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
             case EntityType::ENEMY:
             case EntityType::ROCK:
             case EntityType::DECORATION:
+            case EntityType::SOIL:
                 return;
             case EntityType::PROJECTILE:
                 break;
@@ -330,11 +354,8 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
     }
 
     if (const GroundItemDTO* ground = state_.groundItemAt(x, y); ground != nullptr) {
-        const ItemId id = static_cast<ItemId>(ground->item.itemId);
-        if (id == ItemId::MILK || id == ItemId::EGG) {
-            emit collectRequested(dirByte);
-        }
-        // El pickup de otros ítems del suelo queda en stand by.
+        // Cualquier ítem del suelo se levanta (leche y huevos, o lo que se tiró con G).
+        emit collectRequested(dirByte);
         return;
     }
 
@@ -642,6 +663,14 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
 
     if (event->key() >= Qt::Key_1 && event->key() <= Qt::Key_9) {
         emit selectSlotRequested(static_cast<uint8_t>(event->key() - Qt::Key_1));
+    } else if (event->key() == Qt::Key_G) {
+        // G tira al suelo lo que tenés en la mano (todo el montón; con Shift, de a una unidad).
+        const PlayerDTO* player = state_.ownPlayer();
+        const ItemDTO* item = player != nullptr ? state_.itemInSlot(player->selectedSlot) : nullptr;
+        if (item != nullptr) {
+            const bool one = (event->modifiers() & Qt::ShiftModifier) != 0;
+            emit dropRequested(player->selectedSlot, one ? 1 : item->count);
+        }
     } else if (event->key() == Qt::Key_C) {
         useSelectedTool(currentDirection());
     } else if (event->key() == Qt::Key_X && hoveredTile_.has_value()) {

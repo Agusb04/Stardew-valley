@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <random>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "common/config/game_config.h"
@@ -33,6 +35,7 @@ private:
     std::vector<AnimalProduct> droppedProducts;
     std::vector<Notification> pendingNotifications;
 
+    std::function<bool(const Position&)> walkableCheck;
     uint16_t nextCropId{1};
     uint16_t nextAnimalId{1};
     float hourAccumulatorSeconds{0.0f};
@@ -43,6 +46,11 @@ private:
 
 public:
     explicit Farm(const GameConfig& config);
+
+    // Dónde pueden caminar los animales (sin esto se quedan quietos).
+    void setWalkableCheck(std::function<bool(const Position&)> walkable) {
+        walkableCheck = std::move(walkable);
+    }
 
     Farm(const Farm&) = delete;
     Farm& operator=(const Farm&) = delete;

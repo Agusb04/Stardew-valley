@@ -1,6 +1,7 @@
 #include "server/model/community/communityCenter.h"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <numeric>
 #include <set>
@@ -13,17 +14,7 @@
 
 namespace {
 
-constexpr uint32_t MONEY_REQUIRED = 10000;
 constexpr uint8_t COMBAT_CONDITIONS_REQUIRED = 4;
-constexpr uint8_t CROPS_PER_ITEM_REQUIRED = 3;
-constexpr uint8_t COAL_REQUIRED = 10;
-constexpr uint8_t LAPIS_REQUIRED = 7;
-constexpr uint8_t SILVER_REQUIRED = 5;
-constexpr uint8_t GOLD_REQUIRED = 3;
-constexpr uint8_t MILK_REQUIRED = 5;
-constexpr uint8_t EGGS_REQUIRED = 10;
-constexpr uint8_t SKELETON_STREAK_REQUIRED = 3;
-constexpr uint8_t ORC_HORDE_KILLS_REQUIRED = 4;
 
 std::size_t bundleIndex(BundleId id) { return static_cast<std::size_t>(id); }
 
@@ -36,35 +27,36 @@ BundleState makeItemBundle(BundleId id, std::vector<BundleRequirement> requireme
     return BundleState{id, false, std::move(requirements), 0, required};
 }
 
+std::vector<BundleRequirement> toRequirements(const std::vector<BundleItemConfig>& items) {
+    std::vector<BundleRequirement> requirements;
+    requirements.reserve(items.size());
+    std::transform(items.begin(), items.end(), std::back_inserter(requirements),
+                   [](const BundleItemConfig& item) {
+                       return BundleRequirement{item.item, item.quantity, 0, item.min_quality};
+                   });
+    return requirements;
+}
+
 bool isVampire(EnemyType type) {
     return type == EnemyType::VAMPIRE_MALE || type == EnemyType::VAMPIRE_FEMALE;
 }
 
 }  // namespace
 
-CommunityCenter::CommunityCenter() {
-    bundles[bundleIndex(BundleId::CROPS)] = makeItemBundle(
-            BundleId::CROPS,
-            {{ItemId::STRAWBERRY, CROPS_PER_ITEM_REQUIRED, 0, QualityLevel::INCREDIBLE},
-             {ItemId::GREEN_ONION, CROPS_PER_ITEM_REQUIRED, 0, QualityLevel::INCREDIBLE},
-             {ItemId::POTATO, CROPS_PER_ITEM_REQUIRED, 0, QualityLevel::INCREDIBLE},
-             {ItemId::PUMPKIN, CROPS_PER_ITEM_REQUIRED, 0, QualityLevel::INCREDIBLE}});
-
-    bundles[bundleIndex(BundleId::METALS)] = makeItemBundle(
-            BundleId::METALS, {{ItemId::COAL, COAL_REQUIRED, 0, QualityLevel::BASE},
-                               {ItemId::LAPIS, LAPIS_REQUIRED, 0, QualityLevel::BASE},
-                               {ItemId::SILVER, SILVER_REQUIRED, 0, QualityLevel::BASE},
-                               {ItemId::GOLD, GOLD_REQUIRED, 0, QualityLevel::BASE}});
-
-    bundles[bundleIndex(BundleId::ANIMAL_PRODUCTS)] = makeItemBundle(
-            BundleId::ANIMAL_PRODUCTS, {{ItemId::MILK, MILK_REQUIRED, 0, QualityLevel::BASE},
-                                        {ItemId::EGG, EGGS_REQUIRED, 0, QualityLevel::BASE}});
-
+CommunityCenter::CommunityCenter(const CommunityConfig& config):
+        moneyRequired(config.money_required),
+        skeletonStreakRequired(config.skeleton_streak),
+        orcHordeKillsRequired(config.orc_horde_kills) {
+    bundles[bundleIndex(BundleId::CROPS)] =
+            makeItemBundle(BundleId::CROPS, toRequirements(config.crops));
+    bundles[bundleIndex(BundleId::METALS)] =
+            makeItemBundle(BundleId::METALS, toRequirements(config.metals));
+    bundles[bundleIndex(BundleId::ANIMAL_PRODUCTS)] =
+            makeItemBundle(BundleId::ANIMAL_PRODUCTS, toRequirements(config.animal_products));
     bundles[bundleIndex(BundleId::COMBAT)] =
             BundleState{BundleId::COMBAT, false, {}, 0, COMBAT_CONDITIONS_REQUIRED};
-
     bundles[bundleIndex(BundleId::MONEY)] =
-            BundleState{BundleId::MONEY, false, {}, 0, MONEY_REQUIRED};
+            BundleState{BundleId::MONEY, false, {}, 0, moneyRequired};
 }
 
 BundleState& CommunityCenter::bundle(BundleId id) { return bundles[bundleIndex(id)]; }
@@ -117,8 +109,8 @@ void CommunityCenter::refreshProgress(BundleId id) {
             break;
         }
         case BundleId::MONEY:
-            state.required = MONEY_REQUIRED;
-            state.completed = state.progress >= MONEY_REQUIRED;
+            state.required = moneyRequired;
+            state.completed = state.progress >= moneyRequired;
             break;
     }
 }
@@ -126,7 +118,7 @@ void CommunityCenter::refreshProgress(BundleId id) {
 bool CommunityCenter::hasConsecutiveSkeletons() const {
     for (const uint8_t level: skeletonLevels) {
         bool found = true;
-        for (uint8_t offset = 0; offset < SKELETON_STREAK_REQUIRED; ++offset) {
+        for (uint8_t offset = 0; offset < skeletonStreakRequired; ++offset) {
             const uint16_t candidate = static_cast<uint16_t>(level) + offset;
             if (candidate > DUNGEON_MAX_LEVEL ||
                 skeletonLevels.count(static_cast<uint8_t>(candidate)) == 0) {
@@ -148,7 +140,7 @@ bool CommunityCenter::hasCompleteVampirePair() const {
 
 bool CommunityCenter::hasCompleteOrcGroup() const {
     return std::any_of(orcKillsByHorde.begin(), orcKillsByHorde.end(),
-                       [](const auto& entry) { return entry.second >= ORC_HORDE_KILLS_REQUIRED; });
+                       [this](const auto& entry) { return entry.second >= orcHordeKillsRequired; });
 }
 
 uint8_t CommunityCenter::acceptedItemQuantity(BundleId id, ItemId itemId, QualityLevel quality,

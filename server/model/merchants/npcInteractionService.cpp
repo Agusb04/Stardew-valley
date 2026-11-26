@@ -89,8 +89,10 @@ NpcInteractionResult NpcInteractionService::handleCommand(uint16_t playerId, Pla
     }
 
     if (!isInRange(player, map, activeChat->second)) {
-        return {NpcInteractionStatus::OUT_OF_RANGE, merchant->getName(),
-                "Te alejaste de " + merchant->getName() + "."};
+        // Al alejarse la conversación termina: el chat vuelve a ser el común.
+        const std::string name = merchant->getName();
+        activeChats.erase(activeChat);
+        return {NpcInteractionStatus::OUT_OF_RANGE, name, "Te alejaste de " + name + "."};
     }
 
     const auto command = MerchantCommandParser::parse(text);
@@ -129,6 +131,19 @@ NpcInteractionResult NpcInteractionService::handleCommand(uint16_t playerId, Pla
 }
 
 void NpcInteractionService::closeChat(uint16_t playerId) { activeChats.erase(playerId); }
+
+std::optional<std::string> NpcInteractionService::closeIfOutOfRange(uint16_t playerId,
+                                                                    const Player& player,
+                                                                    const GameMap& map) {
+    const auto activeChat = activeChats.find(playerId);
+    if (activeChat == activeChats.end() || isInRange(player, map, activeChat->second)) {
+        return std::nullopt;
+    }
+    const Merchant* merchant = findMerchant(activeChat->second);
+    std::string name = merchant != nullptr ? merchant->getName() : std::string();
+    activeChats.erase(activeChat);
+    return name;
+}
 
 bool NpcInteractionService::hasActiveChat(uint16_t playerId) const {
     return activeChats.find(playerId) != activeChats.end();

@@ -60,6 +60,7 @@ ItemCatalog::ItemCatalog() {
     catalog[ItemId::LARGE_PAINTING] = {ItemId::LARGE_PAINTING, "Cuadro grande",
                                        ItemType::DECORATION, "large_painting", true};
     catalog[ItemId::BEAM] = {ItemId::BEAM, "Viga", ItemType::DECORATION, "beam", true};
+    catalog[ItemId::FENCE] = {ItemId::FENCE, "Valla", ItemType::DECORATION, "fence", true};
 }
 
 const ItemCatalog& ItemCatalog::getInstance() {

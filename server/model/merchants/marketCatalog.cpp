@@ -34,6 +34,7 @@ const std::vector<TradeOffer>& robinPool() {
             offer("flores_altas", ItemId::TALL_FLOWERS, true, false),
             offer("cuadro_grande", ItemId::LARGE_PAINTING, true, false),
             offer("viga", ItemId::BEAM, true, false),
+            offer("valla", ItemId::FENCE, true, false),
     };
     return pool;
 }

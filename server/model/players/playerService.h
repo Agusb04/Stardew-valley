@@ -19,6 +19,9 @@ class PlayerService {
 public:
     PlayerService(const GameConfig& config, GameMap& gameMap);
 
+    // La posición frente a la cama de ese jugador (cada uno tiene la suya).
+    MapPosition bedOf(const Player& player) const;
+
     bool addPlayer(uint16_t id, const std::string& name, const CharacterAppearance& appearance,
                    std::size_t maxPlayers);
     // Persistencia: crea un jugador desde un guardado, desconectado. Si estaba en la mazmorra
@@ -98,6 +101,7 @@ public:
     bool acceptEndDay(uint16_t id);
 
 private:
+    uint8_t firstFreeBed() const;
     const GameConfig& config;
     GameMap& gameMap;
     std::unordered_map<uint16_t, Player> players;

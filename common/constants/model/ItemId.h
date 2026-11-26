@@ -44,6 +44,7 @@ enum class ItemId : uint16_t {
     TALL_FLOWERS = 512,
     LARGE_PAINTING = 513,
     BEAM = 514,
+    FENCE = 515,
 };
 
 #endif

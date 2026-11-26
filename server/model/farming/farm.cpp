@@ -88,11 +88,11 @@ bool Farm::addAnimal(AnimalType type, const Position& position) {
 }
 
 void Farm::dropProduct(AnimalType producer, const Position& position, uint32_t quantity) {
-    const auto existing =
-            std::find_if(droppedProducts.begin(), droppedProducts.end(),
-                         [producer, &position](const AnimalProduct& product) {
-                             return product.producer == producer && product.position == position;
-                         });
+    const auto existing = std::find_if(droppedProducts.begin(), droppedProducts.end(),
+                                       [producer, &position](const AnimalProduct& product) {
+                                           return product.producer == producer &&
+                                                  TileGrid::sameTile(product.position, position);
+                                       });
     if (existing != droppedProducts.end()) {
         existing->quantity += quantity;
         return;
@@ -131,6 +131,12 @@ std::optional<AnimalProduct> Farm::collectAnimalProductAt(const Position& tilePo
 }
 
 void Farm::updateTick(float deltaSeconds) {
+    if (walkableCheck) {
+        for (FarmAnimal& animal: animals) {
+            animal.wander(deltaSeconds, rng, walkableCheck);
+        }
+    }
+
     const float secondsPerHour = config.game.day_duration_seconds() / GAME_HOURS_PER_DAY;
     if (secondsPerHour <= 0.0f) {
         return;

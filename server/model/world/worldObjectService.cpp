@@ -33,7 +33,8 @@ bool WorldObjectService::interactWithChest(uint16_t playerId, uint16_t chestId, 
     players.withPlayer(playerId, [&](Player& player) {
         if (deposit) {
             const auto stack = player.getInventorySlot(playerSlot);
-            if (!stack.has_value() || stack->quantity < quantity) {
+            // Las herramientas no se pueden sacar del inventario: depositarlas las duplicaría.
+            if (!stack.has_value() || stack->item.isTool || stack->quantity < quantity) {
                 return;
             }
             ItemStack moved = *stack;

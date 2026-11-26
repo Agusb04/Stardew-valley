@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
+#include <random>
 
 #include "common/config/game_config.h"
 #include "common/constants/model/AnimalType.h"
@@ -19,6 +21,12 @@ private:
     uint8_t daysSinceLastProduction{0};
     bool hasProductReady{false};  // Solo se usa si el producto queda guardado
 
+    // Deambular: el animal camina de a poco cerca del lugar donde se lo colocó.
+    Position home;
+    Position target;
+    bool hasTarget{false};
+    float restSeconds{0.0f};
+
 public:
     FarmAnimal(uint16_t id, AnimalType type, const Position& startPosition,
                const AnimalConfig& config);
@@ -30,6 +38,10 @@ public:
 
     // Recolección del producto guardado (vaca). Devuelve la cantidad entregada (0 si no había).
     uint8_t collectProduct();
+
+    // Un paso de deambular. `walkable` dice si el animal puede pisar una posición.
+    void wander(float deltaSeconds, std::mt19937& rng,
+                const std::function<bool(const Position&)>& walkable);
 
     // Getters y Consultas
     uint16_t getId() const { return id; }

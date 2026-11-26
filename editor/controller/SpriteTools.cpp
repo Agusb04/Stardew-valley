@@ -75,6 +75,13 @@ SpriteFootprint footprintOf(const PlacedSprite& sprite) {
     return SpriteFootprint{sprite.x, sprite.y, sprite.width, sprite.height};
 }
 
+// La parte de un sprite colocado que bloquea el paso (un árbol solo bloquea el tronco).
+SpriteFootprint blockingFootprintOf(const PlacedSprite& placed) {
+    const SpriteFootprint footprint = footprintOf(placed);
+    const SpriteDefinition* sprite = findSprite(placed.sprite);
+    return sprite == nullptr ? footprint : collisionFootprint(*sprite, footprint);
+}
+
 }  // namespace
 
 std::unique_ptr<Command> PlaceSpriteHandler::use(const WorldMap& map, const ZoneId& zoneId,
@@ -93,8 +100,9 @@ std::unique_ptr<Command> PlaceSpriteHandler::use(const WorldMap& map, const Zone
     commands.push_back(std::make_unique<AddSpriteCommand>(
             zoneId, PlacedSprite{sprite->id, footprint.left, footprint.top, footprint.width,
                                  footprint.height}));
-    commands.push_back(std::make_unique<CellCommand>(zoneId, LayerId::COLLISION,
-                                                     collisionChanges(*zone, {}, {footprint})));
+    commands.push_back(std::make_unique<CellCommand>(
+            zoneId, LayerId::COLLISION,
+            collisionChanges(*zone, {}, {collisionFootprint(*sprite, footprint)})));
 
     // Los marcadores que crea el sprite (salvo que ya haya otro marcador en esa celda).
     std::vector<Marker> markers;
@@ -149,7 +157,8 @@ std::unique_ptr<Command> RemoveSpriteHandler::use(const WorldMap& map, const Zon
     std::vector<std::unique_ptr<Command>> commands;
     commands.push_back(std::make_unique<RemoveSpriteCommand>(zoneId, *index, placed));
     commands.push_back(std::make_unique<CellCommand>(
-            zoneId, LayerId::COLLISION, collisionChanges(*zone, {footprintOf(placed)}, {})));
+            zoneId, LayerId::COLLISION,
+            collisionChanges(*zone, {blockingFootprintOf(placed)}, {})));
 
     // Si el sprite creó marcadores (un edificio, una puerta, una cama...), también se sacan.
     const SpriteDefinition* sprite = findSprite(placed.sprite);
@@ -190,7 +199,7 @@ std::unique_ptr<Command> MoveSpriteHandler::use(const WorldMap& map, const ZoneI
     commands.push_back(std::make_unique<ReplaceSpriteCommand>(zoneId, spriteIndex, before, after));
     commands.push_back(std::make_unique<CellCommand>(
             zoneId, LayerId::COLLISION,
-            collisionChanges(*zone, {footprintOf(before)}, {footprintOf(after)})));
+            collisionChanges(*zone, {blockingFootprintOf(before)}, {blockingFootprintOf(after)})));
 
     // Si el sprite creó marcadores, se mueven con él: se sacan de donde estaban y se vuelven a
     // poner en el lugar nuevo (con el mismo destino, comerciante, etc.).

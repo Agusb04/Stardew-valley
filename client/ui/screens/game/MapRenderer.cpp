@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "common/map/SpriteCatalog.h"
 
@@ -138,29 +139,61 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
     }
 
     // Sprites: a su tamaño real agrandado, pegados a la esquina de abajo a la izquierda de su
-    // huella.
+    // huella. Los que se pueden rodear (árboles) los dibuja GameView junto a los jugadores, para
+    // ordenarlos por altura y que el jugador quede detrás de las hojas.
     for (const PlacedSprite& sprite: current->sprites) {
-        const int left = screenX(static_cast<float>(sprite.x));
-        const int bottom = screenY(static_cast<float>(sprite.y + sprite.height));
-        const int footprintW = sprite.width * CELL_PX;
-        const int footprintH = sprite.height * CELL_PX;
-        SDL2pp::Texture* texture = spriteTexture(sprite.sprite);
-        if (texture == nullptr) {
-            if (left < viewport.x && left + footprintW > 0 && bottom - footprintH < viewport.y &&
-                bottom > 0) {
-                renderer.SetDrawColor(SDL2pp::Color(160, 60, 160, 160));
-                renderer.FillRect(SDL2pp::Rect(left, bottom - footprintH, footprintW, footprintH));
-            }
-            continue;
+        if (!isSortedSprite(sprite)) {
+            drawSprite(renderer, viewport, cameraX, cameraY, sprite);
         }
-        const int width = texture->GetWidth() * TILE_SCALE;
-        const int height = texture->GetHeight() * TILE_SCALE;
-        const int top = bottom - height;
-        if (left >= viewport.x || left + width <= 0 || top >= viewport.y || bottom <= 0) {
-            continue;
-        }
-        renderer.Copy(*texture, SDL2pp::NullOpt, SDL2pp::Rect(left, top, width, height));
     }
+}
+
+bool MapRenderer::isSortedSprite(const PlacedSprite& sprite) {
+    const SpriteDefinition* definition = findSprite(sprite.sprite);
+    return definition != nullptr && definition->blockedRows > 0;
+}
+
+std::vector<const PlacedSprite*> MapRenderer::sortedSprites(MapZone zone, uint8_t level) const {
+    std::vector<const PlacedSprite*> result;
+    const Zone* current = world_ ? world_->findZone(zone, level) : nullptr;
+    if (current == nullptr) {
+        return result;
+    }
+    for (const PlacedSprite& sprite: current->sprites) {
+        if (isSortedSprite(sprite)) {
+            result.push_back(&sprite);
+        }
+    }
+    return result;
+}
+
+void MapRenderer::drawSprite(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
+                             float cameraX, float cameraY, const PlacedSprite& sprite) {
+    const int left =
+            static_cast<int>(std::floor((static_cast<float>(sprite.x) - cameraX) * CELL_PX)) +
+            viewport.x / 2;
+    const int bottom =
+            static_cast<int>(std::floor((static_cast<float>(sprite.y + sprite.height) - cameraY) *
+                                        CELL_PX)) +
+            viewport.y / 2;
+    const int footprintW = sprite.width * CELL_PX;
+    const int footprintH = sprite.height * CELL_PX;
+    SDL2pp::Texture* texture = spriteTexture(sprite.sprite);
+    if (texture == nullptr) {
+        if (left < viewport.x && left + footprintW > 0 && bottom - footprintH < viewport.y &&
+            bottom > 0) {
+            renderer.SetDrawColor(SDL2pp::Color(160, 60, 160, 160));
+            renderer.FillRect(SDL2pp::Rect(left, bottom - footprintH, footprintW, footprintH));
+        }
+        return;
+    }
+    const int width = texture->GetWidth() * TILE_SCALE;
+    const int height = texture->GetHeight() * TILE_SCALE;
+    const int top = bottom - height;
+    if (left >= viewport.x || left + width <= 0 || top >= viewport.y || bottom <= 0) {
+        return;
+    }
+    renderer.Copy(*texture, SDL2pp::NullOpt, SDL2pp::Rect(left, top, width, height));
 }
 
 void MapRenderer::shutdown() {

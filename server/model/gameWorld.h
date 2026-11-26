@@ -180,9 +180,8 @@ public:
     }
     bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
                            uint8_t chestSlot, uint8_t quantity, bool deposit);
-    bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
-        return worldObjects.placeDecoration(playerId, slot, position);
-    }
+    // Coloca el ítem del slot: una decoración o un animal (que pasa a vivir en la granja).
+    bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position);
 
     // Notificaciones pendientes de enviar al cliente.
     const std::vector<Notification>& getNotifications() const { return notifications.getPending(); }
@@ -205,6 +204,9 @@ public:
     // Planta en el tile inmediatamente delante del jugador, según su orientación,
     // consumiendo una semilla. Si el plantado falla, la semilla se devuelve.
     bool plantCrop(uint16_t playerId, CropSpecies species);
+
+    // Tira al suelo, delante del jugador, hasta `quantity` unidades del slot (no herramientas).
+    bool dropItem(uint16_t playerId, uint8_t slot, uint8_t quantity);
 
     // Acciones de los comandos de juego.
     bool selectSlot(uint16_t playerId, uint8_t slot);

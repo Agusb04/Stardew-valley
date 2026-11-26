@@ -52,6 +52,17 @@ bool SocialService::sendNpcChat(uint16_t playerId, const std::string& text) {
 
 void SocialService::closeNpcChat(uint16_t playerId) { npcInteractions.closeChat(playerId); }
 
+void SocialService::closeOutOfRangeNpcChats() {
+    playerService.forEachPlayer([this](uint16_t id, const Player& player) {
+        const auto left = npcInteractions.closeIfOutOfRange(id, player, gameMap);
+        if (left.has_value() && playerService.isPlayerConnected(id)) {
+            chat.addPrivate(NPC_SENDER_ID, left->empty() ? SYSTEM_SENDER_NAME : *left, id,
+                            "Te alejaste" + (left->empty() ? std::string() : " de " + *left) +
+                                    ". Terminó la conversación.");
+        }
+    });
+}
+
 bool SocialService::sendChat(uint16_t senderId, const std::string& text) {
     const Player* sender = playerService.getPlayer(senderId);
     if (sender == nullptr || !playerService.isPlayerConnected(senderId)) {

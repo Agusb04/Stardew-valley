@@ -4,6 +4,7 @@
 #include <memory>
 #include <optional>
 #include <unordered_map>
+#include <vector>
 
 #include "common/constants/model/Position.h"
 #include "common/map/MapData.h"
@@ -36,6 +37,9 @@ public:
     // Consultas para la renderización del Mapa general (Multiplayer)
     const std::unordered_map<uint16_t, MapPosition>& getAllPlayerPositions() const;
     MapPosition getPoiPosition(PointOfInterest poi) const;
+    // Dónde se para cada jugador frente a su cama: una por cada cama de la cabaña, en el orden en
+    // que las puso el editor. Nunca está vacía.
+    const std::vector<MapPosition>& getPlayerBeds() const { return playerBeds; }
 
     const WorldMap& getWorld() const { return *world; }
 
@@ -66,6 +70,7 @@ public:
 private:
     std::shared_ptr<const WorldMap> world;
     std::unordered_map<PointOfInterest, MapPosition> pointsOfInterest;
+    std::vector<MapPosition> playerBeds;
     std::unordered_map<uint16_t, MapPosition> playerPositions;
 
     void buildPointsOfInterest();

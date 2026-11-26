@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <vector>
 
+#include "common/constants/model/AnimalType.h"
 #include "common/constants/model/EntityType.h"
 #include "common/snapshots/PositionScale.h"
 
@@ -49,6 +50,7 @@ const EntityDTO* ClientState::entityAt(uint16_t x, uint16_t y) const {
     }
     const auto matchesTile = [self, x, y](const EntityDTO& entity) {
         return entity.entityType != static_cast<uint8_t>(EntityType::PROJECTILE) &&
+               entity.entityType != static_cast<uint8_t>(EntityType::SOIL) &&
                entity.entityType != static_cast<uint8_t>(EntityType::DUNGEON_TRAP) &&
                entity.zone == self->zone && entity.dungeonLevel == self->dungeonLevel &&
                static_cast<uint16_t>(PositionScale::toCells(entity.x)) == x &&
@@ -65,6 +67,33 @@ const EntityDTO* ClientState::entityAt(uint16_t x, uint16_t y) const {
         return &(*treasure);
     }
     const auto it = std::find_if(snapshot_.entities.begin(), snapshot_.entities.end(), matchesTile);
+    return it == snapshot_.entities.end() ? nullptr : &(*it);
+}
+
+const EntityDTO* ClientState::animalAt(uint16_t x, uint16_t y) const {
+    const PlayerDTO* self = ownPlayer();
+    if (self == nullptr) {
+        return nullptr;
+    }
+    // El sprite se centra en la posición del animal y apoya los pies media celda más abajo.
+    constexpr float MIN_OVERLAP = 0.3F;
+    const auto overlap = [](float from, float to, float cell) {
+        return std::min(to, cell + 1.0F) - std::max(from, cell);
+    };
+    const auto it = std::find_if(
+            snapshot_.entities.begin(), snapshot_.entities.end(), [&](const EntityDTO& entity) {
+                if (entity.entityType != static_cast<uint8_t>(EntityType::ANIMAL) ||
+                    entity.zone != self->zone || entity.dungeonLevel != self->dungeonLevel) {
+                    return false;
+                }
+                const float size =
+                        entity.subType == static_cast<uint8_t>(AnimalType::COW) ? 2.0F : 1.0F;
+                const float centerX = PositionScale::toCells(entity.x);
+                const float feetY = PositionScale::toCells(entity.y) + 0.5F;
+                return overlap(centerX - size / 2.0F, centerX + size / 2.0F,
+                               static_cast<float>(x)) > MIN_OVERLAP &&
+                       overlap(feetY - size, feetY, static_cast<float>(y)) > MIN_OVERLAP;
+            });
     return it == snapshot_.entities.end() ? nullptr : &(*it);
 }
 

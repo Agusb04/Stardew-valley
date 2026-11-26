@@ -17,6 +17,7 @@
 #include <chrono>
 #include <cmath>
 #include <exception>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <utility>
@@ -268,7 +269,7 @@ void GameView::renderFrame() {
         struct Drawable {
             int layer;  // 0 = suelo (trampas, cofres, items), 1 = actores
             float y;
-            int kind;
+            int kind;  // 0 jugador, 1 entidad, 2 item del suelo, 3 sprite (árbol)
             const void* ptr;
         };
         std::vector<Drawable> drawables;
@@ -283,8 +284,8 @@ void GameView::renderFrame() {
             // Las trampas y los cofres se dibujan centrados en su celda: van en la capa del suelo
             // para que nunca tapen los pies de un jugador que pase por encima.
             const auto type = static_cast<EntityType>(e.entityType);
-            const bool floorObject =
-                    type == EntityType::DUNGEON_TRAP || type == EntityType::DUNGEON_CHEST;
+            const bool floorObject = type == EntityType::DUNGEON_TRAP ||
+                                     type == EntityType::DUNGEON_CHEST || type == EntityType::SOIL;
             drawables.push_back({floorObject ? 0 : 1, static_cast<float>(e.y), 1, &e});
         }
         for (const auto& it: state_->current().items) {
@@ -292,6 +293,17 @@ void GameView::renderFrame() {
                 continue;
             drawables.push_back({0, static_cast<float>(it.y), 2, &it});
         }
+        // Un árbol se ordena por la fila del tronco: el jugador que pasa por detrás (más arriba)
+        // queda tapado por las hojas, y el que pasa por delante se dibuja encima.
+        const MapZone drawZone = own ? static_cast<MapZone>(own->zone) : MapZone::FARM;
+        const uint8_t drawLevel = own ? own->dungeonLevel : 0;
+        const std::vector<const PlacedSprite*> sortedSprites =
+                mapRenderer_.sortedSprites(drawZone, drawLevel);
+        std::transform(sortedSprites.begin(), sortedSprites.end(), std::back_inserter(drawables),
+                       [](const PlacedSprite* sprite) {
+                           return Drawable{1, static_cast<float>(sprite->y + sprite->height) - 0.5F,
+                                           3, sprite};
+                       });
         std::sort(drawables.begin(), drawables.end(), [](const Drawable& a, const Drawable& b) {
             if (a.layer != b.layer)
                 return a.layer < b.layer;
@@ -331,6 +343,9 @@ void GameView::renderFrame() {
             } else if (d.kind == 2) {
                 const auto* item = static_cast<const GroundItemDTO*>(d.ptr);
                 entityRenderer_.render(*renderer_, camera_, viewport, {}, {*item});
+            } else if (d.kind == 3) {
+                const auto* sprite = static_cast<const PlacedSprite*>(d.ptr);
+                mapRenderer_.drawSprite(*renderer_, viewport, camera_.x, camera_.y, *sprite);
             }
         }
 

@@ -56,6 +56,10 @@ public:
                                        const std::string& text);
 
     void closeChat(uint16_t playerId);
+    // Cierra la conversación si el jugador ya se alejó del comerciante. Devuelve el nombre del
+    // comerciante si la cerró (para avisarle), o nada si no había conversación o sigue cerca.
+    std::optional<std::string> closeIfOutOfRange(uint16_t playerId, const Player& player,
+                                                 const GameMap& map);
     bool hasActiveChat(uint16_t playerId) const;
     std::optional<PointOfInterest> getActiveChat(uint16_t playerId) const;
 

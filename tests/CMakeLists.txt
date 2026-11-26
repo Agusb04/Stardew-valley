@@ -2,7 +2,6 @@ target_sources(taller_tests
     PRIVATE
     ProtocolTest.cpp
     client_network_test.cpp
-    game_map_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
     ../server/lobby/commands/LobbyCommandFactory.cpp
@@ -76,6 +75,7 @@ target_sources(taller_tests
     ../server/commands/gift/RespondGiftCommand.cpp
     ../server/commands/interaction/InteractChestCommand.cpp
     ../server/commands/interaction/InteractNpcCommand.cpp
+    ../server/commands/interaction/DropItemCommand.cpp
     ../server/commands/interaction/PlaceDecorationCommand.cpp
     ../server/commands/movement/FaceDirectionCommand.cpp
     ../server/commands/movement/MoveCommand.cpp

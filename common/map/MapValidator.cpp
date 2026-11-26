@@ -11,6 +11,7 @@
 
 #include "common/constants/model/DungeonLimits.h"
 #include "common/map/SpriteCatalog.h"
+#include "common/map/SpritePlacement.h"
 #include "common/map/WorldLayout.h"
 #include "common/map/ZoneCatalog.h"
 
@@ -132,8 +133,24 @@ void checkSprites(const Zone& zone, const std::string& label, Errors& errors) {
         const std::string context = "el objeto " + std::to_string(i + 1) + " ('" + sprite.sprite +
                                     "') de '" + label + "'";
 
-        if (findSprite(sprite.sprite) == nullptr) {
+        const SpriteDefinition* definition = findSprite(sprite.sprite);
+        if (definition == nullptr) {
             errors.push_back(context + " no existe en la tabla de sprites");
+        } else if (definition->flameDirection.has_value() &&
+                   zone.collision.cells.size() == static_cast<std::size_t>(zone.width) *
+                                                          static_cast<std::size_t>(zone.height)) {
+            // Un lanzallamas va sobre una pared y tira fuego sobre un piso libre.
+            const bool inside = sprite.x >= 0 && sprite.y >= 0 && sprite.x < zone.width &&
+                                sprite.y < zone.height;
+            if (inside && zone.collision.cells[zone.index(sprite.x, sprite.y)] == 0) {
+                errors.push_back(context + " no está sobre una pared");
+            }
+            const auto [targetX, targetY] = flameTargetCell(*definition, sprite.x, sprite.y);
+            const bool targetInside =
+                    targetX >= 0 && targetY >= 0 && targetX < zone.width && targetY < zone.height;
+            if (!targetInside || zone.collision.cells[zone.index(targetX, targetY)] != 0) {
+                errors.push_back(context + " no tiene piso libre adelante");
+            }
         }
         if (sprite.width < 1 || sprite.height < 1) {
             errors.push_back(context + " tiene un tamaño imposible (" +
