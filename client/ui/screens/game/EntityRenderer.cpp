@@ -350,8 +350,9 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             drawW = camera.tilePx;
             drawH = camera.tilePx;
         } else if (type == EntityType::PROJECTILE) {
-            drawW = camera.tilePx / 2;
-            drawH = camera.tilePx / 2;
+            // Llama de calavera: antes era media celda y casi no se veía.
+            drawW = camera.tilePx * 3 / 4;
+            drawH = camera.tilePx * 3 / 4;
         }
 
         // El mineral se centra en su celda: con la ancla de los sprites altos quedaría media

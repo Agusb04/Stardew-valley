@@ -25,6 +25,7 @@
 #include "Camera.h"
 #include "SDL2pp/SDL2pp.hh"
 #include "TextureCache.h"
+#include "common/constants/model/EntityType.h"
 #include "common/map/MapSerializer.h"
 #include "common/snapshots/PositionScale.h"
 
@@ -265,6 +266,7 @@ void GameView::renderFrame() {
 
         // Recopilar drawables
         struct Drawable {
+            int layer;  // 0 = suelo (trampas, cofres, items), 1 = actores
             float y;
             int kind;
             const void* ptr;
@@ -273,20 +275,28 @@ void GameView::renderFrame() {
         for (const auto& p: state_->current().players) {
             if (own && (p.zone != own->zone || p.dungeonLevel != own->dungeonLevel))
                 continue;
-            drawables.push_back({static_cast<float>(p.y), 0, &p});
+            drawables.push_back({1, static_cast<float>(p.y), 0, &p});
         }
         for (const auto& e: state_->current().entities) {
             if (own && (e.zone != own->zone || e.dungeonLevel != own->dungeonLevel))
                 continue;
-            drawables.push_back({static_cast<float>(e.y), 1, &e});
+            // Las trampas y los cofres se dibujan centrados en su celda: van en la capa del suelo
+            // para que nunca tapen los pies de un jugador que pase por encima.
+            const auto type = static_cast<EntityType>(e.entityType);
+            const bool floorObject =
+                    type == EntityType::DUNGEON_TRAP || type == EntityType::DUNGEON_CHEST;
+            drawables.push_back({floorObject ? 0 : 1, static_cast<float>(e.y), 1, &e});
         }
         for (const auto& it: state_->current().items) {
             if (own && (it.zone != own->zone || it.dungeonLevel != own->dungeonLevel))
                 continue;
-            drawables.push_back({static_cast<float>(it.y), 2, &it});
+            drawables.push_back({0, static_cast<float>(it.y), 2, &it});
         }
-        std::sort(drawables.begin(), drawables.end(),
-                  [](const Drawable& a, const Drawable& b) { return a.y < b.y; });
+        std::sort(drawables.begin(), drawables.end(), [](const Drawable& a, const Drawable& b) {
+            if (a.layer != b.layer)
+                return a.layer < b.layer;
+            return a.y < b.y;
+        });
 
         // Render
         mapRenderer_.render(*renderer_, viewport, camera_.x, camera_.y,
