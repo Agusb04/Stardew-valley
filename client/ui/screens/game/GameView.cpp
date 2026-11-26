@@ -300,17 +300,6 @@ void GameView::renderFrame() {
             renderer_->DrawRect(SDL2pp::Rect(sx, sy, MapRenderer::CELL_PX, MapRenderer::CELL_PX));
         }
 
-        std::vector<PlayerDTO> visiblePlayers;
-        std::vector<EntityDTO> visibleEntities;
-        std::vector<GroundItemDTO> visibleItems;
-        for (const auto& d: drawables) {
-            if (d.kind == 0)
-                visiblePlayers.push_back(*static_cast<const PlayerDTO*>(d.ptr));
-            if (d.kind == 1)
-                visibleEntities.push_back(*static_cast<const EntityDTO*>(d.ptr));
-            if (d.kind == 2)
-                visibleItems.push_back(*static_cast<const GroundItemDTO*>(d.ptr));
-        }
         uint16_t heldItemId = 0;
         if (own != nullptr) {
             const ItemDTO* held = state_->itemInSlot(own->selectedSlot);
@@ -318,10 +307,22 @@ void GameView::renderFrame() {
                 heldItemId = held->itemId;
             }
         }
-        playerRenderer_.render(*renderer_, camera_, viewport, visiblePlayers,
-                               own ? std::optional<uint16_t>{own->id} : std::nullopt, heldItemId,
-                               frameDelta, localMoving_, localRunning_);
-        entityRenderer_.render(*renderer_, camera_, viewport, visibleEntities, visibleItems);
+        // Respetar el orden por Y: dibujar todos los jugadores y después todas las entidades
+        // hacía que una trampa (o cualquier entidad) tapara al jugador aunque estuviera detrás.
+        for (const auto& d: drawables) {
+            if (d.kind == 0) {
+                const auto* player = static_cast<const PlayerDTO*>(d.ptr);
+                playerRenderer_.render(*renderer_, camera_, viewport, {*player},
+                                       own ? std::optional<uint16_t>{own->id} : std::nullopt,
+                                       heldItemId, frameDelta, localMoving_, localRunning_);
+            } else if (d.kind == 1) {
+                const auto* entity = static_cast<const EntityDTO*>(d.ptr);
+                entityRenderer_.render(*renderer_, camera_, viewport, {*entity}, {});
+            } else if (d.kind == 2) {
+                const auto* item = static_cast<const GroundItemDTO*>(d.ptr);
+                entityRenderer_.render(*renderer_, camera_, viewport, {}, {*item});
+            }
+        }
 
         if (alertTexture_ != nullptr && own != nullptr) {
             for (const Notification& alert: state_->alerts()) {

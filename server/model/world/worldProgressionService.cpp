@@ -113,6 +113,15 @@ WorldProgressionService::ZoneChangeResult WorldProgressionService::changePlayerZ
     const bool changesDungeonLevel =
             wasInDungeon && (!entersDungeon || destination.dungeonLevel != previous.dungeonLevel);
 
+    if (entersDungeon && !wasInDungeon && destination.dungeonLevel >= DUNGEON_MIN_LEVEL &&
+        destination.dungeonLevel <= DUNGEON_MAX_LEVEL) {
+        // El enunciado permite que los puntos de spawn cambien cada vez que se ingresa. Si no se
+        // regenera, los enemigos muertos o desplazados de la visita anterior quedan tirados en su
+        // lugar en vez de patrullar hasta detectar al jugador. Solo se toca el nivel de entrada
+        // para no alterar a otros jugadores que sigan en los demás niveles.
+        dungeon.getLevel(destination.dungeonLevel).populateSpawns();
+    }
+
     if (changesDungeonLevel) {
         result.allBundlesCompleted |= handleBundleEvent(
                 BundleId::COMBAT,
