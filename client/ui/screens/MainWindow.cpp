@@ -182,6 +182,13 @@ MainWindow::MainWindow(ServerConnection& connection, AudioManager& audioManager,
     connect(inGameScreen, &InGameScreen::cheatRequested, &connection, &ServerConnection::cheat);
     connect(characterScreen, &CharacterCreationScreen::characterCreated, this,
             &MainWindow::onCharacterCreated);
+    connect(characterScreen, &CharacterCreationScreen::tributeMusicChanged, this,
+            [this](bool indio) {
+                if (!inGame) {
+                    this->audioManager.playMusic(indio ? MusicTrack::STARTUP_INDIO :
+                                                         MusicTrack::STARTUP);
+                }
+            });
     connect(lobbyScreen, &LobbyScreen::refreshRequested, &connection, &ServerConnection::listGames);
     connect(resumeScreen, &ResumeGameScreen::refreshRequested, &connection,
             &ServerConnection::listSavedGames);

@@ -241,7 +241,13 @@ void CharacterCreationScreen::setCreateMode() {
     joinMode = false;
     joinPlayerName.clear();
 }
-void CharacterCreationScreen::onExit() { config = CharacterConfig{}; }
+void CharacterCreationScreen::onExit() {
+    config = CharacterConfig{};
+    if (indioPreview) {
+        indioPreview = false;
+        emit tributeMusicChanged(false);
+    }
+}
 void CharacterCreationScreen::resizeEvent(QResizeEvent* event) {
     BaseScreen::resizeEvent(event);
     updatePreview();
@@ -273,6 +279,17 @@ void CharacterCreationScreen::selectIndioSolari() {
 }
 
 void CharacterCreationScreen::updatePreview() {
+    const CharacterAppearance appearance{
+            static_cast<uint8_t>(config.skinIndex),      static_cast<uint8_t>(config.hairIndex),
+            static_cast<uint8_t>(config.hairColorIndex), static_cast<uint8_t>(config.shirtIndex),
+            static_cast<uint8_t>(config.pantsIndex),     static_cast<uint8_t>(config.hatIndex),
+            static_cast<uint8_t>(config.accessoryIndex)};
+    const bool indio = CharacterPresets::isIndioSolari(appearance);
+    if (indioPreview != indio) {
+        indioPreview = indio;
+        emit tributeMusicChanged(indio);
+    }
+
     QPixmap composite = generateCompositeSprite();
 
     int targetSide = qMin(previewLabel->width(), previewLabel->height()) - 16;
