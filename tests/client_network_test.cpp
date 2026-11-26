@@ -17,6 +17,7 @@
 #include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/ChatMode.h"
+#include "common/constants/model/CheatCode.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/PointOfInterest.h"
@@ -446,6 +447,27 @@ LobbyResponseMsg createGameAs(NetworkClient& client, const std::string& playerNa
     return created.value_or(LobbyResponseMsg{});
 }
 
+TEST(NetworkClientTest, VictorySnapshotReachesClientWithNewerTick) {
+    TestServer server;
+
+    NetworkClient alice(LOCALHOST, SERVER_PORT);
+    const auto created = createGameAs(alice, "alice", 1);
+    ASSERT_TRUE(created.ok());
+
+    const auto before = waitFor<SnapshotMsg>(
+            alice, [](const SnapshotMsg& msg) { return !msg.snapshot.players.empty(); });
+    ASSERT_TRUE(before.has_value());
+    EXPECT_FALSE(before->snapshot.isGameWon);
+
+    alice.cheat(static_cast<uint8_t>(CheatCode::COMPLETE_ALL_BUNDLES), 0, 0);
+
+    const auto won = waitFor<SnapshotMsg>(
+            alice, [](const SnapshotMsg& msg) { return msg.snapshot.isGameWon; });
+    ASSERT_TRUE(won.has_value());
+    // ClientState descarta snapshots con tickId menor o igual al último aplicado.
+    EXPECT_GT(won->snapshot.tickId, before->snapshot.tickId);
+}
+
 TEST(NetworkClientTest, ConnectsCreatesListsAndJoinsAgainstRealServer) {
     TestServer server;
 
@@ -799,4 +821,31 @@ TEST(NetworkClientTest, ConvertedSinglePlayerCanBeJoinedAgainAfterQuit) {
     acceptor.join();
     lobby.stopAll();
     std::filesystem::remove_all(saveDir);
+}
+
+TEST(ClientProtocolTest, SavedGamesCarryCompletedFlagAndElapsedTime) {
+    ProtocolPair pair = ProtocolPair::make();
+
+    SavedGameInfo game;
+    game.inviteCode = "ABC123";
+    game.gameName = "granja";
+    game.playerName = "ana";
+    game.appearance = CharacterAppearance{1, 2, 3, 4, 5, 6, 7};
+    game.isMultiplayer = false;
+    game.maxPlayers = 1;
+    game.day = 9;
+    game.completed = true;
+    game.elapsedSeconds = 12345;
+
+    const LobbyCommandResponse response{true,         GameResultCode::OK,
+                                        "OK",         std::nullopt,
+                                        std::nullopt, std::nullopt,
+                                        std::nullopt, std::nullopt,
+                                        std::nullopt, std::vector<SavedGameInfo>{game}};
+    LobbyResponseMessage(LobbyOperation::LIST_SAVED_GAMES, response).send(pair.server);
+
+    const auto msg = receiveAs<LobbyResponseMsg>(pair.client);
+    ASSERT_EQ(msg.savedGames.size(), 1u);
+    EXPECT_TRUE(msg.savedGames[0].completed);
+    EXPECT_EQ(msg.savedGames[0].elapsedSeconds, 12345u);
 }

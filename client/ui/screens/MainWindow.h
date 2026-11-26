@@ -1,10 +1,12 @@
 #ifndef MAIN_WINDOW_H
 #define MAIN_WINDOW_H
 
+#include <QElapsedTimer>
 #include <QMainWindow>
 #include <QMap>
 #include <QString>
 #include <cstdint>
+#include <memory>
 #include <optional>
 
 #include "client/network/ServerConnection.h"
@@ -13,22 +15,29 @@
 #include "ui/screens/joinGame/CharacterCreationScreen.h"
 
 class AudioManager;
+class ConnectScreen;
 class QStackedWidget;
 class LobbyScreen;
 class ResumeGameScreen;
 class InGameScreen;
 class SettingsScreen;
+class VictoryScreen;
 
 class MainWindow: public QMainWindow {
     Q_OBJECT
 
+public slots:
+    // Crea la conexión con los datos ingresados en ConnectScreen y abre el menú principal.
+    void onConnectRequested(const QString& host, const QString& port);
+
 public:
-    // La conexión debe vivir más que la ventana.
-    explicit MainWindow(ServerConnection& connection, AudioManager& audioManager,
-                        QWidget* parent = nullptr);
+    explicit MainWindow(AudioManager& audioManager, QWidget* parent = nullptr);
 
     // Centra la ventana en el área disponible del monitor principal.
     void centerOnScreen();
+
+signals:
+    void connectionReady();
 
 private slots:
     void onChangeScreenRequested(ScreenType nextScreen);
@@ -42,6 +51,7 @@ private slots:
     void onConnectionLost(const QString& reason);
     void onLeaveGame();
     void onExitToMenu();
+    void onGameWon();
     void onFullscreenToggled(bool fullscreen);
 
 private:
@@ -49,15 +59,17 @@ private:
     void enterGame(const QString& playerName, const QString& description, const QString& token,
                    std::optional<uint16_t> playerId);
 
-    ServerConnection& connection;
+    std::unique_ptr<ServerConnection> connection;
     AudioManager& audioManager;
     QStackedWidget* stackedWidget;
     QMap<ScreenType, BaseScreen*> screens;
+    ConnectScreen* connectScreen = nullptr;
     LobbyScreen* lobbyScreen = nullptr;
     ResumeGameScreen* resumeScreen = nullptr;
     InGameScreen* inGameScreen = nullptr;
     SettingsScreen* settingsScreen = nullptr;
     CharacterCreationScreen* characterScreen = nullptr;
+    VictoryScreen* victoryScreen = nullptr;
     QString pendingPlayerName;
     QString pendingInviteCode;
     QString sessionToken;  // para reconectarse a la partida actual
@@ -67,6 +79,8 @@ private:
     bool gameIsMultiplayer = false;
     bool gameIsOwner = false;
     std::optional<uint8_t> ambientMusicArea;
+    QElapsedTimer gameElapsed_;
+    uint16_t victoryDay_ = 1;
 };
 
 #endif  // MAIN_WINDOW_H

@@ -36,6 +36,8 @@ void ServerProtocol::sendSavedGameList(const std::vector<SavedGameInfo>& games) 
         sendByte(game.isMultiplayer ? 1 : 0);
         sendByte(game.maxPlayers);
         sendU16(game.day);
+        sendByte(game.completed ? 1 : 0);
+        sendU32(game.elapsedSeconds);
     }
 }
 

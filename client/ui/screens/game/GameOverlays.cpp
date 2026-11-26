@@ -21,7 +21,10 @@
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/CheatCode.h"
 #include "common/constants/model/MapZone.h"
+#include "common/constants/ui/UIConstants.h"
 #include "common/snapshots/PositionScale.h"
+#include "ui/screens/buttons/SpriteButton.h"
+#include "ui/utils/SpriteUtils.h"
 
 namespace {
 
@@ -141,12 +144,13 @@ void HudWidget::paintEvent(QPaintEvent*) {
     }
 }
 
-ChatOverlay::ChatOverlay(QWidget* parent): QWidget(parent) {
-    makePopup(this);
+ChatOverlay::ChatOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Chat");
-    setStyleSheet("border-image: url(assets/Menu/chat_box.png) 12 12 26 12 stretch stretch; "
-                  "color: white;");
-    auto* layout = new QVBoxLayout(this);
+    setPopupTitle("Chat");
+    setBackgroundPixmap(QPixmap("assets/Menu/chat_box.png"));
+    titleLabel->setVisible(false);
+    messageLabel->setVisible(false);
+    auto* layout = content;
     layout->setContentsMargins(14, 14, 14, 28);
     history = new QTextEdit(this);
     history->setStyleSheet("background: rgba(0,0,0,0); color: white; border: none;");
@@ -175,36 +179,43 @@ void ChatOverlay::append(const ChatDTO& chat) {
 
 void ChatOverlay::focusInput() { input->setFocus(); }
 
-MenuOverlay::MenuOverlay(QWidget* parent): QWidget(parent) {
-    makePopup(this);
+MenuOverlay::MenuOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Menú");
-    setStyleSheet("background: #202028; color: white;");
-    auto* layout = new QFormLayout(this);
+    setPopupTitle("Menú");
+    messageLabel->setVisible(false);
+
+    auto* form = new QFormLayout();
+    auto* previewRow = new QHBoxLayout();
+    characterBox = createCharacterBox(CharacterAppearance{}, 144);
+    previewRow->addWidget(characterBox, 0, Qt::AlignCenter);
+    previewRow->addLayout(form);
+    content->addLayout(previewRow);
+
     sound = new QSlider(Qt::Horizontal, this);
     sound->setRange(0, 100);
     music = new QSlider(Qt::Horizontal, this);
     music->setRange(0, 100);
-    layout->addRow("Volumen de sonido", sound);
-    layout->addRow("Volumen de música", music);
+    form->addRow("Volumen de sonido", sound);
+    form->addRow("Volumen de música", music);
 
     fullscreen = new QCheckBox("Pantalla completa", this);
     QSettings settings("StardewValley", "TP");
     fullscreen->setChecked(settings.value("fullscreen", true).toBool());
-    layout->addRow("Pantalla completa", fullscreen);
+    form->addRow("Pantalla completa", fullscreen);
 
     maxPlayers = new QSpinBox(this);
     maxPlayers->setRange(2, 8);
     maxPlayers->setValue(4);
     maxPlayers->setPrefix("Jugadores máx.: ");
-    layout->addRow("Nuevo tamaño", maxPlayers);
+    form->addRow("Nuevo tamaño", maxPlayers);
 
     convert = new QPushButton("Convertir a multiplayer", this);
     inviteLabel = new QLabel(this);
     inviteLabel->setVisible(false);
     auto* exit = new QPushButton("Salir de la partida", this);
-    layout->addRow(convert);
-    layout->addRow("Código de invitación", inviteLabel);
-    layout->addRow(exit);
+    form->addRow(convert);
+    form->addRow("Código de invitación", inviteLabel);
+    form->addRow(exit);
 
     connect(convert, &QPushButton::clicked, this,
             [this]() { emit convertRequested(static_cast<uint8_t>(maxPlayers->value())); });
@@ -214,7 +225,13 @@ MenuOverlay::MenuOverlay(QWidget* parent): QWidget(parent) {
             [this]() { emit volumesChanged(sound->value(), music->value()); });
     connect(music, &QSlider::valueChanged, this,
             [this]() { emit volumesChanged(sound->value(), music->value()); });
-    resize(340, 220);
+    resize(720, 480);
+}
+
+void MenuOverlay::setAppearance(const CharacterAppearance& appearance) {
+    if (characterBox != nullptr) {
+        qobject_cast<QLabel*>(characterBox)->setPixmap(characterPixmap(appearance, 144));
+    }
 }
 
 void MenuOverlay::setAudioVolumes(int soundVolume, int musicVolume) {
@@ -294,12 +311,13 @@ void MapOverlay::paintEvent(QPaintEvent*) {
     }
 }
 
-CommunityOverlay::CommunityOverlay(QWidget* parent): QWidget(parent) {
-    makePopup(this);
+CommunityOverlay::CommunityOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Centro comunitario");
-    setStyleSheet("background: #202028; color: white;");
-    list = new QVBoxLayout(this);
-    resize(360, 340);
+    setPopupTitle("Centro comunitario");
+    messageLabel->setVisible(false);
+    list = new QVBoxLayout();
+    content->addLayout(list);
+    resize(520, 460);
 }
 
 void CommunityOverlay::setBundles(const std::vector<BundleProgressDTO>& bundles) {
@@ -328,62 +346,86 @@ void CommunityOverlay::setBundles(const std::vector<BundleProgressDTO>& bundles)
     connect(money, &QPushButton::clicked, this, [this]() { emit moneyRequested(100); });
 }
 
-GiftDialog::GiftDialog(QWidget* parent): QWidget(parent) {
-    makePopup(this);
+GiftDialog::GiftDialog(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Regalo");
-    setStyleSheet("background: #202028; color: white;");
-    auto* layout = new QVBoxLayout(this);
-    description = new QLabel(this);
+    setPopupTitle("Nuevo regalo");
     auto* buttons = new QHBoxLayout();
     auto* accept = new QPushButton("Aceptar", this);
     auto* reject = new QPushButton("Rechazar", this);
     buttons->addWidget(accept);
     buttons->addWidget(reject);
-    layout->addWidget(description);
-    layout->addLayout(buttons);
+    content->addLayout(buttons);
     connect(accept, &QPushButton::clicked, this, [this]() { emit answered(currentId, true); });
     connect(reject, &QPushButton::clicked, this, [this]() { emit answered(currentId, false); });
-    resize(300, 110);
+    resize(440, 180);
 }
 
 void GiftDialog::setOffer(const GiftOfferDTO& offer) {
     currentId = offer.giftId;
-    description->setText(QString("%1 te quiere regalar %2 x%3")
-                                 .arg(QString::fromStdString(offer.senderName))
-                                 .arg(offer.itemId)
-                                 .arg(offer.quantity));
+    messageLabel->setText(QString("%1 te quiere regalar %2 x%3")
+                                  .arg(QString::fromStdString(offer.senderName))
+                                  .arg(offer.itemId)
+                                  .arg(offer.quantity));
 }
 
-EndDayOverlay::EndDayOverlay(QWidget* parent): QWidget(parent) {
-    makePopup(this);
+EndDayOverlay::EndDayOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Fin del día");
-    setStyleSheet("background: #202028; color: white;");
-    auto* layout = new QVBoxLayout(this);
-    message = new QLabel(this);
+    setPopupTitle("Fin del día");
     accept = new QPushButton("OK", this);
-    layout->addWidget(message);
-    layout->addWidget(accept);
+    content->addWidget(accept);
     connect(accept, &QPushButton::clicked, this, &EndDayOverlay::accepted);
-    resize(320, 120);
+    resize(480, 200);
 }
 
 void EndDayOverlay::showDayEnd(uint16_t day) {
-    message->setText(QString("El día terminó. ¿Continuar al Día %1?").arg(day));
+    messageLabel->setText(QString("El día terminó. ¿Continuar al Día %1?").arg(day));
     accept->setText("OK");
     show();
 }
 
 void EndDayOverlay::showVictory() {
-    message->setText("¡Completaste el Centro Comunitario! ¡Ganaste!");
+    messageLabel->setText("¡Completaste el Centro Comunitario! ¡Ganaste!");
     accept->setText("Cerrar");
     show();
 }
 
-CheatPanel::CheatPanel(QWidget* parent): QWidget(parent) {
-    makePopup(this);
+DeathOverlay::DeathOverlay(QWidget* parent): GamePopup(parent) {
+    setWindowTitle("Caíste inconsciente");
+    setPopupTitle("¡Caíste inconsciente!");
+
+    const QPixmap sheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
+    const SpriteUtils::ButtonStateRects rects = SpriteUtils::getGrid3x5Rects(sheet, 0);
+    respawn = new SpriteButton(UIPaths::LOBBY_BUTTONS, rects.normal, rects.hover, rects.pressed,
+                               rects.disabled, this);
+    respawn->setFixedSize(300, 58);
+    respawn->setToolTip("Reaparecer en la cama");
+
+    content->addWidget(respawn, 0, Qt::AlignCenter);
+    connect(respawn, &QPushButton::clicked, this, &DeathOverlay::respawnRequested);
+    setMultiplayer(false);
+    setFixedSize(520, 270);
+}
+
+void DeathOverlay::setMultiplayer(bool multiplayer) {
+    // Texto oscuro sobre el pergamino claro: contraste parejo con el resto de los popups.
+    if (multiplayer) {
+        messageLabel->setText("Vas a reaparecer en la cama al empezar el próximo día, con la "
+                              "mitad de vida y energía.\nLos demás jugadores pueden seguir "
+                              "jugando.");
+        respawn->setVisible(false);
+    } else {
+        messageLabel->setText("Podés reaparecer en la cama con la mitad de vida y energía.\n"
+                              "Conservás tus ítems y tu oro.");
+        respawn->setVisible(true);
+    }
+}
+
+CheatPanel::CheatPanel(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Cheats");
-    setStyleSheet("background: #202028; color: white;");
-    auto* grid = new QGridLayout(this);
+    setPopupTitle("Cheats");
+    messageLabel->setVisible(false);
+    auto* grid = new QGridLayout();
+    content->addLayout(grid);
     struct Entry {
         const char* label;
         CheatCode code;
@@ -409,5 +451,5 @@ CheatPanel::CheatPanel(QWidget* parent): QWidget(parent) {
         });
         ++row;
     }
-    resize(320, 240);
+    resize(520, 340);
 }

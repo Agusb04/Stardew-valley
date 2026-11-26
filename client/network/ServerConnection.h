@@ -35,6 +35,7 @@ public:
 
     void move(uint8_t direction, bool running = false);
     void face(uint8_t direction);
+    void respawn();
     void dropItem(uint8_t slot, uint8_t quantity);
     void placeDecoration(uint8_t slot, uint32_t x, uint32_t y);
     void interactChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,

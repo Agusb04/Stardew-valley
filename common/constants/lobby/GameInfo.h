@@ -23,5 +23,7 @@ struct SavedGameInfo {
     bool isMultiplayer{false};
     uint8_t maxPlayers{0};
     uint16_t day{1};
+    bool completed{false};
+    uint32_t elapsedSeconds{0};
 };
 #endif

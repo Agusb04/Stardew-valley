@@ -499,3 +499,47 @@ TEST(GameWorldMapTest, DungeonHazardsSpawnOnFloorAndFlamesAreAttachedToWalls) {
         }
     }
 }
+
+TEST(GameWorldMapTest, RespawnIsImmediateOnlyInSinglePlayerAndRestoresHalfVitals) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    const MapPosition bed = world.getGameMap().getPoiPosition(PointOfInterest::PLAYER_BED);
+    player->setMapPosition(at(MapZone::FARM, 5.5F, 5.5F));
+    player->setHealth(0.0F);
+    ASSERT_TRUE(player->getIsUnconscious());
+
+    world.setMode(GameMode::MULTIPLAYER);
+    EXPECT_FALSE(world.respawnPlayer(1));
+    EXPECT_TRUE(player->getIsUnconscious());
+
+    world.setMode(GameMode::SINGLE_PLAYER);
+    EXPECT_TRUE(world.respawnPlayer(1));
+    EXPECT_FALSE(player->getIsUnconscious());
+    EXPECT_EQ(player->getMapPosition(), bed);
+    EXPECT_FLOAT_EQ(player->getHealth(), player->getMaxHealth() * 0.5F);
+    EXPECT_FLOAT_EQ(player->getEnergy(), player->getMaxEnergy() * 0.5F);
+}
+
+TEST(GameWorldMapTest, UnconsciousPlayerEndsTheDayOnlyInMultiplayer) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+
+    GameWorld single(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(single.addPlayer(1, "ana"));
+    single.getPlayer(1)->setHealth(0.0F);
+    single.updateTick(0.016F);
+    EXPECT_EQ(single.getState(), GameState::ACTIVE);
+
+    GameWorld multi(testConfig(), GameMode::MULTIPLAYER, info, exampleWorld());
+    ASSERT_TRUE(multi.addPlayer(1, "ana"));
+    multi.getPlayer(1)->setHealth(0.0F);
+    multi.updateTick(0.016F);
+    EXPECT_EQ(multi.getState(), GameState::DAY_ENDING);
+}

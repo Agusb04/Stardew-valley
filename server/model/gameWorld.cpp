@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
+#include "common/constants/model/PointOfInterest.h"
 #include "server/contracts/persistence/SaveError.h"
 #include "server/model/map/worldMapCatalog.h"
 #include "server/model/persistence/ItemConversion.h"
@@ -87,6 +88,24 @@ bool GameWorld::interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t p
         return false;
     }
     player->addGoldenCoins(gold);
+    return true;
+}
+
+bool GameWorld::respawnPlayer(uint16_t playerId) {
+    Player* player = playerService.getPlayer(playerId);
+    if (player == nullptr || !playerService.isPlayerConnected(playerId) ||
+        !player->getIsUnconscious()) {
+        return false;
+    }
+    // En multijugador nadie reaparece a voluntad: el cambio de día revive a todos los caídos con
+    // la mitad de recursos (startNewDay(false)), que es exactamente lo esperado.
+    if (mode == GameMode::MULTIPLAYER) {
+        return false;
+    }
+    const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
+    player->revive(0.5F, 0.5F);
+    player->setMapPosition(bed);
+    gameMap.updatePlayerPosition(playerId, bed);
     return true;
 }
 
@@ -304,7 +323,9 @@ void GameWorld::updateTick(float deltaTime) {
         if (progression.advanceToNextDay()) {
             finish();
         }
-        state = GameState::ACTIVE;
+        if (state != GameState::FINISHED) {
+            state = GameState::ACTIVE;
+        }
         collectFarmNotifications();
         snapshotTickId++;
         return;
@@ -329,7 +350,7 @@ void GameWorld::updateTick(float deltaTime) {
 
     // Verificar si se alcanzo el limite configurado del dia o si todos estan listos.
     // El avance se completa en el siguiente tick para que el cliente reciba el estado de cierre.
-    if (clock.isDayComplete() || progression.checkAllPlayersReady()) {
+    if (clock.isDayComplete() || progression.checkAllPlayersReady(mode == GameMode::MULTIPLAYER)) {
         state = GameState::DAY_ENDING;
     }
 

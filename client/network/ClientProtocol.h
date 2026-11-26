@@ -38,6 +38,7 @@ public:
     // Pedidos de juego
     void sendMoveCommand(uint8_t direction, bool running = false);
     void sendFaceDirection(uint8_t direction);
+    void sendRespawn();
     void sendDropItem(uint8_t slot, uint8_t quantity);
     void sendPlaceDecoration(uint8_t slot, uint32_t x, uint32_t y);
     void sendInteractChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,

@@ -13,9 +13,24 @@
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/ItemId.h"
+#include "common/constants/model/PlayerState.h"
 #include "common/constants/model/Tools.h"
 
 namespace {
+
+// El DTO prioriza los estados transitorios (atacar, minar...) sobre el estado vital, así que
+// también miramos vida/energía: cualquiera en 0 significa que el jugador cayó inconsciente.
+bool sameAppearance(const CharacterAppearance& a, const CharacterAppearance& b) {
+    return a.skinIndex == b.skinIndex && a.hairIndex == b.hairIndex &&
+           a.hairColorIndex == b.hairColorIndex && a.shirtIndex == b.shirtIndex &&
+           a.pantsIndex == b.pantsIndex && a.hatIndex == b.hatIndex &&
+           a.accessoryIndex == b.accessoryIndex;
+}
+
+bool isUnconscious(const PlayerDTO& player) {
+    return static_cast<PlayerState>(player.state) == PlayerState::UNCONSCIOUS || player.hp == 0 ||
+           player.energy == 0;
+}
 
 std::optional<Direction> directionForKey(int key) {
     switch (key) {
@@ -223,6 +238,7 @@ InGameScreen::InGameScreen(QWidget* parent):
     communityOverlay = new CommunityOverlay(this);
     giftDialog = new GiftDialog(this);
     endDayOverlay = new EndDayOverlay(this);
+    deathOverlay = new DeathOverlay(this);
     cheatPanel = new CheatPanel(this);
 
     connect(chatOverlay, &ChatOverlay::messageSubmitted, this, &InGameScreen::chatSubmitted);
@@ -236,6 +252,7 @@ InGameScreen::InGameScreen(QWidget* parent):
             &InGameScreen::moneyRequested);
     connect(giftDialog, &GiftDialog::answered, this, &InGameScreen::giftAnswered);
     connect(endDayOverlay, &EndDayOverlay::accepted, this, &InGameScreen::onEndDayAccepted);
+    connect(deathOverlay, &DeathOverlay::respawnRequested, this, &InGameScreen::respawnRequested);
     connect(cheatPanel, &CheatPanel::cheatRequested, this, &InGameScreen::cheatRequested);
 }
 
@@ -413,12 +430,20 @@ void InGameScreen::showGiftResult(const GiftResultDTO& result) {
 }
 
 void InGameScreen::showEndDayOk() {
+    const PlayerDTO* self = state_.ownPlayer();
+    if (self != nullptr && isUnconscious(*self)) {
+        return;  // La pantalla de muerte tiene prioridad sobre el fin de día.
+    }
     endDayNeedsConfirmation_ = true;
     endDayOverlay->showDayEnd(static_cast<uint16_t>(state_.current().dayNumber + 1));
     openOverlay(endDayOverlay);
 }
 
 void InGameScreen::showDayEnded(uint16_t dayNumber) {
+    const PlayerDTO* self = state_.ownPlayer();
+    if (self != nullptr && isUnconscious(*self)) {
+        return;
+    }
     endDayNeedsConfirmation_ = false;
     endDayOverlay->showDayEnd(dayNumber);
     openOverlay(endDayOverlay);
@@ -468,6 +493,8 @@ void InGameScreen::reset() {
     lastZone_.reset();
     endDayNeedsConfirmation_ = false;
     lastHotbarKey_.clear();
+    lastAppearance_.reset();
+    victoryAnnounced_ = false;
     for (QWidget* overlay: openOverlays_) {
         overlay->hide();
     }
@@ -485,6 +512,20 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         return;
     }
 
+    if (!lastAppearance_.has_value() || !sameAppearance(*lastAppearance_, player->appearance)) {
+        lastAppearance_ = player->appearance;
+        menuOverlay->setAppearance(player->appearance);
+    }
+
+    const bool unconscious = isUnconscious(*player);
+    const bool deathVisible = !openOverlays_.empty() && openOverlays_.back() == deathOverlay;
+    if (unconscious && !deathVisible) {
+        openOverlay(deathOverlay);
+    } else if (!unconscious && deathVisible) {
+        hideAllOverlays();
+        setFocus();
+    }
+
     if (lastZone_.has_value() &&
         (lastZone_->first != player->zone || lastZone_->second != player->dungeonLevel)) {
         // Al cruzar una puerta se suelta el input: con la tecla todavía apretada el jugador
@@ -493,6 +534,16 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         gameView->setLocalMovement(false, false);
     }
     lastZone_ = std::make_pair(player->zone, player->dungeonLevel);
+
+    // La victoria llega en el último snapshot, cuando el servidor ya terminó la partida.
+    // Se avisa una sola vez y se corta el procesamiento del resto del snapshot.
+    if (current.isGameWon) {
+        if (!victoryAnnounced_) {
+            victoryAnnounced_ = true;
+            emit gameWon();
+        }
+        return;
+    }
 
     QString hotbarKey = QString::number(player->selectedSlot);
     for (const ItemDTO& item: player->inventory) {
@@ -523,13 +574,6 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
             slot->setToolTip(QString("Slot %1 — x%2").arg(i + 1).arg(item->count));
         }
     }
-
-    if (current.isGameWon) {
-        endDayOverlay->showVictory();
-        if (openOverlays_.empty() || openOverlays_.back() != endDayOverlay) {
-            openOverlay(endDayOverlay);
-        }
-    }
 }
 
 void InGameScreen::setOwnPlayerId(std::optional<uint16_t> id) { state_.setOwnPlayerId(id); }
@@ -540,6 +584,7 @@ void InGameScreen::setAudioVolumes(int soundVolume, int musicVolume) {
 
 void InGameScreen::setGameInfo(const QString& inviteCode, bool multiplayer, bool owner) {
     menuOverlay->setGameInfo(inviteCode, multiplayer, owner);
+    deathOverlay->setMultiplayer(multiplayer);
 }
 
 void InGameScreen::onEnter() {

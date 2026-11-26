@@ -397,6 +397,11 @@ std::vector<SavedGameInfo> Lobby::getSavedGames() const {
         info.isMultiplayer = saved.game.mode == static_cast<uint8_t>(GameMode::MULTIPLAYER);
         info.maxPlayers = saved.game.maxPlayers;
         info.day = saved.clock.day;
+        info.completed = std::all_of(saved.community.bundles.begin(), saved.community.bundles.end(),
+                                     [](const BundleSave& bundle) { return bundle.completed; });
+        info.elapsedSeconds = static_cast<uint32_t>(static_cast<uint64_t>(saved.clock.day - 1) *
+                                                            config.game.day_duration_seconds() +
+                                                    saved.clock.dayTimeSeconds);
         const auto ownerIt = std::find_if(
                 saved.players.begin(), saved.players.end(),
                 [&saved](const PlayerSave& player) { return player.name == saved.game.ownerName; });

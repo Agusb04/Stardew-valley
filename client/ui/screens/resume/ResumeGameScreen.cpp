@@ -3,12 +3,15 @@
 #include <QFont>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPixmap>
+#include <QPushButton>
 #include <QVBoxLayout>
 #include <vector>
 
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
+#include "ui/screens/game/GamePopup.h"
 #include "ui/utils/SpriteUtils.h"
 
 ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
@@ -24,29 +27,68 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
     layout->addLayout(header);
 
     gamesList = new QListWidget(this);
-    gamesList->setMinimumSize(520, 260);
+    gamesList->setMinimumSize(940, 520);
     gamesList->setStyleSheet(
             QStringLiteral("QListWidget { border-image: url(%1) 22 22 22 22 stretch stretch; "
-                           "padding: 26px; color: #7a1f00; font: bold 15px 'Sans'; } "
-                           "QListWidget::item { padding: 6px; border-bottom: 1px solid "
+                           "padding: 26px; color: #5a2a12; font: bold 16px 'Sans'; } "
+                           "QListWidget::item { padding: 10px; border-bottom: 1px solid "
                            "rgba(120, 60, 10, 60); } "
                            "QListWidget::item:selected { background: rgba(255, 180, 60, 140); "
                            "color: #5a1000; }")
-                    .arg(UIPaths::MENU_PANEL));
-    layout->addWidget(gamesList, 0, Qt::AlignCenter);
+                    .arg("assets/Menu/MailPanel.png"));
+
+    previewLabel = new QLabel(this);
+    previewLabel->setAlignment(Qt::AlignCenter);
+    previewLabel->setFixedSize(212, 212);
+    previewLabel->setStyleSheet("background: rgba(255, 238, 200, 190); border: 2px solid #8b5a2b; "
+                                "border-radius: 8px;");
+
+    auto* listRow = new QHBoxLayout();
+    listRow->setSpacing(18);
+    listRow->addWidget(gamesList, 1);
+    auto* previewColumn = new QVBoxLayout();
+    previewColumn->setSpacing(8);
+    auto* previewTitle = new QLabel("Tu personaje", this);
+    previewTitle->setAlignment(Qt::AlignCenter);
+    previewTitle->setStyleSheet("color: #7a1f00; font: bold 16px 'Sans';");
+    previewColumn->addWidget(previewTitle);
+    previewColumn->addWidget(previewLabel, 0, Qt::AlignCenter);
+    previewColumn->addStretch();
+    listRow->addLayout(previewColumn);
+    layout->addLayout(listRow, 1);
 
     const QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
     const SpriteUtils::ButtonStateRects loadRects = SpriteUtils::getGrid3x5Rects(buttonsSheet, 1);
-    auto* loadButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, loadRects.normal, loadRects.hover,
-                                        loadRects.pressed, loadRects.disabled, this);
+    loadButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, loadRects.normal, loadRects.hover,
+                                  loadRects.pressed, loadRects.disabled, this);
     loadButton->setFixedSize(290, 58);
+    loadButton->setToolTip("Retomar partida");
     layout->addWidget(loadButton, 0, Qt::AlignCenter);
+
+    summaryButton = new QPushButton("Ver resumen", this);
+    summaryButton->setFixedSize(290, 40);
+    summaryButton->setStyleSheet(
+            "QPushButton { background: #7a1f00; color: white; border-radius: 6px; "
+            "font: bold 14px 'Sans'; } "
+            "QPushButton:disabled { background: #555; color: #aaa; }");
+    layout->addWidget(summaryButton, 0, Qt::AlignCenter);
     layout->addStretch(1);
 
     addBackButtonToLayout(layout, ScreenType::MainMenu);
 
     connect(loadButton, &QPushButton::clicked, this, &ResumeGameScreen::loadSelected);
-    connect(gamesList, &QListWidget::itemDoubleClicked, this, [this]() { loadSelected(); });
+    connect(summaryButton, &QPushButton::clicked, this, &ResumeGameScreen::showSummary);
+    connect(gamesList, &QListWidget::itemSelectionChanged, this,
+            &ResumeGameScreen::onSelectionChanged);
+    connect(gamesList, &QListWidget::itemDoubleClicked, this, [this]() {
+        const QListWidgetItem* item = gamesList->currentItem();
+        if (item != nullptr && item->data(Qt::UserRole).toBool()) {
+            showSummary();
+        } else {
+            loadSelected();
+        }
+    });
+    onSelectionChanged();
 }
 
 void ResumeGameScreen::onEnter() { emit refreshRequested(); }
@@ -57,12 +99,59 @@ void ResumeGameScreen::setGames(const std::vector<SavedGameInfo>& games) {
     for (const SavedGameInfo& game: games) {
         const QString mode = game.isMultiplayer ? QStringLiteral("Multijugador") :
                                                   QStringLiteral("Singleplayer");
-        gamesList->addItem(QStringLiteral("%1 — %2 (%3, día %4)")
-                                   .arg(QString::fromStdString(game.gameName))
-                                   .arg(QString::fromStdString(game.playerName))
-                                   .arg(mode)
-                                   .arg(game.day));
+        QListWidgetItem* item = new QListWidgetItem(
+                QStringLiteral("%1 — %2 (%3, día %4)%5")
+                        .arg(QString::fromStdString(game.gameName))
+                        .arg(QString::fromStdString(game.playerName))
+                        .arg(mode)
+                        .arg(game.day)
+                        .arg(game.completed ? QStringLiteral(" · Completada") : QString()));
+        item->setData(Qt::UserRole, game.completed);
+        gamesList->addItem(item);
     }
+    onSelectionChanged();
+}
+
+void ResumeGameScreen::onSelectionChanged() {
+    const QListWidgetItem* item = gamesList->currentItem();
+    loadButton->setEnabled(item != nullptr && !item->data(Qt::UserRole).toBool());
+    summaryButton->setEnabled(item != nullptr);
+    updatePreview();
+}
+
+void ResumeGameScreen::updatePreview() {
+    if (previewLabel == nullptr) {
+        return;
+    }
+    const int row = gamesList->currentRow();
+    if (row < 0 || row >= static_cast<int>(games_.size())) {
+        previewLabel->clear();
+        return;
+    }
+    const SavedGameInfo& game = games_[static_cast<std::size_t>(row)];
+    previewLabel->setPixmap(GamePopup::characterPixmap(game.appearance, 196));
+}
+
+void ResumeGameScreen::showSummary() {
+    const int row = gamesList->currentRow();
+    if (row < 0 || row >= static_cast<int>(games_.size())) {
+        return;
+    }
+    const SavedGameInfo& game = games_[static_cast<std::size_t>(row)];
+    const uint32_t totalMinutes = game.elapsedSeconds / 60;
+    QMessageBox::information(
+            this, "Resumen de partida",
+            QStringLiteral(
+                    "%1\nJugador: %2\nModo: %3\nDía: %4\nTiempo de juego: %5h %6m\nEstado: %7")
+                    .arg(QString::fromStdString(game.gameName))
+                    .arg(QString::fromStdString(game.playerName))
+                    .arg(game.isMultiplayer ? QStringLiteral("Multijugador") :
+                                              QStringLiteral("Singleplayer"))
+                    .arg(game.day)
+                    .arg(totalMinutes / 60)
+                    .arg(totalMinutes % 60)
+                    .arg(game.completed ? QStringLiteral("Completada (no se puede retomar)") :
+                                          QStringLiteral("En curso")));
 }
 
 void ResumeGameScreen::loadSelected() {
@@ -71,6 +160,10 @@ void ResumeGameScreen::loadSelected() {
         return;
     }
     const SavedGameInfo& game = games_[static_cast<std::size_t>(row)];
+    if (game.completed) {
+        showSummary();
+        return;
+    }
     emit resumeRequested(QString::fromStdString(game.inviteCode),
                          QString::fromStdString(game.playerName), game.isMultiplayer);
 }

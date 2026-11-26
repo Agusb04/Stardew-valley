@@ -71,6 +71,7 @@ void ServerConnection::dispatch(const ServerMessage& message) {
 
 void ServerConnection::move(uint8_t direction, bool running) { client.move(direction, running); }
 void ServerConnection::face(uint8_t direction) { client.face(direction); }
+void ServerConnection::respawn() { client.respawn(); }
 void ServerConnection::dropItem(uint8_t slot, uint8_t quantity) { client.dropItem(slot, quantity); }
 void ServerConnection::placeDecoration(uint8_t slot, uint32_t x, uint32_t y) {
     client.placeDecoration(slot, x, y);

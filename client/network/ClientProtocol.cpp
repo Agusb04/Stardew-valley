@@ -182,6 +182,8 @@ LobbyResponseMsg ClientProtocol::receiveLobbyResponse() {
                 info.isMultiplayer = receiveByte() != 0;
                 info.maxPlayers = receiveByte();
                 info.day = receiveU16();
+                info.completed = receiveByte() != 0;
+                info.elapsedSeconds = receiveU32();
                 msg.savedGames.push_back(std::move(info));
             }
             break;
@@ -303,6 +305,7 @@ void ClientProtocol::sendFaceDirection(uint8_t direction) {
     sendByte(static_cast<uint8_t>(GameOperation::FACE_DIRECTION));
     sendByte(direction);
 }
+void ClientProtocol::sendRespawn() { sendByte(static_cast<uint8_t>(GameOperation::RESPAWN)); }
 void ClientProtocol::sendDropItem(uint8_t slot, uint8_t quantity) {
     sendByte(static_cast<uint8_t>(GameOperation::DROP_ITEM));
     sendByte(slot);

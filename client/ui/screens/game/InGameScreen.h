@@ -14,6 +14,7 @@
 #include "GameOverlays.h"
 #include "GameView.h"
 #include "client/game/ClientState.h"
+#include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/model/Direction.h"
 #include "common/messages/ChatDTO.h"
 #include "common/messages/GiftDTO.h"
@@ -64,6 +65,8 @@ signals:
     void giftAnswered(uint32_t giftId, bool accept);
     void endDayAccepted();
     void leaveRequested();
+    void gameWon();
+    void respawnRequested();
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -111,6 +114,8 @@ private:
     QTimer* moveTimer = nullptr;
     int toastSequence_ = 0;
     QString lastHotbarKey_;
+    std::optional<CharacterAppearance> lastAppearance_;
+    bool victoryAnnounced_ = false;
 
     // Overlays
     ChatOverlay* chatOverlay = nullptr;
@@ -119,6 +124,7 @@ private:
     CommunityOverlay* communityOverlay = nullptr;
     GiftDialog* giftDialog = nullptr;
     EndDayOverlay* endDayOverlay = nullptr;
+    DeathOverlay* deathOverlay = nullptr;
     CheatPanel* cheatPanel = nullptr;
     std::vector<QWidget*> openOverlays_;
 };

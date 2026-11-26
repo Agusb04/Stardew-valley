@@ -62,6 +62,7 @@ target_sources(taller_server
     commands/action/CollectAnimalProductCommand.cpp
     commands/action/HarvestCropCommand.cpp
     commands/action/PlantCropCommand.cpp
+    commands/action/RespawnCommand.cpp
     commands/action/SelectSlotCommand.cpp
     commands/action/UseToolCommand.cpp
     commands/chat/ChatCommand.cpp
@@ -176,6 +177,7 @@ target_sources(taller_server
     commands/action/CollectAnimalProductCommand.h
     commands/action/HarvestCropCommand.h
     commands/action/PlantCropCommand.h
+    commands/action/RespawnCommand.h
     commands/action/SelectSlotCommand.h
     commands/action/UseToolCommand.h
     commands/chat/ChatCommand.h

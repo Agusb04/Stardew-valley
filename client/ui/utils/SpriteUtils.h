@@ -61,14 +61,22 @@ inline ButtonStateRects getGrid2x2Rects(const QPixmap& sheet) {
 
 // Recorte de grilla 2x2 para cajas de texto (PlainText.png)
 inline LineEditStateRects getLineEdit2x2Rects(const QPixmap& sheet) {
-    int w = sheet.width() / 2;
-    int h = sheet.height() / 2;
+    // PlainText.png es una grilla 2x2 de 2048x684, pero cada casilla tiene mucho margen
+    // transparente. Usamos el bbox real del cuadro para que el widget coincida con el dibujo.
+    const int sw = sheet.width();
+    const int sh = sheet.height();
+    const double sx = static_cast<double>(sw) / 2048.0;
+    const double sy = static_cast<double>(sh) / 684.0;
+    const auto scaled = [sx, sy](int x, int y, int w, int h) {
+        return QRect(static_cast<int>(x * sx), static_cast<int>(y * sy), static_cast<int>(w * sx),
+                     static_cast<int>(h * sy));
+    };
 
     return {
-            QRect(0, 0, w, h),  // Arriba-Izq: Reposo (Normal)
-            QRect(w, 0, w, h),  // Arriba-Der: Foco (Escribiendo)
-            QRect(0, h, w, h),  // Abajo-Izq: Deshabilitado
-            QRect(w, h, w, h)   // Abajo-Der: Error
+            scaled(162, 70, 700, 202),   // Arriba-Izq: Reposo (Normal)
+            scaled(1186, 79, 700, 185),  // Arriba-Der: Foco (Escribiendo)
+            scaled(162, 415, 700, 196),  // Abajo-Izq: Deshabilitado
+            scaled(1186, 421, 700, 184)  // Abajo-Der: Error
     };
 }
 

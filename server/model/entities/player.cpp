@@ -144,6 +144,15 @@ void Player::startNewDay(bool sleptInBed) {
     }
 }
 
+void Player::revive(float healthRatio, float energyRatio) {
+    if (!isUnconscious) {
+        return;
+    }
+    isUnconscious = false;
+    currentHealth = std::clamp(maxHealth * std::clamp(healthRatio, 0.0F, 1.0F), 1.0F, maxHealth);
+    currentEnergy = std::clamp(maxEnergy * std::clamp(energyRatio, 0.0F, 1.0F), 1.0F, maxEnergy);
+}
+
 void Player::setReadyForNextDay(bool ready) { readyForNextDay = ready; }
 
 bool Player::isReadyForNextDay() const { return readyForNextDay; }

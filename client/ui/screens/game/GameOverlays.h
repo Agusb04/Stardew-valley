@@ -2,11 +2,13 @@
 #define GAME_OVERLAYS_H
 
 #include <QLineEdit>
+#include <QPixmap>
 #include <QTextEdit>
 #include <QWidget>
 #include <memory>
 #include <vector>
 
+#include "GamePopup.h"
 #include "common/map/MapData.h"
 #include "common/messages/ChatDTO.h"
 #include "common/messages/GiftDTO.h"
@@ -19,6 +21,7 @@ class QPushButton;
 class QSlider;
 class QSpinBox;
 class QVBoxLayout;
+class SpriteButton;
 
 // HUD superior dibujado sobre el sprite del reloj del juego.
 class HudWidget: public QWidget {
@@ -45,7 +48,7 @@ private:
 };
 
 // Chat flotante: muestra broadcast/privado y permite escribir comandos.
-class ChatOverlay: public QWidget {
+class ChatOverlay: public GamePopup {
     Q_OBJECT
 public:
     explicit ChatOverlay(QWidget* parent = nullptr);
@@ -60,12 +63,13 @@ private:
 };
 
 // Menú in-game (E / Escape): volúmenes, código multiplayer y salir.
-class MenuOverlay: public QWidget {
+class MenuOverlay: public GamePopup {
     Q_OBJECT
 public:
     explicit MenuOverlay(QWidget* parent = nullptr);
     void setGameInfo(const QString& inviteCode, bool multiplayer, bool owner);
     void setAudioVolumes(int soundVolume, int musicVolume);
+    void setAppearance(const CharacterAppearance& appearance);
 signals:
     void convertRequested(uint8_t maxPlayers);
     void exitRequested();
@@ -79,6 +83,7 @@ private:
     QPushButton* convert = nullptr;
     QSpinBox* maxPlayers = nullptr;
     QLabel* inviteLabel = nullptr;
+    QWidget* characterBox = nullptr;
 };
 
 // Mapa general (M): zonas del WorldMap y posiciones en tiempo real.
@@ -97,7 +102,7 @@ private:
 };
 
 // Progreso del centro comunitario (F) y botones de donación.
-class CommunityOverlay: public QWidget {
+class CommunityOverlay: public GamePopup {
     Q_OBJECT
 public:
     explicit CommunityOverlay(QWidget* parent = nullptr);
@@ -111,7 +116,7 @@ private:
 };
 
 // Propuesta de regalo con Aceptar / Rechazar.
-class GiftDialog: public QWidget {
+class GiftDialog: public GamePopup {
     Q_OBJECT
 public:
     explicit GiftDialog(QWidget* parent = nullptr);
@@ -120,12 +125,11 @@ signals:
     void answered(uint32_t giftId, bool accept);
 
 private:
-    QLabel* description = nullptr;
     uint32_t currentId = 0;
 };
 
 // Confirmación de fin de día y pantalla de victoria.
-class EndDayOverlay: public QWidget {
+class EndDayOverlay: public GamePopup {
     Q_OBJECT
 public:
     explicit EndDayOverlay(QWidget* parent = nullptr);
@@ -135,12 +139,25 @@ signals:
     void accepted();
 
 private:
-    QLabel* message = nullptr;
     QPushButton* accept = nullptr;
 };
 
+// Pantalla de muerte. En singleplayer permite reaparecer; en multijugador espera al día siguiente.
+class DeathOverlay: public GamePopup {
+    Q_OBJECT
+public:
+    explicit DeathOverlay(QWidget* parent = nullptr);
+    void setMultiplayer(bool multiplayer);
+
+signals:
+    void respawnRequested();
+
+private:
+    SpriteButton* respawn = nullptr;
+};
+
 // Panel de cheats (F1).
-class CheatPanel: public QWidget {
+class CheatPanel: public GamePopup {
     Q_OBJECT
 public:
     explicit CheatPanel(QWidget* parent = nullptr);

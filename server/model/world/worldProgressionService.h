@@ -27,7 +27,7 @@ public:
                             Dungeon& dungeon, NpcInteractionService& npcInteractions,
                             CommunityCenterService& communityCenterService);
 
-    bool checkAllPlayersReady() const;
+    bool checkAllPlayersReady(bool unconsciousCountsAsReady) const;
     bool advanceToNextDay();
     ZoneChangeResult changePlayerZone(uint16_t playerId, const MapPosition& destination);
     void updateEnemyCombat(float deltaTime);

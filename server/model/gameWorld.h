@@ -146,7 +146,14 @@ public:
     void setMaxPlayers(uint8_t maxPlayers) { gameInfo.maxPlayers = maxPlayers; }
     void activate() { state = GameState::ACTIVE; }
     void pause() { state = GameState::PAUSED; }
-    void finish() { state = GameState::FINISHED; }
+    void finish() {
+        if (state == GameState::FINISHED) {
+            return;
+        }
+        state = GameState::FINISHED;
+        // El snapshot final tiene que llevar un tick nuevo: el cliente descarta los que no avanzan.
+        snapshotTickId++;
+    }
 
     const GameInfo& getGameInfo() const { return gameInfo; }
     GameInfo toGameInfo() const;
@@ -180,6 +187,8 @@ public:
     }
     bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
                            uint8_t chestSlot, uint8_t quantity, bool deposit);
+    // Reaparece al jugador inconsciente en la cama, con la mitad de vida y energía.
+    bool respawnPlayer(uint16_t playerId);
     bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
         return worldObjects.placeDecoration(playerId, slot, position);
     }

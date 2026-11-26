@@ -8,6 +8,7 @@
 #include "action/CollectAnimalProductCommand.h"
 #include "action/HarvestCropCommand.h"
 #include "action/PlantCropCommand.h"
+#include "action/RespawnCommand.h"
 #include "action/SelectSlotCommand.h"
 #include "action/UseToolCommand.h"
 #include "chat/ChatCommand.h"
@@ -34,6 +35,7 @@ std::string receiveString(Protocol& protocol) {
 GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::MOVE] = &GameCommandFactory::createMoveCommand;
     commands[GameOperation::FACE_DIRECTION] = &GameCommandFactory::createFaceDirectionCommand;
+    commands[GameOperation::RESPAWN] = &GameCommandFactory::createRespawnCommand;
     commands[GameOperation::SELECT_SLOT] = &GameCommandFactory::createSelectSlotCommand;
     commands[GameOperation::INTERACT_NPC] = &GameCommandFactory::createInteractNpcCommand;
     commands[GameOperation::PLACE_DECORATION] = &GameCommandFactory::createPlaceDecorationCommand;
@@ -67,6 +69,14 @@ std::unique_ptr<GameCommand> GameCommandFactory::createFaceDirectionCommand(uint
                                                                             Protocol& protocol) {
     uint8_t direction = protocol.receiveByte();
     return std::make_unique<FaceDirectionCommand>(clientId, static_cast<Direction>(direction));
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createRespawnCommand(
+        uint16_t clientId,
+        // cppcheck-suppress constParameterCallback
+        Protocol& protocol) {
+    (void)protocol;
+    return std::make_unique<RespawnCommand>(clientId);
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createSelectSlotCommand(uint16_t clientId,

@@ -8,6 +8,9 @@
 #include "common/constants/lobby/GameInfo.h"
 #include "ui/screens/BaseScreen.h"
 
+class QLabel;
+class QPushButton;
+
 // Listado de partidas guardadas en disco (botón "Retomar una partida" del menú).
 class ResumeGameScreen: public BaseScreen {
     Q_OBJECT
@@ -24,9 +27,15 @@ signals:
 
 private slots:
     void loadSelected();
+    void showSummary();
+    void onSelectionChanged();
+    void updatePreview();
 
 private:
     QListWidget* gamesList = nullptr;
+    QLabel* previewLabel = nullptr;
+    SpriteButton* loadButton = nullptr;
+    QPushButton* summaryButton = nullptr;
     std::vector<SavedGameInfo> games_;
 };
 

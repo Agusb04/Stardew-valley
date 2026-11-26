@@ -139,6 +139,8 @@ public:
     // Cheats
     void setHealth(float value);
     void setEnergy(float value);
+    // Reaparece tras caer inconsciente con una fracción de la vida y la energía máximas.
+    void revive(float healthRatio, float energyRatio);
     void applyPermanentVitalBuff(float percentage);  // Recompensa del Set de Pelea (+25%)
 
     // Persistencia: estado completo del jugador (sin el id, que cambia al reconectar).

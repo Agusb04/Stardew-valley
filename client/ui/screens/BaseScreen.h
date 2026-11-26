@@ -11,7 +11,16 @@
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteUtils.h"
 
-enum class ScreenType { MainMenu, Lobby, CreateGame, Settings, InGame, ResumeGame };
+enum class ScreenType {
+    Connect,
+    MainMenu,
+    Lobby,
+    CreateGame,
+    Settings,
+    InGame,
+    ResumeGame,
+    Victory
+};
 
 class AudioManager;
 

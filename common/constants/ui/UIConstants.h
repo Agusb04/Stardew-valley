@@ -16,7 +16,7 @@ inline constexpr const char* PLAIN_TEXT_INPUT = "assets/Menu/PlainText.png";
 inline constexpr const char* MAIL_BACKGROUND = "assets/Menu/mail.png";
 inline constexpr const char* SAVED_GAMES_ICON = "assets/Menu/special_orders.png";
 inline constexpr const char* MENU_PANEL = "assets/Menu/Panel.png";
-
+inline constexpr const char* VICTORY_TEXT = "assets/Menu/VictoryText.png";
 }  // namespace UIPaths
 
 #endif  // UI_CONSTANTS_H

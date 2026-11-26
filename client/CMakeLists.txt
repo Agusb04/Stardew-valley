@@ -20,6 +20,8 @@ target_sources(taller_client
     ui/screens/MainWindow.h
     ui/screens/BaseScreen.cpp
     ui/screens/BaseScreen.h
+    ui/screens/connect/ConnectScreen.cpp
+    ui/screens/connect/ConnectScreen.h
     ui/screens/menu/MainMenuScreen.cpp
     ui/screens/menu/MainMenuScreen.h
     ui/screens/settings/SettingsScreen.h
@@ -49,8 +51,12 @@ target_sources(taller_client
     ui/screens/game/EntityRenderer.h
     ui/screens/game/GameOverlays.cpp
     ui/screens/game/GameOverlays.h
+    ui/screens/game/GamePopup.cpp
+    ui/screens/game/GamePopup.h
     ui/screens/game/HudSprite.cpp
     ui/screens/game/HudSprite.h
+    ui/screens/victory/VictoryScreen.h
+    ui/screens/victory/VictoryScreen.cpp
     character/CharacterRenderer.h
     character/CharacterRenderer.cpp
     game/ClientState.h

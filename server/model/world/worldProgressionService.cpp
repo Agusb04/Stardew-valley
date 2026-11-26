@@ -49,7 +49,7 @@ WorldProgressionService::WorldProgressionService(WorldClock& clock, PlayerServic
         npcInteractions(npcInteractions),
         communityCenterService(communityCenterService) {}
 
-bool WorldProgressionService::checkAllPlayersReady() const {
+bool WorldProgressionService::checkAllPlayersReady(bool unconsciousCountsAsReady) const {
     bool hasConnectedPlayer = false;
 
     for (const auto& [id, player]: players.getPlayers()) {
@@ -57,7 +57,9 @@ bool WorldProgressionService::checkAllPlayersReady() const {
             continue;
         }
         hasConnectedPlayer = true;
-        if (!player.isReadyForNextDay() && !player.getIsUnconscious()) {
+        const bool countsAsReady = player.isReadyForNextDay() ||
+                                   (unconsciousCountsAsReady && player.getIsUnconscious());
+        if (!countsAsReady) {
             return false;
         }
     }

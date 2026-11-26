@@ -158,6 +158,9 @@ void NetworkClient::move(uint8_t direction, bool running) {
 void NetworkClient::face(uint8_t direction) {
     send([direction](ClientProtocol& protocol) { protocol.sendFaceDirection(direction); });
 }
+void NetworkClient::respawn() {
+    send([](ClientProtocol& protocol) { protocol.sendRespawn(); });
+}
 void NetworkClient::dropItem(uint8_t slot, uint8_t quantity) {
     send([slot, quantity](ClientProtocol& protocol) { protocol.sendDropItem(slot, quantity); });
 }

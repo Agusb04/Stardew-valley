@@ -65,6 +65,7 @@ target_sources(taller_tests
     ../server/commands/action/CollectAnimalProductCommand.cpp
     ../server/commands/action/HarvestCropCommand.cpp
     ../server/commands/action/PlantCropCommand.cpp
+    ../server/commands/action/RespawnCommand.cpp
     ../server/commands/action/SelectSlotCommand.cpp
     ../server/commands/action/UseToolCommand.cpp
     ../server/commands/chat/ChatCommand.cpp
