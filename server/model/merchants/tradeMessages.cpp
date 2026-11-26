@@ -73,10 +73,14 @@ std::string invalidCommandMessage() {
            "/vender <producto> <cantidad>.";
 }
 
-std::string catalogMessage(const Merchant& merchant, const TradePriceResolver& priceResolver) {
+std::string catalogMessage(const Merchant& merchant, const TradePriceResolver& priceResolver,
+                           const std::string& product) {
     std::string message = "Catálogo de " + merchant.getName() + ":";
     bool hasLines = false;
     for (const TradeOffer& offer: merchant.getOffers()) {
+        if (!product.empty() && offer.productKey != product) {
+            continue;
+        }
         const auto buyPrice =
                 offer.availableForPurchase ? priceResolver.getBuyPrice(offer.itemId) : std::nullopt;
         const auto sellPrice =

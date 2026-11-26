@@ -50,6 +50,7 @@ private:
     QComboBox* mapSelector = nullptr;
     bool joinMode = false;
     QString joinPlayerName;
+    void selectIndioSolari();
     void updatePreview();
     QPixmap generateCompositeSprite();
 

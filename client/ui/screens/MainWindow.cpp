@@ -14,6 +14,7 @@
 #include "client/audio/AudioManager.h"
 #include "common/constants/lobby/GameResultCode.h"
 #include "common/constants/lobby/LobbyTexts.h"
+#include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/model/MapZone.h"
 #include "common/constants/model/Tools.h"
 #include "ui/screens/game/InGameScreen.h"
@@ -75,10 +76,6 @@ QString describeError(GameResultCode code) {
 
 
 namespace {
-constexpr uint8_t AMBIENT_GENERAL = 0;
-constexpr uint8_t AMBIENT_TOWN = 1;
-constexpr uint8_t AMBIENT_DUNGEON = 2;
-
 bool isTownZone(MapZone zone) {
     switch (zone) {
         case MapZone::TOWN_MARKET:
@@ -426,7 +423,7 @@ void MainWindow::enterGame(const QString& playerName, const QString& description
                            const QString& token, std::optional<uint16_t> playerId) {
     audioManager.playUiClick();
     audioManager.stopMusic();
-    ambientMusicArea.reset();
+    ambientMusicTrack.reset();
     inGame = true;
     sessionToken = token;
     if (!pendingInviteCode.isEmpty()) {
@@ -457,26 +454,17 @@ void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
 
         if (playerIt != snapshot.players.end()) {
             const MapZone zone = static_cast<MapZone>(playerIt->zone);
-            uint8_t nextArea = AMBIENT_GENERAL;
+            const bool indio = CharacterPresets::isIndioSolari(playerIt->appearance);
+            MusicTrack nextTrack = indio ? MusicTrack::GENERAL_INDIO : MusicTrack::GENERAL;
             if (zone == MapZone::DUNGEON) {
-                nextArea = AMBIENT_DUNGEON;
+                nextTrack = MusicTrack::DUNGEON;
             } else if (isTownZone(zone)) {
-                nextArea = AMBIENT_TOWN;
+                nextTrack = indio ? MusicTrack::TOWN_INDIO : MusicTrack::TOWN;
             }
 
-            if (!ambientMusicArea.has_value() || *ambientMusicArea != nextArea) {
-                ambientMusicArea = nextArea;
-                switch (nextArea) {
-                    case AMBIENT_DUNGEON:
-                        audioManager.playMusic(MusicTrack::DUNGEON);
-                        break;
-                    case AMBIENT_TOWN:
-                        audioManager.playMusic(MusicTrack::TOWN);
-                        break;
-                    default:
-                        audioManager.playMusic(MusicTrack::GENERAL);
-                        break;
-                }
+            if (!ambientMusicTrack.has_value() || *ambientMusicTrack != nextTrack) {
+                ambientMusicTrack = nextTrack;
+                audioManager.playMusic(nextTrack);
             }
         }
     }
@@ -494,7 +482,7 @@ void MainWindow::onLeaveGame() {
     this->connection.quitGame();
     inGame = false;
     ownPlayerId.reset();
-    ambientMusicArea.reset();
+    ambientMusicTrack.reset();
     audioManager.playMusic(MusicTrack::STARTUP);
     sessionToken.clear();
     gameIsMultiplayer = false;
@@ -508,7 +496,7 @@ void MainWindow::onExitToMenu() {
     this->connection.quitGame();
     inGame = false;
     ownPlayerId.reset();
-    ambientMusicArea.reset();
+    ambientMusicTrack.reset();
     audioManager.playMusic(MusicTrack::STARTUP);
     sessionToken.clear();
     gameIsMultiplayer = false;

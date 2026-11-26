@@ -5,7 +5,9 @@
 #include <memory>
 #include <string>
 
+#include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/model/EntityType.h"
+#include "common/constants/model/ItemId.h"
 #include "common/map/MapData.h"
 #include "common/map/WorldLayout.h"
 #include "server/gameMode.h"
@@ -14,6 +16,10 @@
 #include "server/model/gameWorld.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/map/worldMapCatalog.h"
+#include "server/model/merchants/marketCatalog.h"
+#include "server/model/merchants/merchantCommandParser.h"
+#include "server/model/merchants/tradeMessages.h"
+#include "server/model/merchants/tradePriceResolver.h"
 #include "tests/test_config.h"
 
 // El servidor juega sobre el mundo que genera el editor (common/map/mundo_ejemplo.toml): estas
@@ -498,4 +504,68 @@ TEST(GameWorldMapTest, DungeonHazardsSpawnOnFloorAndFlamesAreAttachedToWalls) {
             }
         }
     }
+}
+
+TEST(CharacterPresetsTest, TributeAppearanceIsRecognizedWithoutChangingTheProtocol) {
+    EXPECT_TRUE(CharacterPresets::isIndioSolari(CharacterPresets::INDIO_SOLARI));
+    EXPECT_FALSE(CharacterPresets::isIndioSolari(CharacterAppearance{}));
+    CharacterAppearance edited = CharacterPresets::INDIO_SOLARI;
+    edited.shirtIndex = 1;
+    EXPECT_FALSE(CharacterPresets::isIndioSolari(edited));
+}
+
+TEST(ChestShopTest, TargetedQuoteUsesCurrentPriceAndDailyAvailability) {
+    const auto command = MerchantCommandParser::parse("/consultar_cofre");
+    ASSERT_TRUE(command.has_value());
+    EXPECT_EQ(command->type, MerchantCommandType::CONSULT_CATALOG);
+    EXPECT_EQ(command->product, "cofre");
+    EXPECT_FALSE(MerchantCommandParser::parse("/consultar_cofre extra").has_value());
+    const auto catalog = MerchantCommandParser::parse("/consultar_catalogo");
+    ASSERT_TRUE(catalog.has_value());
+    EXPECT_TRUE(catalog->product.empty());
+
+    GameConfig config;
+    config.prices["chest"].buy_price = 100;
+    config.prices["chair"].buy_price = 30;
+    TradePriceResolver prices(config);
+    const Merchant robin = MarketCatalog::robin(1);
+    EXPECT_EQ(catalogMessage(robin, prices, command->product),
+              "Catálogo de Robin:\n- cofre (Cofre): comprás a 100 monedas.");
+    EXPECT_NE(catalogMessage(robin, prices).find("silla"), std::string::npos);
+    prices.setModifiers(0.5F, 2.0F);
+    EXPECT_EQ(catalogMessage(robin, prices, command->product),
+              "Catálogo de Robin:\n- cofre (Cofre): comprás a 50 monedas.");
+    EXPECT_EQ(catalogMessage(MarketCatalog::robin(2), prices, command->product),
+              "Catálogo de Robin:\nNo hay productos disponibles.");
+}
+
+TEST(GameWorldMapTest, RobinChestQuoteAndPurchaseUseExistingMerchantCommands) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana", CharacterPresets::INDIO_SOLARI));
+    world.activate();
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    EXPECT_TRUE(CharacterPresets::isIndioSolari(player->getAppearance()));
+    player->setMapPosition(world.getGameMap().getPoiPosition(PointOfInterest::MARKET_ROBIN));
+    player->addGoldenCoins(1000);
+    const uint32_t gold = player->getGoldenCoins();
+    const uint16_t chestId = static_cast<uint16_t>(ItemId::CHEST);
+    const uint32_t previousChests = player->countItem(chestId);
+    ASSERT_TRUE(world.interactWithNpc(1, PointOfInterest::MARKET_ROBIN));
+    world.takePendingChats();
+    ASSERT_TRUE(world.sendNpcChat(1, "/consultar_cofre"));
+    const auto quote = world.takePendingChats();
+    ASSERT_EQ(quote.size(), 1u);
+    EXPECT_NE(quote.front().dto.text.find("- cofre (Cofre): comprás a "), std::string::npos);
+    const auto price = testConfig().prices.at("chest").buy_price;
+    ASSERT_TRUE(price.has_value());
+    ASSERT_TRUE(world.sendNpcChat(1, "/comprar cofre 2"));
+    const auto result = world.takePendingChats();
+    ASSERT_EQ(result.size(), 1u);
+    EXPECT_NE(result.front().dto.text.find("Compraste 2 x Cofre"), std::string::npos);
+    EXPECT_EQ(player->countItem(chestId), previousChests + 2);
+    EXPECT_EQ(player->getGoldenCoins(), gold - 2 * *price);
 }

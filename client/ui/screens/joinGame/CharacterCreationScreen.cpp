@@ -5,6 +5,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QVBoxLayout>
 #include <vector>
 
@@ -14,6 +15,7 @@
 #include "client/ui/utils/SpriteLineEdit.h"
 #include "client/ui/utils/SpriteUtils.h"
 #include "common/constants/lobby/ProtocolLimits.h"
+#include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/ui/SpritesSizes.h"
 #include "common/constants/ui/UIConstants.h"
 
@@ -149,7 +151,19 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
     QHBoxLayout* centerLayout = new QHBoxLayout();
     centerLayout->setSpacing(40);
     centerLayout->addLayout(formLayout);
-    centerLayout->addWidget(previewLabel, 0, Qt::AlignCenter);
+    // Use the same layered sprites and selectors as the rest of the characters.
+    auto* previewLayout = new QVBoxLayout();
+    previewLayout->addWidget(previewLabel, 0, Qt::AlignCenter);
+    auto* tributeButton = new QPushButton("Elegir personaje en conmemoración", this);
+    tributeButton->setStyleSheet(
+            "QPushButton { background: #b87333; color: white; font-weight: bold; "
+            "border: 2px solid #754522; border-radius: 6px; padding: 10px; }"
+            "QPushButton:hover { background: #d98236; }");
+    tributeButton->setToolTip("El Indio Solari — música ambiental especial");
+    connect(tributeButton, &QPushButton::clicked, this,
+            &CharacterCreationScreen::selectIndioSolari);
+    previewLayout->addWidget(tributeButton, 0, Qt::AlignCenter);
+    centerLayout->addLayout(previewLayout);
 
     // 7. Layout Principal
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
@@ -230,6 +244,31 @@ void CharacterCreationScreen::setCreateMode() {
 void CharacterCreationScreen::onExit() { config = CharacterConfig{}; }
 void CharacterCreationScreen::resizeEvent(QResizeEvent* event) {
     BaseScreen::resizeEvent(event);
+    updatePreview();
+}
+
+void CharacterCreationScreen::selectIndioSolari() {
+    playUiClick();
+    const auto& preset = CharacterPresets::INDIO_SOLARI;
+    config.skinIndex = preset.skinIndex;
+    config.hairIndex = preset.hairIndex;
+    config.hairColorIndex = preset.hairColorIndex;
+    config.shirtIndex = preset.shirtIndex;
+    config.pantsIndex = preset.pantsIndex;
+    config.hatIndex = preset.hatIndex;
+    config.accessoryIndex = preset.accessoryIndex;
+
+    hairSelector->setValue(config.hairIndex);
+    hairColorSelector->setValue(config.hairColorIndex);
+    shirtSelector->setValue(config.shirtIndex);
+    pantsSelector->setValue(config.pantsIndex);
+    hatSelector->setValue(config.hatIndex);
+    accessorySelector->setValue(config.accessoryIndex);
+    // On joining, the name belongs to the existing lobby request.
+    if (!joinMode) {
+        nameInput->setText("El Indio Solari");
+        nameInput->setErrorState(false);
+    }
     updatePreview();
 }
 

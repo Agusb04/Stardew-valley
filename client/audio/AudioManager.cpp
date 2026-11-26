@@ -141,6 +141,14 @@ std::string AudioManager::musicPath(MusicTrack track) {
             candidates = {"assets/Audio/Music/general.ogg", "assets/Audio/Music/general.mp3",
                           "assets/Audio/Music/general.wav"};
             break;
+        case MusicTrack::TOWN_INDIO:
+            candidates = {"assets/Audio/Music/town_indio.mp3", "assets/Audio/Music/town.mp3",
+                          "assets/Audio/Music/town.ogg"};
+            break;
+        case MusicTrack::GENERAL_INDIO:
+            candidates = {"assets/Audio/Music/general_indio.mp3", "assets/Audio/Music/general.mp3",
+                          "assets/Audio/Music/general.ogg"};
+            break;
     }
 
     for (const char* path: candidates) {

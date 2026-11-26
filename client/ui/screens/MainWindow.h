@@ -13,6 +13,7 @@
 #include "ui/screens/joinGame/CharacterCreationScreen.h"
 
 class AudioManager;
+enum class MusicTrack;
 class QStackedWidget;
 class LobbyScreen;
 class ResumeGameScreen;
@@ -66,7 +67,7 @@ private:
     bool joiningGame = false;
     bool gameIsMultiplayer = false;
     bool gameIsOwner = false;
-    std::optional<uint8_t> ambientMusicArea;
+    std::optional<MusicTrack> ambientMusicTrack;
 };
 
 #endif  // MAIN_WINDOW_H

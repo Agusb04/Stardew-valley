@@ -13,6 +13,7 @@
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/ItemId.h"
+#include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/Tools.h"
 
 namespace {
@@ -218,6 +219,7 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(gameView, &GameView::slotScrolled, this, &InGameScreen::onSlotScrolled);
 
     chatOverlay = new ChatOverlay(this);
+    chestShop = new ChestShopOverlay(this);
     menuOverlay = new MenuOverlay(this);
     mapOverlay = new MapOverlay(this);
     communityOverlay = new CommunityOverlay(this);
@@ -226,6 +228,9 @@ InGameScreen::InGameScreen(QWidget* parent):
     cheatPanel = new CheatPanel(this);
 
     connect(chatOverlay, &ChatOverlay::messageSubmitted, this, &InGameScreen::chatSubmitted);
+    connect(chestShop, &ChestShopOverlay::commandRequested, this, &InGameScreen::chatSubmitted);
+    connect(chestShop, &ChestShopOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
+    connect(chestShop, &ChestShopOverlay::refreshRequested, this, &InGameScreen::openChestShop);
     connect(menuOverlay, &MenuOverlay::convertRequested, this, &InGameScreen::convertRequested);
     connect(menuOverlay, &MenuOverlay::exitRequested, this, &InGameScreen::exitRequested);
     connect(menuOverlay, &MenuOverlay::volumesChanged, this, &InGameScreen::volumesChanged);
@@ -334,7 +339,11 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
     }
 
     if (const auto poi = gameView->npcPoiAt(x, y); poi.has_value()) {
-        emit npcRequested(*poi);
+        if (*poi == static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN)) {
+            openChestShop();
+        } else {
+            emit npcRequested(*poi);
+        }
         return;
     }
 
@@ -352,6 +361,9 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
 void InGameScreen::onTileHovered(uint16_t x, uint16_t y) { hoveredTile_ = std::make_pair(x, y); }
 
 void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button) {
+    if (chestShop->isVisible()) {
+        return;
+    }
     if (button == Qt::LeftButton) {
         useSelectedToolAt(x, y);
     } else if (button == Qt::RightButton) {
@@ -360,6 +372,9 @@ void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button)
 }
 
 void InGameScreen::onSlotScrolled(int delta) {
+    if (chestShop->isVisible()) {
+        return;
+    }
     const PlayerDTO* player = state_.ownPlayer();
     if (player == nullptr) {
         return;
@@ -401,7 +416,20 @@ void InGameScreen::closeTopOverlay() {
     setFocus();
 }
 
-void InGameScreen::showChat(const ChatDTO& chat) { chatOverlay->append(chat); }
+void InGameScreen::openChestShop() {
+    const PlayerDTO* player = state_.ownPlayer();
+    if (player == nullptr) {
+        return;
+    }
+    chestShop->begin(player->gold);
+    openOverlay(chestShop);
+    emit npcRequested(static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN));
+}
+
+void InGameScreen::showChat(const ChatDTO& chat) {
+    chatOverlay->append(chat);
+    chestShop->handleChat(chat);
+}
 
 void InGameScreen::showGiftOffer(const GiftOfferDTO& offer) {
     giftDialog->setOffer(offer);
@@ -491,7 +519,11 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         // reaparecería y volvería a entrar por el marcador de retorno.
         pressedKeys.clear();
         gameView->setLocalMovement(false, false);
+        if (chestShop->isVisible()) {
+            closeTopOverlay();
+        }
     }
+    chestShop->setGold(player->gold);
     lastZone_ = std::make_pair(player->zone, player->dungeonLevel);
 
     QString hotbarKey = QString::number(player->selectedSlot);
@@ -560,6 +592,9 @@ void InGameScreen::onExit() {
 void InGameScreen::keyPressEvent(QKeyEvent* event) {
     if (event->key() == Qt::Key_Escape && !openOverlays_.empty()) {
         closeTopOverlay();
+        return;
+    }
+    if (chestShop->isVisible()) {
         return;
     }
     if (event->isAutoRepeat()) {

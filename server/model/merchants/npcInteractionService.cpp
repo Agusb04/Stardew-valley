@@ -110,7 +110,7 @@ NpcInteractionResult NpcInteractionService::handleCommand(uint16_t playerId, Pla
     switch (command->type) {
         case MerchantCommandType::CONSULT_CATALOG:
             return {NpcInteractionStatus::SUCCESS, merchant->getName(),
-                    catalogMessage(*merchant, priceResolver)};
+                    catalogMessage(*merchant, priceResolver, command->product)};
         case MerchantCommandType::BUY: {
             const TradeResult result =
                     manager.buy(player, *merchant, command->product, command->quantity);

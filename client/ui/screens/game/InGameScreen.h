@@ -85,6 +85,7 @@ private:
     void openOverlay(QWidget* overlay);
     void hideAllOverlays();
     void closeTopOverlay();
+    void openChestShop();
 
     QLabel* statusLabel = nullptr;
     GameView* gameView = nullptr;
@@ -114,6 +115,7 @@ private:
 
     // Overlays
     ChatOverlay* chatOverlay = nullptr;
+    ChestShopOverlay* chestShop = nullptr;
     MenuOverlay* menuOverlay = nullptr;
     MapOverlay* mapOverlay = nullptr;
     CommunityOverlay* communityOverlay = nullptr;
