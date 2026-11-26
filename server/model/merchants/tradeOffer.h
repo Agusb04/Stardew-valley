@@ -3,7 +3,7 @@
 
 #include <string>
 
-#include "server/model/items/ItemId.h"
+#include "common/constants/model/ItemId.h"
 
 struct TradeOffer {
     std::string productKey;

@@ -5,10 +5,10 @@
 
 #include "common/config/game_config.h"
 #include "common/constants/model/AnimalType.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
-#include "server/model/items/ItemId.h"
 #include "server/model/items/groundItemService.h"
 #include "server/model/items/itemFactory.h"
 #include "server/model/map/gameMap.h"

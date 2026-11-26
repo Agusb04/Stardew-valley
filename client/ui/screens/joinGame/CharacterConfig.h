@@ -7,6 +7,7 @@ struct CharacterConfig {
     QString name;
     int skinIndex = 0;
     int hairIndex = 0;
+    int hairColorIndex = 0;
     int shirtIndex = 0;
     int pantsIndex = 0;
     int hatIndex = 0;

@@ -11,12 +11,12 @@
 #include <utility>
 #include <vector>
 
+#include "server/contracts/persistence/ISaveStore.h"
 #include "server/gameMode.h"
 #include "server/lobby/InviteCodeFormat.h"
-#include "server/persistence/SaveStore.h"
 
 Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops, LobbyLimits limits,
-             SaveStore* store):
+             ISaveStore* store):
         config(config),
         autoStartGameLoops(autoStartGameLoops),
         limits(limits),
@@ -321,7 +321,7 @@ JoinGameResult Lobby::joinGame(const std::string& inviteCode, uint16_t playerId,
     return JoinGameResult{GameResultCode::OK, gameId, gameLoop->getSessionToken(playerName)};
 }
 
-GameResultCode Lobby::convertToMultiplayer(uint16_t clientId) {
+GameResultCode Lobby::convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers) {
     std::lock_guard<std::mutex> lock(lobbyMtx);
     const auto playerIt = playerGames.find(clientId);
     if (playerIt == playerGames.end()) {
@@ -331,7 +331,10 @@ GameResultCode Lobby::convertToMultiplayer(uint16_t clientId) {
     if (gameIt == games.end()) {
         return GameResultCode::GAME_NOT_FOUND;
     }
-    return gameIt->second->convertToMultiplayer(clientId);
+    const auto serverLimit = static_cast<uint8_t>(
+            std::min<std::uint16_t>(config.game.max_players, std::numeric_limits<uint8_t>::max()));
+    const uint8_t clamped = std::clamp<uint8_t>(maxPlayers, 2, std::max<uint8_t>(serverLimit, 2));
+    return gameIt->second->convertToMultiplayer(clientId, clamped);
 }
 
 GameResultCode Lobby::quitGame(uint16_t clientId) {
@@ -379,6 +382,35 @@ std::vector<GameInfo> Lobby::getListGames() const {
     }
 
     return list;
+}
+
+std::vector<SavedGameInfo> Lobby::getSavedGames() const {
+    if (store == nullptr) {
+        return {};
+    }
+    std::vector<SavedGameInfo> result;
+    for (const SaveData& saved: store->list()) {
+        SavedGameInfo info;
+        info.inviteCode = saved.inviteCode;
+        info.gameName = saved.game.gameName;
+        info.playerName = saved.game.ownerName;
+        info.isMultiplayer = saved.game.mode == static_cast<uint8_t>(GameMode::MULTIPLAYER);
+        info.maxPlayers = saved.game.maxPlayers;
+        info.day = saved.clock.day;
+        const auto ownerIt = std::find_if(
+                saved.players.begin(), saved.players.end(),
+                [&saved](const PlayerSave& player) { return player.name == saved.game.ownerName; });
+        const PlayerSave* owner = ownerIt != saved.players.end() ?
+                                        &(*ownerIt) :
+                                        (!saved.players.empty() ? &saved.players.front() : nullptr);
+        if (owner != nullptr) {
+            info.appearance = CharacterAppearance{
+                    owner->skinIndex,  owner->hairIndex, owner->hairColorIndex, owner->shirtIndex,
+                    owner->pantsIndex, owner->hatIndex,  owner->accessoryIndex};
+        }
+        result.push_back(std::move(info));
+    }
+    return result;
 }
 
 std::shared_ptr<GameLoop> Lobby::getGameLoop(uint16_t gameId) {

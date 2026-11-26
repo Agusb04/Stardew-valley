@@ -6,10 +6,11 @@
 #include "common/constants/model/Direction.h"
 class MoveCommand: public GameCommand {
     Direction direction;
+    bool running = false;
 
 public:
-    MoveCommand(uint16_t clientId, Direction direction):
-            GameCommand(clientId), direction(direction) {}
+    MoveCommand(uint16_t clientId, Direction direction, bool running = false):
+            GameCommand(clientId), direction(direction), running(running) {}
 
     void execute(GameWorld& world) override;
 };

@@ -9,6 +9,7 @@ target_sources(taller_server
     lobby/commands/createGame/CreateGameCommand.cpp
     lobby/commands/joinGame/JoinGameCommand.cpp
     lobby/commands/listGames/ListGamesCommand.cpp
+    lobby/commands/listSavedGames/ListSavedGamesCommand.cpp
     lobby/commands/quitGame/QuitGameCommand.cpp
     model/community/bundleRewardService.cpp
     model/community/communityCenter.cpp
@@ -53,8 +54,8 @@ target_sources(taller_server
     network/ClientConnection.cpp
     network/Receiver.cpp
     network/Sender.cpp
-    persistence/SaveCodec.cpp
-    persistence/SaveStore.cpp
+    infrastructure/persistence/SaveCodec.cpp
+    infrastructure/persistence/SaveStore.cpp
     protocol/ServerProtocol.cpp
     commands/GameCommandFactory.cpp
     commands/action/AttackCommand.cpp
@@ -73,6 +74,7 @@ target_sources(taller_server
     commands/interaction/InteractChestCommand.cpp
     commands/interaction/InteractNpcCommand.cpp
     commands/interaction/PlaceDecorationCommand.cpp
+    commands/movement/FaceDirectionCommand.cpp
     commands/movement/MoveCommand.cpp
     PUBLIC
     # .h files
@@ -80,16 +82,18 @@ target_sources(taller_server
     gameMode.h
     gameState.h
     lobby/Lobby.h
-    persistence/SaveCodec.h
-    persistence/SaveData.h
-    persistence/SaveStore.h
+    contracts/persistence/ISaveStore.h
+    contracts/persistence/SaveData.h
+    contracts/persistence/SaveError.h
+    infrastructure/persistence/SaveCodec.h
+    infrastructure/persistence/SaveStore.h
+    model/persistence/ItemConversion.h
     lobby/InviteCodeFormat.h
     lobby/CreateGameResult.h
     lobby/JoinGameResult.h
     lobby/LobbyResponses.h
     lobby/commands/LobbyCommand.h
     lobby/commands/LobbyCommandFactory.h
-    constants/model/CropState.h
     constants/model/MovementLimits.h
     constants/model/StartingLoadout.h
     constants/model/SoilState.h
@@ -99,6 +103,7 @@ target_sources(taller_server
     lobby/commands/createGame/CreateGameCommand.h
     lobby/commands/joinGame/JoinGameCommand.h
     lobby/commands/listGames/ListGamesCommand.h
+    lobby/commands/listSavedGames/ListSavedGamesCommand.h
     lobby/commands/quitGame/QuitGameCommand.h
     model/community/bundleRewardService.h
     model/community/communityCenter.h
@@ -123,7 +128,6 @@ target_sources(taller_server
     model/items/itemFactory.h
     model/items/ItemCatalog.h
     model/items/ItemDefinition.h
-    model/items/ItemId.h
     model/map/gameMap.h
     model/map/mapTypes.h
     model/map/worldMapCatalog.h
@@ -184,5 +188,6 @@ target_sources(taller_server
     commands/interaction/InteractChestCommand.h
     commands/interaction/InteractNpcCommand.h
     commands/interaction/PlaceDecorationCommand.h
+    commands/movement/FaceDirectionCommand.h
     commands/movement/MoveCommand.h
 )

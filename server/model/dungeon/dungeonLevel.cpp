@@ -1,10 +1,13 @@
 #include "server/model/dungeon/dungeonLevel.h"
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
 #include <memory>
 #include <random>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include "server/constants/model/TileGrid.h"
 #include "server/model/entities/enemy_factory.h"
@@ -19,8 +22,10 @@ bool isVampire(EnemyType type) {
 
 DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config,
                            std::shared_ptr<HordeIdGenerator> hordeIds,
-                           std::vector<Position> spawnCells):
+                           std::vector<Position> spawnCells,
+                           std::vector<std::pair<Position, DungeonTrapType>> wallTrapCells):
         levelNumber(levelNumber),
+        wallTrapCells(std::move(wallTrapCells)),
         config(config),
         enemyFactory(config),
         rng(std::random_device{}()),
@@ -65,7 +70,8 @@ int DungeonLevel::chance() {
 
 void DungeonLevel::generateNodes() {
     std::uint32_t availableMaterialWeight = 0;
-    for (const auto& [mineral, material]: config.materials) {
+    for (const auto& entry: config.materials) {
+        const auto& material = entry.second;
         if (material.minimum_dungeon_level <= levelNumber) {
             availableMaterialWeight += material.spawn_weight;
         }
@@ -120,11 +126,12 @@ void DungeonLevel::spawnOrcs() {
             if (!center.has_value()) {
                 return;
             }
-            for (const Position& position:
-                 cellsNear(*center, static_cast<std::size_t>(groupSize))) {
-                enemies.push_back(
-                        enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0, hordeId));
-            }
+            const auto nearbyCells = cellsNear(*center, static_cast<std::size_t>(groupSize));
+            std::transform(nearbyCells.begin(), nearbyCells.end(), std::back_inserter(enemies),
+                           [&](const Position& position) {
+                               return enemyFactory.createEnemy(nextId++, EnemyType::ORC, position,
+                                                               0, hordeId);
+                           });
         }
     }
 }
@@ -150,10 +157,10 @@ void DungeonLevel::spawnVampires() {
             uint16_t maleId = nextId++;
             uint16_t femaleId = nextId++;
 
-            enemies.push_back(enemyFactory.createEnemy(maleId, EnemyType::VAMPIRE_MALE, pair[0],
-                                                       femaleId));
-            enemies.push_back(enemyFactory.createEnemy(femaleId, EnemyType::VAMPIRE_FEMALE,
-                                                       pair[1], maleId));
+            enemies.push_back(
+                    enemyFactory.createEnemy(maleId, EnemyType::VAMPIRE_MALE, pair[0], femaleId));
+            enemies.push_back(
+                    enemyFactory.createEnemy(femaleId, EnemyType::VAMPIRE_FEMALE, pair[1], maleId));
         }
     }
 }
@@ -192,14 +199,99 @@ bool DungeonLevel::rollChance(float probability) {
     return distribution(rng) < probability;
 }
 
+DungeonTrapState DungeonTrap::state() const {
+    if (phase < 2.5F) {
+        return DungeonTrapState::INACTIVE;
+    }
+    return phase < 3.0F ? DungeonTrapState::WARNING : DungeonTrapState::ACTIVE;
+}
+
+void DungeonTrap::advance(float deltaTime) {
+    if (deltaTime <= 0.0F) {
+        return;
+    }
+    phase += deltaTime;
+    if (phase >= 4.0F) {
+        phase = std::fmod(phase, 4.0F);
+        hitPlayers.clear();
+    }
+}
+
+void DungeonLevel::generateHazards() {
+    // Las hordas y las parejas pueden ocupar celdas que no retiraron de freeCells.
+    // Excluirlas antes de repartir los nuevos objetos.
+    std::erase_if(freeCells, [this](const Position& cell) {
+        return std::any_of(enemies.begin(), enemies.end(),
+                           [&cell](const auto& enemy) { return enemy->getPosition() == cell; });
+    });
+    // Primero reservar una celda junto a pared para el lanzallamas.
+    std::shuffle(wallTrapCells.begin(), wallTrapCells.end(), rng);
+    for (const auto& [position, type]: wallTrapCells) {
+        const auto cell = std::find_if(freeCells.begin(), freeCells.end(),
+                                       [&position](const auto& p) { return p == position; });
+        if (cell != freeCells.end()) {
+            traps.push_back({nextId++, position, type, 0.0F, {}});
+            freeCells.erase(cell);
+            break;
+        }
+    }
+    if (const auto cell = takeFreeCell()) {
+        treasures.push_back({nextId++, *cell, 100u * levelNumber});
+    }
+    for (int i = 0; i < 2; ++i) {
+        if (const auto cell = takeFreeCell()) {
+            traps.push_back({nextId++, *cell, DungeonTrapType::SPIKES, static_cast<float>(i), {}});
+        }
+    }
+}
+
+uint32_t DungeonLevel::claimTreasure(uint16_t id) {
+    const auto it = std::find_if(treasures.begin(), treasures.end(),
+                                 [id](const auto& chest) { return chest.id == id; });
+    if (it == treasures.end()) {
+        return 0;
+    }
+    return std::exchange(it->gold, 0u);
+}
+
+void DungeonLevel::forEachTrap(const std::function<void(DungeonTrap&)>& visit) {
+    for (auto& trap: traps) {
+        visit(trap);
+    }
+}
+
 void DungeonLevel::populateSpawns() {
     rocks.clear();
-    enemies.clear();
+    clearEnemies();
+    treasures.clear();
+    traps.clear();
     // Cada reparto parte de todas las celdas libres, mezcladas.
     freeCells = spawnCells;
     std::shuffle(freeCells.begin(), freeCells.end(), rng);
     generateNodes();
     enemySpawn();
+    ensureEnemy();
+    generateHazards();
+}
+
+void DungeonLevel::ensureEnemy() {
+    if (!enemies.empty() || spawnCells.empty()) {
+        return;
+    }
+
+    const auto cell = takeFreeCell();
+    const Position position = cell.has_value() ? *cell : spawnCells.front();
+    const auto skeleton = config.enemies.find(EnemyType::SKELETON);
+    if (skeleton != config.enemies.end() && levelNumber >= skeleton->second.minimum_dungeon_level) {
+        enemies.push_back(enemyFactory.createEnemy(nextId++, EnemyType::SKELETON, position));
+        return;
+    }
+    for (const auto& [type, stats]: config.enemies) {
+        if (levelNumber >= stats.minimum_dungeon_level) {
+            enemies.push_back(enemyFactory.createEnemy(nextId++, type, position));
+            return;
+        }
+    }
 }
 
 void DungeonLevel::spawnOrcHorde(const Position& center) {
@@ -212,8 +304,37 @@ void DungeonLevel::spawnOrcHorde(const Position& center) {
     const uint16_t hordeId = hordeIds->next();
 
     // La horda sale de la roca: aparece en las celdas caminables mas cercanas a ella.
-    for (const Position& position: cellsNear(center, static_cast<std::size_t>(groupSize))) {
-        enemies.push_back(enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0, hordeId));
+    const auto nearbyCells = cellsNear(center, static_cast<std::size_t>(groupSize));
+    std::transform(nearbyCells.begin(), nearbyCells.end(), std::back_inserter(enemies),
+                   [&](const Position& position) {
+                       return enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0,
+                                                       hordeId);
+                   });
+}
+
+bool DungeonLevel::launchSkullProjectile(const Enemy& enemy, const Position& target, float range) {
+    constexpr std::size_t MAX_PROJECTILES = 128;
+    if (projectiles.size() >= MAX_PROJECTILES || range <= 0.0F) {
+        return false;
+    }
+    const Position origin = enemy.getPosition();
+    const float dx = target.x - origin.x;
+    const float dy = target.y - origin.y;
+    const float distance = std::hypot(dx, dy);
+    const Position direction =
+            distance > 0.001F ? Position{dx / distance, dy / distance} : Position{1.0F, 0.0F};
+    projectiles.push_back(
+            {nextId++, enemy.getType(), origin, direction, range, enemy.getAttackDamage()});
+    return true;
+}
+
+void DungeonLevel::updateProjectiles(const std::function<bool(SkullProjectile&)>& advance) {
+    for (auto it = projectiles.begin(); it != projectiles.end();) {
+        if (advance(*it)) {
+            it = projectiles.erase(it);
+        } else {
+            ++it;
+        }
     }
 }
 

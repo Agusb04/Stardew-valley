@@ -8,6 +8,8 @@
 
 class GameCommandFactory: public CommandFactoryBase<GameCommand, GameOperation> {
     static std::unique_ptr<GameCommand> createMoveCommand(uint16_t clientId, Protocol& protocol);
+    static std::unique_ptr<GameCommand> createFaceDirectionCommand(uint16_t clientId,
+                                                                   Protocol& protocol);
     static std::unique_ptr<GameCommand> createSelectSlotCommand(uint16_t clientId,
                                                                 Protocol& protocol);
     static std::unique_ptr<GameCommand> createUseToolCommand(uint16_t clientId, Protocol& protocol);

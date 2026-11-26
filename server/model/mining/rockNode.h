@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <random>
 
@@ -31,4 +32,7 @@ public:
     MineralType getMineralType() const { return mineral; }
     Position getPosition() const { return position; }
     bool getIsMined() const { return isMined; }
+    float getDamageProgress() const {
+        return requiredHits > 0.0F ? std::min(1.0F, currentHits / requiredHits) : 0.0F;
+    }
 };

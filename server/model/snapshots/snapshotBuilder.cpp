@@ -6,6 +6,7 @@
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/MapZone.h"
 #include "common/constants/model/PlayerState.h"
+#include "common/snapshots/PositionScale.h"
 #include "server/model/items/itemFactory.h"
 
 namespace {
@@ -17,13 +18,15 @@ uint16_t toU16(float value) {
     return static_cast<uint16_t>(value);
 }
 
+uint16_t toPosition(float cells) { return PositionScale::toCenti(cells); }
+
 EntityDTO makeEntity(uint16_t id, EntityType type, const Position& position, uint8_t subType,
                      uint8_t state, MapZone zone, uint8_t dungeonLevel = 0) {
     EntityDTO dto;
     dto.id = id;
     dto.entityType = static_cast<uint8_t>(type);
-    dto.x = toU16(position.x);
-    dto.y = toU16(position.y);
+    dto.x = toPosition(position.x);
+    dto.y = toPosition(position.y);
     dto.subType = subType;
     dto.state = state;
     dto.zone = static_cast<uint8_t>(zone);
@@ -68,10 +71,11 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
         PlayerDTO dto;
         dto.id = id;
         dto.name = player.getName();
-        dto.x = toU16(player.getPosition().x);
-        dto.y = toU16(player.getPosition().y);
+        dto.x = toPosition(player.getPosition().x);
+        dto.y = toPosition(player.getPosition().y);
         dto.direction = static_cast<uint8_t>(player.getFacingDirection());
-        dto.state = static_cast<uint8_t>(playerStateOf(player));
+        dto.state = player.hasAction() ? static_cast<uint8_t>(player.getActionState()) :
+                                         static_cast<uint8_t>(playerStateOf(player));
         dto.hp = toU16(player.getHealth());
         dto.maxHp = toU16(player.getMaxHealth());
         dto.energy = toU16(player.getEnergy());
@@ -88,8 +92,10 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
                 if (!stack.has_value()) {
                     continue;
                 }
-                dto.inventory.push_back(ItemDTO{stack->item.id, stack->quantity,
-                                                static_cast<uint8_t>(stack->item.quality)});
+                ItemDTO item{stack->item.id, stack->quantity,
+                             static_cast<uint8_t>(stack->item.quality)};
+                item.slot = slot;
+                dto.inventory.push_back(item);
             }
         }
 
@@ -99,8 +105,8 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
     const auto appendGroundItem = [&snapshot](const ItemStack& stack, const MapPosition& where) {
         GroundItemDTO dto;
         dto.item = ItemDTO{stack.item.id, stack.quantity, static_cast<uint8_t>(stack.item.quality)};
-        dto.x = toU16(where.position.x);
-        dto.y = toU16(where.position.y);
+        dto.x = toPosition(where.position.x);
+        dto.y = toPosition(where.position.y);
         dto.zone = static_cast<uint8_t>(where.zone);
         dto.dungeonLevel = where.dungeonLevel;
         snapshot.items.push_back(std::move(dto));
@@ -128,16 +134,35 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
     for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
         const DungeonLevel& dungeonLevel = context.dungeon.getLevel(level);
         for (const RockNode& rock: dungeonLevel.getRocks()) {
-            snapshot.entities.push_back(
-                    makeEntity(rock.getId(), EntityType::ROCK, rock.getPosition(),
-                               static_cast<uint8_t>(rock.getMineralType()),
-                               rock.getIsMined() ? 1 : 0, MapZone::DUNGEON, level));
+            snapshot.entities.push_back(makeEntity(
+                    rock.getId(), EntityType::ROCK, rock.getPosition(),
+                    static_cast<uint8_t>(rock.getMineralType()),
+                    rock.getIsMined() ? 255 :
+                                        static_cast<uint8_t>(rock.getDamageProgress() * 4.99F),
+                    MapZone::DUNGEON, level));
         }
         for (const auto& enemy: dungeonLevel.getEnemies()) {
             snapshot.entities.push_back(
                     makeEntity(enemy->getId(), EntityType::ENEMY, enemy->getPosition(),
-                               static_cast<uint8_t>(enemy->getType()), enemy->getIsDead() ? 1 : 0,
+                               static_cast<uint8_t>(enemy->getType()),
+                               enemy->getIsDead() ? 1 : (enemy->isAttacking() ? 2 : 0),
                                MapZone::DUNGEON, level));
+        }
+        for (const auto& chest: dungeonLevel.getTreasures()) {
+            snapshot.entities.push_back(makeEntity(chest.id, EntityType::DUNGEON_CHEST,
+                                                   chest.position, 0, chest.gold == 0 ? 1 : 0,
+                                                   MapZone::DUNGEON, level));
+        }
+        for (const auto& trap: dungeonLevel.getTraps()) {
+            snapshot.entities.push_back(makeEntity(trap.id, EntityType::DUNGEON_TRAP, trap.position,
+                                                   static_cast<uint8_t>(trap.type),
+                                                   static_cast<uint8_t>(trap.state()),
+                                                   MapZone::DUNGEON, level));
+        }
+        for (const SkullProjectile& projectile: dungeonLevel.getProjectiles()) {
+            snapshot.entities.push_back(
+                    makeEntity(projectile.id, EntityType::PROJECTILE, projectile.position,
+                               static_cast<uint8_t>(projectile.type), 0, MapZone::DUNGEON, level));
         }
     }
 

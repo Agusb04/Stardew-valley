@@ -3,19 +3,8 @@
 #include <string>
 #include <vector>
 
-namespace {
+#include "common/snapshots/PositionScale.h"
 
-uint16_t toU16(float value) {
-    if (value < 0.0f) {
-        return 0;
-    }
-    if (value > 65535.0f) {
-        return 65535;
-    }
-    return static_cast<uint16_t>(value);
-}
-
-}  // namespace
 
 void ServerProtocol::sendGameList(const std::vector<GameInfo>& games) {
     sendByte(static_cast<uint8_t>(GameResultCode::OK));
@@ -30,6 +19,26 @@ void ServerProtocol::sendGameList(const std::vector<GameInfo>& games) {
         sendString(game.mapId);
     }
 }
+void ServerProtocol::sendSavedGameList(const std::vector<SavedGameInfo>& games) {
+    sendByte(static_cast<uint8_t>(GameResultCode::OK));
+    sendU16(static_cast<uint16_t>(games.size()));
+    for (const SavedGameInfo& game: games) {
+        sendString(game.inviteCode);
+        sendString(game.gameName);
+        sendString(game.playerName);
+        sendByte(game.appearance.skinIndex);
+        sendByte(game.appearance.hairIndex);
+        sendByte(game.appearance.hairColorIndex);
+        sendByte(game.appearance.shirtIndex);
+        sendByte(game.appearance.pantsIndex);
+        sendByte(game.appearance.hatIndex);
+        sendByte(game.appearance.accessoryIndex);
+        sendByte(game.isMultiplayer ? 1 : 0);
+        sendByte(game.maxPlayers);
+        sendU16(game.day);
+    }
+}
+
 void ServerProtocol::sendGameCreated(uint16_t gameId, const std::string& inviteCode,
                                      const std::string& sessionToken, uint8_t maxPlayers,
                                      uint16_t playerId) {
@@ -113,6 +122,7 @@ void ServerProtocol::sendPlayerDTO(const PlayerDTO& player) {
     }
     sendByte(player.appearance.skinIndex);
     sendByte(player.appearance.hairIndex);
+    sendByte(player.appearance.hairColorIndex);
     sendByte(player.appearance.shirtIndex);
     sendByte(player.appearance.pantsIndex);
     sendByte(player.appearance.hatIndex);
@@ -136,6 +146,7 @@ void ServerProtocol::sendItemDTO(const ItemDTO& item) {
     sendU16(item.itemId);
     sendByte(item.count);
     sendByte(item.quality);
+    sendByte(item.slot);
 }
 
 void ServerProtocol::sendNotifications(const std::vector<Notification>& notifications) {
@@ -143,8 +154,8 @@ void ServerProtocol::sendNotifications(const std::vector<Notification>& notifica
     sendU16(static_cast<uint16_t>(notifications.size()));
     for (const auto& notification: notifications) {
         sendByte(static_cast<uint8_t>(notification.type));
-        sendU16(toU16(notification.position.x));
-        sendU16(toU16(notification.position.y));
+        sendU16(PositionScale::toCenti(notification.position.x));
+        sendU16(PositionScale::toCenti(notification.position.y));
         sendByte(notification.quantity);
         sendByte(static_cast<uint8_t>(notification.zone));
         sendByte(notification.dungeonLevel);

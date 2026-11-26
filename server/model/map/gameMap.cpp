@@ -1,7 +1,10 @@
 #include "server/model/map/gameMap.h"
 
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 
 #include "common/map/WorldLayout.h"
@@ -22,12 +25,11 @@ bool isPortal(const Marker& marker) {
 }
 
 const Marker* portalAt(const Zone& zone, int32_t x, int32_t y) {
-    for (const Marker& marker: zone.markers) {
-        if (isPortal(marker) && marker.x == x && marker.y == y) {
-            return &marker;
-        }
-    }
-    return nullptr;
+    const auto it =
+            std::find_if(zone.markers.begin(), zone.markers.end(), [&](const Marker& marker) {
+                return isPortal(marker) && marker.x == x && marker.y == y;
+            });
+    return it != zone.markers.end() ? &*it : nullptr;
 }
 
 const Zone& requireZone(const WorldMap& world, MapZone type, uint8_t level) {
@@ -39,10 +41,12 @@ const Zone& requireZone(const WorldMap& world, MapZone type, uint8_t level) {
 }
 
 const Marker& requireMarker(const Zone& zone, MarkerType type, std::optional<NpcType> npc) {
-    for (const Marker& marker: zone.markers) {
-        if (marker.type == type && (!npc.has_value() || marker.npc == npc)) {
-            return marker;
-        }
+    const auto it =
+            std::find_if(zone.markers.begin(), zone.markers.end(), [&](const Marker& marker) {
+                return marker.type == type && (!npc.has_value() || marker.npc == npc);
+            });
+    if (it != zone.markers.end()) {
+        return *it;
     }
     throw std::runtime_error("La zona '" + zone.name + "' no tiene el marcador que usa el juego");
 }
@@ -124,6 +128,32 @@ bool GameMap::isPositionWalkable(const MapPosition& pos) const {
     return isWalkableCell(*zone, cell.x, cell.y);
 }
 
+bool GameMap::isStepClear(const MapPosition& from, const Position& next) const {
+    const Zone* zone = world->findZone(from.zone, from.dungeonLevel);
+    if (zone == nullptr) {
+        return false;
+    }
+    const float dx = next.x - from.position.x;
+    const float dy = next.y - from.position.y;
+    const float length = std::hypot(dx, dy);
+    constexpr float MARGIN = 0.35F;
+    const Position probe = length > 0.001F ? Position{next.x + dx / length * MARGIN,
+                                                      next.y + dy / length * MARGIN} :
+                                             next;
+    const TileGrid::Index cell = TileGrid::toIndex(probe);
+    if (cell.x < 0 || cell.y < 0 || cell.x >= zone->width || cell.y >= zone->height) {
+        // El margen se sale de la zona: se permite llegar al borde y es resolveStep el que decide
+        // si se cruza a la zona vecina.
+        return true;
+    }
+    // Las puertas y escaleras viven en celdas bloqueadas: el margen no debe impedir llegar a
+    // ellas, si no el jugador nunca puede entrar o salir de una zona.
+    if (portalAt(*zone, cell.x, cell.y) != nullptr) {
+        return true;
+    }
+    return isWalkableCell(*zone, cell.x, cell.y);
+}
+
 std::optional<GameMap::Step> GameMap::resolveStep(const MapPosition& from,
                                                   const Position& next) const {
     const Zone* zone = world->findZone(from.zone, from.dungeonLevel);
@@ -132,8 +162,8 @@ std::optional<GameMap::Step> GameMap::resolveStep(const MapPosition& from,
     }
 
     const TileGrid::Index cell = TileGrid::toIndex(next);
-    const bool insideZone = cell.x >= 0 && cell.y >= 0 && cell.x < zone->width &&
-                            cell.y < zone->height;
+    const bool insideZone =
+            cell.x >= 0 && cell.y >= 0 && cell.x < zone->width && cell.y < zone->height;
 
     if (insideZone) {
         // Las puertas y escaleras están en celdas bloqueadas (son parte del edificio): se usan
@@ -147,7 +177,7 @@ std::optional<GameMap::Step> GameMap::resolveStep(const MapPosition& from,
             }
             return Step{*arrival, true};
         }
-        if (!isWalkableCell(*zone, cell.x, cell.y)) {
+        if (!isStepClear(from, next)) {
             return std::nullopt;
         }
         return Step{MapPosition{next, from.zone, from.dungeonLevel}, false};
@@ -193,13 +223,29 @@ std::optional<MapPosition> GameMap::arrivalPoint(MapZone fromZone, uint8_t fromL
     // Es la misma regla que usa el validador (isReturnMarker): al salir de la mazmorra, de
     // cualquier nivel, se llega a la puerta de entrada de la mazmorra, sin importar el nivel.
     const bool dungeonExit = fromZone == MapZone::DUNGEON && toZone != MapZone::DUNGEON;
-    for (const Marker& back: target->markers) {
-        if (isPortal(back) && back.destination->zone == fromZone &&
-            (dungeonExit || back.destination->level == fromLevel)) {
-            MapPosition arrival = frontOf(*target, back);
-            arrival.dungeonLevel = toLevel;
-            return arrival;
+    const auto it =
+            std::find_if(target->markers.begin(), target->markers.end(), [&](const Marker& back) {
+                return isPortal(back) && back.destination->zone == fromZone &&
+                       (dungeonExit || back.destination->level == fromLevel);
+            });
+    if (it != target->markers.end()) {
+        MapPosition arrival = frontOf(*target, *it);
+        arrival.dungeonLevel = toLevel;
+        // Llegar un poco más lejos evita aparecer pegado al marcador de retorno. Se prueba una
+        // celda más abajo y, si da a la pared, los costados; si ninguna sirve, se mantiene la
+        // celda de enfrente de siempre.
+        const Position candidates[] = {
+                {arrival.position.x, arrival.position.y + 1.0F},
+                {arrival.position.x - 1.0F, arrival.position.y},
+                {arrival.position.x + 1.0F, arrival.position.y},
+        };
+        for (const Position& candidate: candidates) {
+            if (isPositionWalkable({candidate, arrival.zone, toLevel})) {
+                arrival.position = candidate;
+                break;
+            }
         }
+        return arrival;
     }
     return std::nullopt;
 }

@@ -13,11 +13,11 @@
 
 #include "common/config/config_loader.h"
 #include "server/commands/GameCommandFactory.h"
+#include "server/infrastructure/persistence/SaveStore.h"
 #include "server/lobby/Lobby.h"
 #include "server/lobby/commands/LobbyCommandFactory.h"
 #include "server/network/ClientConnection.h"
 #include "server/network/acceptor_thread.h"
-#include "server/persistence/SaveStore.h"
 
 namespace {
 constexpr const char* CONFIG_PATH = "config/game.toml";

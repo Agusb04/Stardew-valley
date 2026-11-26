@@ -14,13 +14,13 @@
 #include <vector>
 
 #include "common/config/game_config.h"
-#include "server/model/map/worldMapCatalog.h"
 #include "common/constants/lobby/GameInfo.h"
 #include "common/constants/lobby/GameResultCode.h"
 #include "common/constants/model/CharacterAppearance.h"
 #include "server/gameLoop.h"
 #include "server/lobby/CreateGameResult.h"
 #include "server/lobby/JoinGameResult.h"
+#include "server/model/map/worldMapCatalog.h"
 #include "server/network/NetworkLimits.h"
 
 // Límites de recursos del lobby. Los valores por defecto salen de NetworkLimits; los tests los
@@ -30,7 +30,7 @@ struct LobbyLimits {
     std::size_t maxGames{NetworkLimits::MAX_GAMES};
 };
 
-class SaveStore;
+class ISaveStore;
 
 class Lobby {
 private:
@@ -42,7 +42,7 @@ private:
     const GameConfig& config;
     bool autoStartGameLoops;
     LobbyLimits limits;
-    SaveStore* store;                               // nullptr = sin persistencia; no es dueño
+    ISaveStore* store;                              // nullptr = sin persistencia; no es dueño
     WorldMapCatalog mapCatalog;                     // mundos jugables, compartidos entre partidas
     std::function<std::string()> inviteCodeSource;  // vacío = aleatorio (solo tests lo cambian)
 
@@ -50,7 +50,7 @@ public:
     // Con un `store`, las partidas se guardan al cerrar el día y con saveAll(), y un JOIN_GAME con
     // el código de una partida guardada (que no está en memoria) la carga desde el disco.
     explicit Lobby(const GameConfig& config, bool autoStartGameLoops = false,
-                   LobbyLimits limits = LobbyLimits{}, SaveStore* store = nullptr);
+                   LobbyLimits limits = LobbyLimits{}, ISaveStore* store = nullptr);
     ~Lobby();
 
     Lobby(const Lobby&) = delete;
@@ -87,13 +87,14 @@ public:
                             const CharacterAppearance& appearance = {});
 
     // El dueño de la partida la pasa a modo multijugador.
-    GameResultCode convertToMultiplayer(uint16_t clientId);
+    GameResultCode convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers);
 
     // El jugador abandona su partida (conserva su estado: puede volver con su token de sesión) y
     // queda libre para crear o unirse a otra.
     GameResultCode quitGame(uint16_t clientId);
 
     std::vector<GameInfo> getListGames() const;
+    std::vector<SavedGameInfo> getSavedGames() const;
 
     std::shared_ptr<GameLoop> getGameLoop(uint16_t gameId);
     std::shared_ptr<GameLoop> getGameForPlayer(uint16_t clientId);

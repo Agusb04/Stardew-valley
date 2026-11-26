@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "common/config/game_config.h"
-#include "server/persistence/SaveError.h"
+#include "server/contracts/persistence/SaveError.h"
 
 WorldClock::WorldClock(float dayDurationSeconds): dayDurationSeconds(dayDurationSeconds) {}
 

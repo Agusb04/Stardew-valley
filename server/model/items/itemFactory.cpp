@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <optional>
 
+#include "common/constants/model/ItemId.h"
 #include "server/model/farming/farm.h"      // AnimalProduct
 #include "server/model/farming/farmTile.h"  // HarvestResult
 #include "server/model/items/ItemCatalog.h"
-#include "server/model/items/ItemId.h"
 #include "server/model/mining/rockTypes.h"  // MiningResult
 
 namespace {

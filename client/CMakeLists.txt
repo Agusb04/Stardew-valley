@@ -3,6 +3,8 @@ target_include_directories(taller_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_sources(taller_client
     PRIVATE
     main.cpp
+    audio/AudioManager.cpp
+    audio/AudioManager.h
     network/ClientProtocol.cpp
     network/ClientProtocol.h
     network/NetworkClient.cpp
@@ -24,6 +26,8 @@ target_sources(taller_client
     ui/screens/settings/SettingsScreen.cpp
     ui/screens/buttons/SpriteButton.cpp
     ui/screens/buttons/SpriteButton.h
+    ui/screens/resume/ResumeGameScreen.h
+    ui/screens/resume/ResumeGameScreen.cpp
     ui/screens/lobby/LobbyScreen.h
     ui/screens/lobby/LobbyScreen.cpp
     ui/utils/SpriteUtils.h
@@ -43,9 +47,14 @@ target_sources(taller_client
     ui/screens/game/PlayerRenderer.h
     ui/screens/game/EntityRenderer.cpp
     ui/screens/game/EntityRenderer.h
+    ui/screens/game/GameOverlays.cpp
+    ui/screens/game/GameOverlays.h
+    ui/screens/game/HudSprite.cpp
+    ui/screens/game/HudSprite.h
     character/CharacterRenderer.h
     character/CharacterRenderer.cpp
-
+    game/ClientState.h
+    game/ClientState.cpp
     # Clases Qt del editor que el cliente reutiliza para dibujar el mundo (no van en taller_common:
     # el servidor y los tests no usan Qt).
     ${CMAKE_SOURCE_DIR}/editor/view/Tileset.cpp

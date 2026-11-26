@@ -15,9 +15,13 @@ Position toPosition(uint16_t x, uint16_t y) {
 }  // namespace
 
 void ClientProtocol::sendListGames() { sendByte(static_cast<uint8_t>(LobbyOperation::LIST_GAMES)); }
+void ClientProtocol::sendListSavedGames() {
+    sendByte(static_cast<uint8_t>(LobbyOperation::LIST_SAVED_GAMES));
+}
 
-void ClientProtocol::sendConvertToMultiplayer() {
+void ClientProtocol::sendConvertToMultiplayer(uint8_t maxPlayers) {
     sendByte(static_cast<uint8_t>(LobbyOperation::CONVERT_TO_MULTIPLAYER));
+    sendByte(maxPlayers);
 }
 
 void ClientProtocol::sendQuitGame() { sendByte(static_cast<uint8_t>(LobbyOperation::QUIT_GAME)); }
@@ -31,6 +35,7 @@ void ClientProtocol::sendCreateGame(const std::string& gameName, const std::stri
     sendByte(maxPlayers);
     sendByte(appearance.skinIndex);
     sendByte(appearance.hairIndex);
+    sendByte(appearance.hairColorIndex);
     sendByte(appearance.shirtIndex);
     sendByte(appearance.pantsIndex);
     sendByte(appearance.hatIndex);
@@ -47,6 +52,7 @@ void ClientProtocol::sendJoinGame(const std::string& inviteCode, const std::stri
     sendString(sessionToken);
     sendByte(appearance.skinIndex);
     sendByte(appearance.hairIndex);
+    sendByte(appearance.hairColorIndex);
     sendByte(appearance.shirtIndex);
     sendByte(appearance.pantsIndex);
     sendByte(appearance.hatIndex);
@@ -158,6 +164,28 @@ LobbyResponseMsg ClientProtocol::receiveLobbyResponse() {
             }
             break;
         }
+        case LobbyOperation::LIST_SAVED_GAMES: {
+            const uint16_t count = receiveU16();
+            msg.savedGames.reserve(count);
+            for (uint16_t i = 0; i < count; ++i) {
+                SavedGameInfo info;
+                info.inviteCode = receiveLengthPrefixedString();
+                info.gameName = receiveLengthPrefixedString();
+                info.playerName = receiveLengthPrefixedString();
+                info.appearance.skinIndex = receiveByte();
+                info.appearance.hairIndex = receiveByte();
+                info.appearance.hairColorIndex = receiveByte();
+                info.appearance.shirtIndex = receiveByte();
+                info.appearance.pantsIndex = receiveByte();
+                info.appearance.hatIndex = receiveByte();
+                info.appearance.accessoryIndex = receiveByte();
+                info.isMultiplayer = receiveByte() != 0;
+                info.maxPlayers = receiveByte();
+                info.day = receiveU16();
+                msg.savedGames.push_back(std::move(info));
+            }
+            break;
+        }
         default:
             break;
     }
@@ -233,6 +261,7 @@ PlayerDTO ClientProtocol::receivePlayerDTO() {
     }
     player.appearance.skinIndex = receiveByte();
     player.appearance.hairIndex = receiveByte();
+    player.appearance.hairColorIndex = receiveByte();
     player.appearance.shirtIndex = receiveByte();
     player.appearance.pantsIndex = receiveByte();
     player.appearance.hatIndex = receiveByte();
@@ -260,13 +289,45 @@ ItemDTO ClientProtocol::receiveItemDTO() {
     item.itemId = receiveU16();
     item.count = receiveByte();
     item.quality = receiveByte();
+    item.slot = receiveByte();
     return item;
 }
 
 // Implementación de envío de comandos
-void ClientProtocol::sendMoveCommand(uint8_t direction) {
+void ClientProtocol::sendMoveCommand(uint8_t direction, bool running) {
     sendByte(static_cast<uint8_t>(GameOperation::MOVE));
     sendByte(direction);
+    sendByte(running ? 1 : 0);
+}
+void ClientProtocol::sendFaceDirection(uint8_t direction) {
+    sendByte(static_cast<uint8_t>(GameOperation::FACE_DIRECTION));
+    sendByte(direction);
+}
+void ClientProtocol::sendDropItem(uint8_t slot, uint8_t quantity) {
+    sendByte(static_cast<uint8_t>(GameOperation::DROP_ITEM));
+    sendByte(slot);
+    sendByte(quantity);
+}
+void ClientProtocol::sendPlaceDecoration(uint8_t slot, uint32_t x, uint32_t y) {
+    sendByte(static_cast<uint8_t>(GameOperation::PLACE_DECORATION));
+    sendByte(slot);
+    sendU32(x);
+    sendU32(y);
+}
+void ClientProtocol::sendInteractChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
+                                       uint8_t quantity, uint8_t action) {
+    sendByte(static_cast<uint8_t>(GameOperation::INTERACT_CHEST));
+    sendU16(chestId);
+    sendByte(playerSlot);
+    sendByte(chestSlot);
+    sendByte(quantity);
+    sendByte(action);
+}
+void ClientProtocol::sendCheat(uint8_t code, uint8_t bundle, int32_t amount) {
+    sendByte(static_cast<uint8_t>(GameOperation::CHEAT_CODE));
+    sendByte(code);
+    sendByte(bundle);
+    sendU32(static_cast<uint32_t>(amount));
 }
 void ClientProtocol::sendSelectSlot(uint8_t slot) {
     sendByte(static_cast<uint8_t>(GameOperation::SELECT_SLOT));

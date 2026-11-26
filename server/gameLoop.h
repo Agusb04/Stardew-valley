@@ -26,7 +26,7 @@
 #include "server/model/gameWorld.h"
 #include "server/network/SenderMessages/OutGoingMessages.h"
 
-class SaveStore;
+class ISaveStore;
 struct SaveData;
 
 class GameLoop final: public Thread {
@@ -39,7 +39,7 @@ private:
     std::unordered_map<std::string, std::string> sessionTokens;  // nombre -> token
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
     GameState lastDayEndState{GameState::ACTIVE};
-    SaveStore* saveStore{nullptr};  // no es dueño; vive más que la partida (lo posee main)
+    ISaveStore* saveStore{nullptr};  // no es dueño; vive más que la partida (lo posee main)
     std::string saveInviteCode;
 
     // Guarda la partida. Requiere loopMtx tomado. Loguea y devuelve false si falla.
@@ -50,8 +50,7 @@ private:
 
 public:
     // `world` es el mundo que se juega en esta partida (compartido y de solo lectura).
-    GameLoop(const GameConfig& config, const GameInfo& info,
-             std::shared_ptr<const WorldMap> world);
+    GameLoop(const GameConfig& config, const GameInfo& info, std::shared_ptr<const WorldMap> world);
     ~GameLoop() override;
 
     GameLoop(const GameLoop&) = delete;
@@ -88,13 +87,13 @@ public:
     bool onPlayerDisconnected(uint16_t clientId);
     void disconnectAndStopIfEmpty(uint16_t clientId);
     // Pasa la partida a modo multijugador. Solo el dueño (el creador) puede hacerlo.
-    GameResultCode convertToMultiplayer(uint16_t clientId);
+    GameResultCode convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers);
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);
 
     // Persistencia. Con un store configurado, la partida se guarda sola al cerrar cada día; el
     // código de invitación nombra el archivo.
-    void enablePersistence(SaveStore* store, std::string inviteCode);
+    void enablePersistence(ISaveStore* store, std::string inviteCode);
     // Guarda ahora (al apagar el servidor). false si no hay persistencia o falló el guardado.
     bool saveNow();
     // Restaura el estado y los tokens de sesión desde un guardado. Lanza SaveError si es inválido;

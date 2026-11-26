@@ -4,11 +4,12 @@
 #include <limits>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include "common/constants/model/MapZone.h"
+#include "server/contracts/persistence/SaveError.h"
 #include "server/model/gameWorld.h"
-#include "server/persistence/ItemConversion.h"
-#include "server/persistence/SaveError.h"
+#include "server/model/persistence/ItemConversion.h"
 
 SaveData WorldPersistenceService::capture(const GameWorld& world) {
     SaveData save;

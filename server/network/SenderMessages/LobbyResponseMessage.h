@@ -36,6 +36,10 @@ public:
             protocol.sendGameList(*response.games);
             return;
         }
+        if (operation == LobbyOperation::LIST_SAVED_GAMES && response.savedGames.has_value()) {
+            protocol.sendSavedGameList(*response.savedGames);
+            return;
+        }
         if (operation == LobbyOperation::JOIN_GAME) {
             protocol.sendGameJoined(response.gameId.value_or(0), response.sessionToken.value_or(""),
                                     response.playerId.value_or(0));

@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "server/constants/model/TileGrid.h"
-#include "server/persistence/SaveError.h"
+#include "server/contracts/persistence/SaveError.h"
 
 namespace {
 

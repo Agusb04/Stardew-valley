@@ -10,6 +10,8 @@
 #include <utility>
 #include <vector>
 
+#include "server/contracts/persistence/ISaveStore.h"
+#include "server/contracts/persistence/SaveData.h"
 #include "server/network/NetworkLimits.h"
 #include "server/network/SenderMessages/ChatMessage.h"
 #include "server/network/SenderMessages/DayEndMessages.h"
@@ -17,8 +19,6 @@
 #include "server/network/SenderMessages/GiftResultMessage.h"
 #include "server/network/SenderMessages/NotificationMessage.h"
 #include "server/network/SenderMessages/SnapshotMessage.h"
-#include "server/persistence/SaveData.h"
-#include "server/persistence/SaveStore.h"
 
 namespace {
 constexpr auto TICK_DURATION = std::chrono::milliseconds(5);
@@ -326,7 +326,7 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
     return GameResultCode::OK;
 }
 
-GameResultCode GameLoop::convertToMultiplayer(uint16_t clientId) {
+GameResultCode GameLoop::convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers) {
     std::lock_guard<std::mutex> lock(loopMtx);
     bool isOwner = false;
     gameWorld.withPlayer(clientId, [&](const Player& player) {
@@ -337,6 +337,7 @@ GameResultCode GameLoop::convertToMultiplayer(uint16_t clientId) {
         return GameResultCode::INVALID_OPERATION;
     }
     gameWorld.setMode(GameMode::MULTIPLAYER);
+    gameWorld.setMaxPlayers(maxPlayers);
     return GameResultCode::OK;
 }
 
@@ -525,7 +526,7 @@ bool GameLoop::writeSaveLocked() const {
     return saveStore->save(data);
 }
 
-void GameLoop::enablePersistence(SaveStore* store, std::string inviteCode) {
+void GameLoop::enablePersistence(ISaveStore* store, std::string inviteCode) {
     std::lock_guard<std::mutex> lock(loopMtx);
     saveStore = store;
     saveInviteCode = std::move(inviteCode);

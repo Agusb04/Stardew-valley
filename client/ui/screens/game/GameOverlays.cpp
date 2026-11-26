@@ -1,0 +1,413 @@
+#include "GameOverlays.h"
+
+#include <QCheckBox>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPainter>
+#include <QPen>
+#include <QPushButton>
+#include <QSettings>
+#include <QSignalBlocker>
+#include <QSlider>
+#include <QSpinBox>
+#include <QVBoxLayout>
+#include <algorithm>
+#include <cmath>
+#include <utility>
+#include <vector>
+
+#include "common/constants/model/BundleId.h"
+#include "common/constants/model/CheatCode.h"
+#include "common/constants/model/MapZone.h"
+#include "common/snapshots/PositionScale.h"
+
+namespace {
+
+// Ventana independiente: al cerrarse no deja píxeles dibujados en el padre.
+void makePopup(QWidget* widget) {
+    widget->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+    widget->setAttribute(Qt::WA_StyledBackground, true);
+}
+
+QString chatColor(const ChatDTO& chat) {
+    if (chat.isPrivate) {
+        return "#ffd54f";
+    }
+    return "#ffffff";
+}
+
+QString zoneColor(MapZone zone) {
+    switch (zone) {
+        case MapZone::FARM:
+            return "#74a848";
+        case MapZone::CABIN:
+            return "#8b5a2b";
+        case MapZone::DUNGEON_LAND:
+            return "#5a5a6a";
+        case MapZone::COMMUNITY_CENTER_LAND:
+            return "#c9a227";
+        default:
+            return "#9a9a9a";
+    }
+}
+
+}  // namespace
+
+HudWidget::HudWidget(QWidget* parent): QWidget(parent) {
+    // Cuerpo del reloj: 71x59 escalado 4x. La flecha y los iconos se recortan aparte.
+    setFixedSize(284, 236);
+    setAttribute(Qt::WA_TranslucentBackground);
+    setAutoFillBackground(false);
+}
+
+void HudWidget::setTime(uint8_t hour, uint8_t minute) {
+    hour_ = hour;
+    minute_ = minute;
+    update();
+}
+
+void HudWidget::setData(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold, uint16_t energy,
+                        uint16_t maxEnergy, uint16_t hp, uint16_t maxHp, uint8_t selectedSlot) {
+    // Los snapshots llegan ~200 veces por segundo; repintar sin cambio hace que parpadee.
+    if (day_ == day && hour_ == hour && minute_ == minute && gold_ == gold &&
+        selectedSlot_ == selectedSlot) {
+        return;
+    }
+    day_ = day;
+    hour_ = hour;
+    minute_ = minute;
+    gold_ = gold;
+    energy_ = energy;
+    maxEnergy_ = maxEnergy;
+    hp_ = hp;
+    maxHp_ = maxHp;
+    selectedSlot_ = selectedSlot;
+    update();
+}
+
+void HudWidget::paintEvent(QPaintEvent*) {
+    QPainter painter(this);
+    const QPixmap clock("assets/Menu/clock.png");
+    if (clock.isNull()) {
+        return;
+    }
+    constexpr int SCALE = 4;
+
+    // Los dos huecos del centro (cols 29-40 y 53-64, rows 16-23) son transparentes:
+    // los iconos tienen que dibujarse ANTES del cuerpo para verse a través de ellos.
+    const auto drawIconBehind = [&](int srcX, int dstX) {
+        painter.drawPixmap(dstX, 16 * SCALE,
+                           clock.copy(srcX, 0, 12, 8)
+                                   .scaled(12 * SCALE, 8 * SCALE, Qt::IgnoreAspectRatio,
+                                           Qt::FastTransformation));
+    };
+    drawIconBehind(93, 29 * SCALE);
+    drawIconBehind(106, 53 * SCALE);
+
+    // Cuerpo del reloj (cols 0-70, rows 0-58) escalado 4x.
+    painter.drawPixmap(
+            0, 0,
+            clock.copy(0, 0, 71, 59)
+                    .scaled(71 * SCALE, 59 * SCALE, Qt::IgnoreAspectRatio, Qt::FastTransformation));
+
+    // Flecha recortada (cols 72-79): se desplaza verticalmente con el avance del día.
+    const int gameHour = hour_ < 6 ? hour_ + 24 : hour_;
+    const float elapsed = static_cast<float>(gameHour - 6) + minute_ / 60.0F;
+    const float progress = std::clamp(elapsed / 20.0F, 0.0F, 1.0F);
+    const QPixmap needle =
+            clock.copy(72, 0, 8, 12).scaled(32, 48, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+    const int needleY = 8 + static_cast<int>(progress * (236 - 48 - 16));
+    painter.drawPixmap(120, needleY, needle);
+
+    const QFont font("Sans", 15, QFont::Bold);
+    painter.setFont(font);
+    painter.setPen(QColor(70, 35, 10));
+    // Barra superior: fecha.
+    painter.drawText(QRect(56, 16, 224, 40), Qt::AlignCenter,
+                     QString("Día %1 — Primavera").arg(day_));
+    // Barra inferior: hora.
+    painter.drawText(
+            QRect(56, 104, 224, 64), Qt::AlignCenter,
+            QString("%1:%2").arg(hour_, 2, 10, QChar('0')).arg(minute_, 2, 10, QChar('0')));
+
+    // Contador de oro: 8 ranuras, un dígito por ranura (corrido una ranura a la derecha).
+    const QString gold = QString("%1").arg(gold_).rightJustified(8, '0').right(8);
+    const QFont goldFont("Sans", 14, QFont::Bold);
+    painter.setFont(goldFont);
+    for (int i = 0; i < 8; ++i) {
+        painter.drawText(QRect(32 + i * 27 + 4, 184, 24, 44), Qt::AlignCenter, gold.mid(i, 1));
+    }
+}
+
+ChatOverlay::ChatOverlay(QWidget* parent): QWidget(parent) {
+    makePopup(this);
+    setWindowTitle("Chat");
+    setStyleSheet("border-image: url(assets/Menu/chat_box.png) 12 12 26 12 stretch stretch; "
+                  "color: white;");
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(14, 14, 14, 28);
+    history = new QTextEdit(this);
+    history->setStyleSheet("background: rgba(0,0,0,0); color: white; border: none;");
+    history->setReadOnly(true);
+    history->setMaximumHeight(160);
+    input = new QLineEdit(this);
+    input->setStyleSheet("background: rgba(0,0,0,0); color: white; border: none;");
+    input->setPlaceholderText("Escribí un mensaje o /comando ...");
+    layout->addWidget(history);
+    layout->addWidget(input);
+    resize(420, 220);
+    connect(input, &QLineEdit::returnPressed, this, [this]() {
+        const QString text = input->text().trimmed();
+        if (!text.isEmpty()) {
+            emit messageSubmitted(text);
+            input->clear();
+        }
+    });
+}
+
+void ChatOverlay::append(const ChatDTO& chat) {
+    history->append(QString("<span style='color:%1'><b>%2:</b> %3</span>")
+                            .arg(chatColor(chat), QString::fromStdString(chat.senderName),
+                                 QString::fromStdString(chat.text)));
+}
+
+void ChatOverlay::focusInput() { input->setFocus(); }
+
+MenuOverlay::MenuOverlay(QWidget* parent): QWidget(parent) {
+    makePopup(this);
+    setWindowTitle("Menú");
+    setStyleSheet("background: #202028; color: white;");
+    auto* layout = new QFormLayout(this);
+    sound = new QSlider(Qt::Horizontal, this);
+    sound->setRange(0, 100);
+    music = new QSlider(Qt::Horizontal, this);
+    music->setRange(0, 100);
+    layout->addRow("Volumen de sonido", sound);
+    layout->addRow("Volumen de música", music);
+
+    fullscreen = new QCheckBox("Pantalla completa", this);
+    QSettings settings("StardewValley", "TP");
+    fullscreen->setChecked(settings.value("fullscreen", true).toBool());
+    layout->addRow("Pantalla completa", fullscreen);
+
+    maxPlayers = new QSpinBox(this);
+    maxPlayers->setRange(2, 8);
+    maxPlayers->setValue(4);
+    maxPlayers->setPrefix("Jugadores máx.: ");
+    layout->addRow("Nuevo tamaño", maxPlayers);
+
+    convert = new QPushButton("Convertir a multiplayer", this);
+    inviteLabel = new QLabel(this);
+    inviteLabel->setVisible(false);
+    auto* exit = new QPushButton("Salir de la partida", this);
+    layout->addRow(convert);
+    layout->addRow("Código de invitación", inviteLabel);
+    layout->addRow(exit);
+
+    connect(convert, &QPushButton::clicked, this,
+            [this]() { emit convertRequested(static_cast<uint8_t>(maxPlayers->value())); });
+    connect(exit, &QPushButton::clicked, this, &MenuOverlay::exitRequested);
+    connect(fullscreen, &QCheckBox::toggled, this, &MenuOverlay::fullscreenToggled);
+    connect(sound, &QSlider::valueChanged, this,
+            [this]() { emit volumesChanged(sound->value(), music->value()); });
+    connect(music, &QSlider::valueChanged, this,
+            [this]() { emit volumesChanged(sound->value(), music->value()); });
+    resize(340, 220);
+}
+
+void MenuOverlay::setAudioVolumes(int soundVolume, int musicVolume) {
+    const QSignalBlocker soundBlocker(sound);
+    const QSignalBlocker musicBlocker(music);
+    sound->setValue(soundVolume);
+    music->setValue(musicVolume);
+}
+
+void MenuOverlay::setGameInfo(const QString& inviteCode, bool multiplayer, bool owner) {
+    convert->setVisible(owner);
+    maxPlayers->setVisible(owner);
+    convert->setEnabled(!multiplayer);
+    maxPlayers->setEnabled(!multiplayer);
+    inviteLabel->setVisible(multiplayer && !inviteCode.isEmpty());
+    inviteLabel->setText(inviteCode);
+}
+
+MapOverlay::MapOverlay(QWidget* parent): QWidget(parent) {
+    makePopup(this);
+    setWindowTitle("Mapa general");
+    setStyleSheet("background: #101018;");
+    resize(640, 520);
+}
+
+void MapOverlay::setData(std::shared_ptr<const WorldMap> world, const Snapshot& snapshot) {
+    world_ = std::move(world);
+    snapshot_ = snapshot;
+    update();
+}
+
+void MapOverlay::paintEvent(QPaintEvent*) {
+    QPainter painter(this);
+    painter.fillRect(rect(), QColor(16, 16, 24));
+    if (!world_) {
+        painter.drawText(rect(), Qt::AlignCenter, "Mapa no disponible");
+        return;
+    }
+
+    int minX = 0, minY = 0, maxX = 1, maxY = 1;
+    for (const Placement& p: world_->layout) {
+        minX = std::min(minX, static_cast<int>(p.x));
+        minY = std::min(minY, static_cast<int>(p.y));
+        const Zone* zone = world_->findZone(p.zone, 0);
+        if (zone != nullptr) {
+            maxX = std::max(maxX, static_cast<int>(p.x + zone->width));
+            maxY = std::max(maxY, static_cast<int>(p.y + zone->height));
+        }
+    }
+    const float scale = std::min(static_cast<float>(width() - 40) / (maxX - minX),
+                                 static_cast<float>(height() - 40) / (maxY - minY));
+    const auto toX = [&](float x) { return 20 + (x - minX) * scale; };
+    const auto toY = [&](float y) { return 20 + (y - minY) * scale; };
+
+    for (const Placement& p: world_->layout) {
+        const Zone* zone = world_->findZone(p.zone, 0);
+        if (zone == nullptr) {
+            continue;
+        }
+        const QRectF cell(toX(p.x), toY(p.y), zone->width * scale, zone->height * scale);
+        painter.fillRect(cell, QColor(zoneColor(p.zone)));
+        painter.drawRect(cell);
+        painter.drawText(cell, Qt::AlignCenter, QString::fromStdString(zone->name));
+    }
+
+    painter.setBrush(Qt::white);
+    for (const PlayerDTO& player: snapshot_.players) {
+        const Placement* place = world_->findPlacement(static_cast<MapZone>(player.zone));
+        float wx = PositionScale::toCells(player.x);
+        float wy = PositionScale::toCells(player.y);
+        if (place != nullptr) {
+            wx += place->x;
+            wy += place->y;
+        }
+        painter.drawEllipse(QPointF(toX(wx), toY(wy)), 4, 4);
+        painter.drawText(QPointF(toX(wx) + 6, toY(wy)), QString::fromStdString(player.name));
+    }
+}
+
+CommunityOverlay::CommunityOverlay(QWidget* parent): QWidget(parent) {
+    makePopup(this);
+    setWindowTitle("Centro comunitario");
+    setStyleSheet("background: #202028; color: white;");
+    list = new QVBoxLayout(this);
+    resize(360, 340);
+}
+
+void CommunityOverlay::setBundles(const std::vector<BundleProgressDTO>& bundles) {
+    while (list->count() > 0) {
+        QLayoutItem* item = list->takeAt(0);
+        delete item->widget();
+        delete item;
+    }
+    const char* names[] = {"Cultivos", "Metales", "Productos animales", "Pelea", "Dinero"};
+    for (uint8_t i = 0; i < BUNDLE_COUNT; ++i) {
+        QString text = QString::fromStdString(names[i]);
+        if (i < bundles.size()) {
+            text += QString(" — %1/%2%3")
+                            .arg(bundles[i].progress)
+                            .arg(bundles[i].required)
+                            .arg(bundles[i].completed ? " (completo)" : "");
+        }
+        list->addWidget(new QLabel(text, this));
+    }
+    auto* donate = new QPushButton("Donar 1 ítem del slot 1 al set de cultivos", this);
+    auto* money = new QPushButton("Donar 100 monedas", this);
+    list->addWidget(donate);
+    list->addWidget(money);
+    connect(donate, &QPushButton::clicked, this,
+            [this]() { emit donateRequested(static_cast<uint8_t>(BundleId::CROPS), 0, 1); });
+    connect(money, &QPushButton::clicked, this, [this]() { emit moneyRequested(100); });
+}
+
+GiftDialog::GiftDialog(QWidget* parent): QWidget(parent) {
+    makePopup(this);
+    setWindowTitle("Regalo");
+    setStyleSheet("background: #202028; color: white;");
+    auto* layout = new QVBoxLayout(this);
+    description = new QLabel(this);
+    auto* buttons = new QHBoxLayout();
+    auto* accept = new QPushButton("Aceptar", this);
+    auto* reject = new QPushButton("Rechazar", this);
+    buttons->addWidget(accept);
+    buttons->addWidget(reject);
+    layout->addWidget(description);
+    layout->addLayout(buttons);
+    connect(accept, &QPushButton::clicked, this, [this]() { emit answered(currentId, true); });
+    connect(reject, &QPushButton::clicked, this, [this]() { emit answered(currentId, false); });
+    resize(300, 110);
+}
+
+void GiftDialog::setOffer(const GiftOfferDTO& offer) {
+    currentId = offer.giftId;
+    description->setText(QString("%1 te quiere regalar %2 x%3")
+                                 .arg(QString::fromStdString(offer.senderName))
+                                 .arg(offer.itemId)
+                                 .arg(offer.quantity));
+}
+
+EndDayOverlay::EndDayOverlay(QWidget* parent): QWidget(parent) {
+    makePopup(this);
+    setWindowTitle("Fin del día");
+    setStyleSheet("background: #202028; color: white;");
+    auto* layout = new QVBoxLayout(this);
+    message = new QLabel(this);
+    accept = new QPushButton("OK", this);
+    layout->addWidget(message);
+    layout->addWidget(accept);
+    connect(accept, &QPushButton::clicked, this, &EndDayOverlay::accepted);
+    resize(320, 120);
+}
+
+void EndDayOverlay::showDayEnd(uint16_t day) {
+    message->setText(QString("El día terminó. ¿Continuar al Día %1?").arg(day));
+    accept->setText("OK");
+    show();
+}
+
+void EndDayOverlay::showVictory() {
+    message->setText("¡Completaste el Centro Comunitario! ¡Ganaste!");
+    accept->setText("Cerrar");
+    show();
+}
+
+CheatPanel::CheatPanel(QWidget* parent): QWidget(parent) {
+    makePopup(this);
+    setWindowTitle("Cheats");
+    setStyleSheet("background: #202028; color: white;");
+    auto* grid = new QGridLayout(this);
+    struct Entry {
+        const char* label;
+        CheatCode code;
+        uint8_t bundle;
+        int32_t amount;
+    };
+    const Entry entries[] = {
+            {"Vida +100", CheatCode::SET_HEALTH, 0, 100},
+            {"Energía +100", CheatCode::SET_ENERGY, 0, 100},
+            {"+1000 oro", CheatCode::ADD_GOLD, 0, 1000},
+            {"Bundle cultivos", CheatCode::COMPLETE_BUNDLE, 0, 0},
+            {"Todos los bundles", CheatCode::COMPLETE_ALL_BUNDLES, 0, 0},
+            {"Saltar nivel", CheatCode::NEXT_DUNGEON_LEVEL, 0, 0},
+            {"Cuidar cultivos", CheatCode::CARE_ALL_CROPS, 0, 0},
+            {"Cuidar animales", CheatCode::CARE_ALL_ANIMALS, 0, 0},
+    };
+    int row = 0;
+    for (const Entry& entry: entries) {
+        auto* button = new QPushButton(entry.label, this);
+        grid->addWidget(button, row / 2, row % 2);
+        connect(button, &QPushButton::clicked, this, [this, entry]() {
+            emit cheatRequested(static_cast<uint8_t>(entry.code), entry.bundle, entry.amount);
+        });
+        ++row;
+    }
+    resize(320, 240);
+}

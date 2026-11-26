@@ -4,9 +4,9 @@
 #include <optional>
 
 #include "common/config/game_config.h"
-#include "server/constants/model/CropState.h"
+#include "common/constants/model/CropState.h"
 #include "server/constants/model/cropTypes.h"
-#include "server/persistence/SaveData.h"
+#include "server/contracts/persistence/SaveData.h"
 
 class Crop {
 private:

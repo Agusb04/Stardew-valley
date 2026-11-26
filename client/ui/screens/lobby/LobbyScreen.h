@@ -7,8 +7,7 @@
 #include "common/constants/lobby/GameInfo.h"
 #include "ui/screens/BaseScreen.h"
 
-class QListWidget;
-class QPushButton;
+class AudioManager;
 class SpriteLineEdit;
 class SpriteButton;
 
@@ -16,7 +15,7 @@ class LobbyScreen: public BaseScreen {
     Q_OBJECT
 
 public:
-    explicit LobbyScreen(QWidget* parent = nullptr);
+    explicit LobbyScreen(AudioManager& audioManager, QWidget* parent = nullptr);
     ~LobbyScreen() override = default;
 
     void onEnter() override;
@@ -35,8 +34,6 @@ private:
     SpriteLineEdit* nameInput;
     SpriteLineEdit* codeInput;
     SpriteButton* joinButton;
-    QPushButton* refreshButton;
-    QListWidget* gamesList;
 };
 
 #endif  // LOBBY_SCREEN_H

@@ -143,6 +143,7 @@ public:
     bool isDayEnding() const { return state == GameState::DAY_ENDING; }
     GameMode getMode() const { return mode; }
     void setMode(GameMode newMode) { mode = newMode; }
+    void setMaxPlayers(uint8_t maxPlayers) { gameInfo.maxPlayers = maxPlayers; }
     void activate() { state = GameState::ACTIVE; }
     void pause() { state = GameState::PAUSED; }
     void finish() { state = GameState::FINISHED; }
@@ -178,10 +179,7 @@ public:
         return worldObjects.getDecorations();
     }
     bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
-                           uint8_t chestSlot, uint8_t quantity, bool deposit) {
-        return worldObjects.interactWithChest(playerId, chestId, playerSlot, chestSlot, quantity,
-                                              deposit);
-    }
+                           uint8_t chestSlot, uint8_t quantity, bool deposit);
     bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
         return worldObjects.placeDecoration(playerId, slot, position);
     }
@@ -199,7 +197,9 @@ public:
     bool movePlayer(uint16_t id, float dx, float dy, float deltaTime);
     // Movimiento pedido por un cliente: avanza un paso fijo, pero solo si el jugador acumuló
     // tiempo de movimiento suficiente. Limita la velocidad sin importar cuántos comandos lleguen.
-    bool movePlayerByCommand(uint16_t id, float dx, float dy);
+    bool movePlayerByCommand(uint16_t id, float dx, float dy, bool running = false);
+    // Cambia la dirección de mirada sin desplazar al jugador (comando FACE_DIRECTION).
+    bool faceDirection(uint16_t id, Direction direction);
     bool changePlayerZone(uint16_t id, const MapPosition& destination);
 
     // Planta en el tile inmediatamente delante del jugador, según su orientación,

@@ -28,19 +28,23 @@ target_sources(taller_common
     constants/model/CheatCode.h
     constants/model/CharacterAppearance.h
     constants/model/CropSpecies.h
+    constants/model/CropState.h
     constants/model/Direction.h
     constants/model/DungeonLimits.h
     constants/model/EnemyType.h
     constants/model/EntityType.h
+    constants/model/ItemId.h
     constants/model/ItemType.h
     constants/model/MapZone.h
     constants/model/MineralType.h
     constants/model/NotificationType.h
     constants/model/PlayerState.h
     constants/model/PointOfInterest.h
+    constants/model/TileMap.h
     constants/model/Position.h
     constants/model/QualityLevel.h
     constants/model/Tools.h
+    constants/model/ChatMode.h
     GameOperation.h
     messages/ChatDTO.h
     messages/GiftDTO.h
@@ -57,6 +61,7 @@ target_sources(taller_common
     snapshots/GroundItemDTO.h
     snapshots/ItemDTO.h
     snapshots/PlayerDTO.h
+    snapshots/PositionScale.h
     snapshots/Snapshot.h
     thread.h
     map/MapData.h

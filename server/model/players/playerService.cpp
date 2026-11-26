@@ -78,6 +78,7 @@ bool PlayerService::restorePlayer(uint16_t id, const PlayerSave& save) {
 void PlayerService::removePlayer(uint16_t id) {
     players.erase(id);
     moveBudgetSeconds.erase(id);
+    portalCooldownSeconds.erase(id);
     connectedPlayers.erase(id);
     gameMap.removePlayer(id);
 }
@@ -110,6 +111,7 @@ bool PlayerService::reconnectPlayer(uint16_t oldId, uint16_t newId) {
     connectedPlayers.erase(oldId);
     connectedPlayers.insert(newId);
     moveBudgetSeconds.erase(oldId);
+    portalCooldownSeconds.erase(oldId);
 
     gameMap.removePlayer(oldId);
     gameMap.updatePlayerPosition(newId, position);
@@ -147,7 +149,7 @@ bool PlayerService::isPlayerConnected(uint16_t id) const {
 }
 
 PlayerService::MoveResult PlayerService::movePlayer(uint16_t id, float dx, float dy,
-                                                    float deltaTime) {
+                                                    float deltaTime, bool running) {
     Player* player = getPlayer(id);
     if (player == nullptr || player->getIsUnconscious()) {
         return {};
@@ -156,7 +158,8 @@ PlayerService::MoveResult PlayerService::movePlayer(uint16_t id, float dx, float
     faceMovement(*player, dx, dy);
 
     const MapPosition current = player->getMapPosition();
-    const float speed = player->getMovementSpeed() * player->getSpeedMultiplier();
+    const float runFactor = running ? config.player.run_speed_multiplier : 1.0F;
+    const float speed = player->getMovementSpeed() * player->getSpeedMultiplier() * runFactor;
     const Position next{current.position.x + dx * speed * deltaTime,
                         current.position.y + dy * speed * deltaTime};
 
@@ -174,7 +177,13 @@ PlayerService::MoveResult PlayerService::movePlayer(uint16_t id, float dx, float
     return {true, std::nullopt};
 }
 
-PlayerService::MoveResult PlayerService::movePlayerByCommand(uint16_t id, float dx, float dy) {
+PlayerService::MoveResult PlayerService::movePlayerByCommand(uint16_t id, float dx, float dy,
+                                                             bool running) {
+    const auto cooldown = portalCooldownSeconds.find(id);
+    if (cooldown != portalCooldownSeconds.end() && cooldown->second > 0.0F) {
+        return {};
+    }
+
     // Un jugador que todavía no tiene crédito arranca con el tope, así su primer paso no se pierde.
     float& budget =
             moveBudgetSeconds.try_emplace(id, MovementLimits::BUDGET_CAP_SECONDS).first->second;
@@ -182,13 +191,27 @@ PlayerService::MoveResult PlayerService::movePlayerByCommand(uint16_t id, float 
         return {};
     }
     budget -= MovementLimits::COMMAND_STEP_SECONDS;
-    return movePlayer(id, dx, dy, MovementLimits::COMMAND_STEP_SECONDS);
+    return movePlayer(id, dx, dy, MovementLimits::COMMAND_STEP_SECONDS, running);
 }
 
 void PlayerService::advanceMoveBudgets(float deltaTime) {
     for (auto& entry: moveBudgetSeconds) {
         entry.second = std::min(MovementLimits::BUDGET_CAP_SECONDS, entry.second + deltaTime);
     }
+    for (auto& entry: portalCooldownSeconds) {
+        entry.second = std::max(0.0F, entry.second - deltaTime);
+    }
+}
+
+void PlayerService::advanceActions(float deltaTime) {
+    for (auto& [id, player]: players) {
+        static_cast<void>(id);
+        player.advanceAction(deltaTime);
+    }
+}
+
+void PlayerService::setPortalCooldown(uint16_t id) {
+    portalCooldownSeconds[id] = MovementLimits::PORTAL_COOLDOWN_SECONDS;
 }
 
 bool PlayerService::selectSlot(uint16_t id, uint8_t slot) {

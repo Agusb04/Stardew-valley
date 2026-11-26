@@ -5,7 +5,7 @@
 #include "common/config/game_config.h"
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/Position.h"
-#include "server/persistence/SaveData.h"
+#include "server/contracts/persistence/SaveData.h"
 
 class FarmAnimal {
 private:

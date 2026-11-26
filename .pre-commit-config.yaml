@@ -42,7 +42,7 @@ repos:
       # 3) Estilo. Tambien solo sobre los archivos del commit.
       - id: cpplint
         name: cpplint
-        entry: cpplint --filter=-legal/copyright,-whitespace/line_length
+        entry: cpplint --filter=-legal/copyright,-whitespace/line_length,-build/include_order
         language: python
         additional_dependencies: [cpplint]
         types_or: [c, c++]

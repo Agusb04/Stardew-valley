@@ -11,7 +11,7 @@ AcceptorThread::AcceptorThread(const std::string& service,
         create_client_connection(std::move(create_client_connection)) {}
 
 AcceptorThread::~AcceptorThread() {
-    stop();
+    AcceptorThread::stop();
     join();
 }
 

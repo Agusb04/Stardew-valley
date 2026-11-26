@@ -9,8 +9,8 @@
 #include "common/map/MapData.h"
 
 // El catálogo de zonas del mundo: un solo lugar con todo lo que se sabe de cada una (cómo se llama
-// en el archivo, cómo se muestra, de qué tipo es y qué tamaño tiene al crear un mundo nuevo). Así el
-// serializador, el validador y el editor no repiten cada uno su propia lista de zonas.
+// en el archivo, cómo se muestra, de qué tipo es y qué tamaño tiene al crear un mundo nuevo). Así
+// el serializador, el validador y el editor no repiten cada uno su propia lista de zonas.
 
 // Exterior: se camina y se coloca en el mapa mundi. Interior: se entra por una puerta.
 enum class ZoneKind : uint8_t { OUTDOOR, INTERIOR };
@@ -21,7 +21,7 @@ struct ZoneInfo {
     const char* enumName;  // nombre del valor de MapZone, por ejemplo "PIERRE_LAND"
     const char* label;     // cómo se nombra en los mensajes, en minúsculas y sin artículo
     ZoneKind kind;
-    int32_t defaultWidth;   // tamaño al crear un mundo nuevo, en celdas
+    int32_t defaultWidth;  // tamaño al crear un mundo nuevo, en celdas
     int32_t defaultHeight;
     std::optional<NpcType> shopOwner;  // solo en los 4 interiores de comerciante
     // En una zona exterior con edificio: la zona interior a la que se entra. Vacío en DUNGEON_LAND,

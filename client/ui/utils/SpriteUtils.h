@@ -35,14 +35,20 @@ inline QPixmap loadTransparentPixmap(const QString& path, QColor keyColor = Qt::
     return QPixmap::fromImage(image);
 }
 
-// Recorte de grilla 3x4 (Botones de Lobby / MainMenu)
-inline ButtonStateRects getGrid3x4Rects(const QPixmap& sheet, int rowIndex) {
-    int colW = sheet.width() / 3;
-    int rowH = sheet.height() / 4;
-    int y = rowIndex * rowH;
+// Recorte de grilla 3x5 del sprite de Lobby (con "Retomar una partida").
+// El sprite tiene márgenes y espacios entre filas, así que se usan los rectángulos reales
+// en vez de dividir la altura en 5 partes iguales.
+inline ButtonStateRects getGrid3x5Rects(const QPixmap&, int rowIndex) {
+    constexpr int COL_X[] = {24, 526, 1027};
+    constexpr int COL_W[] = {489, 489, 488};
+    constexpr int ROW_Y[] = {78, 243, 407, 573, 758};
+    constexpr int ROW_H[] = {147, 149, 149, 157, 167};
+    const int i = rowIndex >= 0 && rowIndex < 5 ? rowIndex : 0;
 
-    return {QRect(0, y, colW, rowH), QRect(colW, y, colW, rowH), QRect(colW * 2, y, colW, rowH),
-            QRect(0, y, colW, rowH)};
+    return {QRect(COL_X[0], ROW_Y[i], COL_W[0], ROW_H[i]),
+            QRect(COL_X[1], ROW_Y[i], COL_W[1], ROW_H[i]),
+            QRect(COL_X[2], ROW_Y[i], COL_W[2], ROW_H[i]),
+            QRect(COL_X[0], ROW_Y[i], COL_W[0], ROW_H[i])};
 }
 
 // Recorte de grilla 2x2 (Settings icon)

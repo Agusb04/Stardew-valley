@@ -4,9 +4,11 @@
 #include <QDir>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QVBoxLayout>
 #include <vector>
 
+#include "client/audio/AudioManager.h"
 #include "client/ui/screens/buttons/SpriteButton.h"
 #include "client/ui/screens/joinGame/ValueSelectorWidget.h"
 #include "client/ui/utils/SpriteLineEdit.h"
@@ -29,7 +31,8 @@ const std::vector<int> CharacterCreationScreen::VALID_HAIR_STYLES = {
         44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,  62,  64, 65, 66,
         67, 68, 69, 70, 71, 80, 81, 82, 83, 84, 85, 86, 87, 96, 97, 98, 99, 101, 102, 103};
 
-CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(parent) {
+CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWidget* parent):
+        BaseScreen(parent, &audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     // 1. Campo de texto para el Nombre
@@ -40,6 +43,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
 
     // 2. Selectores de apariencia modulares
     hairSelector = new ValueSelectorWidget("Peinado:", VALID_HAIR_STYLES, 0, this);
+    hairColorSelector = new ValueSelectorWidget("Color de pelo:", 8, 0, this);
     shirtSelector = new ValueSelectorWidget("Camisa:", TOTAL_SHIRTS, config.shirtIndex, this);
     pantsSelector = new ValueSelectorWidget("Pantalón:", PANTS_STYLES, config.pantsIndex, this);
     hatSelector = new ValueSelectorWidget("Sombrero:", TOTAL_HATS, config.hatIndex, this);
@@ -47,22 +51,31 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
             new ValueSelectorWidget("Accesorio:", TOTAL_ACCESSORIES, config.accessoryIndex, this);
 
     connect(hairSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.hairIndex = val;
         updatePreview();
     });
+    connect(hairColorSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        config.hairColorIndex = val;
+        updatePreview();
+    });
     connect(shirtSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.shirtIndex = val;
         updatePreview();
     });
     connect(pantsSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.pantsIndex = val;
         updatePreview();
     });
     connect(hatSelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.hatIndex = val;
         updatePreview();
     });
     connect(accessorySelector, &ValueSelectorWidget::valueChanged, this, [this](int val) {
+        playUiClick();
         config.accessoryIndex = val;
         updatePreview();
     });
@@ -76,6 +89,8 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     multiplayerCheck = new QCheckBox("Partida multijugador", this);
     multiplayerCheck->setChecked(false);
     maxPlayersInput->setEnabled(false);  // deshabilitado si no es multiplayer
+    connect(maxPlayersInput, QOverload<int>::of(&QSpinBox::valueChanged), this,
+            [this](int) { playUiClick(); });
 
     connect(multiplayerCheck, &QCheckBox::toggled, this, [this](bool checked) {
         maxPlayersInput->setEnabled(checked);
@@ -89,6 +104,14 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     mapSelector = new QComboBox(this);
     mapSelector->addItems(availableMaps());
 
+    connect(multiplayerCheck, &QCheckBox::toggled, this, [this](bool checked) {
+        maxPlayersInput->setEnabled(checked);
+        if (!checked) {
+            maxPlayersInput->setValue(1);  // single player = 1 jugador
+        } else {
+            maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
+        }
+    });
     // 3. Cuadro de Previsualización (con tamaño dinámico)
     previewLabel = new QLabel(this);
     previewLabel->setMinimumSize(200, 200);
@@ -101,6 +124,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
     formLayout->setSpacing(12);
     formLayout->addWidget(nameInput, 0, Qt::AlignCenter);
     formLayout->addWidget(hairSelector, 0, Qt::AlignCenter);
+    formLayout->addWidget(hairColorSelector, 0, Qt::AlignCenter);
     formLayout->addWidget(shirtSelector, 0, Qt::AlignCenter);
     formLayout->addWidget(pantsSelector, 0, Qt::AlignCenter);
     formLayout->addWidget(hatSelector, 0, Qt::AlignCenter);
@@ -111,7 +135,7 @@ CharacterCreationScreen::CharacterCreationScreen(QWidget* parent): BaseScreen(pa
 
     // 5. Botón de Confirmación
     QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
-    SpriteUtils::ButtonStateRects confirmRects = SpriteUtils::getGrid3x4Rects(buttonsSheet, 0);
+    SpriteUtils::ButtonStateRects confirmRects = SpriteUtils::getGrid3x5Rects(buttonsSheet, 0);
 
     confirmButton =
             new SpriteButton(UIPaths::LOBBY_BUTTONS, confirmRects.normal, confirmRects.hover,
@@ -168,6 +192,7 @@ void CharacterCreationScreen::onEnter() {
     config = CharacterConfig{};
     nameInput->setErrorState(false);
     hairSelector->setValue(0);
+    hairColorSelector->setValue(0);
     shirtSelector->setValue(0);
     pantsSelector->setValue(0);
     hatSelector->setValue(0);
@@ -223,6 +248,7 @@ void CharacterCreationScreen::updatePreview() {
 QPixmap CharacterCreationScreen::generateCompositeSprite() { return renderer.compose(config); }
 
 void CharacterCreationScreen::confirm() {
+    playUiClick();
     config.name = nameInput->text().trimmed();
 
     if (config.name.isEmpty()) {
@@ -231,6 +257,13 @@ void CharacterCreationScreen::confirm() {
     }
 
     nameInput->setErrorState(false);
+
+    if (config.shirtIndex <= 0 || config.pantsIndex <= 0) {
+        QMessageBox::warning(this, QStringLiteral("Stardew Valley"),
+                             QStringLiteral("Elegí camisa y pantalón antes de continuar."));
+        return;
+    }
+
     emit characterCreated(config, maxPlayersInput->value(), multiplayerCheck->isChecked(),
                           mapSelector->currentText());
 }

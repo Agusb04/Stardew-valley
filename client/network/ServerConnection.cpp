@@ -16,8 +16,11 @@ ServerConnection::ServerConnection(const std::string& host, const std::string& s
 }
 
 void ServerConnection::listGames() { client.listGames(); }
+void ServerConnection::listSavedGames() { client.listSavedGames(); }
 
-void ServerConnection::convertToMultiplayer() { client.convertToMultiplayer(); }
+void ServerConnection::convertToMultiplayer(uint8_t maxPlayers) {
+    client.convertToMultiplayer(maxPlayers);
+}
 
 void ServerConnection::quitGame() { client.quitGame(); }
 
@@ -66,7 +69,19 @@ void ServerConnection::dispatch(const ServerMessage& message) {
             message);
 }
 
-void ServerConnection::move(uint8_t direction) { client.move(direction); }
+void ServerConnection::move(uint8_t direction, bool running) { client.move(direction, running); }
+void ServerConnection::face(uint8_t direction) { client.face(direction); }
+void ServerConnection::dropItem(uint8_t slot, uint8_t quantity) { client.dropItem(slot, quantity); }
+void ServerConnection::placeDecoration(uint8_t slot, uint32_t x, uint32_t y) {
+    client.placeDecoration(slot, x, y);
+}
+void ServerConnection::interactChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
+                                     uint8_t quantity, uint8_t action) {
+    client.interactChest(chestId, playerSlot, chestSlot, quantity, action);
+}
+void ServerConnection::cheat(uint8_t code, uint8_t bundle, int32_t amount) {
+    client.cheat(code, bundle, amount);
+}
 void ServerConnection::selectSlot(uint8_t slot) { client.selectSlot(slot); }
 void ServerConnection::interactNpc(uint8_t poi) { client.interactNpc(poi); }
 void ServerConnection::useTool(uint8_t toolId) { client.useTool(toolId); }

@@ -1,56 +1,90 @@
 #include "SettingsScreen.h"
 
-#include <QHBoxLayout>
+#include <QCheckBox>
 #include <QLabel>
+#include <QSettings>
 #include <QSlider>
 #include <QVBoxLayout>
+#include <cstdint>
 
+#include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
 
-SettingsScreen::SettingsScreen(QWidget* parent): BaseScreen(parent) {
+namespace {
+QLabel* createVolumeLabel(const QString& text, QWidget* parent) {
+    auto* label = new QLabel(text, parent);
+    label->setAlignment(Qt::AlignCenter);
+    label->setStyleSheet("color: white; font-size: 22px; font-weight: bold;");
+    return label;
+}
+
+QSlider* createVolumeSlider(int value, QWidget* parent) {
+    auto* slider = new QSlider(Qt::Horizontal, parent);
+    slider->setRange(0, 100);
+    slider->setValue(value);
+    slider->setFixedWidth(420);
+    return slider;
+}
+}  // namespace
+
+SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
+        BaseScreen(parent, &audioManager), audioManager(audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
-    soundLabel = new QLabel("Volumen de sonido:", this);
-    soundSlider = new QSlider(Qt::Horizontal, this);
-    soundSlider->setRange(0, 100);
-    soundSlider->setValue(80);
-    connect(soundSlider, &QSlider::valueChanged, this, &SettingsScreen::onVolumeChanged);
+    auto* mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(40, 40, 40, 40);
+    mainLayout->addStretch();
 
-    musicLabel = new QLabel("Volumen de música:", this);
-    musicSlider = new QSlider(Qt::Horizontal, this);
-    musicSlider->setRange(0, 100);
-    musicSlider->setValue(80);
-    connect(musicSlider, &QSlider::valueChanged, this, &SettingsScreen::onMusicChanged);
+    auto* controlsLayout = new QVBoxLayout();
+    controlsLayout->setAlignment(Qt::AlignCenter);
+    controlsLayout->setSpacing(18);
+
+    auto* musicValue =
+            createVolumeLabel(QString::number(audioManager.getMusicVolume()) + "%", this);
+    auto* musicSlider = createVolumeSlider(audioManager.getMusicVolume(), this);
+    musicSlider->setObjectName("musicVolumeSlider");
+
+    auto* soundValue =
+            createVolumeLabel(QString::number(audioManager.getSoundVolume()) + "%", this);
+    auto* soundSlider = createVolumeSlider(audioManager.getSoundVolume(), this);
+    soundSlider->setObjectName("soundVolumeSlider");
+
+    controlsLayout->addWidget(createVolumeLabel("Volumen de música", this), 0, Qt::AlignCenter);
+    controlsLayout->addWidget(musicSlider, 0, Qt::AlignCenter);
+    controlsLayout->addWidget(musicValue, 0, Qt::AlignCenter);
+    controlsLayout->addSpacing(18);
+    controlsLayout->addWidget(createVolumeLabel("Volumen de efectos", this), 0, Qt::AlignCenter);
+    controlsLayout->addWidget(soundSlider, 0, Qt::AlignCenter);
+    controlsLayout->addWidget(soundValue, 0, Qt::AlignCenter);
+
+    connect(musicSlider, &QSlider::valueChanged, this, [&audioManager, musicValue](int value) {
+        audioManager.setMusicVolume(static_cast<std::uint8_t>(value));
+        QSettings settings("StardewValley", "TP");
+        settings.setValue("music_volume", value);
+        musicValue->setText(QString::number(value) + "%");
+    });
+    connect(soundSlider, &QSlider::valueChanged, this, [&audioManager, soundValue](int value) {
+        audioManager.setSoundVolume(static_cast<std::uint8_t>(value));
+        QSettings settings("StardewValley", "TP");
+        settings.setValue("sound_volume", value);
+        soundValue->setText(QString::number(value) + "%");
+    });
 
     fullscreenCheck = new QCheckBox("Pantalla completa", this);
     QSettings settings("StardewValley", "TP");
     fullscreenCheck->setChecked(settings.value("fullscreen", true).toBool());
     connect(fullscreenCheck, &QCheckBox::toggled, this, &SettingsScreen::onFullscreenToggled);
+    controlsLayout->addSpacing(18);
+    controlsLayout->addWidget(fullscreenCheck, 0, Qt::AlignCenter);
 
-    auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(60, 60, 60, 60);
-    layout->setSpacing(20);
-    layout->addWidget(soundLabel);
-    layout->addWidget(soundSlider);
-    layout->addWidget(musicLabel);
-    layout->addWidget(musicSlider);
-    layout->addWidget(fullscreenCheck);
-    layout->addStretch();
-
-    addBackButtonToLayout(layout, ScreenType::MainMenu);
+    mainLayout->addLayout(controlsLayout);
+    mainLayout->addStretch();
+    addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
 }
 
 void SettingsScreen::onEnter() {
-    // Cargar valores guardados (QSettings o config)
-}
-
-void SettingsScreen::onVolumeChanged(int value) {
-    soundLabel->setText(QString("Volumen de sonido: %1%").arg(value));
-    // Aquí iría el control real de volumen (SDL_mixer o Qt multimedia)
-}
-
-void SettingsScreen::onMusicChanged(int value) {
-    musicLabel->setText(QString("Volumen de música: %1%").arg(value));
+    findChild<QSlider*>("musicVolumeSlider")->setValue(audioManager.getMusicVolume());
+    findChild<QSlider*>("soundVolumeSlider")->setValue(audioManager.getSoundVolume());
 }
 
 void SettingsScreen::onFullscreenToggled(bool checked) {

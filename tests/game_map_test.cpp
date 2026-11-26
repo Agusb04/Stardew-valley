@@ -1,12 +1,16 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <string>
 
+#include "common/constants/model/EntityType.h"
 #include "common/map/MapData.h"
 #include "common/map/WorldLayout.h"
 #include "server/gameMode.h"
+#include "server/model/entities/enemy.h"
+#include "server/model/entities/skull.h"
 #include "server/model/gameWorld.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/map/worldMapCatalog.h"
@@ -228,6 +232,270 @@ TEST(GameWorldMapTest, DungeonRocksAndEnemiesAppearOnWalkableCells) {
             EXPECT_TRUE(map.isPositionWalkable(
                     at(MapZone::DUNGEON, enemy->getPosition().x, enemy->getPosition().y, level)))
                     << "enemigo fuera de lugar en el nivel " << static_cast<int>(level);
+        }
+    }
+}
+
+
+TEST(GameWorldMapTest, IdleEnemyPatrolsHorizontallyAndTurnsAtLimits) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+
+    // Fila libre del nivel 1, lejos del jugador que sigue en la cabaña.
+    DungeonLevel& dungeon = world.getDungeon().getLevel(1);
+    dungeon.clearEnemies();
+    dungeon.clearRocks();
+    dungeon.clearTraps();
+    const Position start{4.5F, 3.5F};
+    Enemy* enemy = dungeon.addEnemy(std::make_unique<Enemy>(
+            1, EnemyType::SKELETON, start, testConfig().enemies.at(EnemyType::SKELETON)));
+    bool movedLeft = false;
+    bool movedRight = false;
+    Position previous = start;
+    for (int i = 0; i < 100; ++i) {
+        world.updateTick(0.05F);
+        const Position current = enemy->getPosition();
+        movedLeft |= current.x < previous.x;
+        movedRight |= current.x > previous.x;
+        EXPECT_FLOAT_EQ(current.y, start.y);
+        EXPECT_GE(current.x, start.x - 2.0F);
+        EXPECT_LE(current.x, start.x + 2.0F);
+        EXPECT_TRUE(world.getGameMap().isPositionWalkable(
+                at(MapZone::DUNGEON, current.x, current.y, 1)));
+        previous = current;
+    }
+    EXPECT_TRUE(movedLeft);
+    EXPECT_TRUE(movedRight);
+}
+
+TEST(GameWorldMapTest, EnemyPatrolReversesAtWallAndStillChasesNearbyPlayer) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+
+    DungeonLevel& dungeon = world.getDungeon().getLevel(1);
+    dungeon.clearEnemies();
+    dungeon.clearRocks();
+    dungeon.clearTraps();
+    // En la fila 1, la celda x=8 es una pared.
+    const Position start{7.5F, 1.5F};
+    Enemy* enemy = dungeon.addEnemy(std::make_unique<Enemy>(
+            1, EnemyType::SKELETON, start, testConfig().enemies.at(EnemyType::SKELETON)));
+    bool reversed = false;
+    for (int i = 0; i < 20; ++i) {
+        world.updateTick(0.05F);
+        const Position current = enemy->getPosition();
+        reversed |= current.x < start.x;
+        EXPECT_LT(current.x, 8.0F);
+        EXPECT_FLOAT_EQ(current.y, start.y);
+        EXPECT_TRUE(world.getGameMap().isPositionWalkable(
+                at(MapZone::DUNGEON, current.x, current.y, 1)));
+    }
+    EXPECT_TRUE(reversed);
+
+    // Se conserva el comportamiento de combate al acercarse un jugador.
+    enemy->setPosition(start);
+    enemy->resetPatrolOrigin();
+    world.getPlayer(1)->setMapPosition(at(MapZone::DUNGEON, 4.5F, 1.5F, 1));
+    world.updateTick(0.05F);
+    EXPECT_LT(enemy->getPosition().x, start.x);
+}
+
+
+TEST(GameWorldMapTest, SkullFiresVisibleProjectileThatOnlyDamagesOnImpact) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+    DungeonLevel& level = world.getDungeon().getLevel(1);
+    level.clearEnemies();
+    level.clearRocks();
+    level.clearTraps();
+    const auto& stats = testConfig().enemies.at(EnemyType::SKULL_BLUE_FLAME);
+    level.addEnemy(
+            std::make_unique<Skull>(100, EnemyType::SKULL_BLUE_FLAME, Position{3.5F, 3.5F}, stats));
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    player->setMapPosition(at(MapZone::DUNGEON, 6.5F, 3.5F, 1));
+    const float health = player->getHealth();
+    world.updateTick(0.05F);
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
+    ASSERT_EQ(level.getProjectiles().size(), 1U);
+    const Snapshot snapshot = world.makeSnapshot();
+    const bool visible =
+            std::any_of(snapshot.entities.begin(), snapshot.entities.end(), [](const auto& entity) {
+                return entity.entityType == static_cast<uint8_t>(EntityType::PROJECTILE) &&
+                       entity.dungeonLevel == 1;
+            });
+    EXPECT_TRUE(visible);
+    for (int i = 0; i < 14; ++i) {
+        world.updateTick(0.05F);
+    }
+    EXPECT_FLOAT_EQ(player->getHealth(), health - stats.damage);
+    EXPECT_TRUE(level.getProjectiles().empty());
+}
+
+TEST(GameWorldMapTest, SkullProjectileDoesNotCrossLevels) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+    DungeonLevel& level = world.getDungeon().getLevel(1);
+    level.clearEnemies();
+    level.clearRocks();
+    level.clearTraps();
+    const auto& stats = testConfig().enemies.at(EnemyType::SKULL_GREEN_FLAME);
+    Enemy* skull = level.addEnemy(std::make_unique<Skull>(100, EnemyType::SKULL_GREEN_FLAME,
+                                                          Position{3.5F, 3.5F}, stats));
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    const float health = player->getHealth();
+    ASSERT_TRUE(level.launchSkullProjectile(*skull, {6.5F, 3.5F}, 6.0F));
+    // El jugador está en otro nivel, aunque coincida su posición local con el disparo.
+    world.getDungeon().getLevel(2).clearEnemies();
+    world.getDungeon().getLevel(2).clearTraps();
+    player->setMapPosition(at(MapZone::DUNGEON, 6.5F, 3.5F, 2));
+    for (int i = 0; i < 25; ++i) {
+        world.updateTick(0.05F);
+    }
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
+    EXPECT_TRUE(level.getProjectiles().empty());
+}
+
+TEST(GameWorldMapTest, SkullProjectileCanBeDodgedAndStopsAtWall) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+    DungeonLevel& level = world.getDungeon().getLevel(1);
+    level.clearEnemies();
+    level.clearRocks();
+    level.clearTraps();
+    const auto& stats = testConfig().enemies.at(EnemyType::SKULL_GREEN_FLAME);
+    // Una calavera fuera del listado permite probar un solo disparo, sin nuevos ataques.
+    const Skull skull(100, EnemyType::SKULL_GREEN_FLAME, {3.5F, 3.5F}, stats);
+    Player* player = world.getPlayer(1);
+    ASSERT_NE(player, nullptr);
+    const float health = player->getHealth();
+    ASSERT_TRUE(level.launchSkullProjectile(skull, {6.5F, 3.5F}, 6.0F));
+    player->setMapPosition(at(MapZone::DUNGEON, 6.5F, 4.5F, 1));
+    for (int i = 0; i < 25; ++i) {
+        world.updateTick(0.05F);
+    }
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
+    EXPECT_TRUE(level.getProjectiles().empty());
+
+    // La pared de la fila 1 en x=8 bloquea el disparo hacia un jugador en x=9.
+    const Skull behindWall(101, EnemyType::SKULL_GREEN_FLAME, {7.5F, 1.5F}, stats);
+    ASSERT_TRUE(level.launchSkullProjectile(behindWall, {9.5F, 1.5F}, 6.0F));
+    player->setMapPosition(at(MapZone::DUNGEON, 9.5F, 1.5F, 1));
+    world.updateTick(0.2F);
+    EXPECT_TRUE(level.getProjectiles().empty());
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
+}
+
+TEST(GameWorldMapTest, DungeonTreasureCanOnlyBeClaimedOnceAndNearby) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    ASSERT_TRUE(world.addPlayer(2, "beto"));
+    world.activate();
+    const auto& treasures = world.getDungeon().getLevel(1).getTreasures();
+    ASSERT_FALSE(treasures.empty());
+    const auto chest = treasures.front();
+    ASSERT_GT(chest.gold, 0U);
+    Player* first = world.getPlayer(1);
+    Player* second = world.getPlayer(2);
+    const uint32_t gold = first->getGoldenCoins();
+    const uint32_t secondGold = second->getGoldenCoins();
+    first->setMapPosition(at(MapZone::DUNGEON, chest.position.x + 10.0F, chest.position.y, 1));
+    EXPECT_FALSE(world.interactWithChest(1, chest.id, 0, 0, 1, false));
+    first->setMapPosition(at(MapZone::DUNGEON, chest.position.x, chest.position.y, 1));
+    second->setMapPosition(first->getMapPosition());
+    EXPECT_FALSE(world.interactWithChest(1, chest.id, 0, 0, 1, true));
+    EXPECT_TRUE(world.interactWithChest(1, chest.id, 0, 0, 1, false));
+    EXPECT_EQ(first->getGoldenCoins(), gold + chest.gold);
+    EXPECT_FALSE(world.interactWithChest(1, chest.id, 0, 0, 1, false));
+    EXPECT_FALSE(world.interactWithChest(2, chest.id, 0, 0, 1, false));
+    EXPECT_EQ(second->getGoldenCoins(), secondGold);
+    const auto snapshot = world.makeSnapshot();
+    const bool open = std::any_of(
+            snapshot.entities.begin(), snapshot.entities.end(), [&chest](const auto& entity) {
+                return entity.entityType == static_cast<uint8_t>(EntityType::DUNGEON_CHEST) &&
+                       entity.id == chest.id && entity.dungeonLevel == 1 && entity.state == 1;
+            });
+    EXPECT_TRUE(open);
+}
+
+TEST(GameWorldMapTest, DungeonTrapsAreTimedAndDamageOncePerCycle) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    ASSERT_TRUE(world.addPlayer(1, "ana"));
+    world.activate();
+    DungeonLevel& level = world.getDungeon().getLevel(1);
+    level.clearEnemies();
+    ASSERT_FALSE(level.getTraps().empty());
+    const auto trap = level.getTraps().front();
+    Player* player = world.getPlayer(1);
+    const float health = player->getHealth();
+    const float damage = trap.type == DungeonTrapType::SPIKES ? 10.0F : 15.0F;
+    player->setMapPosition(at(MapZone::DUNGEON, trap.position.x, trap.position.y, 1));
+    level.forEachTrap([](DungeonTrap& t) { t.phase = 0.0F; });
+    world.updateTick(0.5F);
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
+    level.forEachTrap([](DungeonTrap& t) { t.phase = 2.6F; });
+    world.updateTick(0.1F);
+    EXPECT_FLOAT_EQ(player->getHealth(), health);
+    world.updateTick(0.4F);
+    EXPECT_FLOAT_EQ(player->getHealth(), health - damage);
+    world.updateTick(0.1F);
+    EXPECT_FLOAT_EQ(player->getHealth(), health - damage);
+    world.updateTick(0.9F);
+    EXPECT_FLOAT_EQ(player->getHealth(), health - damage);
+    level.forEachTrap([](DungeonTrap& t) { t.phase = 2.9F; });
+    world.updateTick(0.2F);
+    EXPECT_FLOAT_EQ(player->getHealth(), health - 2.0F * damage);
+}
+
+TEST(GameWorldMapTest, DungeonHazardsSpawnOnFloorAndFlamesAreAttachedToWalls) {
+    GameInfo info;
+    info.maxPlayers = 4;
+    info.mapId = "mundo_ejemplo";
+    GameWorld world(testConfig(), GameMode::SINGLE_PLAYER, info, exampleWorld());
+    const GameMap& map = world.getGameMap();
+    for (uint8_t number = DUNGEON_MIN_LEVEL; number <= DUNGEON_MAX_LEVEL; ++number) {
+        const DungeonLevel& level = world.getDungeon().getLevel(number);
+        ASSERT_FALSE(level.getTreasures().empty());
+        ASSERT_FALSE(level.getTraps().empty());
+        for (const auto& chest: level.getTreasures()) {
+            EXPECT_TRUE(map.isPositionWalkable({chest.position, MapZone::DUNGEON, number}));
+        }
+        for (const auto& trap: level.getTraps()) {
+            EXPECT_TRUE(map.isPositionWalkable({trap.position, MapZone::DUNGEON, number}));
+            if (trap.type == DungeonTrapType::FLAME_DOWN) {
+                EXPECT_FALSE(map.isPositionWalkable(
+                        at(MapZone::DUNGEON, trap.position.x, trap.position.y - 1.0F, number)));
+            } else if (trap.type == DungeonTrapType::FLAME_RIGHT) {
+                EXPECT_FALSE(map.isPositionWalkable(
+                        at(MapZone::DUNGEON, trap.position.x - 1.0F, trap.position.y, number)));
+            }
         }
     }
 }

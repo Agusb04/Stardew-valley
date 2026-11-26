@@ -44,7 +44,8 @@ public:
     NetworkClient& operator=(const NetworkClient&) = delete;
 
     void listGames();
-    void convertToMultiplayer();
+    void listSavedGames();
+    void convertToMultiplayer(uint8_t maxPlayers);
     void quitGame();
     void createGame(const std::string& gameName, const std::string& playerName, uint8_t maxPlayers,
                     const CharacterAppearance& appearance = {},
@@ -59,7 +60,13 @@ public:
     std::optional<ServerMessage> tryPopMessage();
 
     // Pedidos de juego
-    void move(uint8_t direction);
+    void move(uint8_t direction, bool running = false);
+    void face(uint8_t direction);
+    void dropItem(uint8_t slot, uint8_t quantity);
+    void placeDecoration(uint8_t slot, uint32_t x, uint32_t y);
+    void interactChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,
+                       uint8_t action);
+    void cheat(uint8_t code, uint8_t bundle, int32_t amount);
     void selectSlot(uint8_t slot);
     void interactNpc(uint8_t poi);
     void useTool(uint8_t toolId);

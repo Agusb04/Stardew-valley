@@ -1,17 +1,19 @@
 #include "server/model/gameWorld.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
-#include "server/model/snapshots/snapshotBuilder.h"
+#include "server/contracts/persistence/SaveError.h"
 #include "server/model/map/worldMapCatalog.h"
-#include "server/persistence/ItemConversion.h"
-#include "server/persistence/SaveError.h"
+#include "server/model/persistence/ItemConversion.h"
+#include "server/model/snapshots/snapshotBuilder.h"
 
 namespace {
 
@@ -54,6 +56,39 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
         clock(config.game.day_duration_seconds()),
         progression(clock, playerService, gameMap, farm, dungeon, npcInteractions,
                     communityCenterService) {}
+
+bool GameWorld::interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
+                                  uint8_t chestSlot, uint8_t quantity, bool deposit) {
+    Player* player = playerService.getPlayer(playerId);
+    if (player == nullptr || !playerService.isPlayerConnected(playerId) ||
+        player->getIsUnconscious() || quantity == 0) {
+        return false;
+    }
+    const MapPosition& where = player->getMapPosition();
+    if (where.zone != MapZone::DUNGEON) {
+        return worldObjects.interactWithChest(playerId, chestId, playerSlot, chestSlot, quantity,
+                                              deposit);
+    }
+    if (where.dungeonLevel < DUNGEON_MIN_LEVEL || where.dungeonLevel > DUNGEON_MAX_LEVEL ||
+        deposit) {
+        return false;
+    }
+    DungeonLevel& level = dungeon.getLevel(where.dungeonLevel);
+    const auto& treasures = level.getTreasures();
+    const auto it = std::find_if(treasures.begin(), treasures.end(),
+                                 [chestId](const auto& chest) { return chest.id == chestId; });
+    if (it == treasures.end() ||
+        !GameMap::isInInteractionRange(where, {it->position, MapZone::DUNGEON, where.dungeonLevel},
+                                       1.5F)) {
+        return false;
+    }
+    const uint32_t gold = level.claimTreasure(chestId);
+    if (gold == 0) {
+        return false;
+    }
+    player->addGoldenCoins(gold);
+    return true;
+}
 
 bool GameWorld::addPlayer(uint16_t id, const std::string& name,
                           const CharacterAppearance& appearance) {
@@ -103,8 +138,36 @@ bool GameWorld::movePlayer(uint16_t id, float dx, float dy, float deltaTime) {
     return applyMove(id, playerService.movePlayer(id, dx, dy, deltaTime));
 }
 
-bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy) {
-    return applyMove(id, playerService.movePlayerByCommand(id, dx, dy));
+bool GameWorld::movePlayerByCommand(uint16_t id, float dx, float dy, bool running) {
+    Player* player = playerService.getPlayer(id);
+    const MapPosition previous = player != nullptr ? player->getMapPosition() : MapPosition{};
+
+    const PlayerService::MoveResult result = playerService.movePlayerByCommand(id, dx, dy, running);
+    if (!result.moved || result.portal.has_value() || player == nullptr) {
+        return applyMove(id, result);
+    }
+
+    // Las rocas están en celdas caminables del mapa: sin este chequeo el jugador podía meterse
+    // dentro del sprite. Se pican desde la celda de al lado, así que bloquearlas no rompe la
+    // minería.
+    const MapPosition current = player->getMapPosition();
+    const float length = std::hypot(dx, dy);
+    const Position probe = length > 0.001F ? Position{current.position.x + dx / length * 0.5F,
+                                                      current.position.y + dy / length * 0.5F} :
+                                             current.position;
+    if (current.zone == MapZone::DUNGEON && current.dungeonLevel >= DUNGEON_MIN_LEVEL &&
+        current.dungeonLevel <= DUNGEON_MAX_LEVEL &&
+        dungeon.getLevel(current.dungeonLevel).findUnminedRockAt(probe) != nullptr) {
+        player->setMapPosition(previous);
+        gameMap.updatePlayerPosition(id, previous);
+        return false;
+    }
+    return applyMove(id, result);
+}
+
+bool GameWorld::faceDirection(uint16_t id, Direction direction) {
+    return playerService.withPlayer(
+            id, [direction](Player& player) { player.setFacingDirection(direction); });
 }
 
 // Si el paso cruzó una puerta o escalera el cambio de zona lo hace el mundo (no el servicio de
@@ -122,6 +185,9 @@ bool GameWorld::applyMove(uint16_t id, const PlayerService::MoveResult& result) 
 bool GameWorld::changePlayerZone(uint16_t id, const MapPosition& destination) {
     const WorldProgressionService::ZoneChangeResult result =
             progression.changePlayerZone(id, destination);
+    if (result.success) {
+        playerService.setPortalCooldown(id);
+    }
     if (result.allBundlesCompleted) {
         finish();
     }
@@ -251,6 +317,7 @@ void GameWorld::updateTick(float deltaTime) {
     clock.advance(deltaTime);
 
     playerService.advanceMoveBudgets(deltaTime);
+    playerService.advanceActions(deltaTime);
 
     farm.updateTick(deltaTime);
     dungeon.updateTick(deltaTime);

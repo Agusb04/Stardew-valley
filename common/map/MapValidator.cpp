@@ -56,9 +56,9 @@ std::string npcName(NpcType npc) {
 
 std::vector<NamedZone> allZones(const WorldMap& map) {
     std::vector<NamedZone> zones;
-    for (const Zone& zone: map.zones) {
-        zones.push_back({&zone, zoneLabel(zone.type, 0)});
-    }
+    zones.reserve(map.zones.size() + map.dungeon.size());
+    std::transform(map.zones.begin(), map.zones.end(), std::back_inserter(zones),
+                   [](const Zone& zone) -> NamedZone { return {&zone, zoneLabel(zone.type, 0)}; });
     for (std::size_t i = 0; i < map.dungeon.size(); ++i) {
         zones.push_back({&map.dungeon[i], "mazmorra nivel " + std::to_string(i + 1)});
     }
@@ -262,11 +262,10 @@ void checkNpcs(const WorldMap& map, Errors& errors) {
             continue;
         }
         const NpcType wanted = *info.shopOwner;
-        const auto count = std::count_if(shop->markers.begin(), shop->markers.end(),
-                                         [&](const Marker& marker) {
-                                             return marker.type == MarkerType::NPC &&
-                                                    marker.npc == wanted;
-                                         });
+        const auto count = std::count_if(
+                shop->markers.begin(), shop->markers.end(), [&](const Marker& marker) {
+                    return marker.type == MarkerType::NPC && marker.npc == wanted;
+                });
         if (count != 1) {
             errors.push_back("En la '" + std::string(info.label) +
                              "' tiene que haber exactamente un NPC " + npcName(wanted) + " y hay " +
@@ -328,13 +327,13 @@ void checkZonesPresent(const WorldMap& map, Errors& errors) {
     }
 }
 
-// Las zonas exteriores están colocadas una vez, las interiores no, ninguna tiene posición negativa y
-// no se superponen.
+// Las zonas exteriores están colocadas una vez, las interiores no, ninguna tiene posición negativa
+// y no se superponen.
 void checkLayout(const WorldMap& map, Errors& errors) {
     for (const ZoneInfo& info: zoneCatalog()) {
-        const auto count =
-                std::count_if(map.layout.begin(), map.layout.end(),
-                              [&](const Placement& placement) { return placement.zone == info.type; });
+        const auto count = std::count_if(
+                map.layout.begin(), map.layout.end(),
+                [&](const Placement& placement) { return placement.zone == info.type; });
         const std::string label = info.label;
         if (info.kind == ZoneKind::OUTDOOR) {
             if (count == 0) {
@@ -370,8 +369,8 @@ void checkLayout(const WorldMap& map, Errors& errors) {
             }
             if (a->x < b->x + b->width && b->x < a->x + a->width && a->y < b->y + b->height &&
                 b->y < a->y + a->height) {
-                errors.push_back("'" + std::string(catalog[i].label) + "' y '" +
-                                 catalog[j].label + "' se superponen en el mapa mundi");
+                errors.push_back("'" + std::string(catalog[i].label) + "' y '" + catalog[j].label +
+                                 "' se superponen en el mapa mundi");
             }
         }
     }
@@ -412,7 +411,8 @@ void checkBuildings(const WorldMap& map, Errors& errors) {
                                  zoneLabel(*info.building, 0) + "')");
             }
         } else if (!hasLinkTo(*zone, MapZone::DUNGEON, DUNGEON_MIN_LEVEL)) {
-            errors.push_back("La zona '" + label + "' no tiene la puerta al nivel 1 de la mazmorra");
+            errors.push_back("La zona '" + label +
+                             "' no tiene la puerta al nivel 1 de la mazmorra");
         }
     }
 }
@@ -444,8 +444,8 @@ void checkDoorKinds(const WorldMap& map, Errors& errors) {
                     errors.push_back(context + " lleva a '" + target +
                                      "': entre zonas exteriores se camina, no hay puertas");
                 } else if (to != expected) {
-                    errors.push_back(context + " lleva a '" + target + "' y tendría que entrar a '" +
-                                     zoneLabel(expected, 0) + "'");
+                    errors.push_back(context + " lleva a '" + target +
+                                     "' y tendría que entrar a '" + zoneLabel(expected, 0) + "'");
                 }
             } else if (info != nullptr) {
                 // Un interior: sale a la zona exterior cuyo edificio es este interior.

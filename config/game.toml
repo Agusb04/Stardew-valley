@@ -22,11 +22,14 @@ initial_health = 100.0
 initial_energy = 100.0
 
 # Valor de balance inicial.
-weapon_damage = 10.0
+weapon_damage = 12.0
 
 # Velocidad base de movimiento en celdas por segundo: una unidad de posición es una celda del
 # mapa (se reduce a la mitad con energía <= 10%).
-movement_speed = 5.0
+movement_speed = 7.5
+
+# Multiplicador de velocidad al correr (Shift). Se aplica junto con la penalización por energía baja.
+run_speed_multiplier = 1.15
 
 # Energía que consume cada acción exitosa (usar herramienta o atacar).
 action_energy_cost = 2.0
@@ -53,8 +56,8 @@ default_map = "mundo_ejemplo"
 
 [enemies.skeleton]
 health = 40.0
-damage = 10.0
-speed = 30.0
+damage = 8.0
+speed = 5.0
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.60
@@ -62,8 +65,8 @@ minimum_dungeon_level = 1
 
 [enemies.orc]
 health = 70.0
-damage = 20.0
-speed = 35.0
+damage = 10.0
+speed = 5.5
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.50
@@ -71,8 +74,8 @@ minimum_dungeon_level = 2
 
 [enemies.vampire_male]
 health = 120.0
-damage = 40.0
-speed = 45.0
+damage = 18.0
+speed = 6.5
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.30
@@ -80,8 +83,8 @@ minimum_dungeon_level = 6
 
 [enemies.vampire_female]
 health = 100.0
-damage = 25.0
-speed = 70.0
+damage = 12.0
+speed = 8.0
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.30
@@ -89,8 +92,8 @@ minimum_dungeon_level = 6
 
 [enemies.skull_blue_flame]
 health = 1.0
-damage = 15.0
-speed = 25.0
+damage = 8.0
+speed = 6.5
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.20
@@ -98,8 +101,8 @@ minimum_dungeon_level = 1
 
 [enemies.skull_green_flame]
 health = 1.0
-damage = 30.0
-speed = 12.5
+damage = 16.0
+speed = 3.25
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.20

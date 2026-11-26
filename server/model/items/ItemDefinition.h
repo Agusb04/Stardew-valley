@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <string>
 
-#include "ItemId.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/ItemType.h"
 
 struct ItemDefinition {

@@ -11,13 +11,15 @@
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteUtils.h"
 
-enum class ScreenType { MainMenu, Lobby, CreateGame, Settings, InGame };
+enum class ScreenType { MainMenu, Lobby, CreateGame, Settings, InGame, ResumeGame };
+
+class AudioManager;
 
 class BaseScreen: public QWidget {
     Q_OBJECT
 
 public:
-    explicit BaseScreen(QWidget* parent = nullptr);
+    explicit BaseScreen(QWidget* parent = nullptr, AudioManager* audioManager = nullptr);
     virtual ~BaseScreen() = default;
 
     virtual void onEnter() {}
@@ -45,9 +47,11 @@ protected:
 
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void playUiClick();
 
 private:
     QPixmap backgroundPixmap;
+    AudioManager* audioManager = nullptr;
 };
 
 #endif  // BASESCREEN_H

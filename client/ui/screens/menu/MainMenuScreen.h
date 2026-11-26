@@ -3,18 +3,20 @@
 
 #include "ui/screens/BaseScreen.h"
 
+class AudioManager;
 class SpriteButton;
 
 class MainMenuScreen: public BaseScreen {
     Q_OBJECT
 
 public:
-    explicit MainMenuScreen(QWidget* parent = nullptr);
+    explicit MainMenuScreen(AudioManager& audioManager, QWidget* parent = nullptr);
     ~MainMenuScreen() override = default;
 
 private slots:
     void newGame();
     void showLobby();
+    void resumeGame();
     void openEditor();
     void exitApp();
     void showSettings();
@@ -22,6 +24,7 @@ private slots:
 private:
     SpriteButton* newGameButton;
     SpriteButton* lobbyButton;
+    SpriteButton* resumeButton;
     SpriteButton* editorButton;
     SpriteButton* exitButton;
     SpriteButton* settingsButton;

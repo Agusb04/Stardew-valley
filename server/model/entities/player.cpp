@@ -7,9 +7,9 @@
 #include <utility>
 
 #include "server/constants/model/StartingLoadout.h"
+#include "server/contracts/persistence/SaveError.h"
 #include "server/model/items/ItemCatalog.h"
-#include "server/persistence/ItemConversion.h"
-#include "server/persistence/SaveError.h"
+#include "server/model/persistence/ItemConversion.h"
 
 namespace {
 
@@ -241,6 +241,7 @@ PlayerSave Player::toSave() const {
     save.gold = goldenCoins;
     save.skinIndex = appearance.skinIndex;
     save.hairIndex = appearance.hairIndex;
+    save.hairColorIndex = appearance.hairColorIndex;
     save.shirtIndex = appearance.shirtIndex;
     save.pantsIndex = appearance.pantsIndex;
     save.hatIndex = appearance.hatIndex;
@@ -284,8 +285,9 @@ void Player::restore(const PlayerSave& save) {
     movementSpeed = save.movementSpeed;
     facingDirection = static_cast<Direction>(save.facing);
     goldenCoins = save.gold;
-    appearance = CharacterAppearance{save.skinIndex,  save.hairIndex, save.shirtIndex,
-                                     save.pantsIndex, save.hatIndex,  save.accessoryIndex};
+    appearance = CharacterAppearance{save.skinIndex,     save.hairIndex,  save.hairColorIndex,
+                                     save.shirtIndex,    save.pantsIndex, save.hatIndex,
+                                     save.accessoryIndex};
     selectedSlot = save.selectedSlot;
     isUnconscious = save.unconscious;
     readyForNextDay = save.readyForNextDay;

@@ -5,6 +5,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
@@ -36,6 +37,22 @@ std::vector<Position> spawnCellsOf(const Zone& zone) {
     return cells;
 }
 
+// Solo se colocan lanzallamas con una pared real al norte o al oeste del piso afectado.
+std::vector<std::pair<Position, DungeonTrapType>> wallTrapCellsOf(
+        const Zone& zone, const std::vector<Position>& cells) {
+    std::vector<std::pair<Position, DungeonTrapType>> result;
+    for (const Position& cell: cells) {
+        const int x = static_cast<int>(cell.x);
+        const int y = static_cast<int>(cell.y);
+        if (y > 0 && zone.collision.cells[zone.index(x, y - 1)] != 0) {
+            result.emplace_back(cell, DungeonTrapType::FLAME_DOWN);
+        } else if (x > 0 && zone.collision.cells[zone.index(x - 1, y)] != 0) {
+            result.emplace_back(cell, DungeonTrapType::FLAME_RIGHT);
+        }
+    }
+    return result;
+}
+
 }  // namespace
 
 Dungeon::Dungeon(const GameConfig& config, const WorldMap& world):
@@ -47,7 +64,9 @@ Dungeon::Dungeon(const GameConfig& config, const WorldMap& world):
             throw std::runtime_error("El mundo no tiene el nivel " + std::to_string(i) +
                                      " de la mazmorra");
         }
-        levels.emplace_back(i, config, hordeIds, spawnCellsOf(*zone));
+        auto cells = spawnCellsOf(*zone);
+        auto wallCells = wallTrapCellsOf(*zone, cells);
+        levels.emplace_back(i, config, hordeIds, std::move(cells), std::move(wallCells));
     }
 }
 

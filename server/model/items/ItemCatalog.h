@@ -2,7 +2,7 @@
 #include <unordered_map>
 
 #include "ItemDefinition.h"
-#include "ItemId.h"
+#include "common/constants/model/ItemId.h"
 
 class ItemCatalog {
 private:

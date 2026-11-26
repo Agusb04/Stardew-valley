@@ -1,6 +1,6 @@
 #include "server/model/farming/crop.h"
 
-#include "server/persistence/SaveError.h"
+#include "server/contracts/persistence/SaveError.h"
 
 Crop::Crop(uint16_t id, CropSpecies species, const CropConfig& config):
         id(id),

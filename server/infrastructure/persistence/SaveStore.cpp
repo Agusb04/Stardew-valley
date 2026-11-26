@@ -1,4 +1,4 @@
-#include "server/persistence/SaveStore.h"
+#include "server/infrastructure/persistence/SaveStore.h"
 
 #include <algorithm>
 #include <fstream>
@@ -9,8 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "server/contracts/persistence/SaveError.h"
 #include "server/lobby/InviteCodeFormat.h"
-#include "server/persistence/SaveError.h"
 
 namespace {
 constexpr const char* SAVE_EXTENSION = ".toml";
@@ -98,6 +98,7 @@ std::optional<SaveData> SaveStore::load(const std::string& inviteCode) const {
 std::vector<SaveData> SaveStore::list() const {
     std::vector<SaveData> saves;
     std::error_code error;
+    std::size_t skipped = 0;
     if (!std::filesystem::is_directory(dir, error)) {
         return saves;
     }
@@ -121,10 +122,14 @@ std::vector<SaveData> SaveStore::list() const {
             if (savedData.has_value()) {
                 saves.push_back(*savedData);
             }
-        } catch (const SaveError& saveError) {
-            std::cerr << "No se pudo listar la partida " << inviteCode << ": " << saveError.what()
-                      << std::endl;
+        } catch (const SaveError&) {
+            // Partidas guardadas con una versión de formato anterior: se omiten del listado.
+            ++skipped;
         }
+    }
+    if (skipped > 0) {
+        std::cerr << "Se omitieron " << skipped
+                  << " partidas guardadas con un formato incompatible." << std::endl;
     }
 
     std::sort(saves.begin(), saves.end(), [](const SaveData& left, const SaveData& right) {

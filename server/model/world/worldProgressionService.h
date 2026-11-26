@@ -8,6 +8,8 @@ struct BundleEvent;
 struct MapPosition;
 class CommunityCenterService;
 class Dungeon;
+class DungeonLevel;
+class Player;
 class Farm;
 class GameMap;
 class NpcInteractionService;
@@ -39,6 +41,9 @@ private:
     NpcInteractionService& npcInteractions;
     CommunityCenterService& communityCenterService;
 
+    void applyEnemyDamage(Player& target, float damage, uint8_t level);
+    void updateTraps(DungeonLevel& dungeonLevel, uint8_t level, float deltaTime);
+    void advanceProjectiles(DungeonLevel& dungeonLevel, uint8_t level, float deltaTime);
     bool levelHasSkull(uint8_t dungeonLevel) const;
     bool handleBundleEvent(BundleId id, const BundleEvent& event);
 };

@@ -9,9 +9,8 @@
 #include <string>
 #include <utility>
 
-#include <toml++/toml.hpp>
-
 #include "common/map/ZoneCatalog.h"
+#include <toml++/toml.hpp>
 
 namespace {
 
@@ -96,9 +95,7 @@ MapZone mapZoneFromString(const std::string& text) {
     return *zone;
 }
 
-std::string mapZoneToString(MapZone zone) {
-    return mapZoneName(zone);
-}
+std::string mapZoneToString(MapZone zone) { return mapZoneName(zone); }
 
 // ---------------------------------------------------------------------------------------------
 // Lectura (load)
@@ -392,8 +389,8 @@ WorldMap MapSerializer::load(const std::filesystem::path& path) {
         std::size_t placementIndex = 0;
         for (const toml::node& node: *placements) {
             const toml::table* placementTable = node.as_table();
-            const std::string context = "la posición " + std::to_string(placementIndex + 1) +
-                                        " del mapa mundi";
+            const std::string context =
+                    "la posición " + std::to_string(placementIndex + 1) + " del mapa mundi";
             if (placementTable == nullptr) {
                 throw std::runtime_error("Hay una posición del mapa mundi que no es una tabla");
             }

@@ -41,6 +41,8 @@ public:
 
     // La posición cae dentro de una zona que existe y la celda no está bloqueada.
     bool isPositionWalkable(const MapPosition& pos) const;
+    // Chequea el paso con un margen hacia adelante para que el sprite no invada la celda de pared.
+    bool isStepClear(const MapPosition& from, const Position& next) const;
 
     // Resuelve un paso de `from` a la posición `next` (en coordenadas de la zona de `from`):
     //  - dentro de la zona: válido si la celda no está bloqueada;

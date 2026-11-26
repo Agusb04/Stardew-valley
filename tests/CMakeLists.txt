@@ -10,6 +10,7 @@ target_sources(taller_tests
     ../server/lobby/commands/createGame/CreateGameCommand.cpp
     ../server/lobby/commands/joinGame/JoinGameCommand.cpp
     ../server/lobby/commands/listGames/ListGamesCommand.cpp
+    ../server/lobby/commands/listSavedGames/ListSavedGamesCommand.cpp
     ../server/lobby/commands/quitGame/QuitGameCommand.cpp
     ../server/network/acceptor_thread.cpp
     ../server/network/ClientConnection.cpp
@@ -17,8 +18,8 @@ target_sources(taller_tests
     ../server/network/Sender.cpp
     ../server/gameLoop.cpp
     ../server/lobby/Lobby.cpp
-    ../server/persistence/SaveCodec.cpp
-    ../server/persistence/SaveStore.cpp
+    ../server/infrastructure/persistence/SaveCodec.cpp
+    ../server/infrastructure/persistence/SaveStore.cpp
     ../server/model/community/bundleRewardService.cpp
     ../server/model/community/communityCenter.cpp
     ../server/model/community/communityCenterService.cpp
@@ -76,5 +77,6 @@ target_sources(taller_tests
     ../server/commands/interaction/InteractChestCommand.cpp
     ../server/commands/interaction/InteractNpcCommand.cpp
     ../server/commands/interaction/PlaceDecorationCommand.cpp
+    ../server/commands/movement/FaceDirectionCommand.cpp
     ../server/commands/movement/MoveCommand.cpp
 )

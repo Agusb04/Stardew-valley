@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -10,9 +11,9 @@
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/PlayerState.h"
 #include "common/constants/model/Position.h"
+#include "server/contracts/persistence/SaveData.h"
 #include "server/model/entities/inventory.h"
 #include "server/model/map/mapTypes.h"
-#include "server/persistence/SaveData.h"
 
 class Player {
 private:
@@ -42,6 +43,8 @@ private:
     // Estado del ciclo diario
     bool isUnconscious{false};
     bool readyForNextDay{false};
+    PlayerState actionState{PlayerState::NORMAL};
+    float actionSeconds{0.0F};
 
     Inventory inventory;
 
@@ -74,6 +77,20 @@ public:
     // Transición de día
     void startNewDay(bool sleptInBed);
     void setReadyForNextDay(bool ready);
+
+    void markAction(PlayerState state, float duration) {
+        actionState = state;
+        actionSeconds = duration;
+    }
+    void markAttacking() { markAction(PlayerState::ATTACKING, 0.25F); }
+    void advanceAction(float deltaTime) {
+        actionSeconds = std::max(0.0F, actionSeconds - deltaTime);
+        if (actionSeconds <= 0.0F) {
+            actionState = PlayerState::NORMAL;
+        }
+    }
+    bool hasAction() const { return actionSeconds > 0.0F; }
+    PlayerState getActionState() const { return actionState; }
     bool isReadyForNextDay() const;
 
     // Slot de la hotbar seleccionado.
