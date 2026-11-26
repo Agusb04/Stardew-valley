@@ -30,6 +30,7 @@ target_sources(taller_common
     constants/model/CropSpecies.h
     constants/model/CropState.h
     constants/model/Direction.h
+    constants/model/DungeonHazard.h
     constants/model/DungeonLimits.h
     constants/model/EnemyType.h
     constants/model/EntityType.h
