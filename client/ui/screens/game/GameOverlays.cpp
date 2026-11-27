@@ -6,17 +6,22 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QIcon>
 #include <QLabel>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QPen>
 #include <QPixmap>
 #include <QPushButton>
+#include <QRect>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSignalBlocker>
+#include <QSize>
 #include <QSlider>
 #include <QSpinBox>
 #include <QTableWidget>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
@@ -39,6 +44,55 @@ namespace {
 void makePopup(QWidget* widget) {
     widget->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
     widget->setAttribute(Qt::WA_StyledBackground, true);
+}
+
+// chat_box.png es solo 75x84: estirarlo entero deformaba el marco y los iconos. Se dibuja como
+// nine-slice (bordes a tamaño original, centro elástico) y la franja inferior con los botones
+// queda anclada a la izquierda, sin estirar los dibujos.
+void drawChatBackground(QPainter& painter, const QPixmap& pixmap, const QRect& rect) {
+    if (pixmap.isNull()) {
+        painter.fillRect(rect, QColor("#1e1414"));
+        return;
+    }
+    constexpr int LEFT = 3;
+    constexpr int RIGHT = 3;
+    constexpr int TOP = 14;
+    constexpr int BOTTOM = 13;
+    const int srcW = pixmap.width();
+    const int srcH = pixmap.height();
+    const QRect dst(rect);
+
+    painter.drawPixmap(QRect(dst.left(), dst.top(), LEFT, TOP), pixmap, QRect(0, 0, LEFT, TOP));
+    painter.drawPixmap(QRect(dst.left() + LEFT, dst.top(), dst.width() - LEFT - RIGHT, TOP), pixmap,
+                       QRect(LEFT, 0, srcW - LEFT - RIGHT, TOP));
+    painter.drawPixmap(QRect(dst.right() - RIGHT, dst.top(), RIGHT, TOP), pixmap,
+                       QRect(srcW - RIGHT, 0, RIGHT, TOP));
+
+    painter.drawPixmap(QRect(dst.left(), dst.top() + TOP, LEFT, dst.height() - TOP - BOTTOM),
+                       pixmap, QRect(0, TOP, LEFT, srcH - TOP - BOTTOM));
+    painter.drawPixmap(QRect(dst.left() + LEFT, dst.top() + TOP, dst.width() - LEFT - RIGHT,
+                             dst.height() - TOP - BOTTOM),
+                       pixmap, QRect(LEFT, TOP, srcW - LEFT - RIGHT, srcH - TOP - BOTTOM));
+    painter.drawPixmap(
+            QRect(dst.right() - RIGHT, dst.top() + TOP, RIGHT, dst.height() - TOP - BOTTOM), pixmap,
+            QRect(srcW - RIGHT, TOP, RIGHT, srcH - TOP - BOTTOM));
+
+    // La franja inferior del sprite tiene los cuatro iconos en miniatura. No la dibujamos: esos
+    // mismos iconos ya están arriba como botones grandes y funcionales, y repetirlos abajo
+    // parecía un bug visual.
+    const QRect bottom(dst.left(), dst.bottom() - BOTTOM + 1, dst.width(), BOTTOM);
+    painter.fillRect(bottom, QColor("#1e1414"));
+    painter.fillRect(QRect(bottom.left(), bottom.top(), bottom.width(), 1), QColor("#513a3a"));
+}
+
+// Recorta uno de los cuatro iconos dibujados en la franja inferior de chat_box.png y lo escala
+// con transformación rápida para que el pixel-art se vea nítido en el botón.
+QIcon chatButtonIcon(const QRect& crop) {
+    const QPixmap sheet("assets/Menu/chat_box.png");
+    if (sheet.isNull()) {
+        return QIcon();
+    }
+    return QIcon(sheet.copy(crop).scaled(36, 28, Qt::KeepAspectRatio, Qt::FastTransformation));
 }
 
 QString chatColor(const ChatDTO& chat) {
@@ -154,23 +208,80 @@ void HudWidget::paintEvent(QPaintEvent*) {
 ChatOverlay::ChatOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Chat");
     setPopupTitle("Chat");
-    setBackgroundPixmap(QPixmap("assets/Menu/chat_box.png"));
     titleLabel->setVisible(false);
     messageLabel->setVisible(false);
+    chatBackground = QPixmap("assets/Menu/chat_box.png");
+
     auto* layout = content;
-    layout->setContentsMargins(14, 14, 14, 28);
+    layout->setContentsMargins(18, 22, 18, 66);
+    layout->setSpacing(8);
+
     history = new QTextEdit(this);
-    history->setStyleSheet(QString("background: rgba(0,0,0,0); color: white; border: none; %1")
-                                   .arg(UiTheme::fontDeclaration(13)));
+    history->setStyleSheet(QString("background: rgba(0,0,0,0); color: #fff6dc; border: none; "
+                                   "selection-background-color: #8b5a2b; %1")
+                                   .arg(UiTheme::fontDeclaration(14)));
     history->setReadOnly(true);
-    history->setMaximumHeight(160);
     input = new QLineEdit(this);
-    input->setStyleSheet(QString("background: rgba(0,0,0,0); color: white; border: none; %1")
-                                 .arg(UiTheme::fontDeclaration(13)));
+    input->setFixedHeight(30);
+    input->setStyleSheet(QString("background: rgba(0,0,0,0); color: #fff6dc; border: none; "
+                                 "selection-background-color: #8b5a2b; %1")
+                                 .arg(UiTheme::fontDeclaration(14)));
     input->setPlaceholderText("Escribí un mensaje o /comando ...");
     layout->addWidget(history);
     layout->addWidget(input);
-    resize(420, 220);
+
+    setFixedSize(520, 320);
+
+    // Los cuatro botones usan los iconos reales dibujados en chat_box.png, escalados desde el
+    // sprite original. No hay textos inventados: solo el recorte de cada icono.
+    const auto makeButton = [this](int x, const QRect& crop, const QString& tooltip) {
+        auto* button = new QToolButton(this);
+        button->setIcon(chatButtonIcon(crop));
+        button->setIconSize(QSize(36, 28));
+        button->setFixedSize(48, 36);
+        button->setGeometry(x, height() - 58, 48, 36);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setToolTip(tooltip);
+        button->setStyleSheet(
+                QString("QToolButton { background: %1; border: 2px solid %2; border-radius: 6px; } "
+                        "QToolButton:hover { background: %3; } "
+                        "QToolButton:pressed { background: %2; }")
+                        .arg(UiTheme::PARCHMENT, UiTheme::BORDER, UiTheme::LIGHT));
+        return button;
+    };
+    quickButton = makeButton(12, QRect(28, 73, 10, 11), "Mensaje rápido: Hola");
+    privateButton = makeButton(68, QRect(38, 74, 10, 7), "Mensaje privado (@nombre mensaje)");
+    broadcastButton = makeButton(124, QRect(47, 74, 10, 7), "Mensaje para todos");
+    helpButton = makeButton(180, QRect(57, 74, 8, 7), "Ver comandos disponibles");
+
+    connect(quickButton, &QToolButton::clicked, this, [this]() {
+        if (!input->text().startsWith('@') && !input->text().startsWith('/')) {
+            input->setText("Hola!");
+        }
+        input->setFocus();
+    });
+    connect(privateButton, &QToolButton::clicked, this, [this]() {
+        if (!input->text().startsWith('@')) {
+            input->setText("@" + input->text());
+        }
+        input->setFocus();
+        input->setCursorPosition(input->text().length());
+    });
+    connect(broadcastButton, &QToolButton::clicked, this, [this]() {
+        QString text = input->text();
+        if (text.startsWith('@') || text.startsWith('/')) {
+            text.remove(0, 1);
+        }
+        input->setText(text);
+        input->setFocus();
+    });
+    connect(helpButton, &QToolButton::clicked, this, [this]() {
+        history->append("<span style='color:#ffd54f'><b>Comandos:</b> @nombre -mensaje- · "
+                        "/consultar_catalogo · /comprar -producto- -cantidad- · "
+                        "/vender -producto- -cantidad- </span>");
+        input->setFocus();
+    });
+
     connect(input, &QLineEdit::returnPressed, this, [this]() {
         const QString text = input->text().trimmed();
         if (!text.isEmpty()) {
@@ -182,11 +293,17 @@ ChatOverlay::ChatOverlay(QWidget* parent): GamePopup(parent) {
 
 void ChatOverlay::append(const ChatDTO& chat) {
     history->append(QString("<span style='color:%1'><b>%2:</b> %3</span>")
-                            .arg(chatColor(chat), QString::fromStdString(chat.senderName),
-                                 QString::fromStdString(chat.text)));
+                            .arg(chatColor(chat),
+                                 QString::fromStdString(chat.senderName).toHtmlEscaped(),
+                                 QString::fromStdString(chat.text).toHtmlEscaped()));
 }
 
 void ChatOverlay::focusInput() { input->setFocus(); }
+
+void ChatOverlay::paintEvent(QPaintEvent*) {
+    QPainter painter(this);
+    drawChatBackground(painter, chatBackground, rect());
+}
 
 ChestShopOverlay::ChestShopOverlay(QWidget* parent): GamePopup(parent) {
     titleLabel->setVisible(false);
@@ -861,7 +978,6 @@ DeathOverlay::DeathOverlay(QWidget* parent): GamePopup(parent) {
     UiTheme::applyTitle(titleLabel, 22);
     UiTheme::applyLabel(messageLabel, 14);
 
-    // Botón simple provisorio: el sprite del popup todavía no tiene un "Reaparecer" propio.
     respawn = new QPushButton("Reaparecer", this);
     respawn->setFixedSize(300, 60);
     respawn->setCursor(Qt::PointingHandCursor);
@@ -874,7 +990,6 @@ DeathOverlay::DeathOverlay(QWidget* parent): GamePopup(parent) {
 }
 
 void DeathOverlay::setMultiplayer(bool multiplayer) {
-    // Texto oscuro sobre el pergamino claro: contraste parejo con el resto de los popups.
     if (multiplayer) {
         messageLabel->setText("Vas a reaparecer en la cama al empezar el próximo día, con la "
                               "mitad de vida y energía.\nLos demás jugadores pueden seguir "

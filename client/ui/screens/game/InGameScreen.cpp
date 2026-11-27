@@ -570,7 +570,9 @@ void InGameScreen::showNotifications(const std::vector<Notification>& notificati
                         "border: 1px solid #8f8; %1")
                         .arg(UiTheme::fontDeclaration(12)));
         toast->setFixedWidth(240);
-        toast->move(width() - 260, 40 + (toastSequence_++ % 5) * 34);
+        // Las notificaciones de cultivos/animales van arriba a la izquierda; el reloj ya ocupa
+        // la esquina derecha y apilarlas ahí tapaba el HUD.
+        toast->move(12, 12 + (toastSequence_++ % 5) * 34);
         toast->show();
         QTimer::singleShot(3500, toast, &QObject::deleteLater);
     }

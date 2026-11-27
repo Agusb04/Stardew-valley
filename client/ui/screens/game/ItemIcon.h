@@ -13,9 +13,9 @@
 
 namespace ItemIcon {
 
-// Un único lugar para elegir el sprite de cada ítem: la hotbar y los diálogos de
-// regalo muestran exactamente la misma imagen.
-inline QPixmap get(uint16_t itemId) {
+// Sprite sin escalar de cada objeto. Es la única fuente usada por la hotbar, los diálogos y la
+// mano del jugador: escalar aquí y volver a escalar en el renderer degradaba los pixel-art.
+inline QPixmap native(uint16_t itemId) {
     const char* path = nullptr;
     switch (static_cast<ItemId>(itemId)) {
         case ItemId::PICKAXE:
@@ -41,12 +41,10 @@ inline QPixmap get(uint16_t itemId) {
             break;
         case ItemId::COW:
             return QPixmap::fromImage(
-                           QImage("assets/Farm/Animals/Female Cow Brown.png").copy(0, 0, 32, 32))
-                    .scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
+                    QImage("assets/Farm/Animals/Female Cow Brown.png").copy(0, 0, 32, 32));
         case ItemId::CHICKEN:
             return QPixmap::fromImage(
-                           QImage("assets/Farm/Animals/Chicken Red.png").copy(0, 0, 16, 16))
-                    .scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
+                    QImage("assets/Farm/Animals/Chicken Red.png").copy(0, 0, 16, 16));
         default:
             break;
     }
@@ -66,7 +64,7 @@ inline QPixmap get(uint16_t itemId) {
                         itemId == static_cast<uint16_t>(ItemId::SILVER) ? 1 :
                         itemId == static_cast<uint16_t>(ItemId::LAPIS)  ? 2 :
                                                                           3;
-        return OreSprite::icon(row);
+        return QPixmap::fromImage(OreSprite::iconImage(row));
     } else if (itemId >= static_cast<uint16_t>(ItemId::CHAIR) &&
                itemId <= static_cast<uint16_t>(ItemId::FENCE)) {
         image = QImage(DecorationSprite::imagePath(itemId));
@@ -74,7 +72,25 @@ inline QPixmap get(uint16_t itemId) {
     if (image.isNull()) {
         return QPixmap();
     }
-    return QPixmap::fromImage(image).scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
+    return QPixmap::fromImage(image);
+}
+
+// Ícono de 22x22 para hotbar y diálogos. Una sola escala desde el sprite original.
+inline QPixmap get(uint16_t itemId) {
+    // Los minerales usan su propio ícono de 20x20 (antes 22x22) para no comerse la celda.
+    if (itemId >= static_cast<uint16_t>(ItemId::COAL) &&
+        itemId <= static_cast<uint16_t>(ItemId::GOLD)) {
+        const int row = itemId == static_cast<uint16_t>(ItemId::COAL)   ? 0 :
+                        itemId == static_cast<uint16_t>(ItemId::SILVER) ? 1 :
+                        itemId == static_cast<uint16_t>(ItemId::LAPIS)  ? 2 :
+                                                                          3;
+        return OreSprite::icon(row);
+    }
+    const QPixmap sprite = native(itemId);
+    if (sprite.isNull()) {
+        return QPixmap();
+    }
+    return sprite.scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
 }
 
 }  // namespace ItemIcon

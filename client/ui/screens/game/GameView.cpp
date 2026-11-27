@@ -341,21 +341,23 @@ void GameView::renderFrame() {
             renderer_->DrawRect(SDL2pp::Rect(sx, sy, MapRenderer::CELL_PX, MapRenderer::CELL_PX));
         }
 
-        uint16_t heldItemId = 0;
-        if (own != nullptr) {
-            const ItemDTO* held = state_->itemInSlot(own->selectedSlot);
-            if (held != nullptr) {
-                heldItemId = held->itemId;
-            }
-        }
+        // El inventario solo viaja en el snapshot del jugador local. Si se lo pasáramos a todos,
+        // los demás jugadores aparecerían sosteniendo nuestro objeto.
         // Respetar el orden por Y: dibujar todos los jugadores y después todas las entidades
         // hacía que una trampa (o cualquier entidad) tapara al jugador aunque estuviera detrás.
         for (const auto& d: drawables) {
             if (d.kind == 0) {
                 const auto* player = static_cast<const PlayerDTO*>(d.ptr);
+                uint16_t playerHeldItemId = 0;
+                if (own != nullptr && player->id == own->id) {
+                    const ItemDTO* held = state_->itemInSlot(player->selectedSlot);
+                    if (held != nullptr) {
+                        playerHeldItemId = held->itemId;
+                    }
+                }
                 playerRenderer_.render(*renderer_, camera_, viewport, {*player},
                                        own ? std::optional<uint16_t>{own->id} : std::nullopt,
-                                       heldItemId, frameDelta, localMoving_, localRunning_);
+                                       playerHeldItemId, frameDelta, localMoving_, localRunning_);
             } else if (d.kind == 1) {
                 const auto* entity = static_cast<const EntityDTO*>(d.ptr);
                 entityRenderer_.render(*renderer_, camera_, viewport, {*entity}, {});
@@ -383,12 +385,20 @@ void GameView::renderFrame() {
 
         if (own != nullptr) {
             SDL2pp::Texture* hud = hud_.get(state_->current().dayNumber, state_->current().hour,
-                                            state_->current().minute, own->gold, own->hp,
-                                            own->maxHp, own->energy, own->maxEnergy);
+                                            state_->current().minute, own->gold);
             if (hud != nullptr) {
                 renderer_->Copy(*hud, SDL2pp::NullOpt,
                                 SDL2pp::Rect(viewport.x - HudSprite::WIDTH, 4, HudSprite::WIDTH,
                                              HudSprite::HEIGHT));
+            }
+
+            // Barras separadas, apiladas y ancladas al borde inferior derecho de la pantalla.
+            SDL2pp::Texture* bars = hud_.getBars(own->hp, own->maxHp, own->energy, own->maxEnergy);
+            if (bars != nullptr) {
+                renderer_->Copy(*bars, SDL2pp::NullOpt,
+                                SDL2pp::Rect(viewport.x - HudSprite::BARS_WIDTH - 12,
+                                             viewport.y - HudSprite::BARS_HEIGHT - 12,
+                                             HudSprite::BARS_WIDTH, HudSprite::BARS_HEIGHT));
             }
         }
 

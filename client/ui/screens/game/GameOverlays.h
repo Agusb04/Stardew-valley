@@ -23,6 +23,7 @@ class QPushButton;
 class QSlider;
 class QSpinBox;
 class QTableWidget;
+class QToolButton;
 class QVBoxLayout;
 class SpriteButton;
 
@@ -57,12 +58,21 @@ public:
     explicit ChatOverlay(QWidget* parent = nullptr);
     void append(const ChatDTO& chat);
     void focusInput();
+
 signals:
     void messageSubmitted(const QString& text);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
 
 private:
     QTextEdit* history = nullptr;
     QLineEdit* input = nullptr;
+    QToolButton* quickButton = nullptr;
+    QToolButton* privateButton = nullptr;
+    QToolButton* broadcastButton = nullptr;
+    QToolButton* helpButton = nullptr;
+    QPixmap chatBackground;
 };
 
 // Compra de cofres: el precio y el resultado vienen de Robin por el chat del servidor.
@@ -147,6 +157,7 @@ public:
     void setGameInfo(const QString& inviteCode, bool multiplayer, bool owner);
     void setAudioVolumes(int soundVolume, int musicVolume);
     void setAppearance(const CharacterAppearance& appearance);
+
 signals:
     void convertRequested(uint8_t maxPlayers);
     void exitRequested();
@@ -186,6 +197,7 @@ public:
     explicit CommunityOverlay(QWidget* parent = nullptr);
     void setBundles(const std::vector<BundleProgressDTO>& bundles);
     void setInventory(const std::vector<ItemDTO>& inventory, uint32_t gold);
+
 signals:
     void donateRequested(uint8_t bundle, uint8_t slot, uint8_t quantity);
     void moneyRequested(uint32_t amount);
@@ -209,6 +221,7 @@ public:
     explicit GiftComposeDialog(QWidget* parent = nullptr);
     void begin(uint16_t recipientId, const QString& recipientName, uint8_t slot, uint16_t itemId,
                uint8_t maxQuantity);
+
 signals:
     void confirmed(uint16_t recipientId, uint8_t slot, uint8_t quantity);
     void cancelled();
@@ -227,6 +240,7 @@ class GiftDialog: public GamePopup {
 public:
     explicit GiftDialog(QWidget* parent = nullptr);
     void setOffer(const GiftOfferDTO& offer);
+
 signals:
     void answered(uint32_t giftId, bool accept);
 
@@ -242,6 +256,7 @@ public:
     explicit EndDayOverlay(QWidget* parent = nullptr);
     void showDayEnd(uint16_t day);
     void showVictory();
+
 signals:
     void accepted();
 
@@ -255,6 +270,7 @@ class SleepOverlay: public GamePopup {
 public:
     explicit SleepOverlay(QWidget* parent = nullptr);
     void setCounts(int sleeping, int total);
+
 signals:
     void wakeRequested();
 };
@@ -278,6 +294,7 @@ class CheatPanel: public GamePopup {
     Q_OBJECT
 public:
     explicit CheatPanel(QWidget* parent = nullptr);
+
 signals:
     void cheatRequested(uint8_t code, uint8_t bundle, int32_t amount);
 };

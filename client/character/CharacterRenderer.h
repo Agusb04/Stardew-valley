@@ -12,9 +12,6 @@ class CharacterRenderer {
 public:
     CharacterRenderer();
 
-    // direction permite elegir la vista del sprite; el preview usa Down (frente).
-    // attackFrame = -1 cuando no está atacando. Si es >= 0, solo se gira el item en la mano para
-    // no reemplazar el sprite personalizado del jugador.
     QPixmap compose(const CharacterConfig& config, Direction direction = Direction::DOWN,
                     int frame = 0, uint16_t heldItemId = 0, int actionFrame = -1,
                     uint8_t actionState = 0) const;
