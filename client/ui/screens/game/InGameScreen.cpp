@@ -204,6 +204,7 @@ InGameScreen::InGameScreen(QWidget* parent):
 
     chatOverlay = new ChatOverlay(this);
     chestShop = new ChestShopOverlay(this);
+    chestOverlay = new ChestOverlay(this);
     merchantShop = new MerchantShopOverlay(this);
     menuOverlay = new MenuOverlay(this);
     mapOverlay = new MapOverlay(this);
@@ -227,6 +228,8 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(chestShop, &ChestShopOverlay::commandRequested, this, &InGameScreen::chatSubmitted);
     connect(chestShop, &ChestShopOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
     connect(chestShop, &ChestShopOverlay::refreshRequested, this, &InGameScreen::openChestShop);
+    connect(chestOverlay, &ChestOverlay::transferRequested, this, &InGameScreen::chestRequested);
+    connect(chestOverlay, &ChestOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
     connect(merchantShop, &MerchantShopOverlay::commandRequested, this,
             &InGameScreen::chatSubmitted);
     connect(merchantShop, &MerchantShopOverlay::closeRequested, this,
@@ -359,7 +362,7 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
             case EntityType::DUNGEON_TRAP:
                 return;
             case EntityType::CHEST:
-                emit chestRequested(entity->id, player->selectedSlot);
+                openChest(entity->id);
                 return;
             case EntityType::ENEMY:
             case EntityType::ROCK:
@@ -471,6 +474,27 @@ void InGameScreen::openChestShop() {
     chestShop->begin(player->gold);
     openOverlay(chestShop);
     emit npcRequested(static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN));
+}
+
+void InGameScreen::openChest(uint16_t chestId) {
+    const ChestDTO* chest = nullptr;
+    for (const auto& candidate: state_.current().chests) {
+        if (candidate.chestId == chestId) {
+            chest = &candidate;
+            break;
+        }
+    }
+    if (chest == nullptr) {
+        setStatus("Cofre no disponible");
+        return;
+    }
+
+    std::vector<ItemDTO> playerItems;
+    if (const PlayerDTO* player = state_.ownPlayer(); player != nullptr) {
+        playerItems = player->inventory;
+    }
+    chestOverlay->begin(chestId, chest->items, playerItems);
+    openOverlay(chestOverlay);
 }
 
 void InGameScreen::openMerchantShop(uint8_t poi) {
@@ -602,6 +626,19 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
     const PlayerDTO* player = state_.ownPlayer();
     if (player == nullptr) {
         return;
+    }
+
+    if (chestOverlay->isVisible()) {
+        const ChestDTO* chest = nullptr;
+        for (const auto& candidate: current.chests) {
+            if (candidate.chestId == chestOverlay->chestId()) {
+                chest = &candidate;
+                break;
+            }
+        }
+        static const std::vector<ItemDTO> noItems;
+        const std::vector<ItemDTO>& shown = chest != nullptr ? chest->items : noItems;
+        chestOverlay->refresh(shown, player->inventory);
     }
 
     if (!lastAppearance_.has_value() || !sameAppearance(*lastAppearance_, player->appearance)) {

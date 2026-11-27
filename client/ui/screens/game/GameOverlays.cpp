@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "HotbarIcon.h"
 #include "ItemIcon.h"
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/CheatCode.h"
@@ -920,4 +921,116 @@ CheatPanel::CheatPanel(QWidget* parent): GamePopup(parent) {
         ++row;
     }
     resize(560, 400);
+}
+
+ChestOverlay::ChestOverlay(QWidget* parent): GamePopup(parent) {
+    setWindowTitle("Cofre");
+    setPopupTitle("Cofre de la granja");
+    messageLabel->setVisible(false);
+
+    auto* grid = new QGridLayout();
+    grid->setSpacing(3);
+    for (uint8_t slot = 0; slot < 30; ++slot) {
+        auto* label = new QLabel(this);
+        label->setFixedSize(32, 32);
+        label->setAlignment(Qt::AlignCenter);
+        label->setStyleSheet("border: 1px solid #8b5a2b; background: rgba(0, 0, 0, 30);");
+        slots_.push_back(label);
+        grid->addWidget(label, slot / 6, slot % 6);
+    }
+    content->addLayout(grid);
+
+    info_ = new QLabel(this);
+    info_->setWordWrap(true);
+    content->addWidget(info_);
+
+    auto* form = new QFormLayout();
+    playerSlot_ = new QSpinBox(this);
+    UiTheme::applyField(playerSlot_);
+    playerSlot_->setRange(1, 9);
+    chestSlot_ = new QSpinBox(this);
+    UiTheme::applyField(chestSlot_);
+    chestSlot_->setRange(1, 30);
+    quantity_ = new QSpinBox(this);
+    UiTheme::applyField(quantity_);
+    quantity_->setRange(1, 50);
+    form->addRow("Slot inventario:", playerSlot_);
+    form->addRow("Slot cofre:", chestSlot_);
+    form->addRow("Cantidad:", quantity_);
+    content->addLayout(form);
+
+    auto* buttons = new QHBoxLayout();
+    auto* deposit = new QPushButton("Depositar", this);
+    UiTheme::applyButton(deposit);
+    auto* withdraw = new QPushButton("Retirar", this);
+    UiTheme::applyButton(withdraw);
+    auto* close = new QPushButton("Cerrar", this);
+    UiTheme::applyButton(close);
+    buttons->addWidget(deposit);
+    buttons->addWidget(withdraw);
+    buttons->addWidget(close);
+    content->addLayout(buttons);
+
+    connect(deposit, &QPushButton::clicked, this, [this]() {
+        emit transferRequested(chestId_, static_cast<uint8_t>(playerSlot_->value() - 1),
+                               static_cast<uint8_t>(chestSlot_->value() - 1),
+                               static_cast<uint8_t>(quantity_->value()), 0);
+    });
+    connect(withdraw, &QPushButton::clicked, this, [this]() {
+        emit transferRequested(chestId_, static_cast<uint8_t>(playerSlot_->value() - 1),
+                               static_cast<uint8_t>(chestSlot_->value() - 1),
+                               static_cast<uint8_t>(quantity_->value()), 1);
+    });
+    connect(close, &QPushButton::clicked, this, &ChestOverlay::closeRequested);
+
+    const auto changed = QOverload<int>::of(&QSpinBox::valueChanged);
+    connect(playerSlot_, changed, this, &ChestOverlay::refreshInfo);
+    connect(chestSlot_, changed, this, &ChestOverlay::refreshInfo);
+    resize(360, 470);
+}
+
+void ChestOverlay::begin(uint16_t chestId, const std::vector<ItemDTO>& chestItems,
+                         const std::vector<ItemDTO>& playerItems) {
+    chestId_ = chestId;
+    refresh(chestItems, playerItems);
+}
+
+void ChestOverlay::refresh(const std::vector<ItemDTO>& chestItems,
+                           const std::vector<ItemDTO>& playerItems) {
+    chestItems_ = chestItems;
+    playerItems_ = playerItems;
+    refreshGrid();
+    refreshInfo();
+}
+
+void ChestOverlay::refreshGrid() {
+    for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
+        QLabel* label = slots_[slot];
+        label->clear();
+        const auto it = std::find_if(
+                chestItems_.begin(), chestItems_.end(),
+                [slot](const ItemDTO& item) { return item.slot == static_cast<uint8_t>(slot); });
+        if (it != chestItems_.end()) {
+            label->setPixmap(HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count));
+        }
+    }
+}
+
+void ChestOverlay::refreshInfo() {
+    if (info_ == nullptr || playerSlot_ == nullptr || chestSlot_ == nullptr) {
+        return;
+    }
+    const uint8_t playerSlot = static_cast<uint8_t>(playerSlot_->value() - 1);
+    const uint8_t chestSlot = static_cast<uint8_t>(chestSlot_->value() - 1);
+    auto describe = [](const std::vector<ItemDTO>& items, uint8_t slot) {
+        const auto it = std::find_if(items.begin(), items.end(),
+                                     [slot](const ItemDTO& item) { return item.slot == slot; });
+        if (it == items.end()) {
+            return QString("vacío");
+        }
+        return QString("ítem %1 x%2 (calidad %3)").arg(it->itemId).arg(it->count).arg(it->quality);
+    };
+    info_->setText(QString("Inventario: %1\nCofre: %2")
+                           .arg(describe(playerItems_, playerSlot))
+                           .arg(describe(chestItems_, chestSlot)));
 }

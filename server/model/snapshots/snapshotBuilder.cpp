@@ -180,6 +180,20 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
     for (const Chest& chest: context.chests) {
         snapshot.entities.push_back(makeEntity(chest.getId(), EntityType::CHEST,
                                                chest.getPosition(), 0, 0, MapZone::FARM));
+
+        ChestDTO chestDTO;
+        chestDTO.chestId = chest.getId();
+        for (uint8_t slot = 0; slot < chest.getCapacity(); ++slot) {
+            const auto stack = chest.getSlot(slot);
+            if (!stack.has_value()) {
+                continue;
+            }
+            ItemDTO item{stack->item.id, stack->quantity,
+                         static_cast<uint8_t>(stack->item.quality)};
+            item.slot = slot;
+            chestDTO.items.push_back(item);
+        }
+        snapshot.chests.push_back(chestDTO);
     }
     for (const PlacedDecoration& decoration: context.decorations) {
         snapshot.entities.push_back(

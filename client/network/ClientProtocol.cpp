@@ -239,6 +239,19 @@ Snapshot ClientProtocol::receiveSnapshot() {
         groundItem.dungeonLevel = receiveByte();
         snapshot.items.push_back(groundItem);
     }
+
+    const uint16_t chestCount = receiveU16();
+    snapshot.chests.reserve(chestCount);
+    for (uint16_t i = 0; i < chestCount; ++i) {
+        ChestDTO chest;
+        chest.chestId = receiveU16();
+        const uint8_t itemCount = receiveByte();
+        chest.items.reserve(itemCount);
+        for (uint8_t j = 0; j < itemCount; ++j) {
+            chest.items.push_back(receiveItemDTO());
+        }
+        snapshot.chests.push_back(chest);
+    }
     return snapshot;
 }
 

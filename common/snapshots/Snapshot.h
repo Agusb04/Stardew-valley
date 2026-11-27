@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "ChestDTO.h"
 #include "CommunityCenterDTO.h"
 #include "EntityDTO.h"
 #include "GroundItemDTO.h"
@@ -26,6 +27,7 @@ public:
     std::vector<PlayerDTO> players;
     std::vector<EntityDTO> entities;
     std::vector<GroundItemDTO> items;
+    std::vector<ChestDTO> chests;
 
     Snapshot() = default;
 };

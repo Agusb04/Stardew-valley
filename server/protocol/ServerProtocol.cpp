@@ -103,6 +103,15 @@ void ServerProtocol::sendSnapshot(const Snapshot& snapshot) {
         sendByte(groundItem.zone);
         sendByte(groundItem.dungeonLevel);
     }
+
+    sendU16(static_cast<uint16_t>(snapshot.chests.size()));
+    for (const auto& chest: snapshot.chests) {
+        sendU16(chest.chestId);
+        sendByte(static_cast<uint8_t>(chest.items.size()));
+        for (const auto& item: chest.items) {
+            sendItemDTO(item);
+        }
+    }
 }
 
 void ServerProtocol::sendPlayerDTO(const PlayerDTO& player) {

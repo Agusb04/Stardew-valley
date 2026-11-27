@@ -98,6 +98,36 @@ private:
     QPushButton* refresh = nullptr;
 };
 
+// Cofre de la granja: grilla de 30 ranuras y selección de slot/cantidad para depositar o retirar.
+class ChestOverlay: public GamePopup {
+    Q_OBJECT
+
+public:
+    explicit ChestOverlay(QWidget* parent = nullptr);
+    uint16_t chestId() const { return chestId_; }
+    void begin(uint16_t chestId, const std::vector<ItemDTO>& chestItems,
+               const std::vector<ItemDTO>& playerItems);
+    void refresh(const std::vector<ItemDTO>& chestItems, const std::vector<ItemDTO>& playerItems);
+
+signals:
+    void transferRequested(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
+                           uint8_t quantity, uint8_t action);
+    void closeRequested();
+
+private:
+    void refreshGrid();
+    void refreshInfo();
+
+    uint16_t chestId_ = 0;
+    std::vector<ItemDTO> chestItems_;
+    std::vector<ItemDTO> playerItems_;
+    std::vector<QLabel*> slots_;
+    QLabel* info_ = nullptr;
+    QSpinBox* playerSlot_ = nullptr;
+    QSpinBox* chestSlot_ = nullptr;
+    QSpinBox* quantity_ = nullptr;
+};
+
 // Tienda genérica de un comerciante (Pierre, Clint, Marnie): lista el catálogo que devuelve el
 // servidor por chat privado y manda /comprar y /vender. El servidor valida todo.
 class MerchantShopOverlay: public GamePopup {
