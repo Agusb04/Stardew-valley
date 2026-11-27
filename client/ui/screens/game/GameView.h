@@ -27,6 +27,8 @@ class QPaintEvent;
 class QMouseEvent;
 class QWheelEvent;
 class QPoint;
+class QDragEnterEvent;
+class QDropEvent;
 
 namespace SDL2pp {
 class SDL;
@@ -60,6 +62,7 @@ signals:
     void tileHovered(uint16_t x, uint16_t y);
     void tileClicked(uint16_t x, uint16_t y, Qt::MouseButton button);
     void slotScrolled(int delta);
+    void itemDropped(uint8_t slot, uint16_t x, uint16_t y);
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -69,6 +72,8 @@ protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
 
 private slots:
     void renderFrame();

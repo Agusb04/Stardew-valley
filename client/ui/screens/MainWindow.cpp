@@ -185,9 +185,11 @@ MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
             this->audioManager.playSound(SoundEffect::CHEST_OPEN);
         });
         connect(inGameScreen, &InGameScreen::chestRequested, this,
-                [this](uint16_t chestId, uint8_t slot) {
+                [this](uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,
+                       uint8_t action) {
                     this->audioManager.playSound(SoundEffect::CHEST_OPEN);
-                    this->connection->interactChest(chestId, slot, 0, 1, 0);
+                    this->connection->interactChest(chestId, playerSlot, chestSlot, quantity,
+                                                    action);
                 });
         connect(inGameScreen, &InGameScreen::cheatRequested, connection.get(),
                 &ServerConnection::cheat);

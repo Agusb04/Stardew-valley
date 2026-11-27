@@ -1,8 +1,15 @@
 #include "InGameScreen.h"
 
+#include <QApplication>
+#include <QDrag>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QKeyEvent>
+#include <QMimeData>
+#include <QMouseEvent>
 #include <QPixmap>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -103,8 +110,10 @@ std::optional<uint8_t> cropForSeed(uint16_t itemId) {
 }
 
 // Decoraciones y animales (que se colocan en la granja igual que un mueble).
+// Cofres, muebles y animales se colocan; herramientas, cama, semillas y mineral no.
 bool isDecoration(uint16_t itemId) {
-    return itemId >= static_cast<uint16_t>(ItemId::CHEST) ||
+    return (itemId >= static_cast<uint16_t>(ItemId::CHEST) &&
+            itemId <= static_cast<uint16_t>(ItemId::FENCE)) ||
            itemId == static_cast<uint16_t>(ItemId::COW) ||
            itemId == static_cast<uint16_t>(ItemId::CHICKEN);
 }
@@ -183,9 +192,11 @@ InGameScreen::InGameScreen(QWidget* parent):
                                     "color: #5a2a12; %1")
                                     .arg(UiTheme::fontDeclaration(13, true)));
         slot->setAlignment(Qt::AlignCenter);
+        slot->setAcceptDrops(true);
         slot->setText(QString::number(i + 1));
         hotbarLayout->addWidget(slot);
         hotbarSlots.push_back(slot);
+        slot->installEventFilter(this);
     }
     // No va en el layout: el GameView con stretch lo terminaba tapando. Se ubica en resizeEvent.
 
@@ -201,9 +212,16 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(gameView, &GameView::tileHovered, this, &InGameScreen::onTileHovered);
     connect(gameView, &GameView::tileClicked, this, &InGameScreen::onTileClicked);
     connect(gameView, &GameView::slotScrolled, this, &InGameScreen::onSlotScrolled);
+    connect(gameView, &GameView::itemDropped, this, [this](uint8_t slot, uint16_t x, uint16_t y) {
+        const ItemDTO* item = state_.itemInSlot(slot);
+        if (item != nullptr && isDecoration(item->itemId)) {
+            emit decorationRequested(slot, x, y);
+        }
+    });
 
     chatOverlay = new ChatOverlay(this);
     chestShop = new ChestShopOverlay(this);
+    chestOverlay = new ChestOverlay(this);
     merchantShop = new MerchantShopOverlay(this);
     menuOverlay = new MenuOverlay(this);
     mapOverlay = new MapOverlay(this);
@@ -227,6 +245,8 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(chestShop, &ChestShopOverlay::commandRequested, this, &InGameScreen::chatSubmitted);
     connect(chestShop, &ChestShopOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
     connect(chestShop, &ChestShopOverlay::refreshRequested, this, &InGameScreen::openChestShop);
+    connect(chestOverlay, &ChestOverlay::transferRequested, this, &InGameScreen::chestRequested);
+    connect(chestOverlay, &ChestOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
     connect(merchantShop, &MerchantShopOverlay::commandRequested, this,
             &InGameScreen::chatSubmitted);
     connect(merchantShop, &MerchantShopOverlay::closeRequested, this,
@@ -252,6 +272,79 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(endDayOverlay, &EndDayOverlay::accepted, this, &InGameScreen::onEndDayAccepted);
     connect(deathOverlay, &DeathOverlay::respawnRequested, this, &InGameScreen::respawnRequested);
     connect(cheatPanel, &CheatPanel::cheatRequested, this, &InGameScreen::cheatRequested);
+}
+
+bool InGameScreen::eventFilter(QObject* watched, QEvent* event) {
+    QLabel* slot = qobject_cast<QLabel*>(watched);
+    const int index = slot != nullptr ? hotbarSlots.indexOf(slot) : -1;
+    if (index < 0) {
+        return false;
+    }
+    if (event->type() == QEvent::DragEnter) {
+        auto* dragEvent = static_cast<QDragEnterEvent*>(event);
+        if (dragEvent->mimeData()->hasFormat(QStringLiteral("application/x-tp-chest-slot"))) {
+            dragEvent->acceptProposedAction();
+        }
+        return true;
+    }
+    if (event->type() == QEvent::Drop) {
+        auto* dropEvent = static_cast<QDropEvent*>(event);
+        const auto parts = dropEvent->mimeData()
+                                   ->data(QStringLiteral("application/x-tp-chest-slot"))
+                                   .split(':');
+        if (parts.size() == 3) {
+            bool okId = false;
+            bool okSlot = false;
+            bool okCount = false;
+            const int chestId = parts[0].toInt(&okId);
+            const int chestSlot = parts[1].toInt(&okSlot);
+            const int count = parts[2].toInt(&okCount);
+            if (okId && okSlot && okCount) {
+                emit chestRequested(static_cast<uint16_t>(chestId), static_cast<uint8_t>(index),
+                                    static_cast<uint8_t>(chestSlot),
+                                    static_cast<uint8_t>(std::min(count, 50)), 1);
+            }
+        }
+        dropEvent->acceptProposedAction();
+        return true;
+    }
+    if (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseMove &&
+        event->type() != QEvent::MouseButtonRelease) {
+        return false;
+    }
+
+    auto* mouse = static_cast<QMouseEvent*>(event);
+    if (event->type() == QEvent::MouseButtonPress) {
+        dragOrigin_ = mouse->pos();
+        if (mouse->button() == Qt::LeftButton) {
+            emit selectSlotRequested(static_cast<uint8_t>(index));
+        }
+        return true;
+    }
+    if (event->type() == QEvent::MouseButtonRelease) {
+        dragOrigin_.reset();
+        return true;
+    }
+    if (!dragOrigin_.has_value() || !(mouse->buttons() & Qt::LeftButton) ||
+        (mouse->pos() - *dragOrigin_).manhattanLength() < QApplication::startDragDistance()) {
+        return true;
+    }
+    dragOrigin_.reset();
+
+    // Cualquier ítem no inicial puede arrastrarse: soltar sobre el mapa lo valida como
+    // decoración, y soltar sobre el cofre lo deposita. Herramientas y cama quedan afuera.
+    const ItemDTO* item = state_.itemInSlot(static_cast<uint8_t>(index));
+    if (item == nullptr || item->itemId == static_cast<uint16_t>(ItemId::BED) ||
+        toolForItem(item->itemId).has_value()) {
+        return true;
+    }
+    auto* drag = new QDrag(slot);
+    auto* mime = new QMimeData();
+    mime->setData(QStringLiteral("application/x-tp-slot"), QByteArray::number(index));
+    drag->setMimeData(mime);
+    drag->setPixmap(hotbarIcon(item->itemId, item->count));
+    drag->exec(Qt::CopyAction);
+    return true;
 }
 
 void InGameScreen::resizeEvent(QResizeEvent* event) {
@@ -359,7 +452,7 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
             case EntityType::DUNGEON_TRAP:
                 return;
             case EntityType::CHEST:
-                emit chestRequested(entity->id, player->selectedSlot);
+                openChest(entity->id);
                 return;
             case EntityType::ENEMY:
             case EntityType::ROCK:
@@ -471,6 +564,24 @@ void InGameScreen::openChestShop() {
     chestShop->begin(player->gold);
     openOverlay(chestShop);
     emit npcRequested(static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN));
+}
+
+void InGameScreen::openChest(uint16_t chestId) {
+    const auto& chests = state_.current().chests;
+    const auto chestIt =
+            std::find_if(chests.begin(), chests.end(),
+                         [chestId](const ChestDTO& chest) { return chest.chestId == chestId; });
+    if (chestIt == chests.end()) {
+        setStatus("Cofre no disponible");
+        return;
+    }
+
+    std::vector<ItemDTO> playerItems;
+    if (const PlayerDTO* player = state_.ownPlayer(); player != nullptr) {
+        playerItems = player->inventory;
+    }
+    chestOverlay->begin(chestId, chestIt->items, playerItems);
+    openOverlay(chestOverlay);
 }
 
 void InGameScreen::openMerchantShop(uint8_t poi) {
@@ -604,6 +715,17 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
     const PlayerDTO* player = state_.ownPlayer();
     if (player == nullptr) {
         return;
+    }
+
+    if (chestOverlay->isVisible()) {
+        const auto& chests = current.chests;
+        const auto chestIt = std::find_if(chests.begin(), chests.end(),
+                                          [id = chestOverlay->chestId()](const ChestDTO& chest) {
+                                              return chest.chestId == id;
+                                          });
+        static const std::vector<ItemDTO> noItems;
+        const std::vector<ItemDTO>& shown = chestIt != chests.end() ? chestIt->items : noItems;
+        chestOverlay->refresh(shown, player->inventory);
     }
 
     if (!lastAppearance_.has_value() || !sameAppearance(*lastAppearance_, player->appearance)) {

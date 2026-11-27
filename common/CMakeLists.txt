@@ -58,6 +58,7 @@ target_sources(taller_common
     protocolo/protocol.h
     protocolo/ServerOperation.h
     queue.h
+    snapshots/ChestDTO.h
     snapshots/CommunityCenterDTO.h
     snapshots/EntityDTO.h
     snapshots/GroundItemDTO.h

@@ -1,13 +1,19 @@
 #include "GameOverlays.h"
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDrag>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QIcon>
 #include <QLabel>
+#include <QMimeData>
+#include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPen>
@@ -28,6 +34,7 @@
 #include <utility>
 #include <vector>
 
+#include "HotbarIcon.h"
 #include "ItemIcon.h"
 #include "common/constants/model/BundleId.h"
 #include "common/constants/model/CheatCode.h"
@@ -1035,4 +1042,198 @@ CheatPanel::CheatPanel(QWidget* parent): GamePopup(parent) {
         ++row;
     }
     resize(560, 400);
+}
+
+ChestOverlay::ChestOverlay(QWidget* parent): GamePopup(parent) {
+    setWindowTitle("Cofre");
+    setPopupTitle("Cofre de la granja");
+    messageLabel->setVisible(false);
+
+    auto* grid = new QGridLayout();
+    grid->setSpacing(3);
+    for (uint8_t slot = 0; slot < 30; ++slot) {
+        auto* label = new QLabel(this);
+        label->setFixedSize(32, 32);
+        label->setAlignment(Qt::AlignCenter);
+        label->setStyleSheet("border: 1px solid #8b5a2b; background: rgba(0, 0, 0, 30);");
+        label->setAcceptDrops(true);
+        label->installEventFilter(this);
+        slots_.push_back(label);
+        grid->addWidget(label, slot / 6, slot % 6);
+    }
+    content->addLayout(grid);
+
+    content->addWidget(new QLabel("Inventario (soltá aquí para retirar):", this));
+    auto* playerGrid = new QGridLayout();
+    for (uint8_t slot = 0; slot < 9; ++slot) {
+        auto* label = new QLabel(this);
+        label->setFixedSize(32, 32);
+        label->setAlignment(Qt::AlignCenter);
+        label->setStyleSheet("border: 1px solid #8b5a2b; background: rgba(0, 0, 0, 30);");
+        label->setAcceptDrops(true);
+        label->installEventFilter(this);
+        playerSlots_.push_back(label);
+        playerGrid->addWidget(label, 0, slot);
+    }
+    content->addLayout(playerGrid);
+
+    auto* buttons = new QHBoxLayout();
+    auto* close = new QPushButton("Cerrar", this);
+    UiTheme::applyButton(close);
+    buttons->addWidget(close);
+    content->addLayout(buttons);
+    connect(close, &QPushButton::clicked, this, &ChestOverlay::closeRequested);
+    resize(360, 340);
+}
+
+void ChestOverlay::begin(uint16_t chestId, const std::vector<ItemDTO>& chestItems,
+                         const std::vector<ItemDTO>& playerItems) {
+    chestId_ = chestId;
+    refresh(chestItems, playerItems);
+}
+
+void ChestOverlay::refresh(const std::vector<ItemDTO>& chestItems,
+                           const std::vector<ItemDTO>& playerItems) {
+    chestItems_ = chestItems;
+    playerItems_ = playerItems;
+    refreshGrid();
+    refreshPlayerGrid();
+}
+
+int ChestOverlay::labelSlot(const std::vector<QLabel*>& labels, QLabel* label) {
+    if (label == nullptr) {
+        return -1;
+    }
+    const auto it = std::find(labels.begin(), labels.end(), label);
+    return it != labels.end() ? static_cast<int>(it - labels.begin()) : -1;
+}
+
+void ChestOverlay::refreshGrid() {
+    for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
+        QLabel* label = slots_[slot];
+        label->clear();
+        const auto it = std::find_if(
+                chestItems_.begin(), chestItems_.end(),
+                [slot](const ItemDTO& item) { return item.slot == static_cast<uint8_t>(slot); });
+        if (it != chestItems_.end()) {
+            label->setPixmap(HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count));
+        }
+    }
+}
+
+void ChestOverlay::refreshPlayerGrid() {
+    for (std::size_t slot = 0; slot < playerSlots_.size(); ++slot) {
+        QLabel* label = playerSlots_[slot];
+        label->clear();
+        const auto it = std::find_if(
+                playerItems_.begin(), playerItems_.end(),
+                [slot](const ItemDTO& item) { return item.slot == static_cast<uint8_t>(slot); });
+        if (it != playerItems_.end()) {
+            label->setPixmap(HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count));
+        }
+    }
+}
+
+void ChestOverlay::dragEnterEvent(QDragEnterEvent* event) {
+    const QMimeData* mime = event->mimeData();
+    if (mime->hasFormat(QStringLiteral("application/x-tp-slot")) ||
+        mime->hasFormat(QStringLiteral("application/x-tp-chest-slot"))) {
+        event->acceptProposedAction();
+    }
+}
+
+void ChestOverlay::dropEvent(QDropEvent* event) {
+    handleDrop(event, qobject_cast<QLabel*>(childAt(event->position().toPoint())));
+}
+
+void ChestOverlay::handleDrop(QDropEvent* event, QLabel* target) {
+    const QMimeData* mime = event->mimeData();
+    const int chestSlot = labelSlot(slots_, target);
+    const int playerSlot = labelSlot(playerSlots_, target);
+
+    if (chestSlot >= 0 && mime->hasFormat(QStringLiteral("application/x-tp-slot"))) {
+        bool ok = false;
+        const int fromSlot = mime->data(QStringLiteral("application/x-tp-slot")).toInt(&ok);
+        if (ok && fromSlot >= 0 && fromSlot < 9) {
+            const auto it = std::find_if(playerItems_.begin(), playerItems_.end(),
+                                         [fromSlot](const ItemDTO& item) {
+                                             return item.slot == static_cast<uint8_t>(fromSlot);
+                                         });
+            if (it != playerItems_.end()) {
+                const uint8_t quantity = it->count;
+                emit transferRequested(chestId_, static_cast<uint8_t>(fromSlot),
+                                       static_cast<uint8_t>(chestSlot), quantity, 0);
+            }
+        }
+    } else if (playerSlot >= 0 && mime->hasFormat(QStringLiteral("application/x-tp-chest-slot"))) {
+        const auto parts = mime->data(QStringLiteral("application/x-tp-chest-slot")).split(':');
+        if (parts.size() == 3) {
+            bool okSlot = false;
+            bool okCount = false;
+            const int fromChestSlot = parts[1].toInt(&okSlot);
+            const int count = parts[2].toInt(&okCount);
+            if (okSlot && okCount && fromChestSlot >= 0 && fromChestSlot < 30) {
+                emit transferRequested(chestId_, static_cast<uint8_t>(playerSlot),
+                                       static_cast<uint8_t>(fromChestSlot),
+                                       static_cast<uint8_t>(std::min(count, 50)), 1);
+            }
+        }
+    }
+    event->acceptProposedAction();
+}
+
+bool ChestOverlay::eventFilter(QObject* watched, QEvent* event) {
+    QLabel* label = qobject_cast<QLabel*>(watched);
+    const int chestSlot = labelSlot(slots_, label);
+    const int playerSlot = labelSlot(playerSlots_, label);
+    if (chestSlot < 0 && playerSlot < 0) {
+        return false;
+    }
+    if (event->type() == QEvent::DragEnter) {
+        dragEnterEvent(static_cast<QDragEnterEvent*>(event));
+        return true;
+    }
+    if (event->type() == QEvent::Drop) {
+        handleDrop(static_cast<QDropEvent*>(event), label);
+        return true;
+    }
+    if (event->type() == QEvent::MouseButtonPress) {
+        dragOrigin_ = static_cast<QMouseEvent*>(event)->pos();
+        return true;
+    }
+    if (event->type() == QEvent::MouseButtonRelease) {
+        dragOrigin_.reset();
+        return true;
+    }
+    if (event->type() != QEvent::MouseMove || !dragOrigin_.has_value()) {
+        return false;
+    }
+
+    auto* mouse = static_cast<QMouseEvent*>(event);
+    if (!(mouse->buttons() & Qt::LeftButton) ||
+        (mouse->pos() - *dragOrigin_).manhattanLength() < QApplication::startDragDistance()) {
+        return true;
+    }
+    dragOrigin_.reset();
+
+    const bool fromChest = chestSlot >= 0;
+    const uint8_t slot = static_cast<uint8_t>(fromChest ? chestSlot : playerSlot);
+    const auto& items = fromChest ? chestItems_ : playerItems_;
+    const auto it = std::find_if(items.begin(), items.end(),
+                                 [slot](const ItemDTO& item) { return item.slot == slot; });
+    if (it == items.end()) {
+        return true;
+    }
+    auto* drag = new QDrag(label);
+    auto* mime = new QMimeData();
+    if (fromChest) {
+        mime->setData(QStringLiteral("application/x-tp-chest-slot"),
+                      QStringLiteral("%1:%2:%3").arg(chestId_).arg(slot).arg(it->count).toUtf8());
+    } else {
+        mime->setData(QStringLiteral("application/x-tp-slot"), QByteArray::number(slot));
+    }
+    drag->setMimeData(mime);
+    drag->setPixmap(HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count));
+    drag->exec(Qt::CopyAction);
+    return true;
 }

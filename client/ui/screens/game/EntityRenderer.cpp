@@ -393,7 +393,11 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             const bool cow = static_cast<AnimalType>(e.subType) == AnimalType::COW;
             drawW = camera.tilePx * (cow ? 2 : 1);
             drawH = drawW;
-        } else if (type == EntityType::CHEST || type == EntityType::DECORATION) {
+        } else if (type == EntityType::CHEST) {
+            // El cofre de la granja usa el mismo frame de 16x16 que el de la mazmorra: una celda.
+            drawW = camera.tilePx;
+            drawH = camera.tilePx;
+        } else if (type == EntityType::DECORATION) {
             drawW = camera.tilePx * 2;
             drawH = camera.tilePx * 2;
         } else if (type == EntityType::ENEMY) {
@@ -412,7 +416,8 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         // El mineral se centra en su celda: con la ancla de los sprites altos quedaría media
         // celda abajo y el click daría una celda distinta de la que tiene la roca.
         const bool centered = type == EntityType::ROCK || type == EntityType::PROJECTILE ||
-                              type == EntityType::DUNGEON_CHEST || type == EntityType::DUNGEON_TRAP;
+                              type == EntityType::DUNGEON_CHEST ||
+                              type == EntityType::DUNGEON_TRAP || type == EntityType::CHEST;
         int dstX = screenX - drawW / 2;
         int dstY = centered ? screenY - drawH / 2 :
                               SpriteAnchor::feetY(screenY, camera.tilePx) - drawH;

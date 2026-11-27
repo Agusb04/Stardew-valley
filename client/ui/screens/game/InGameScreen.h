@@ -3,6 +3,7 @@
 
 #include <QLabel>
 #include <QList>
+#include <QPoint>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QTimer>
@@ -56,7 +57,8 @@ signals:
     void decorationRequested(uint8_t slot, uint16_t x, uint16_t y);
     void npcRequested(uint8_t poi);
     void treasureRequested(uint16_t chestId);
-    void chestRequested(uint16_t chestId, uint8_t slot);
+    void chestRequested(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,
+                        uint8_t action);
     void cheatRequested(uint8_t code, uint8_t bundle, int32_t amount);
     void chatSubmitted(const QString& text);
     void convertRequested(uint8_t maxPlayers);
@@ -75,6 +77,7 @@ signals:
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
     void onEndDayAccepted();
@@ -94,6 +97,7 @@ private:
     void hideAllOverlays();
     void closeTopOverlay();
     void openChestShop();
+    void openChest(uint16_t chestId);
     void openMerchantShop(uint8_t poi);
 
     QLabel* statusLabel = nullptr;
@@ -113,6 +117,7 @@ private:
     // Estado
     ClientState state_;
     std::optional<std::pair<uint16_t, uint16_t>> hoveredTile_;
+    std::optional<QPoint> dragOrigin_;
     std::optional<std::pair<uint8_t, uint8_t>> lastZone_;
     // El mismo overlay se usa para confirmar el fin del día y para avisar que ya pasó. Solo el
     // primero debe mandar EndDayOk al servidor.
@@ -128,6 +133,7 @@ private:
     // Overlays
     ChatOverlay* chatOverlay = nullptr;
     ChestShopOverlay* chestShop = nullptr;
+    ChestOverlay* chestOverlay = nullptr;
     MerchantShopOverlay* merchantShop = nullptr;
     MenuOverlay* menuOverlay = nullptr;
     MapOverlay* mapOverlay = nullptr;
