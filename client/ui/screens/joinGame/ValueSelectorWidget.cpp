@@ -34,8 +34,8 @@ void ValueSelectorWidget::setupUI(const QString& title) {
     titleLabel->setStyleSheet("color: #4a1c03; font-weight: bold; font-size: 15px;");
     titleLabel->setFixedWidth(80);
 
-    prevButton = new QPushButton("<", this);
-    nextButton = new QPushButton(">", this);
+    prevButton = new QPushButton("‹", this);
+    nextButton = new QPushButton("›", this);
 
     QString btnStyle = "QPushButton { background: #b87333; color: white; font-weight: bold; "
                        "border-radius: 4px; padding: 4px 10px; }"

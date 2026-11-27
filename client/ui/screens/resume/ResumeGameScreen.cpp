@@ -13,6 +13,7 @@
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/screens/game/GamePopup.h"
 #include "ui/utils/SpriteUtils.h"
+#include "ui/utils/WoodPanel.h"
 
 ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
@@ -29,13 +30,12 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
     gamesList = new QListWidget(this);
     gamesList->setMinimumSize(940, 520);
     gamesList->setStyleSheet(
-            QStringLiteral("QListWidget { border-image: url(%1) 22 22 22 22 stretch stretch; "
-                           "padding: 26px; color: #5a2a12; font: bold 16px 'Sans'; } "
+            QStringLiteral("QListWidget { background: transparent; border: none; "
+                           "color: #5a2a12; font: bold 16px 'Sans'; } "
                            "QListWidget::item { padding: 10px; border-bottom: 1px solid "
                            "rgba(120, 60, 10, 60); } "
                            "QListWidget::item:selected { background: rgba(255, 180, 60, 140); "
-                           "color: #5a1000; }")
-                    .arg("assets/Menu/MailPanel.png"));
+                           "color: #5a1000; }"));
 
     previewLabel = new QLabel(this);
     previewLabel->setAlignment(Qt::AlignCenter);
@@ -55,13 +55,18 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
     previewColumn->addWidget(previewLabel, 0, Qt::AlignCenter);
     previewColumn->addStretch();
     listRow->addLayout(previewColumn);
-    layout->addLayout(listRow, 1);
+
+    auto* panel = new WoodPanel(this);
+    auto* panelLayout = new QVBoxLayout(panel);
+    panelLayout->setContentsMargins(130, 130, 130, 130);
+    panelLayout->addLayout(listRow);
+    layout->addWidget(panel, 1, Qt::AlignCenter);
 
     const QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
-    const SpriteUtils::ButtonStateRects loadRects = SpriteUtils::getGrid3x5Rects(buttonsSheet, 1);
+    const SpriteUtils::ButtonStateRects loadRects = SpriteUtils::getLobbyButtonRects(1);
     loadButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, loadRects.normal, loadRects.hover,
                                   loadRects.pressed, loadRects.disabled, this);
-    loadButton->setFixedSize(290, 58);
+    loadButton->setFixedSize(220, 152);
     loadButton->setToolTip("Retomar partida");
     layout->addWidget(loadButton, 0, Qt::AlignCenter);
 
@@ -72,9 +77,8 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
             "font: bold 14px 'Sans'; } "
             "QPushButton:disabled { background: #555; color: #aaa; }");
     layout->addWidget(summaryButton, 0, Qt::AlignCenter);
-    layout->addStretch(1);
-
     addBackButtonToLayout(layout, ScreenType::MainMenu);
+    layout->addStretch(1);
 
     connect(loadButton, &QPushButton::clicked, this, &ResumeGameScreen::loadSelected);
     connect(summaryButton, &QPushButton::clicked, this, &ResumeGameScreen::showSummary);

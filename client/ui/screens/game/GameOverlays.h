@@ -218,7 +218,7 @@ signals:
     void respawnRequested();
 
 private:
-    SpriteButton* respawn = nullptr;
+    QPushButton* respawn = nullptr;
 };
 
 // Panel de cheats (F1).

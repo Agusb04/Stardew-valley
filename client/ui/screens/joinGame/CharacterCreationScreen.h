@@ -1,11 +1,8 @@
 #ifndef CHARACTER_CREATION_SCREEN_H
 #define CHARACTER_CREATION_SCREEN_H
 
-#include <QCheckBox>
-#include <QComboBox>
 #include <QLabel>
 #include <QResizeEvent>
-#include <QSpinBox>
 #include <QStringList>
 #include <vector>
 
@@ -16,6 +13,8 @@
 class AudioManager;
 class SpriteLineEdit;
 class SpriteButton;
+class StyledCheckBox;
+class StyledCycle;
 class ValueSelectorWidget;
 
 class CharacterCreationScreen: public BaseScreen {
@@ -48,8 +47,8 @@ private slots:
     void confirm();
 
 private:
-    QCheckBox* multiplayerCheck = nullptr;
-    QComboBox* mapSelector = nullptr;
+    StyledCheckBox* multiplayerCheck = nullptr;
+    StyledCycle* mapSelector = nullptr;
     bool joinMode = false;
     bool indioPreview = false;
     QString joinPlayerName;
@@ -62,7 +61,7 @@ private:
     // UI Controls
     SpriteLineEdit* nameInput = nullptr;
     QLabel* previewLabel = nullptr;
-    QSpinBox* maxPlayersInput = nullptr;
+    StyledCycle* maxPlayersInput = nullptr;
     SpriteButton* confirmButton = nullptr;
 
     ValueSelectorWidget* hairSelector = nullptr;

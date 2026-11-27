@@ -20,6 +20,8 @@
 #include "common/messages/GiftDTO.h"
 #include "common/snapshots/Snapshot.h"
 #include "ui/screens/BaseScreen.h"
+class WoodPanel;
+
 class InGameScreen: public BaseScreen {
     Q_OBJECT
 
@@ -94,6 +96,7 @@ private:
 
     QLabel* statusLabel = nullptr;
     GameView* gameView = nullptr;
+    WoodPanel* hotbarPanel = nullptr;
 
     // HUD
     QLabel* dayLabel = nullptr;
@@ -130,6 +133,7 @@ private:
     GiftDialog* giftDialog = nullptr;
     EndDayOverlay* endDayOverlay = nullptr;
     DeathOverlay* deathOverlay = nullptr;
+    QWidget* deathDim = nullptr;
     CheatPanel* cheatPanel = nullptr;
     std::vector<QWidget*> openOverlays_;
 };

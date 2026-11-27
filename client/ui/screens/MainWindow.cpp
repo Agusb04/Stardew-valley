@@ -367,6 +367,7 @@ void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayer
         return;
     pendingPlayerName = config.name;
     const CharacterAppearance appearance = MainWindowConstants::toAppearance(config);
+    pendingAppearance_ = appearance;
 
     if (joiningGame) {
         this->connection->joinGame(pendingInviteCode.toStdString(), config.name.toStdString(),
@@ -431,6 +432,23 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
                     if (!savedName.isEmpty()) {
                         game.playerName = savedName.toStdString();
                     }
+                    const QStringList savedAppearance =
+                            settings.value("appearance/" + code).toStringList();
+                    if (savedAppearance.size() >= 7) {
+                        game.appearance.skinIndex =
+                                static_cast<uint8_t>(savedAppearance[0].toInt());
+                        game.appearance.hairIndex =
+                                static_cast<uint8_t>(savedAppearance[1].toInt());
+                        game.appearance.hairColorIndex =
+                                static_cast<uint8_t>(savedAppearance[2].toInt());
+                        game.appearance.shirtIndex =
+                                static_cast<uint8_t>(savedAppearance[3].toInt());
+                        game.appearance.pantsIndex =
+                                static_cast<uint8_t>(savedAppearance[4].toInt());
+                        game.appearance.hatIndex = static_cast<uint8_t>(savedAppearance[5].toInt());
+                        game.appearance.accessoryIndex =
+                                static_cast<uint8_t>(savedAppearance[6].toInt());
+                    }
                     visible.push_back(std::move(game));
                 }
                 resumeScreen->setGames(visible);
@@ -453,6 +471,15 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
                 }
 
                 pendingInviteCode = QString::fromStdString(response.inviteCode.value_or(""));
+                QSettings settings("StardewValley", "TP");
+                settings.setValue("appearance/" + pendingInviteCode,
+                                  QStringList{QString::number(pendingAppearance_.skinIndex),
+                                              QString::number(pendingAppearance_.hairIndex),
+                                              QString::number(pendingAppearance_.hairColorIndex),
+                                              QString::number(pendingAppearance_.shirtIndex),
+                                              QString::number(pendingAppearance_.pantsIndex),
+                                              QString::number(pendingAppearance_.hatIndex),
+                                              QString::number(pendingAppearance_.accessoryIndex)});
                 gameIsMultiplayer = response.maxPlayers.value_or(0) > 1;
                 gameIsOwner = true;
                 enterGame(pendingPlayerName, description,
@@ -463,6 +490,15 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
             break;
         case LobbyOperation::JOIN_GAME:
             if (response.ok() && response.gameId.has_value() && response.playerId.has_value()) {
+                QSettings settings("StardewValley", "TP");
+                settings.setValue("appearance/" + pendingInviteCode,
+                                  QStringList{QString::number(pendingAppearance_.skinIndex),
+                                              QString::number(pendingAppearance_.hairIndex),
+                                              QString::number(pendingAppearance_.hairColorIndex),
+                                              QString::number(pendingAppearance_.shirtIndex),
+                                              QString::number(pendingAppearance_.pantsIndex),
+                                              QString::number(pendingAppearance_.hatIndex),
+                                              QString::number(pendingAppearance_.accessoryIndex)});
                 enterGame(pendingPlayerName, QString("Partida %1").arg(response.gameId.value_or(0)),
                           QString::fromStdString(response.sessionToken.value_or("")),
                           response.playerId);
@@ -479,7 +515,10 @@ void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
             return;
     }
     audioManager.playUiClick();
-    QMessageBox::warning(this, "Stardew Valley", MainWindowConstants::describeError(response.code));
+    QMessageBox::warning(this, "Stardew Valley",
+                         QString("%1 (código de error: %2)")
+                                 .arg(MainWindowConstants::describeError(response.code))
+                                 .arg(static_cast<int>(response.code)));
 }
 
 void MainWindow::enterGame(const QString& playerName, const QString& description,

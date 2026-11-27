@@ -20,6 +20,7 @@
 #include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/Tools.h"
 #include "common/snapshots/PositionScale.h"
+#include "ui/utils/WoodPanel.h"
 
 namespace {
 
@@ -163,20 +164,24 @@ InGameScreen::InGameScreen(QWidget* parent):
     mainLayout->addWidget(statusLabel);
     mainLayout->addWidget(gameView, 1);
 
-    // Hotbar (9 slots)
-    auto* hotbarLayout = new QHBoxLayout();
-    hotbarLayout->setContentsMargins(4, 0, 4, 24);
-    hotbarLayout->setSpacing(2);
+    // Hotbar (9 slots) sobre el mismo panel de madera que el resto de la UI.
+    hotbarPanel = new WoodPanel(this);
+    hotbarPanel->setInnerOnly(true);
+    hotbarPanel->setFixedSize(560, 84);
+    auto* hotbarLayout = new QHBoxLayout(hotbarPanel);
+    hotbarLayout->setContentsMargins(28, 18, 28, 18);
+    hotbarLayout->setSpacing(6);
     for (int i = 0; i < 9; ++i) {
-        auto* slot = new QLabel(this);
-        slot->setFixedSize(26, 26);
-        slot->setStyleSheet("background: #333; border: 1px solid #555; color: white;");
+        auto* slot = new QLabel(hotbarPanel);
+        slot->setFixedSize(44, 44);
+        slot->setStyleSheet("background: rgba(255, 238, 200, 220); border: 2px solid #8b5a2b; "
+                            "border-radius: 6px; color: #5a2a12; font: bold 13px 'Sans';");
         slot->setAlignment(Qt::AlignCenter);
         slot->setText(QString::number(i + 1));
         hotbarLayout->addWidget(slot);
         hotbarSlots.push_back(slot);
     }
-    mainLayout->addLayout(hotbarLayout);
+    // No va en el layout: el GameView con stretch lo terminaba tapando. Se ubica en resizeEvent.
 
     // Timer de movimiento
     moveTimer = new QTimer(this);
@@ -201,6 +206,13 @@ InGameScreen::InGameScreen(QWidget* parent):
     endDayOverlay = new EndDayOverlay(this);
     deathOverlay = new DeathOverlay(this);
     cheatPanel = new CheatPanel(this);
+
+    // Velo que tapa el mapa mientras el jugador está inconsciente. El popup de DeathOverlay es
+    // una ventana separada, así que queda por encima de este widget.
+    deathDim = new QWidget(this);
+    deathDim->setAttribute(Qt::WA_StyledBackground, true);
+    deathDim->setStyleSheet("background: rgb(0, 0, 0);");
+    deathDim->hide();
 
     connect(chatOverlay, &ChatOverlay::messageSubmitted, this, &InGameScreen::chatSubmitted);
     connect(chestShop, &ChestShopOverlay::commandRequested, this, &InGameScreen::chatSubmitted);
@@ -231,6 +243,16 @@ InGameScreen::InGameScreen(QWidget* parent):
 
 void InGameScreen::resizeEvent(QResizeEvent* event) {
     BaseScreen::resizeEvent(event);
+    if (hotbarPanel != nullptr) {
+        hotbarPanel->setGeometry((width() - hotbarPanel->width()) / 2,
+                                 height() - hotbarPanel->height() - 8, hotbarPanel->width(),
+                                 hotbarPanel->height());
+        hotbarPanel->raise();
+    }
+    if (deathDim != nullptr && deathDim->isVisible()) {
+        deathDim->setGeometry(rect());
+        deathDim->raise();
+    }
     if (!openOverlays_.empty()) {
         QWidget* top = openOverlays_.back();
         top->move(
@@ -519,6 +541,9 @@ void InGameScreen::reset() {
         overlay->hide();
     }
     openOverlays_.clear();
+    if (deathDim != nullptr) {
+        deathDim->hide();
+    }
     gameView->reset();
     setStatus(QString());
 }
@@ -539,10 +564,18 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
 
     const bool unconscious = isUnconscious(*player);
     const bool deathVisible = !openOverlays_.empty() && openOverlays_.back() == deathOverlay;
-    if (unconscious && !deathVisible) {
-        openOverlay(deathOverlay);
-    } else if (!unconscious && deathVisible) {
+    if (unconscious) {
+        pressedKeys.clear();
+        gameView->setLocalMovement(false, false);
+        deathDim->setGeometry(rect());
+        deathDim->show();
+        deathDim->raise();
+        if (!deathVisible) {
+            openOverlay(deathOverlay);
+        }
+    } else if (deathVisible) {
         hideAllOverlays();
+        deathDim->hide();
         setFocus();
     }
 
@@ -585,9 +618,12 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
     for (int i = 0; i < 9 && i < static_cast<int>(hotbarSlots.size()); ++i) {
         QLabel* slot = hotbarSlots[i];
         if (i == player->selectedSlot) {
-            slot->setStyleSheet("background: #555; border: 2px solid #FFD700; color: white;");
+            slot->setStyleSheet("background: #ffe0a0; border: 2px solid #FFD700; "
+                                "border-radius: 6px; color: #5a2a12; font: bold 13px 'Sans';");
         } else {
-            slot->setStyleSheet("background: #333; border: 1px solid #555; color: white;");
+            slot->setStyleSheet("background: rgba(255, 238, 200, 220); border: 2px solid "
+                                "#8b5a2b; border-radius: 6px; color: #5a2a12; "
+                                "font: bold 13px 'Sans';");
         }
 
         const ItemDTO* item = state_.itemInSlot(static_cast<uint8_t>(i));
@@ -631,6 +667,9 @@ void InGameScreen::onExit() {
 }
 
 void InGameScreen::keyPressEvent(QKeyEvent* event) {
+    if (deathDim != nullptr && deathDim->isVisible()) {
+        return;  // inconsciente: solo el popup de reaparecer acepta entrada
+    }
     if (event->key() == Qt::Key_Escape && !openOverlays_.empty()) {
         closeTopOverlay();
         return;
@@ -711,6 +750,10 @@ void InGameScreen::keyReleaseEvent(QKeyEvent* event) {
 }
 
 void InGameScreen::sendMovement() {
+    if (deathDim != nullptr && deathDim->isVisible()) {
+        gameView->setLocalMovement(false, false);
+        return;
+    }
     const bool running = pressedKeys.contains(Qt::Key_Shift);
     const std::optional<Direction> direction = activeDirection(pressedKeys);
     gameView->setLocalMovement(direction.has_value(), running);

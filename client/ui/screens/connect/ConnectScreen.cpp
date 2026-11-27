@@ -6,13 +6,13 @@
 #include <QLineEdit>
 #include <QPixmap>
 #include <QPushButton>
-#include <QSettings>
 #include <QVBoxLayout>
 
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteLineEdit.h"
 #include "ui/utils/SpriteUtils.h"
+#include "ui/utils/WoodPanel.h"
 
 ConnectScreen::ConnectScreen(QWidget* parent): BaseScreen(parent) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
@@ -22,42 +22,50 @@ ConnectScreen::ConnectScreen(QWidget* parent): BaseScreen(parent) {
     layout->setSpacing(16);
     layout->addStretch(1);
 
-    auto* title = new QLabel("Conectar al servidor", this);
+    auto* panel = new WoodPanel(this);
+    auto* panelLayout = new QVBoxLayout(panel);
+    panelLayout->setContentsMargins(110, 100, 110, 110);
+    panelLayout->setSpacing(14);
+
+    auto* title = new QLabel("Conectar al servidor", panel);
     title->setAlignment(Qt::AlignCenter);
-    title->setStyleSheet("color: #7a1f00; font: bold 30px 'Sans';");
-    layout->addWidget(title);
+    title->setStyleSheet("color: #6b2f10; font: bold 26px 'Sans';");
+    panelLayout->addWidget(title, 0, Qt::AlignCenter);
 
     auto* form = new QFormLayout();
     form->setSpacing(14);
-    hostInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, this);
-    portInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, this);
+    hostInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, panel);
+    portInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, panel);
     hostInput->setAlignment(Qt::AlignCenter);
     portInput->setAlignment(Qt::AlignCenter);
     hostInput->setMaxLength(255);
     portInput->setMaxLength(5);
-    QSettings settings("StardewValley", "TP");
-    hostInput->setText(settings.value("server_host", "127.0.0.1").toString());
-    portInput->setText(settings.value("server_port", "1234").toString());
+    hostInput->setPlaceholderText("IP del servidor");
+    portInput->setPlaceholderText("Puerto");
+    hostInput->setFixedSize(480, 100);
+    portInput->setFixedSize(480, 100);
     form->addRow("IP del servidor", hostInput);
     form->addRow("Puerto", portInput);
-    layout->addLayout(form);
+    panelLayout->addLayout(form);
 
-    errorLabel = new QLabel(this);
+    errorLabel = new QLabel(panel);
     errorLabel->setAlignment(Qt::AlignCenter);
     errorLabel->setStyleSheet("color: #a11; font: bold 14px 'Sans';");
     errorLabel->setVisible(false);
-    layout->addWidget(errorLabel);
+    panelLayout->addWidget(errorLabel);
+
+    layout->addWidget(panel, 0, Qt::AlignCenter);
 
     const QPixmap sheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
-    const SpriteUtils::ButtonStateRects connectRects = SpriteUtils::getGrid3x5Rects(sheet, 1);
-    const SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getGrid3x5Rects(sheet, 2);
+    const SpriteUtils::ButtonStateRects connectRects = SpriteUtils::getLobbyButtonRects(1);
+    const SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getLobbyButtonRects(3);
     auto* connectButton =
             new SpriteButton(UIPaths::LOBBY_BUTTONS, connectRects.normal, connectRects.hover,
                              connectRects.pressed, connectRects.disabled, this);
     auto* exitButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, exitRects.normal, exitRects.hover,
                                         exitRects.pressed, exitRects.disabled, this);
-    connectButton->setFixedSize(240, 54);
-    exitButton->setFixedSize(240, 54);
+    connectButton->setFixedSize(220, 152);
+    exitButton->setFixedSize(220, 152);
 
     auto* buttons = new QHBoxLayout();
     buttons->addWidget(connectButton, 0, Qt::AlignCenter);
@@ -75,8 +83,9 @@ void ConnectScreen::onEnter() {
     errorLabel->setVisible(false);
     hostInput->setErrorState(false);
     portInput->setErrorState(false);
+    hostInput->clear();
+    portInput->clear();
     hostInput->setFocus();
-    hostInput->selectAll();
 }
 
 void ConnectScreen::showError(const QString& message) {
@@ -100,8 +109,5 @@ void ConnectScreen::tryConnect() {
     portInput->setErrorState(false);
     errorLabel->setVisible(false);
     playUiClick();
-    QSettings settings("StardewValley", "TP");
-    settings.setValue("server_host", host);
-    settings.setValue("server_port", port);
     emit connectRequested(host, port);
 }

@@ -78,8 +78,8 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
     controlsLayout->addWidget(fullscreenCheck, 0, Qt::AlignCenter);
 
     mainLayout->addLayout(controlsLayout);
-    mainLayout->addStretch();
     addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
+    mainLayout->addStretch();
 }
 
 void SettingsScreen::onEnter() {

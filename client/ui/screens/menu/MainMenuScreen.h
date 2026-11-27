@@ -13,6 +13,12 @@ public:
     explicit MainMenuScreen(AudioManager& audioManager, QWidget* parent = nullptr);
     ~MainMenuScreen() override = default;
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
+private:
+    void positionSettingsButton();
+
 private slots:
     void newGame();
     void showLobby();

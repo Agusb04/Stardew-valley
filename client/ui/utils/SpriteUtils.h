@@ -35,9 +35,19 @@ inline QPixmap loadTransparentPixmap(const QString& path, QColor keyColor = Qt::
     return QPixmap::fromImage(image);
 }
 
+// LobbyButtons.png: 6 columnas (NEW, LOAD, CO-OP, EXIT, CREATE MAP, BACK) x 2 filas
+
+inline ButtonStateRects getLobbyButtonRects(int index) {
+    constexpr int COL_X[] = {32, 400, 763, 1122, 1448, 1812};
+    constexpr int COL_W[] = {367, 362, 358, 309, 362, 334};
+    constexpr int ROW_Y[] = {78, 379};
+    constexpr int H = 265;
+    const int i = index >= 0 && index < 6 ? index : 0;
+    return {QRect(COL_X[i], ROW_Y[0], COL_W[i], H), QRect(COL_X[i], ROW_Y[1], COL_W[i], H),
+            QRect(COL_X[i], ROW_Y[1], COL_W[i], H), QRect(COL_X[i], ROW_Y[0], COL_W[i], H)};
+}
+
 // Recorte de grilla 3x5 del sprite de Lobby (con "Retomar una partida").
-// El sprite tiene márgenes y espacios entre filas, así que se usan los rectángulos reales
-// en vez de dividir la altura en 5 partes iguales.
 inline ButtonStateRects getGrid3x5Rects(const QPixmap&, int rowIndex) {
     constexpr int COL_X[] = {24, 526, 1027};
     constexpr int COL_W[] = {489, 489, 488};
@@ -53,15 +63,26 @@ inline ButtonStateRects getGrid3x5Rects(const QPixmap&, int rowIndex) {
 
 // Botones del menú principal (title_buttons..png): fila 1 normal, fila 2 hover/pressed.
 inline ButtonStateRects getTitleButtonRects(int index) {
-    constexpr int X[] = {2, 72, 142, 212, 300};
-    constexpr int W[] = {68, 68, 68, 70, 95};
-    constexpr int H = 50;
+    constexpr int X[] = {1, 75, 149, 223, 303};
+    constexpr int W[] = {72, 72, 72, 72, 68};
+    constexpr int Y[] = {188, 246, 252};
+    constexpr int H[] = {56, 56, 56, 56, 28};
     const int i = index >= 0 && index < 5 ? index : 0;
-    return {QRect(X[i], 188, W[i], H), QRect(X[i], 240, W[i], H), QRect(X[i], 240, W[i], H),
-            QRect(X[i], 188, W[i], H)};
+    const int normalY = i == 4 ? Y[2] : Y[0];
+    const int altY = i == 4 ? Y[2] : Y[1];
+    return {QRect(X[i], normalY, W[i], H[i]), QRect(X[i], altY, W[i], H[i]),
+            QRect(X[i], altY, W[i], H[i]), QRect(X[i], normalY, W[i], H[i])};
 }
 
-// Recorte de grilla 2x2 (Settings icon)
+// Botón "CREATE MAP": dos estados apilados (normal arriba, hover/pressed abajo).
+inline ButtonStateRects getCreateMapButtonRects() {
+    constexpr int X = 107;
+    constexpr int Y[] = {88, 731};
+    constexpr int W = 906;
+    constexpr int H = 591;
+    return {QRect(X, Y[0], W, H), QRect(X, Y[1], W, H), QRect(X, Y[1], W, H), QRect(X, Y[0], W, H)};
+}
+
 inline ButtonStateRects getGrid2x2Rects(const QPixmap& sheet) {
     int w = sheet.width() / 2;
     int h = sheet.height() / 2;
@@ -69,24 +90,12 @@ inline ButtonStateRects getGrid2x2Rects(const QPixmap& sheet) {
     return {QRect(0, 0, w, h), QRect(w, 0, w, h), QRect(0, h, w, h), QRect(w, h, w, h)};
 }
 
-// Recorte de grilla 2x2 para cajas de texto (PlainText.png)
-inline LineEditStateRects getLineEdit2x2Rects(const QPixmap& sheet) {
-    // PlainText.png es una grilla 2x2 de 2048x684, pero cada casilla tiene mucho margen
-    // transparente. Usamos el bbox real del cuadro para que el widget coincida con el dibujo.
-    const int sw = sheet.width();
-    const int sh = sheet.height();
-    const double sx = static_cast<double>(sw) / 2048.0;
-    const double sy = static_cast<double>(sh) / 684.0;
-    const auto scaled = [sx, sy](int x, int y, int w, int h) {
-        return QRect(static_cast<int>(x * sx), static_cast<int>(y * sy), static_cast<int>(w * sx),
-                     static_cast<int>(h * sy));
-    };
-
+inline LineEditStateRects getLineEdit2x2Rects(const QPixmap&) {
     return {
-            scaled(162, 70, 700, 202),   // Arriba-Izq: Reposo (Normal)
-            scaled(1186, 79, 700, 185),  // Arriba-Der: Foco (Escribiendo)
-            scaled(162, 415, 700, 196),  // Abajo-Izq: Deshabilitado
-            scaled(1186, 421, 700, 184)  // Abajo-Der: Error
+            QRect(149, 97, 783, 162),    // Arriba-Izq: Reposo (Normal)
+            QRect(1241, 101, 779, 155),  // Arriba-Der: Foco (Escribiendo)
+            QRect(149, 457, 783, 162),   // Abajo-Izq: Deshabilitado
+            QRect(1241, 460, 779, 157)   // Abajo-Der: Error
     };
 }
 

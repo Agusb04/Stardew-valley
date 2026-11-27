@@ -72,6 +72,7 @@ private:
     CharacterCreationScreen* characterScreen = nullptr;
     VictoryScreen* victoryScreen = nullptr;
     QString pendingPlayerName;
+    CharacterAppearance pendingAppearance_;
     QString pendingInviteCode;
     QString sessionToken;  // para reconectarse a la partida actual
     std::optional<uint16_t> ownPlayerId;

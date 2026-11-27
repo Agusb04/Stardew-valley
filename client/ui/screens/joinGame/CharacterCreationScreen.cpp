@@ -1,19 +1,27 @@
 #include "CharacterCreationScreen.h"
 
+#include <QColor>
 #include <QCoreApplication>
 #include <QDir>
+#include <QFont>
+#include <QFrame>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
+#include <QPainter>
+#include <QPen>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <vector>
 
 #include "client/audio/AudioManager.h"
 #include "client/ui/screens/buttons/SpriteButton.h"
+#include "client/ui/screens/joinGame/StyledControls.h"
 #include "client/ui/screens/joinGame/ValueSelectorWidget.h"
 #include "client/ui/utils/SpriteLineEdit.h"
 #include "client/ui/utils/SpriteUtils.h"
+#include "client/ui/utils/WoodPanel.h"
 #include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/ui/SpritesSizes.h"
@@ -37,8 +45,24 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
         BaseScreen(parent, &audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
-    // 1. Campo de texto para el Nombre
-    nameInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, this);
+    // 1. Campo de texto para el Nombre: se recorta el sprite y se le da un borde coherente con
+    // el resto del panel (naranja/dorado) manteniendo la proporción original del recorte.
+    {
+        const QPixmap sheet = SpriteUtils::loadTransparentPixmap(UIPaths::PLAIN_TEXT_INPUT);
+        const SpriteUtils::LineEditStateRects states = SpriteUtils::getLineEdit2x2Rects(sheet);
+        // Solo el interior pergamino: así el borde nuevo es único y no se duplica con el del
+        // sprite original. Sin escalado: el pixmap final conserva los píxeles del recorte.
+        const QPixmap inside = sheet.copy(states.normal.adjusted(30, 25, -30, -22));
+        QPixmap face(inside.size() + QSize(8, 8));
+        face.fill(QColor("#ffe9c8"));
+        QPainter painter(&face);
+        painter.drawPixmap(4, 4, inside);
+        painter.setPen(QPen(QColor("#C8922A"), 4));
+        painter.drawRoundedRect(face.rect().adjusted(2, 2, -2, -2), 10, 10);
+        painter.end();
+        const QRect full(0, 0, face.width(), face.height());
+        nameInput = new SpriteLineEdit(face, full, full, full, states.error, this);
+    }
     nameInput->setPlaceholderText("Nombre de Personaje");
     nameInput->setMaxLength(CreateGameScreenConstants::MAX_LENGTH_NAME);
     nameInput->setAlignment(Qt::AlignCenter);
@@ -82,97 +106,130 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
         updatePreview();
     });
 
-    // Tamaño de la partida que se va a crear (el servidor puede acotarlo)
-    maxPlayersInput = new QSpinBox(this);
-    maxPlayersInput->setRange(CreateGameScreenConstants::MIN_PLAYERS,
-                              CreateGameScreenConstants::MAX_PLAYERS);
-    maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
-    maxPlayersInput->setPrefix("Jugadores máx.: ");
-    multiplayerCheck = new QCheckBox("Partida multijugador", this);
+    // Tamaño de la partida: selector ‹ N › como el resto de las opciones.
+    QStringList playerCounts;
+    for (int i = CreateGameScreenConstants::MIN_PLAYERS;
+         i <= CreateGameScreenConstants::MAX_PLAYERS; ++i) {
+        playerCounts << QString::number(i);
+    }
+    maxPlayersInput = new StyledCycle("Jugadores máx.", playerCounts,
+                                      CreateGameScreenConstants::DEFAULT_PLAYERS - 1, this);
+    multiplayerCheck = new StyledCheckBox("Partida multijugador", this);
     multiplayerCheck->setChecked(false);
     maxPlayersInput->setEnabled(false);  // deshabilitado si no es multiplayer
-    connect(maxPlayersInput, QOverload<int>::of(&QSpinBox::valueChanged), this,
-            [this](int) { playUiClick(); });
+    connect(maxPlayersInput, &StyledCycle::valueChanged, this, [this](int) { playUiClick(); });
 
-    connect(multiplayerCheck, &QCheckBox::toggled, this, [this](bool checked) {
+    connect(multiplayerCheck, &StyledCheckBox::toggled, this, [this](bool checked) {
         maxPlayersInput->setEnabled(checked);
-        if (!checked) {
-            maxPlayersInput->setValue(1);  // single player = 1 jugador
-        } else {
-            maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
-        }
+        maxPlayersInput->setCurrentIndex(checked ? CreateGameScreenConstants::DEFAULT_PLAYERS - 1 :
+                                                   0);
     });
-    // Mundo de la partida (los .toml de maps/); el servidor tiene que tener el mismo archivo.
-    mapSelector = new QComboBox(this);
-    mapSelector->addItems(availableMaps());
 
-    connect(multiplayerCheck, &QCheckBox::toggled, this, [this](bool checked) {
-        maxPlayersInput->setEnabled(checked);
-        if (!checked) {
-            maxPlayersInput->setValue(1);  // single player = 1 jugador
-        } else {
-            maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
-        }
-    });
-    // 3. Cuadro de Previsualización (con tamaño dinámico)
-    previewLabel = new QLabel(this);
-    previewLabel->setMinimumSize(200, 200);
+    // Mundo de la partida: los .toml de maps/ con el mismo estilo ‹ nombre ›.
+    mapSelector = new StyledCycle("Mundo:", availableMaps(), 0, this);
+    // 3. Marco exterior (sin tocar) y título con tipografía serif.
+    auto* panel = new WoodPanel(this);
+    panel->setFixedSize(1500, 860);
+    auto* panelLayout = new QVBoxLayout(panel);
+    panelLayout->setContentsMargins(110, 120, 110, 60);
+    panelLayout->setSpacing(14);
+
+    auto* columns = new QHBoxLayout();
+    columns->setSpacing(30);
+    columns->setStretch(0, 1);
+    columns->setStretch(1, 0);
+    columns->setStretch(2, 0);
+
+    auto* leftColumn = new QVBoxLayout();
+    leftColumn->setSpacing(10);
+
+    auto addSection = [&](const QString& text) {
+        auto* section = new QLabel(text, panel);
+        QFont serifSection("DejaVu Serif", 18, QFont::Bold);
+        section->setFont(serifSection);
+        section->setStyleSheet("color: #6b2f10;");
+        leftColumn->addSpacing(6);
+        leftColumn->addWidget(section, 0, Qt::AlignLeft);
+        auto* separator = new QFrame(panel);
+        separator->setFrameShape(QFrame::HLine);
+        separator->setStyleSheet("color: #b87333;");
+        leftColumn->addWidget(separator);
+    };
+
+    // Columna izquierda: configuración.
+    nameInput->setPlaceholderText("Ingresá tu nombre...");
+    nameInput->setFixedSize(480, 81);  // proporción del recorte interior + borde (731x123)
+    leftColumn->addSpacing(20);        // margen superior dentro del pergamino
+    leftColumn->addWidget(nameInput, 0, Qt::AlignLeft);
+
+    addSection("APARIENCIA");
+    auto* appearanceGrid = new QGridLayout();
+    appearanceGrid->setHorizontalSpacing(18);
+    appearanceGrid->setVerticalSpacing(10);
+    appearanceGrid->addWidget(hairSelector, 0, 0);
+    appearanceGrid->addWidget(hairColorSelector, 0, 1);
+    appearanceGrid->addWidget(shirtSelector, 1, 0);
+    appearanceGrid->addWidget(pantsSelector, 1, 1);
+    appearanceGrid->addWidget(hatSelector, 2, 0);
+    appearanceGrid->addWidget(accessorySelector, 2, 1);
+    leftColumn->addLayout(appearanceGrid);
+
+    addSection("PARTIDA");
+    leftColumn->addWidget(multiplayerCheck, 0, Qt::AlignLeft);
+    leftColumn->addWidget(maxPlayersInput, 0, Qt::AlignLeft);
+    leftColumn->addWidget(mapSelector, 0, Qt::AlignLeft);
+    leftColumn->addStretch();
+    columns->addLayout(leftColumn);
+
+    // Columna central: preview en tiempo real.
+    auto* centerColumn = new QVBoxLayout();
+    auto* previewTitle = new QLabel("PREVIEW", panel);
+    previewTitle->setAlignment(Qt::AlignCenter);
+    previewTitle->setStyleSheet("color: #6b2f10; font: bold 14px 'Sans';");
+    centerColumn->addWidget(previewTitle, 0, Qt::AlignCenter);
+
+    previewLabel = new QLabel(panel);
+    previewLabel->setFixedSize(340, 340);
     previewLabel->setAlignment(Qt::AlignCenter);
-    previewLabel->setStyleSheet(
-            "border: 3px solid #b87333; background: #ffedd1; border-radius: 12px;");
+    previewLabel->setStyleSheet("background: #f2d9a0; border: 3px solid #b87333; "
+                                "border-radius: 12px;");
+    centerColumn->addWidget(previewLabel, 0, Qt::AlignHCenter);
 
-    // 4. Layout Izquierdo (Formulario)
-    QVBoxLayout* formLayout = new QVBoxLayout();
-    formLayout->setSpacing(12);
-    formLayout->addWidget(nameInput, 0, Qt::AlignCenter);
-    formLayout->addWidget(hairSelector, 0, Qt::AlignCenter);
-    formLayout->addWidget(hairColorSelector, 0, Qt::AlignCenter);
-    formLayout->addWidget(shirtSelector, 0, Qt::AlignCenter);
-    formLayout->addWidget(pantsSelector, 0, Qt::AlignCenter);
-    formLayout->addWidget(hatSelector, 0, Qt::AlignCenter);
-    formLayout->addWidget(accessorySelector, 0, Qt::AlignCenter);
-    formLayout->addWidget(maxPlayersInput, 0, Qt::AlignCenter);
-    formLayout->addWidget(multiplayerCheck, 0, Qt::AlignCenter);
-    formLayout->addWidget(mapSelector, 0, Qt::AlignCenter);
-
-    // 5. Botón de Confirmación
-    QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
-    SpriteUtils::ButtonStateRects confirmRects = SpriteUtils::getGrid3x5Rects(buttonsSheet, 0);
-
-    confirmButton =
-            new SpriteButton(UIPaths::LOBBY_BUTTONS, confirmRects.normal, confirmRects.hover,
-                             confirmRects.pressed, confirmRects.disabled, this);
-    confirmButton->setFixedSize(220, 45);
-    connect(confirmButton, &QPushButton::clicked, this, &CharacterCreationScreen::confirm);
-
-    formLayout->addWidget(confirmButton, 0, Qt::AlignCenter);
-
-    // 6. Layout Central (Formulario + Preview)
-    QHBoxLayout* centerLayout = new QHBoxLayout();
-    centerLayout->setSpacing(40);
-    centerLayout->addLayout(formLayout);
-    // Use the same layered sprites and selectors as the rest of the characters.
-    auto* previewLayout = new QVBoxLayout();
-    previewLayout->addWidget(previewLabel, 0, Qt::AlignCenter);
-    auto* tributeButton = new QPushButton("Elegir personaje en conmemoración", this);
+    // Botón conmemorativo justo debajo del preview, centrado respecto a la caja.
+    auto* tributeButton = new QPushButton("★ Personaje en conmemoración", panel);
     tributeButton->setStyleSheet(
-            "QPushButton { background: #b87333; color: white; font-weight: bold; "
-            "border: 2px solid #754522; border-radius: 6px; padding: 10px; }"
-            "QPushButton:hover { background: #d98236; }");
+            "QPushButton { background: #fff2d0; color: #6b2f10; font: bold 13px 'Sans'; "
+            "border: 2px solid #d98236; border-radius: 6px; padding: 10px; }"
+            "QPushButton:hover { background: #ffe0a0; }");
     tributeButton->setToolTip("El Indio Solari — música ambiental especial");
     connect(tributeButton, &QPushButton::clicked, this,
             &CharacterCreationScreen::selectIndioSolari);
-    previewLayout->addWidget(tributeButton, 0, Qt::AlignCenter);
-    centerLayout->addLayout(previewLayout);
+    centerColumn->addWidget(tributeButton, 0, Qt::AlignHCenter);
 
-    // 7. Layout Principal
+    centerColumn->addStretch();
+    columns->addLayout(centerColumn);
+
+    // Columna derecha: botón NEW centrado, dentro del área pergamino por layout.
+    auto* rightColumn = new QVBoxLayout();
+    rightColumn->addStretch();
+    const SpriteUtils::ButtonStateRects confirmRects = SpriteUtils::getLobbyButtonRects(0);
+    confirmButton =
+            new SpriteButton(UIPaths::LOBBY_BUTTONS, confirmRects.normal, confirmRects.hover,
+                             confirmRects.pressed, confirmRects.disabled, panel);
+    confirmButton->setFixedSize(220, 152);
+    rightColumn->addWidget(confirmButton, 0, Qt::AlignHCenter);
+    rightColumn->addStretch();
+    columns->addLayout(rightColumn);
+    connect(confirmButton, &QPushButton::clicked, this, &CharacterCreationScreen::confirm);
+
+    panelLayout->addLayout(columns);
+
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(60, 40, 60, 40);
+    mainLayout->setContentsMargins(40, 20, 40, 20);
     mainLayout->addStretch();
-    mainLayout->addLayout(centerLayout);
-    mainLayout->addStretch();
-
+    mainLayout->addWidget(panel, 0, Qt::AlignCenter);
     addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
+    mainLayout->addStretch();
 
     // Inicializar pelo seleccionado
     config.hairIndex = hairSelector->currentValue();
@@ -197,11 +254,9 @@ QStringList CharacterCreationScreen::availableMaps() {
 void CharacterCreationScreen::onEnter() {
     // La carpeta puede haber cambiado (un mapa nuevo del editor): se vuelve a listar.
     const QString previous = mapSelector->currentText();
-    mapSelector->clear();
-    mapSelector->addItems(availableMaps());
-    const int previousIndex = mapSelector->findText(previous);
-    if (previousIndex >= 0)
-        mapSelector->setCurrentIndex(previousIndex);
+    const QStringList maps = availableMaps();
+    const int previousIndex = maps.indexOf(previous);
+    mapSelector->setOptions(maps, previousIndex >= 0 ? previousIndex : 0);
 
     config = CharacterConfig{};
     nameInput->setErrorState(false);
@@ -227,7 +282,7 @@ void CharacterCreationScreen::onEnter() {
         mapSelector->setVisible(true);
         multiplayerCheck->setChecked(false);
         maxPlayersInput->setEnabled(false);
-        maxPlayersInput->setValue(CreateGameScreenConstants::DEFAULT_PLAYERS);
+        maxPlayersInput->setCurrentIndex(CreateGameScreenConstants::DEFAULT_PLAYERS - 1);
     }
     nameInput->setFocus(Qt::OtherFocusReason);
 }
@@ -320,6 +375,6 @@ void CharacterCreationScreen::confirm() {
         return;
     }
 
-    emit characterCreated(config, maxPlayersInput->value(), multiplayerCheck->isChecked(),
-                          mapSelector->currentText());
+    emit characterCreated(config, maxPlayersInput->currentText().toInt(),
+                          multiplayerCheck->isChecked(), mapSelector->currentText());
 }

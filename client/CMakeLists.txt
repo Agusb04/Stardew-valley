@@ -39,6 +39,8 @@ target_sources(taller_client
     ui/screens/lobby/LobbyScreen.h
     ui/screens/lobby/LobbyScreen.cpp
     ui/utils/SpriteUtils.h
+    ui/utils/WoodPanel.h
+    ui/utils/WoodPanel.cpp
     ui/utils/PixelText.h
     ui/utils/PixelText.cpp
     ui/utils/SpriteLineEdit.h
@@ -48,6 +50,8 @@ target_sources(taller_client
     ui/screens/joinGame/CharacterCreationScreen.h
     ui/screens/joinGame/CharacterCreationScreen.cpp
     ui/screens/joinGame/CharacterConfig.h
+    ui/screens/joinGame/StyledControls.h
+    ui/screens/joinGame/StyledControls.cpp
     ui/screens/joinGame/ValueSelectorWidget.h
     ui/screens/joinGame/ValueSelectorWidget.cpp
     ui/screens/game/Camera.h

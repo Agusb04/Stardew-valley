@@ -541,13 +541,10 @@ void CommunityOverlay::setInventory(const std::vector<ItemDTO>& inventory, uint3
 
 void CommunityOverlay::refreshSlotInfo() {
     const uint8_t index = static_cast<uint8_t>(slot->value() - 1);
-    const ItemDTO* item = nullptr;
-    for (const ItemDTO& candidate: inventory_) {
-        if (candidate.slot == index) {
-            item = &candidate;
-            break;
-        }
-    }
+    const auto it =
+            std::find_if(inventory_.begin(), inventory_.end(),
+                         [index](const ItemDTO& candidate) { return candidate.slot == index; });
+    const ItemDTO* item = it != inventory_.end() ? &(*it) : nullptr;
     if (item == nullptr) {
         slotInfo->setText(QString("Slot %1: vacío").arg(slot->value()));
         return;
@@ -657,18 +654,21 @@ void EndDayOverlay::showVictory() {
 DeathOverlay::DeathOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Caíste inconsciente");
     setPopupTitle("¡Caíste inconsciente!");
+    titleLabel->setPixelScale(4);
+    messageLabel->setPixelScale(3);
 
-    const QPixmap sheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
-    const SpriteUtils::ButtonStateRects rects = SpriteUtils::getGrid3x5Rects(sheet, 0);
-    respawn = new SpriteButton(UIPaths::LOBBY_BUTTONS, rects.normal, rects.hover, rects.pressed,
-                               rects.disabled, this);
-    respawn->setFixedSize(300, 58);
-    respawn->setToolTip("Reaparecer en la cama");
+    // Botón simple provisorio: el sprite del popup todavía no tiene un "Reaparecer" propio.
+    respawn = new QPushButton("Reaparecer", this);
+    respawn->setFixedSize(300, 60);
+    respawn->setCursor(Qt::PointingHandCursor);
+    respawn->setStyleSheet("QPushButton { background: #b87333; color: #4a1c03; "
+                           "font: bold 16px 'Sans'; border-radius: 4px; padding: 6px; } "
+                           "QPushButton:hover { background: #d98236; }");
 
     content->addWidget(respawn, 0, Qt::AlignCenter);
     connect(respawn, &QPushButton::clicked, this, &DeathOverlay::respawnRequested);
     setMultiplayer(false);
-    setFixedSize(520, 270);
+    setFixedSize(760, 480);
 }
 
 void DeathOverlay::setMultiplayer(bool multiplayer) {

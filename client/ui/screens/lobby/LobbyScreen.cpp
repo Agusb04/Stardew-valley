@@ -34,14 +34,15 @@ LobbyScreen::LobbyScreen(AudioManager& audioManager, QWidget* parent):
     codeInput->setMaxLength(LobbyScreenConstants::MAX_LENGTH_INVITE_CODE);
     codeInput->setAlignment(Qt::AlignCenter);
     codeInput->setFocusPolicy(Qt::StrongFocus);
+    nameInput->setFixedSize(480, 100);
+    codeInput->setFixedSize(480, 100);
 
     QPixmap buttonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
-    SpriteUtils::ButtonStateRects joinRects =
-            SpriteUtils::getGrid3x5Rects(buttonsSheet, 1);  // Fila 1
+    SpriteUtils::ButtonStateRects joinRects = SpriteUtils::getLobbyButtonRects(1);  // Fila 1
 
     joinButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, joinRects.normal, joinRects.hover,
                                   joinRects.pressed, joinRects.disabled, this);
-    joinButton->setFixedSize(290, 58);
+    joinButton->setFixedSize(220, 152);
 
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(40, 40, 40, 40);
@@ -55,9 +56,8 @@ LobbyScreen::LobbyScreen(AudioManager& audioManager, QWidget* parent):
     centerLayout->addWidget(joinButton, 0, Qt::AlignCenter);
 
     mainLayout->addLayout(centerLayout);
-    mainLayout->addStretch(1);
-
     addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
+    mainLayout->addStretch(1);
 
     connect(joinButton, &QPushButton::clicked, this, &LobbyScreen::joinGame);
     connect(codeInput, &QLineEdit::returnPressed, this, &LobbyScreen::joinGame);
