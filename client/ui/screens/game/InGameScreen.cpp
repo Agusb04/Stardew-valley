@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "DecorationSprite.h"
 #include "OreSprite.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
@@ -129,7 +130,7 @@ QPixmap itemIcon(uint16_t itemId) {
             path = "assets/Farm/Animals/egg.png";
             break;
         case ItemId::CHEST:
-            path = "assets/Caverns/items and trap_animation/chest/chest_1.png";
+            path = DecorationSprite::imagePath(itemId);
             break;
         case ItemId::COW:
             return QPixmap::fromImage(
@@ -164,6 +165,9 @@ QPixmap itemIcon(uint16_t itemId) {
                         itemId == static_cast<uint16_t>(ItemId::LAPIS)  ? 2 :
                                                                           3;
         return OreSprite::icon(row);
+    } else if (itemId >= static_cast<uint16_t>(ItemId::CHAIR) &&
+               itemId <= static_cast<uint16_t>(ItemId::FENCE)) {
+        image = QImage(DecorationSprite::imagePath(itemId));
     }
     if (image.isNull()) {
         return QPixmap();

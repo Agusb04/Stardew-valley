@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "DecorationSprite.h"
 #include "OreSprite.h"
 #include "SpriteAnchor.h"
 #include "TextureCache.h"
@@ -92,37 +93,6 @@ int cropColumn(uint8_t state) {
             return 5;
     }
     return 0;
-}
-
-const char* decorationImage(uint16_t itemId) {
-    switch (static_cast<ItemId>(itemId)) {
-        case ItemId::CHEST:
-            return CHEST_IMAGE;
-        case ItemId::CHAIR:
-            return "assets/Misc/spr_deco_chair_01.png";
-        case ItemId::CRATE:
-            return "assets/Misc/spr_deco_crate_01.png";
-        case ItemId::BARREL:
-            return "assets/Misc/spr_deco_barrel_closed.png";
-        case ItemId::WELL:
-            return "assets/Misc/spr_deco_well.png";
-        case ItemId::PAINTING:
-            return "assets/Misc/spr_deco_picture_01.png";
-        case ItemId::STATUE:
-            return "assets/Misc/statue.png";
-        case ItemId::SWORD_BARREL:
-            return "assets/Misc/spr_deco_barrel_swords.png";
-        case ItemId::WATER_BARREL:
-            return "assets/Misc/spr_deco_barrel_water.png";
-        case ItemId::FLOWERS:
-            return "assets/Misc/spr_deco_flowers_house_01.png";
-        case ItemId::BEAM:
-            return "assets/Misc/spr_deco_beam.png";
-        case ItemId::FENCE:
-            return "assets/Misc/spr_deco_fence.png";
-        default:
-            return CHEST_IMAGE;
-    }
 }
 
 }  // namespace
@@ -257,7 +227,7 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             return image;
         }
         case EntityType::DECORATION:
-            return loadImage(decorationImage(subType));
+            return loadImage(DecorationSprite::imagePath(subType));
         case EntityType::PROJECTILE:
             return loadImage(SKULL_FIRE);
     }
@@ -305,7 +275,7 @@ QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
             return crop(crops, 6 * CROP_FRAME_W, row, CROP_FRAME_W, CROP_FRAME_H);
         }
         default:
-            return loadImage(decorationImage(id));
+            return loadImage(DecorationSprite::imagePath(id));
     }
 }
 
