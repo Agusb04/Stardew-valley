@@ -158,11 +158,11 @@ perfect_min_score = 95.0
 # Bonus máximo de "suerte": cada cosecha suma un valor al azar entre 0 y este número
 max_luck_bonus = 10.0
 
-# Parámetros compartidos de minería. Los golpes requeridos preservan los valores
-# que hoy tiene RockNode.
+# Parámetros compartidos de minería. Carbón y lapis tardan 4 golpes para que se
+# vean las cuatro etapas del sprite antes de romperse.
 [materials.coal]
 spawn_weight = 45
-required_hits = 2
+required_hits = 4
 break_probability = 0.0
 orc_horde_probability = 0.0
 minimum_dungeon_level = 1

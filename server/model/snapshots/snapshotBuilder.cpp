@@ -1,5 +1,6 @@
 #include "server/model/snapshots/snapshotBuilder.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "common/constants/model/DungeonLimits.h"
@@ -145,8 +146,9 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
             snapshot.entities.push_back(makeEntity(
                     rock.getId(), EntityType::ROCK, rock.getPosition(),
                     static_cast<uint8_t>(rock.getMineralType()),
-                    rock.getIsMined() ? 255 :
-                                        static_cast<uint8_t>(rock.getDamageProgress() * 4.99F),
+                    rock.getIsMined() ?
+                            255 :
+                            static_cast<uint8_t>(std::min(3.0F, rock.getDamageProgress() * 4.0F)),
                     MapZone::DUNGEON, level));
         }
         for (const auto& enemy: dungeonLevel.getEnemies()) {

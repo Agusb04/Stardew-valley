@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "OreSprite.h"
 #include "SpriteAnchor.h"
 #include "TextureCache.h"
 #include "common/constants/model/AnimalType.h"
@@ -18,14 +19,12 @@
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/ItemId.h"
-#include "common/constants/model/MineralType.h"
 #include "common/constants/model/QualityLevel.h"
 #include "common/snapshots/PositionScale.h"
 
 namespace {
 
 constexpr const char* CROPS_SHEET = "assets/Farm/Crops/Spring Crops.png";
-constexpr const char* ORE_SHEET = "assets/Caverns/Mining/ore.png";
 constexpr const char* COW_IMAGE = "assets/Farm/Animals/Female Cow Brown.png";
 constexpr const char* CHICKEN_IMAGE = "assets/Farm/Animals/Chicken Red.png";
 constexpr const char* MILK_IMAGE = "assets/Farm/Animals/milk.png";
@@ -64,8 +63,6 @@ constexpr int COW_FRAME_SIZE = 32;
 constexpr int CHICKEN_FRAME_SIZE = 16;
 constexpr int CROP_FRAME_W = 16;
 constexpr int CROP_FRAME_H = 32;
-constexpr int ORE_FRAME_W = 29;
-constexpr int ORE_FRAME_H = 31;
 
 QImage crop(const QImage& source, int x, int y, int w, int h) {
     if (source.isNull()) {
@@ -82,20 +79,6 @@ QImage crop(const QImage& source, int x, int y, int w, int h) {
 }
 
 QImage loadImage(const char* path) { return QImage(path); }
-
-int oreRow(uint8_t subType) {
-    switch (static_cast<MineralType>(subType)) {
-        case MineralType::COAL:
-            return 0;
-        case MineralType::SILVER:
-            return 1;
-        case MineralType::LAPIS:
-            return 2;
-        case MineralType::GOLD:
-            return 3;
-    }
-    return 0;
-}
 
 int cropColumn(uint8_t state) {
     switch (static_cast<CropState>(state)) {
@@ -221,14 +204,9 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             const QImage image = crop(sheet, (frame % ANIMAL_FRAMES) * size, 0, size, size);
             return (state & ANIMAL_FACING_RIGHT) != 0 ? image.mirrored(true, false) : image;
         }
-        case EntityType::ROCK: {
-            // Columnas 2 y 3 del sheet tienen un contorno blanco que parecía un borde agregado;
-            // solo se usan las dos primeras etapas del montón.
-            const int stage = state >= 2 ? 1 : 0;
-            const QImage ore = loadImage(ORE_SHEET);
-            return crop(ore, stage * ORE_FRAME_W, oreRow(subType) * ORE_FRAME_H, ORE_FRAME_W,
-                        ORE_FRAME_H);
-        }
+        case EntityType::ROCK:
+            // El servidor manda 0..3 según el daño; cada estado es una columna del sheet.
+            return OreSprite::stageImage(OreSprite::row(subType), state);
         case EntityType::ENEMY: {
             const std::vector<QImage>& frames = enemyFrames(subType, state);
             if (frames.empty()) {
@@ -289,7 +267,6 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
 QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
     const uint16_t id = item.item.itemId;
     const QImage crops = loadImage(CROPS_SHEET);
-    const QImage ore = loadImage(ORE_SHEET);
     switch (static_cast<ItemId>(id)) {
         case ItemId::PICKAXE:
             return loadImage("assets/Misc/pickaxe.png");
@@ -311,7 +288,7 @@ QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
                                 id == static_cast<uint16_t>(ItemId::SILVER) ? 1 :
                                 id == static_cast<uint16_t>(ItemId::LAPIS)  ? 2 :
                                                                               3;
-            return crop(ore, 3 * ORE_FRAME_W, row * ORE_FRAME_H, ORE_FRAME_W, ORE_FRAME_H);
+            return OreSprite::iconImage(row);
         }
         case ItemId::STRAWBERRY:
         case ItemId::GREEN_ONION:

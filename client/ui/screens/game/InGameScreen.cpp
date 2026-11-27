@@ -1,14 +1,17 @@
 #include "InGameScreen.h"
 
+#include <QFont>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QKeyEvent>
+#include <QPainter>
 #include <QPixmap>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <utility>
 #include <vector>
 
+#include "OreSprite.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/EntityType.h"
@@ -160,12 +163,37 @@ QPixmap itemIcon(uint16_t itemId) {
                         itemId == static_cast<uint16_t>(ItemId::SILVER) ? 1 :
                         itemId == static_cast<uint16_t>(ItemId::LAPIS)  ? 2 :
                                                                           3;
-        image = QImage("assets/Caverns/Mining/ore.png").copy(87, row * 31, 29, 31);
+        return OreSprite::icon(row);
     }
     if (image.isNull()) {
         return QPixmap();
     }
     return QPixmap::fromImage(image).scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
+}
+
+// El inventario ya apila por material en el servidor; acá lo hacemos visible: el ícono
+// lleva la cantidad en la esquina inferior derecha cuando el stack tiene más de una unidad.
+QPixmap hotbarIcon(uint16_t itemId, uint8_t count) {
+    const QPixmap icon = itemIcon(itemId);
+    if (count <= 1 || icon.isNull()) {
+        return icon;
+    }
+
+    QPixmap result(26, 26);
+    result.fill(Qt::transparent);
+    QPainter painter(&result);
+    painter.drawPixmap((result.width() - icon.width()) / 2, (result.height() - icon.height()) / 2,
+                       icon);
+
+    QFont font = painter.font();
+    font.setBold(true);
+    font.setPointSize(9);
+    painter.setFont(font);
+    const QRect badge(11, 15, 15, 11);
+    painter.fillRect(badge, QColor(0, 0, 0, 190));
+    painter.setPen(Qt::white);
+    painter.drawText(badge, Qt::AlignCenter, QString::number(count));
+    return result;
 }
 
 }  // namespace
@@ -621,7 +649,7 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
             slot->setText(QString::number(i + 1));
             slot->setToolTip(QString());
         } else {
-            const QPixmap icon = itemIcon(item->itemId);
+            const QPixmap icon = hotbarIcon(item->itemId, item->count);
             slot->setPixmap(icon);
             slot->setText(QString());
             slot->setToolTip(QString("Slot %1 — x%2").arg(i + 1).arg(item->count));
