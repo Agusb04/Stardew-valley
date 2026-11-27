@@ -102,18 +102,19 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
     const int lastY = std::min(static_cast<int>(current->height) - 1,
                                static_cast<int>(std::ceil(cameraY + halfH)));
 
-    const auto screenX = [&](float cell) {
-        return static_cast<int>(std::floor((cell - cameraX) * CELL_PX)) + viewport.x / 2;
-    };
-    const auto screenY = [&](float cell) {
-        return static_cast<int>(std::floor((cell - cameraY) * CELL_PX)) + viewport.y / 2;
-    };
+    // Un único origen para toda la grilla. Calcular la esquina de cada celda con floor por
+    // separado puede dejar dos celdas vecinas a 49 px en vez de 48, y el píxel que sobra muestra
+    // el color de fondo. Derivar todas las esquinas del mismo origen garantiza el espaciado exacto.
+    const int originX = static_cast<int>(std::floor(-cameraX * CELL_PX)) + viewport.x / 2;
+    const int originY = static_cast<int>(std::floor(-cameraY * CELL_PX)) + viewport.y / 2;
+    const auto screenX = [originX](int cell) { return originX + cell * CELL_PX; };
+    const auto screenY = [originY](int cell) { return originY + cell * CELL_PX; };
 
     for (int y = firstY; y <= lastY; ++y) {
         for (int x = firstX; x <= lastX; ++x) {
             const size_t index = current->index(x, y);
-            const SDL2pp::Rect dst(screenX(static_cast<float>(x)), screenY(static_cast<float>(y)),
-                                   CELL_PX, CELL_PX);
+            // Un píxel de solape cubre cualquier rendija subpíxel en el borde de la celda.
+            const SDL2pp::Rect dst(screenX(x), screenY(y), CELL_PX + 1, CELL_PX + 1);
 
             const uint16_t ground = current->ground.cells[index];
             if (ground != 0) {
