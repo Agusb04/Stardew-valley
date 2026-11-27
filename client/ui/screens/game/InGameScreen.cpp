@@ -415,6 +415,12 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
     const Direction direction = ClientState::directionTo(*player, x, y);
     const uint8_t dirByte = static_cast<uint8_t>(direction);
 
+    // Priorizar ítems del suelo aunque compartan celda con una entidad o un jugador.
+    if (state_.groundItemAt(x, y) != nullptr) {
+        emit collectRequested(dirByte);
+        return;
+    }
+
     // Clickear a otro jugador abre el diálogo para elegir cuánto regalar; el servidor
     // después valida distancia, ítem y capacidad del receptor.
     if (const PlayerDTO* other = state_.playerAt(x, y); other != nullptr) {
@@ -462,12 +468,6 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
             case EntityType::PROJECTILE:
                 break;
         }
-    }
-
-    if (const GroundItemDTO* ground = state_.groundItemAt(x, y); ground != nullptr) {
-        // Cualquier ítem del suelo se levanta (leche y huevos, o lo que se tiró con G).
-        emit collectRequested(dirByte);
-        return;
     }
 
     if (gameView->bedAt(x, y)) {

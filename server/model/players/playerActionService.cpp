@@ -211,28 +211,45 @@ bool PlayerActionService::harvestCrop(uint16_t playerId) {
 
 bool PlayerActionService::collectAnimalProduct(uint16_t playerId) {
     Player* player = playerService.getPlayer(playerId);
-    if (player == nullptr || player->getIsUnconscious() ||
-        player->getMapPosition().zone != MapZone::FARM) {
+    if (player == nullptr || player->getIsUnconscious()) {
         return false;
     }
 
     const MapPosition target = interactionTarget(*player);
-    if (!playerService.getMap().isPositionWalkable(target)) {
+    const bool frontWalkable = playerService.getMap().isPositionWalkable(target);
+
+    // La recolección genérica conserva el ítem, su calidad y su cantidad.
+    const auto collectGround = [this, player](const MapPosition& cell) -> std::optional<bool> {
+        const auto dropped = groundItems.takeAt(cell);
+        if (!dropped.has_value()) {
+            return std::nullopt;
+        }
+        if (player->addItem(dropped->stack)) {
+            return true;
+        }
+        groundItems.drop(dropped->stack, dropped->position);
         return false;
+    };
+
+    if (frontWalkable) {
+        if (const auto collected = collectGround(target); collected.has_value()) {
+            return *collected;
+        }
+    }
+    // Si el ítem cayó a los pies del jugador (por ejemplo, frente a una pared).
+    if (const auto collected = collectGround(player->getMapPosition()); collected.has_value()) {
+        return *collected;
     }
 
+    // Solo la producción directa de los animales pertenece a la granja.
+    if (!frontWalkable || target.zone != MapZone::FARM) {
+        return false;
+    }
     std::optional<AnimalProduct> product = farm.collectAnimalProductAt(target.position);
     if (!product.has_value()) {
         product = farm.pickUpDroppedProductAt(target.position);
     }
     if (!product.has_value()) {
-        // Un ítem tirado al suelo (con G): se levanta si entra en el inventario.
-        if (auto dropped = groundItems.takeAt(target)) {
-            if (player->addItem(*dropped)) {
-                return true;
-            }
-            groundItems.drop(*dropped, target);
-        }
         return false;
     }
 
