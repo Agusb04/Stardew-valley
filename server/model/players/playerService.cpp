@@ -49,7 +49,9 @@ uint8_t PlayerService::firstFreeBed() const {
 
 bool PlayerService::addPlayer(uint16_t id, const std::string& name,
                               const CharacterAppearance& appearance, std::size_t maxPlayers) {
-    if (players.size() >= maxPlayers) {
+    // Solo cuentan los jugadores conectados: los desconectados conservan su lugar por nombre
+    // (reconexión) pero no ocupan un cupo de la partida.
+    if (connectedPlayers.size() >= maxPlayers) {
         return false;
     }
 

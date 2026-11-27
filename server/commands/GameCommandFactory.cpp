@@ -16,6 +16,7 @@
 #include "community/AcceptEndDayCommand.h"
 #include "community/DonateBundleItemCommand.h"
 #include "community/DonateMoneyCommand.h"
+#include "community/SleepCommand.h"
 #include "gift/GiveGiftCommand.h"
 #include "gift/RespondGiftCommand.h"
 #include "interaction/DropItemCommand.h"
@@ -57,6 +58,7 @@ GameCommandFactory::GameCommandFactory() {
             &GameCommandFactory::createDonateBundleItemCommand;
     commands[GameOperation::DONATE_MONEY] = &GameCommandFactory::createDonateMoneyCommand;
     commands[GameOperation::ACCEPT_END_DAY] = &GameCommandFactory::createAcceptEndDayCommand;
+    commands[GameOperation::SLEEP] = &GameCommandFactory::createSleepCommand;
     commands[GameOperation::CHEAT_CODE] = &GameCommandFactory::createCheatCommand;
 }
 
@@ -191,6 +193,11 @@ std::unique_ptr<GameCommand> GameCommandFactory::createDonateBundleItemCommand(u
 std::unique_ptr<GameCommand> GameCommandFactory::createDonateMoneyCommand(uint16_t clientId,
                                                                           Protocol& protocol) {
     return std::make_unique<DonateMoneyCommand>(clientId, protocol.receiveU32());
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createSleepCommand(uint16_t clientId,
+                                                                    Protocol& protocol) {
+    return std::make_unique<SleepCommand>(clientId, protocol.receiveByte() != 0);
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createAcceptEndDayCommand(uint16_t clientId,

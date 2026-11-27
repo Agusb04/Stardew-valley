@@ -306,7 +306,8 @@ void Player::restore(const PlayerSave& save) {
     maxEnergy = save.maxEnergy;
     currentEnergy = save.energy;
     weaponDamage = save.weaponDamage;
-    movementSpeed = save.movementSpeed;
+    // La velocidad es un valor de balance de la config: no se restaura del guardado, o una
+    // partida vieja quedaría lenta para siempre aunque se cambie `movement_speed`.
     facingDirection = static_cast<Direction>(save.facing);
     goldenCoins = save.gold;
     appearance = CharacterAppearance{save.skinIndex,     save.hairIndex,  save.hairColorIndex,

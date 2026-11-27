@@ -233,6 +233,7 @@ public:
     bool donateBundleItem(uint16_t playerId, BundleId bundle, uint8_t slot, uint8_t quantity);
     bool donateMoney(uint16_t playerId, uint32_t amount);
     bool acceptEndDay(uint16_t playerId);
+    bool setSleeping(uint16_t playerId, bool sleeping);
 
     // Cheats pedidos por el enunciado: se aplican siempre en el servidor.
     void applyCheat(uint16_t playerId, CheatCode code, uint8_t bundle, int32_t amount) {

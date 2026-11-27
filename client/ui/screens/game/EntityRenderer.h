@@ -3,6 +3,7 @@
 
 #include <QImage>
 #include <cstdint>
+#include <functional>
 #include <unordered_map>
 #include <vector>
 
@@ -24,7 +25,9 @@ private:
     QImage entityImage(EntityType type, uint8_t subType, uint8_t state, int frame);
     const std::vector<QImage>& enemyFrames(uint8_t subType, uint8_t state);
     QImage groundImage(const GroundItemDTO& item) const;
-    SDL2pp::Texture* texture(uint64_t key, const QImage& image);
+    // La imagen se arma solo si la textura no está en caché: decodificar el PNG en cada frame y
+    // entidad hundía los FPS en la granja.
+    SDL2pp::Texture* texture(uint64_t key, const std::function<QImage()>& makeImage);
 
     std::unordered_map<uint32_t, std::vector<QImage>> enemyFrames_;
     std::unordered_map<uint16_t, float> deathStart_;

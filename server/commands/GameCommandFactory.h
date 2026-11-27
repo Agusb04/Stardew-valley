@@ -44,6 +44,7 @@ class GameCommandFactory: public CommandFactoryBase<GameCommand, GameOperation> 
                                                                  Protocol& protocol);
     static std::unique_ptr<GameCommand> createAcceptEndDayCommand(uint16_t clientId,
                                                                   Protocol& protocol);
+    static std::unique_ptr<GameCommand> createSleepCommand(uint16_t clientId, Protocol& protocol);
     static std::unique_ptr<GameCommand> createCheatCommand(uint16_t clientId, Protocol& protocol);
 
 public:

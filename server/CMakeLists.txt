@@ -68,6 +68,7 @@ target_sources(taller_server
     commands/chat/ChatCommand.cpp
     commands/cheat/CheatCommand.cpp
     commands/community/AcceptEndDayCommand.cpp
+    commands/community/SleepCommand.cpp
     commands/community/DonateBundleItemCommand.cpp
     commands/community/DonateMoneyCommand.cpp
     commands/gift/GiveGiftCommand.cpp
@@ -184,6 +185,7 @@ target_sources(taller_server
     commands/chat/ChatCommand.h
     commands/cheat/CheatCommand.h
     commands/community/AcceptEndDayCommand.h
+    commands/community/SleepCommand.h
     commands/community/DonateBundleItemCommand.h
     commands/community/DonateMoneyCommand.h
     commands/gift/GiveGiftCommand.h

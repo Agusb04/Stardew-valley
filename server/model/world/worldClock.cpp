@@ -43,9 +43,11 @@ uint8_t WorldClock::getMinute() const {
 
 void WorldClock::restore(uint32_t day, float dayTimeSeconds) {
     // `!(a && b)` y no `a || b` negados: así un NaN también se rechaza.
-    if (day < 1 || !(dayTimeSeconds >= 0.0f && dayTimeSeconds <= dayDurationSeconds)) {
+    if (day < 1 || !(dayTimeSeconds >= 0.0f) || !std::isfinite(dayTimeSeconds)) {
         throw SaveError("Guardado inválido: reloj fuera de rango");
     }
+    // El guardado de fin de día se toma cuando el reloj ya pasó la duración del día (el tick que
+    // dispara el cierre suma de más): se acota en vez de rechazar una partida válida.
     currentDay = day;
-    currentDayTimeSeconds = dayTimeSeconds;
+    currentDayTimeSeconds = std::min(dayTimeSeconds, dayDurationSeconds);
 }

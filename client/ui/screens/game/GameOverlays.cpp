@@ -5,6 +5,7 @@
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QPainter>
 #include <QPen>
@@ -15,6 +16,7 @@
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
+#include <QTableWidget>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
@@ -326,6 +328,180 @@ void ChestShopOverlay::purchase() {
     status->setText("Esperando confirmación del servidor...");
     updateControls();
     emit commandRequested(QString("/comprar cofre %1").arg(quantity->value()));
+}
+
+MerchantShopOverlay::MerchantShopOverlay(QWidget* parent): QWidget(parent) {
+    makePopup(this);
+    setWindowTitle("Comercio");
+    setStyleSheet("MerchantShopOverlay { background: #ffedd1; border: 3px solid #b87333; }"
+                  "QLabel { color: #4a1c03; }"
+                  "QPushButton { background: #b87333; color: white; font-weight: bold; "
+                  "border-radius: 4px; padding: 8px; }"
+                  "QPushButton:hover { background: #d98236; }"
+                  "QPushButton:disabled { background: #9e9387; color: #eee; }"
+                  "QSpinBox { background: #fff8e8; color: #4a1c03; padding: 4px; }"
+                  "QTableWidget { background: #fff8e8; color: #4a1c03; }");
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(18, 16, 18, 16);
+    title = new QLabel(this);
+    title->setStyleSheet("font-size: 18px; font-weight: bold;");
+    layout->addWidget(title, 0, Qt::AlignCenter);
+    balance = new QLabel(this);
+    layout->addWidget(balance);
+
+    table = new QTableWidget(0, 3, this);
+    table->setHorizontalHeaderLabels({"Producto", "Compra", "Venta"});
+    table->horizontalHeader()->setStretchLastSection(false);
+    table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    table->verticalHeader()->setVisible(false);
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setMinimumHeight(220);
+    layout->addWidget(table);
+
+    quantity = new QSpinBox(this);
+    quantity->setRange(1, 99);
+    auto* form = new QFormLayout();
+    form->addRow("Cantidad:", quantity);
+    layout->addLayout(form);
+
+    status = new QLabel(this);
+    status->setWordWrap(true);
+    status->setMinimumHeight(40);
+    status->setTextFormat(Qt::PlainText);
+    layout->addWidget(status);
+
+    buy = new QPushButton("Comprar", this);
+    sell = new QPushButton("Vender", this);
+    auto* close = new QPushButton("Cerrar", this);
+    auto* buttons = new QHBoxLayout();
+    buttons->addWidget(buy);
+    buttons->addWidget(sell);
+    buttons->addWidget(close);
+    layout->addLayout(buttons);
+    setFixedWidth(460);
+    adjustSize();
+
+    connect(table, &QTableWidget::itemSelectionChanged, this, [this] { updateControls(); });
+    connect(quantity, QOverload<int>::of(&QSpinBox::valueChanged), this,
+            [this](int) { updateControls(); });
+    connect(buy, &QPushButton::clicked, this, [this] { trade("/comprar"); });
+    connect(sell, &QPushButton::clicked, this, [this] { trade("/vender"); });
+    connect(close, &QPushButton::clicked, this, &MerchantShopOverlay::closeRequested);
+    updateControls();
+}
+
+void MerchantShopOverlay::begin(const QString& merchantName, uint32_t gold) {
+    merchant_ = merchantName;
+    gold_ = gold;
+    waitingGreeting_ = true;
+    rows_.clear();
+    table->setRowCount(0);
+    quantity->setValue(1);
+    title->setText("Comercio de " + merchantName);
+    status->setText("Consultando a " + merchantName + "...");
+    updateControls();
+}
+
+void MerchantShopOverlay::setGold(uint32_t gold) {
+    if (gold_ != gold) {
+        gold_ = gold;
+        updateControls();
+    }
+}
+
+void MerchantShopOverlay::requestCatalog() { emit commandRequested("/consultar_catalogo"); }
+
+const MerchantShopOverlay::Row* MerchantShopOverlay::selectedRow() const {
+    const int row = table->currentRow();
+    if (row < 0 || static_cast<std::size_t>(row) >= rows_.size() ||
+        !table->item(row, 0)->isSelected()) {
+        return nullptr;
+    }
+    return &rows_[static_cast<std::size_t>(row)];
+}
+
+void MerchantShopOverlay::fillTable(const QString& catalogText) {
+    static const QRegularExpression line(
+            QStringLiteral(R"(^- (\S+) \(([^)]*)\):(?: comprás a ([0-9]+) monedas?\.)?)"
+                           R"((?: vendés a ([0-9]+) monedas?\.)?\s*$)"));
+    const QString selectedKey = selectedRow() != nullptr ? selectedRow()->key : QString();
+    rows_.clear();
+    for (const QString& text: catalogText.split('\n')) {
+        const auto match = line.match(text);
+        if (!match.hasMatch()) {
+            continue;
+        }
+        Row row;
+        row.key = match.captured(1);
+        row.name = match.captured(2);
+        if (!match.captured(3).isEmpty()) {
+            row.buyPrice = match.captured(3).toUInt();
+        }
+        if (!match.captured(4).isEmpty()) {
+            row.sellPrice = match.captured(4).toUInt();
+        }
+        rows_.push_back(std::move(row));
+    }
+    table->setRowCount(static_cast<int>(rows_.size()));
+    for (std::size_t i = 0; i < rows_.size(); ++i) {
+        const Row& row = rows_[i];
+        const int r = static_cast<int>(i);
+        table->setItem(r, 0, new QTableWidgetItem(row.name));
+        table->setItem(r, 1,
+                       new QTableWidgetItem(row.buyPrice ? QString::number(*row.buyPrice) : "—"));
+        table->setItem(r, 2,
+                       new QTableWidgetItem(row.sellPrice ? QString::number(*row.sellPrice) : "—"));
+        if (row.key == selectedKey) {
+            table->selectRow(r);
+        }
+    }
+    status->setText(rows_.empty() ? merchant_ + " no tiene productos hoy." :
+                                    "Elegí un producto y la cantidad.");
+}
+
+void MerchantShopOverlay::updateControls() {
+    balance->setText("Oro disponible: " + QString::number(gold_));
+    const Row* row = selectedRow();
+    const uint64_t qty = static_cast<uint64_t>(quantity->value());
+    buy->setEnabled(row != nullptr && row->buyPrice.has_value() && qty * *row->buyPrice <= gold_);
+    sell->setEnabled(row != nullptr && row->sellPrice.has_value());
+}
+
+void MerchantShopOverlay::trade(const QString& verb) {
+    const Row* row = selectedRow();
+    if (row == nullptr) {
+        return;
+    }
+    status->setText("Esperando confirmación del servidor...");
+    emit commandRequested(QString("%1 %2 %3").arg(verb, row->key).arg(quantity->value()));
+}
+
+void MerchantShopOverlay::handleChat(const ChatDTO& chat) {
+    if (!isVisible() || !chat.isPrivate || chat.senderId != 0 ||
+        (chat.senderName != merchant_.toStdString() && chat.senderName != "Sistema")) {
+        return;
+    }
+    const QString text = QString::fromStdString(chat.text);
+    if (waitingGreeting_) {
+        if (text.startsWith("Hola, soy " + merchant_)) {
+            waitingGreeting_ = false;
+            requestCatalog();
+        } else {
+            // Fuera de alcance u otro rechazo: se muestra tal cual en vez de quedar esperando.
+            status->setText(text);
+        }
+        return;
+    }
+    if (text.startsWith("Catálogo de " + merchant_ + ":")) {
+        fillTable(text);
+    } else if (text.startsWith("Compraste ") || text.startsWith("Vendiste ") ||
+               text.startsWith("No se pudo ") || text.startsWith("No ") ||
+               text.startsWith("Cantidad ") || text.startsWith("Ese ")) {
+        status->setText(text);
+    }
+    updateControls();
 }
 
 MenuOverlay::MenuOverlay(QWidget* parent): GamePopup(parent) {
@@ -649,6 +825,22 @@ void EndDayOverlay::showVictory() {
     messageLabel->setText("¡Completaste el Centro Comunitario! ¡Ganaste!");
     accept->setText("Cerrar");
     show();
+}
+
+SleepOverlay::SleepOverlay(QWidget* parent): GamePopup(parent) {
+    setWindowTitle("Durmiendo");
+    setPopupTitle("Durmiendo...");
+    auto* wake = new QPushButton("Levantarme", this);
+    content->addWidget(wake);
+    connect(wake, &QPushButton::clicked, this, &SleepOverlay::wakeRequested);
+    setCounts(1, 1);
+    resize(480, 220);
+}
+
+void SleepOverlay::setCounts(int sleeping, int total) {
+    messageLabel->setText(QString("Esperando a los demás jugadores...\nAcostados: %1/%2")
+                                  .arg(sleeping)
+                                  .arg(total));
 }
 
 DeathOverlay::DeathOverlay(QWidget* parent): GamePopup(parent) {

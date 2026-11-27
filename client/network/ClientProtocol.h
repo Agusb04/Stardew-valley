@@ -59,6 +59,7 @@ public:
     void sendDonateBundleItem(uint8_t bundleId, uint8_t slot, uint8_t quantity);
     void sendDonateMoney(uint32_t amount);
     void sendAcceptEndDay();
+    void sendSleep(bool sleeping);
 
 
     // Bloquea hasta recibir un mensaje completo del servidor.

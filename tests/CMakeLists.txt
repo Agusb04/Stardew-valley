@@ -70,6 +70,7 @@ target_sources(taller_tests
     ../server/commands/chat/ChatCommand.cpp
     ../server/commands/cheat/CheatCommand.cpp
     ../server/commands/community/AcceptEndDayCommand.cpp
+    ../server/commands/community/SleepCommand.cpp
     ../server/commands/community/DonateBundleItemCommand.cpp
     ../server/commands/community/DonateMoneyCommand.cpp
     ../server/commands/gift/GiveGiftCommand.cpp

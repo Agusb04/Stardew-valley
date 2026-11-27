@@ -106,3 +106,4 @@ void ServerConnection::donateBundleItem(uint8_t bundleId, uint8_t slot, uint8_t 
 }
 void ServerConnection::donateMoney(uint32_t amount) { client.donateMoney(amount); }
 void ServerConnection::acceptEndDay() { client.acceptEndDay(); }
+void ServerConnection::sleep(bool sleeping) { client.sleep(sleeping); }

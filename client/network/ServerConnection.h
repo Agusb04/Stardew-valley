@@ -56,6 +56,7 @@ public:
     void donateBundleItem(uint8_t bundleId, uint8_t slot, uint8_t quantity);
     void donateMoney(uint32_t amount);
     void acceptEndDay();
+    void sleep(bool sleeping);
 
 
 signals:

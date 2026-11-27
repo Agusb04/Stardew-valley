@@ -240,6 +240,10 @@ void NetworkClient::donateMoney(uint32_t amount) {
     send([amount](ClientProtocol& protocol) { protocol.sendDonateMoney(amount); });
 }
 
+void NetworkClient::sleep(bool sleeping) {
+    send([sleeping](ClientProtocol& protocol) { protocol.sendSleep(sleeping); });
+}
+
 void NetworkClient::acceptEndDay() {
     send([](ClientProtocol& protocol) { protocol.sendAcceptEndDay(); });
 }

@@ -76,7 +76,13 @@ bool ChatService::addBroadcast(uint16_t senderId, const std::string& senderName,
 bool ChatService::addPrivate(uint16_t senderId, const std::string& senderName, uint16_t recipientId,
                              const std::string& text) {
     std::string body = text;
-    if (!normalize(body)) {
+    // Los mensajes de NPC/sistema (id 0) los arma el servidor y no se recortan: un catálogo
+    // completo supera los 200 caracteres de un mensaje de jugador.
+    if (senderId == 0) {
+        if (body.empty()) {
+            return false;
+        }
+    } else if (!normalize(body)) {
         return false;
     }
 

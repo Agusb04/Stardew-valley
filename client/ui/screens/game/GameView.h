@@ -50,6 +50,7 @@ public:
 
     // Devuelve el PointOfInterest de un marcador NPC en la celda, si hay uno.
     std::optional<uint8_t> npcPoiAt(uint16_t x, uint16_t y) const;
+    bool bedAt(uint16_t x, uint16_t y) const;
     std::shared_ptr<const WorldMap> world() const { return world_; }
 
     // Olvida la partida anterior (snapshots, mapa y jugador propio).

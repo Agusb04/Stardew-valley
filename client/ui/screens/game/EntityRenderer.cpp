@@ -102,8 +102,8 @@ bool EntityRenderer::load(SDL2pp::Renderer& renderer) {
     return true;
 }
 
-SDL2pp::Texture* EntityRenderer::texture(uint64_t key, const QImage& image) {
-    return cache_.get(key, [&]() { return textureFromImage(*renderer_, image); });
+SDL2pp::Texture* EntityRenderer::texture(uint64_t key, const std::function<QImage()>& makeImage) {
+    return cache_.get(key, [&]() { return textureFromImage(*renderer_, makeImage()); });
 }
 
 const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t state) {
@@ -282,7 +282,8 @@ void EntityRenderer::drawChestCoin(SDL2pp::Renderer& renderer, const Camera& cam
                                    const SDL2pp::Rect& chest, float elapsed, float now) {
     const int coinFrame = static_cast<int>(now / COIN_FRAME_SECONDS) % COIN_FRAMES + 1;
     const uint64_t key = 0xC0000000ULL | static_cast<uint64_t>(coinFrame);
-    SDL2pp::Texture* coin = texture(key, QImage(QString("%1%2.png").arg(COIN_PATH).arg(coinFrame)));
+    SDL2pp::Texture* coin = texture(
+            key, [&]() { return QImage(QString("%1%2.png").arg(COIN_PATH).arg(coinFrame)); });
     if (coin == nullptr) {
         return;
     }
@@ -372,7 +373,8 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         const uint64_t key = (static_cast<uint64_t>(cacheFrame) << 40) |
                              (static_cast<uint64_t>(type) << 24) |
                              (static_cast<uint64_t>(e.subType) << 16) | drawState;
-        SDL2pp::Texture* tex = texture(key, entityImage(type, e.subType, drawState, frame));
+        SDL2pp::Texture* tex =
+                texture(key, [&]() { return entityImage(type, e.subType, drawState, frame); });
         if (tex == nullptr) {
             continue;
         }
@@ -439,13 +441,14 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
     for (const auto& item: items) {
         const uint64_t key =
                 0xA0000000ULL | (static_cast<uint64_t>(item.item.itemId) << 8) | item.item.quality;
-        SDL2pp::Texture* tex = texture(key, groundImage(item));
+        SDL2pp::Texture* tex = texture(key, [&]() { return groundImage(item); });
         if (tex == nullptr) {
             continue;
         }
         const int screenX = camera.toScreenX(PositionScale::toCells(item.x), viewport.x);
         const int screenY = camera.toScreenY(PositionScale::toCells(item.y), viewport.y);
-        const int size = camera.tilePx;
+        // Un ítem tirado se ve más chico que una celda; si no, tapa al jugador y al terreno.
+        const int size = std::max(8, camera.tilePx * 11 / 20);
         const SDL2pp::Rect dst(screenX - size / 2,
                                SpriteAnchor::feetY(screenY, camera.tilePx) - size, size, size);
         renderer.Copy(*tex, SDL2pp::NullOpt, dst);
