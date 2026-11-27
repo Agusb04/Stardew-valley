@@ -3,6 +3,7 @@
 
 #include <QLineEdit>
 #include <QPixmap>
+#include <QPoint>
 #include <QTextEdit>
 #include <QWidget>
 #include <memory>
@@ -18,6 +19,8 @@
 
 class QCheckBox;
 class QComboBox;
+class QDragEnterEvent;
+class QDropEvent;
 class QLabel;
 class QPushButton;
 class QSlider;
@@ -114,18 +117,23 @@ signals:
                            uint8_t quantity, uint8_t action);
     void closeRequested();
 
-private:
-    void refreshGrid();
-    void refreshInfo();
+protected:
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
+private:
+    static int labelSlot(const std::vector<QLabel*>& labels, QLabel* label);
+    void refreshGrid();
+    void refreshPlayerGrid();
+    void handleDrop(QDropEvent* event, QLabel* target);
+
+    std::optional<QPoint> dragOrigin_;
     uint16_t chestId_ = 0;
     std::vector<ItemDTO> chestItems_;
     std::vector<ItemDTO> playerItems_;
     std::vector<QLabel*> slots_;
-    QLabel* info_ = nullptr;
-    QSpinBox* playerSlot_ = nullptr;
-    QSpinBox* chestSlot_ = nullptr;
-    QSpinBox* quantity_ = nullptr;
+    std::vector<QLabel*> playerSlots_;
 };
 
 // Tienda genérica de un comerciante (Pierre, Clint, Marnie): lista el catálogo que devuelve el

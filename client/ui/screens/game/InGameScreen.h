@@ -3,6 +3,7 @@
 
 #include <QLabel>
 #include <QList>
+#include <QPoint>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QTimer>
@@ -76,6 +77,7 @@ signals:
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
     void onEndDayAccepted();
@@ -115,6 +117,7 @@ private:
     // Estado
     ClientState state_;
     std::optional<std::pair<uint16_t, uint16_t>> hoveredTile_;
+    std::optional<QPoint> dragOrigin_;
     std::optional<std::pair<uint8_t, uint8_t>> lastZone_;
     // El mismo overlay se usa para confirmar el fin del día y para avisar que ya pasó. Solo el
     // primero debe mandar EndDayOk al servidor.

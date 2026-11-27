@@ -4,8 +4,11 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFileInfo>
 #include <QImage>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QResizeEvent>
@@ -62,6 +65,7 @@ GameView::GameView(QWidget* parent): QWidget(parent), renderTimer_(new QTimer(th
     setAutoFillBackground(false);
     setFocusPolicy(Qt::NoFocus);
     setMouseTracking(true);
+    setAcceptDrops(true);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
     renderTimer_->setTimerType(Qt::PreciseTimer);
@@ -168,6 +172,23 @@ void GameView::mouseMoveEvent(QMouseEvent* event) {
 
 void GameView::wheelEvent(QWheelEvent* event) {
     emit slotScrolled(event->angleDelta().y() > 0 ? 1 : -1);
+}
+
+void GameView::dragEnterEvent(QDragEnterEvent* event) {
+    if (event->mimeData()->hasFormat(QStringLiteral("application/x-tp-slot"))) {
+        event->acceptProposedAction();
+    }
+}
+
+void GameView::dropEvent(QDropEvent* event) {
+    bool validSlot = false;
+    const int slot =
+            event->mimeData()->data(QStringLiteral("application/x-tp-slot")).toInt(&validSlot);
+    const auto tile = screenToTile(event->pos());
+    if (validSlot && slot >= 0 && slot < 9 && tile.has_value()) {
+        emit itemDropped(static_cast<uint8_t>(slot), tile->first, tile->second);
+    }
+    event->acceptProposedAction();
 }
 
 bool GameView::bedAt(uint16_t x, uint16_t y) const {
