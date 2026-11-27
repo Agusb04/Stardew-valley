@@ -1,6 +1,7 @@
 #include "GameOverlays.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -464,7 +465,48 @@ CommunityOverlay::CommunityOverlay(QWidget* parent): GamePopup(parent) {
     messageLabel->setVisible(false);
     list = new QVBoxLayout();
     content->addLayout(list);
-    resize(520, 460);
+
+    auto* form = new QFormLayout();
+    bundle = new QComboBox(this);
+    // Pelea se completa con bajas y Dinero con monedas, así que sólo estos tres sets
+    // aceptan ítems. El servidor es quien valida qué ítem y calidad corresponde.
+    bundle->addItem("Cultivos", static_cast<uint8_t>(BundleId::CROPS));
+    bundle->addItem("Metales", static_cast<uint8_t>(BundleId::METALS));
+    bundle->addItem("Productos animales", static_cast<uint8_t>(BundleId::ANIMAL_PRODUCTS));
+    slot = new QSpinBox(this);
+    slot->setRange(1, 9);
+    quantity = new QSpinBox(this);
+    quantity->setRange(1, 50);
+    slotInfo = new QLabel(this);
+    form->addRow("Set:", bundle);
+    form->addRow("Slot:", slot);
+    form->addRow("Cantidad:", quantity);
+    form->addRow(slotInfo);
+    content->addLayout(form);
+
+    auto* donate = new QPushButton("Donar ítems", this);
+    content->addWidget(donate);
+    connect(donate, &QPushButton::clicked, this, [this]() {
+        emit donateRequested(static_cast<uint8_t>(bundle->currentData().toUInt()),
+                             static_cast<uint8_t>(slot->value() - 1),
+                             static_cast<uint8_t>(quantity->value()));
+    });
+    connect(slot, QOverload<int>::of(&QSpinBox::valueChanged), this,
+            &CommunityOverlay::refreshSlotInfo);
+
+    auto* moneyRow = new QHBoxLayout();
+    money = new QSpinBox(this);
+    money->setRange(1, 100000);
+    money->setValue(100);
+    auto* donateMoney = new QPushButton("Donar monedas", this);
+    moneyRow->addWidget(money);
+    moneyRow->addWidget(donateMoney);
+    content->addLayout(moneyRow);
+    connect(donateMoney, &QPushButton::clicked, this,
+            [this]() { emit moneyRequested(static_cast<uint32_t>(money->value())); });
+
+    refreshSlotInfo();
+    resize(520, 560);
 }
 
 void CommunityOverlay::setBundles(const std::vector<BundleProgressDTO>& bundles) {
@@ -484,13 +526,36 @@ void CommunityOverlay::setBundles(const std::vector<BundleProgressDTO>& bundles)
         }
         list->addWidget(new QLabel(text, this));
     }
-    auto* donate = new QPushButton("Donar 1 ítem del slot 1 al set de cultivos", this);
-    auto* money = new QPushButton("Donar 100 monedas", this);
-    list->addWidget(donate);
-    list->addWidget(money);
-    connect(donate, &QPushButton::clicked, this,
-            [this]() { emit donateRequested(static_cast<uint8_t>(BundleId::CROPS), 0, 1); });
-    connect(money, &QPushButton::clicked, this, [this]() { emit moneyRequested(100); });
+}
+
+void CommunityOverlay::setInventory(const std::vector<ItemDTO>& inventory, uint32_t gold) {
+    inventory_ = inventory;
+    const int maxGold = static_cast<int>(std::min<uint32_t>(gold, 100000));
+    money->setRange(1, std::max(1, maxGold));
+    if (money->value() > money->maximum()) {
+        money->setValue(money->maximum());
+    }
+    refreshSlotInfo();
+}
+
+void CommunityOverlay::refreshSlotInfo() {
+    const uint8_t index = static_cast<uint8_t>(slot->value() - 1);
+    const ItemDTO* item = nullptr;
+    for (const ItemDTO& candidate: inventory_) {
+        if (candidate.slot == index) {
+            item = &candidate;
+            break;
+        }
+    }
+    if (item == nullptr) {
+        slotInfo->setText(QString("Slot %1: vacío").arg(slot->value()));
+        return;
+    }
+    slotInfo->setText(QString("Slot %1: ítem %2 x%3 (calidad %4)")
+                              .arg(slot->value())
+                              .arg(item->itemId)
+                              .arg(item->count)
+                              .arg(item->quality));
 }
 
 GiftDialog::GiftDialog(QWidget* parent): GamePopup(parent) {

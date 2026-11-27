@@ -593,6 +593,10 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         }
     }
     chestShop->setGold(player->gold);
+    if (communityOverlay->isVisible()) {
+        communityOverlay->setBundles(current.communityCenter.bundles);
+        communityOverlay->setInventory(player->inventory, player->gold);
+    }
     lastZone_ = std::make_pair(player->zone, player->dungeonLevel);
 
     // La victoria llega en el último snapshot, cuando el servidor ya terminó la partida.
@@ -689,10 +693,15 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
             mapOverlay->setData(gameView->world(), state_.current());
             openOverlay(mapOverlay);
             return;
-        case Qt::Key_F:
+        case Qt::Key_F: {
+            const PlayerDTO* player = state_.ownPlayer();
             communityOverlay->setBundles(state_.current().communityCenter.bundles);
+            if (player != nullptr) {
+                communityOverlay->setInventory(player->inventory, player->gold);
+            }
             openOverlay(communityOverlay);
             return;
+        }
         case Qt::Key_F1:
             openOverlay(cheatPanel);
             return;

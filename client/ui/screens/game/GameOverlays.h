@@ -17,6 +17,7 @@
 #include "common/snapshots/Snapshot.h"
 
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class QPushButton;
 class QSlider;
@@ -135,18 +136,28 @@ private:
     Snapshot snapshot_;
 };
 
-// Progreso del centro comunitario (F) y botones de donación.
+// Progreso del centro comunitario (F) y donaciones con elección de set, slot y cantidad.
+// El servidor valida qué ítem/calidad acepta cada set; acá sólo se arma el pedido.
 class CommunityOverlay: public GamePopup {
     Q_OBJECT
 public:
     explicit CommunityOverlay(QWidget* parent = nullptr);
     void setBundles(const std::vector<BundleProgressDTO>& bundles);
+    void setInventory(const std::vector<ItemDTO>& inventory, uint32_t gold);
 signals:
     void donateRequested(uint8_t bundle, uint8_t slot, uint8_t quantity);
     void moneyRequested(uint32_t amount);
 
 private:
+    void refreshSlotInfo();
+
     QVBoxLayout* list = nullptr;
+    QComboBox* bundle = nullptr;
+    QSpinBox* slot = nullptr;
+    QSpinBox* quantity = nullptr;
+    QLabel* slotInfo = nullptr;
+    QSpinBox* money = nullptr;
+    std::vector<ItemDTO> inventory_;
 };
 
 // Propuesta de regalo con Aceptar / Rechazar.
