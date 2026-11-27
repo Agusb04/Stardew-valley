@@ -39,6 +39,7 @@ target_sources(taller_client
     ui/screens/lobby/LobbyScreen.h
     ui/screens/lobby/LobbyScreen.cpp
     ui/utils/SpriteUtils.h
+    ui/utils/UiTheme.h
     ui/utils/WoodPanel.h
     ui/utils/WoodPanel.cpp
     ui/utils/PixelText.h

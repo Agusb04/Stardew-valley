@@ -10,6 +10,7 @@
 
 #include "ItemIcon.h"
 #include "common/messages/GiftDTO.h"
+#include "ui/utils/UiTheme.h"
 
 namespace GiftToast {
 
@@ -26,8 +27,8 @@ inline void show(QWidget* parent, const GiftResultDTO& result, int sequence) {
     auto* toast = new QWidget(parent);
     toast->setAttribute(Qt::WA_StyledBackground, true);
     toast->setStyleSheet(QString("background: rgba(32, 24, 18, 235); border: 2px solid %1; "
-                                 "border-radius: 8px;")
-                                 .arg(accent));
+                                 "border-radius: 8px; %2")
+                                 .arg(accent, UiTheme::fontDeclaration(12)));
     auto* row = new QHBoxLayout(toast);
     row->setContentsMargins(10, 8, 10, 8);
     row->setSpacing(10);

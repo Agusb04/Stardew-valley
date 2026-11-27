@@ -20,6 +20,7 @@
 #include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/Tools.h"
 #include "common/snapshots/PositionScale.h"
+#include "ui/utils/UiTheme.h"
 #include "ui/utils/WoodPanel.h"
 
 namespace {
@@ -127,14 +128,16 @@ InGameScreen::InGameScreen(QWidget* parent):
     leaveButton = new QPushButton("Salir", this);
     leaveButton->setVisible(false);
 
-    const QString hudStyle = "padding: 4px; color: white; background: #202020;";
+    const QString hudStyle = QString("padding: 4px; color: white; background: #202020; %1")
+                                     .arg(UiTheme::fontDeclaration(13));
     dayLabel->setStyleSheet(hudStyle);
     goldLabel->setStyleSheet(hudStyle);
     energyLabel->setStyleSheet(hudStyle);
     healthLabel->setStyleSheet(hudStyle);
     slotLabel->setStyleSheet(hudStyle);
     nameLabel->setStyleSheet(hudStyle);
-    leaveButton->setStyleSheet("padding: 4px; color: white; background: #8B0000;");
+    leaveButton->setStyleSheet(QString("padding: 4px; color: white; background: #8B0000; %1")
+                                       .arg(UiTheme::fontDeclaration(13, true)));
 
     auto* hudLayout = new QHBoxLayout();
     hudLayout->setContentsMargins(4, 0, 4, 0);
@@ -158,7 +161,8 @@ InGameScreen::InGameScreen(QWidget* parent):
     mainLayout->setSpacing(0);
     mainLayout->addLayout(hudLayout);
     // Errores (mapa no encontrado, fallo de SDL...): solo se ve cuando hay un mensaje.
-    statusLabel->setStyleSheet("padding: 4px; color: white; background: #8B0000;");
+    statusLabel->setStyleSheet(QString("padding: 4px; color: white; background: #8B0000; %1")
+                                       .arg(UiTheme::fontDeclaration(13)));
     statusLabel->setWordWrap(true);
     statusLabel->hide();
     mainLayout->addWidget(statusLabel);
@@ -174,8 +178,10 @@ InGameScreen::InGameScreen(QWidget* parent):
     for (int i = 0; i < 9; ++i) {
         auto* slot = new QLabel(hotbarPanel);
         slot->setFixedSize(44, 44);
-        slot->setStyleSheet("background: rgba(255, 238, 200, 220); border: 2px solid #8b5a2b; "
-                            "border-radius: 6px; color: #5a2a12; font: bold 13px 'Sans';");
+        slot->setStyleSheet(QString("background: rgba(255, 238, 200, 220); "
+                                    "border: 2px solid #8b5a2b; border-radius: 6px; "
+                                    "color: #5a2a12; %1")
+                                    .arg(UiTheme::fontDeclaration(13, true)));
         slot->setAlignment(Qt::AlignCenter);
         slot->setText(QString::number(i + 1));
         hotbarLayout->addWidget(slot);
@@ -560,8 +566,9 @@ void InGameScreen::showNotifications(const std::vector<Notification>& notificati
         }
         auto* toast = new QLabel(text, this);
         toast->setStyleSheet(
-                "padding: 6px; color: white; background: rgba(40, 90, 40, 220); border: 1px "
-                "solid #8f8;");
+                QString("padding: 6px; color: white; background: rgba(40, 90, 40, 220); "
+                        "border: 1px solid #8f8; %1")
+                        .arg(UiTheme::fontDeclaration(12)));
         toast->setFixedWidth(240);
         toast->move(width() - 260, 40 + (toastSequence_++ % 5) * 34);
         toast->show();
@@ -674,12 +681,14 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
     for (int i = 0; i < 9 && i < static_cast<int>(hotbarSlots.size()); ++i) {
         QLabel* slot = hotbarSlots[i];
         if (i == player->selectedSlot) {
-            slot->setStyleSheet("background: #ffe0a0; border: 2px solid #FFD700; "
-                                "border-radius: 6px; color: #5a2a12; font: bold 13px 'Sans';");
+            slot->setStyleSheet(QString("background: #ffe0a0; border: 2px solid #FFD700; "
+                                        "border-radius: 6px; color: #5a2a12; %1")
+                                        .arg(UiTheme::fontDeclaration(13, true)));
         } else {
-            slot->setStyleSheet("background: rgba(255, 238, 200, 220); border: 2px solid "
-                                "#8b5a2b; border-radius: 6px; color: #5a2a12; "
-                                "font: bold 13px 'Sans';");
+            slot->setStyleSheet(QString("background: rgba(255, 238, 200, 220); "
+                                        "border: 2px solid #8b5a2b; border-radius: 6px; "
+                                        "color: #5a2a12; %1")
+                                        .arg(UiTheme::fontDeclaration(13, true)));
         }
 
         const ItemDTO* item = state_.itemInSlot(static_cast<uint8_t>(i));

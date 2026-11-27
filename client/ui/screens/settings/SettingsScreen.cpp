@@ -1,6 +1,5 @@
 #include "SettingsScreen.h"
 
-#include <QCheckBox>
 #include <QLabel>
 #include <QSettings>
 #include <QSlider>
@@ -9,12 +8,15 @@
 
 #include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
+#include "ui/screens/joinGame/StyledControls.h"
+#include "ui/utils/UiTheme.h"
+#include "ui/utils/WoodPanel.h"
 
 namespace {
 QLabel* createVolumeLabel(const QString& text, QWidget* parent) {
     auto* label = new QLabel(text, parent);
     label->setAlignment(Qt::AlignCenter);
-    label->setStyleSheet("color: white; font-size: 22px; font-weight: bold;");
+    UiTheme::applyTitle(label, 22);
     return label;
 }
 
@@ -31,9 +33,15 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
         BaseScreen(parent, &audioManager), audioManager(audioManager) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
+    auto* panel = new WoodPanel(this);
+    panel->setFixedSize(900, 640);
+    auto* panelLayout = new QVBoxLayout(panel);
+    panelLayout->setContentsMargins(120, 80, 120, 80);
+
     auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(40, 40, 40, 40);
     mainLayout->addStretch();
+    mainLayout->addWidget(panel, 0, Qt::AlignCenter);
 
     auto* controlsLayout = new QVBoxLayout();
     controlsLayout->setAlignment(Qt::AlignCenter);
@@ -70,14 +78,14 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
         soundValue->setText(QString::number(value) + "%");
     });
 
-    fullscreenCheck = new QCheckBox("Pantalla completa", this);
+    fullscreenCheck = new StyledCheckBox("Pantalla completa", panel);
     QSettings settings("StardewValley", "TP");
     fullscreenCheck->setChecked(settings.value("fullscreen", true).toBool());
-    connect(fullscreenCheck, &QCheckBox::toggled, this, &SettingsScreen::onFullscreenToggled);
+    connect(fullscreenCheck, &StyledCheckBox::toggled, this, &SettingsScreen::onFullscreenToggled);
     controlsLayout->addSpacing(18);
     controlsLayout->addWidget(fullscreenCheck, 0, Qt::AlignCenter);
 
-    mainLayout->addLayout(controlsLayout);
+    panelLayout->addLayout(controlsLayout);
     addBackButtonToLayout(mainLayout, ScreenType::MainMenu);
     mainLayout->addStretch();
 }

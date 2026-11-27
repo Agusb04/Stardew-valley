@@ -1,6 +1,5 @@
 #include "ResumeGameScreen.h"
 
-#include <QFont>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
@@ -13,6 +12,7 @@
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/screens/game/GamePopup.h"
 #include "ui/utils/SpriteUtils.h"
+#include "ui/utils/UiTheme.h"
 #include "ui/utils/WoodPanel.h"
 
 ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
@@ -31,11 +31,12 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
     gamesList->setMinimumSize(940, 520);
     gamesList->setStyleSheet(
             QStringLiteral("QListWidget { background: transparent; border: none; "
-                           "color: #5a2a12; font: bold 16px 'Sans'; } "
+                           "color: %1; %2 } "
                            "QListWidget::item { padding: 10px; border-bottom: 1px solid "
                            "rgba(120, 60, 10, 60); } "
                            "QListWidget::item:selected { background: rgba(255, 180, 60, 140); "
-                           "color: #5a1000; }"));
+                           "color: %3; }")
+                    .arg(UiTheme::INK, UiTheme::fontDeclaration(16, true), UiTheme::TITLE));
 
     previewLabel = new QLabel(this);
     previewLabel->setAlignment(Qt::AlignCenter);
@@ -50,7 +51,7 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
     previewColumn->setSpacing(8);
     auto* previewTitle = new QLabel("Tu personaje", this);
     previewTitle->setAlignment(Qt::AlignCenter);
-    previewTitle->setStyleSheet("color: #7a1f00; font: bold 16px 'Sans';");
+    UiTheme::applyLabel(previewTitle, 16, true);
     previewColumn->addWidget(previewTitle);
     previewColumn->addWidget(previewLabel, 0, Qt::AlignCenter);
     previewColumn->addStretch();
@@ -72,10 +73,7 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
 
     summaryButton = new QPushButton("Ver resumen", this);
     summaryButton->setFixedSize(290, 40);
-    summaryButton->setStyleSheet(
-            "QPushButton { background: #7a1f00; color: white; border-radius: 6px; "
-            "font: bold 14px 'Sans'; } "
-            "QPushButton:disabled { background: #555; color: #aaa; }");
+    UiTheme::applyButton(summaryButton, 14);
     layout->addWidget(summaryButton, 0, Qt::AlignCenter);
     addBackButtonToLayout(layout, ScreenType::MainMenu);
     layout->addStretch(1);

@@ -66,7 +66,7 @@ private:
 };
 
 // Compra de cofres: el precio y el resultado vienen de Robin por el chat del servidor.
-class ChestShopOverlay: public QWidget {
+class ChestShopOverlay: public GamePopup {
     Q_OBJECT
 
 public:
@@ -100,7 +100,7 @@ private:
 
 // Tienda genérica de un comerciante (Pierre, Clint, Marnie): lista el catálogo que devuelve el
 // servidor por chat privado y manda /comprar y /vender. El servidor valida todo.
-class MerchantShopOverlay: public QWidget {
+class MerchantShopOverlay: public GamePopup {
     Q_OBJECT
 
 public:

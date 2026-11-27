@@ -14,9 +14,11 @@
 #include "client/network/ServerConnection.h"
 #include "common/config/config_loader.h"
 #include "ui/screens/MainWindow.h"
+#include "ui/utils/UiTheme.h"
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
+    QApplication::setFont(UiTheme::font());
 
     GameConfig config;
     try {

@@ -10,6 +10,8 @@
 #include <Qt>
 #include <cstdint>
 
+#include "ui/utils/UiTheme.h"
+
 namespace HotbarIcon {
 
 // Compone el ícono con la cantidad en una franja propia abajo. Reservar ese espacio
@@ -25,9 +27,7 @@ inline QPixmap withCount(const QPixmap& icon, uint8_t count) {
     const QPixmap scaled = icon.scaled(24, 18, Qt::KeepAspectRatio, Qt::FastTransformation);
     painter.drawPixmap((result.width() - scaled.width()) / 2, 0, scaled);
 
-    QFont font = painter.font();
-    font.setBold(true);
-    font.setPointSize(8);
+    const QFont font = UiTheme::font(8, true);
     painter.setFont(font);
     const QRect badge(3, 18, 20, 8);
     painter.fillRect(badge, QColor(0, 0, 0, 190));

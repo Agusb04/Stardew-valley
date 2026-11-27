@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "TextureCache.h"
+#include "ui/utils/UiTheme.h"
 
 namespace {
 constexpr int SCALE = 4;
@@ -56,18 +57,18 @@ QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold,
     // El panel de texto del reloj empieza a la derecha del dial (x ~116 en 4x). Centrar ahí, no
     // en todo el sprite, evita que el día se coma el dial y que se corte en el borde derecho.
     const QRect textBox(116, 6, 164, 34);
-    const QFont dayFont("Sans", 9, QFont::Bold);
+    const QFont dayFont = UiTheme::font(9, true);
     painter.setFont(dayFont);
     painter.setPen(QColor(70, 35, 10));
     painter.drawText(textBox, Qt::AlignCenter, QString("Día %1 · Primavera").arg(day));
 
-    const QFont timeFont("Sans", 15, QFont::Bold);
+    const QFont timeFont = UiTheme::font(15, true);
     painter.setFont(timeFont);
     painter.drawText(QRect(116, 96, 164, 60), Qt::AlignCenter,
                      QString("%1:%2").arg(hour, 2, 10, QChar('0')).arg(minute, 2, 10, QChar('0')));
 
     const QString goldText = QString("%1").arg(gold).rightJustified(8, '0').right(8);
-    const QFont goldFont("Sans", 9, QFont::Bold);
+    const QFont goldFont = UiTheme::font(9, true);
     painter.setFont(goldFont);
     painter.setPen(QColor(70, 35, 10));
     // Casillas del sprite del reloj: 8 cajas de 6 px en el original, en x=16,22,28... Escaladas
@@ -97,7 +98,7 @@ QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold,
 
         // Misma fuente y alineación para etiqueta y número: antes la etiqueta quedaba pegada al
         // reloj y el valor no coincidía con la barra.
-        const QFont font("Sans", 11, QFont::Bold);
+        const QFont font = UiTheme::font(11, true);
         painter.setFont(font);
         painter.setPen(QColor(70, 35, 10));
         painter.drawText(QRect(6, y - 1, 66, 20), Qt::AlignRight | Qt::AlignVCenter, label);

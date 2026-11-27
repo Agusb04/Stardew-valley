@@ -83,7 +83,9 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
     mainLayout->addStretch(1);
 
     auto* buttonsRow = new QHBoxLayout();
-    buttonsRow->setSpacing(8);
+    // Los sprites tienen margen transparente a los lados: un spacing negativo compensa ese
+    // margen y deja los botones visualmente juntos sin achicarlos ni recortarlos.
+    buttonsRow->setSpacing(-12);
     buttonsRow->addWidget(newGameButton, 0, Qt::AlignCenter);
     buttonsRow->addWidget(resumeButton, 0, Qt::AlignCenter);
     buttonsRow->addWidget(lobbyButton, 0, Qt::AlignCenter);

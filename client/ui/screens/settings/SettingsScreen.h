@@ -1,12 +1,12 @@
 #ifndef SETTINGS_SCREEN_H
 #define SETTINGS_SCREEN_H
 
-#include <QCheckBox>
 #include <QWidget>
 
 #include "ui/screens/BaseScreen.h"
 
 class AudioManager;
+class StyledCheckBox;
 
 class SettingsScreen: public BaseScreen {
     Q_OBJECT
@@ -23,7 +23,7 @@ private slots:
 
 private:
     AudioManager& audioManager;
-    QCheckBox* fullscreenCheck = nullptr;
+    StyledCheckBox* fullscreenCheck = nullptr;
 };
 
 #endif

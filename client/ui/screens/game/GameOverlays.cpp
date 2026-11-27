@@ -31,6 +31,7 @@
 #include "common/snapshots/PositionScale.h"
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteUtils.h"
+#include "ui/utils/UiTheme.h"
 
 namespace {
 
@@ -130,7 +131,7 @@ void HudWidget::paintEvent(QPaintEvent*) {
     const int needleY = 8 + static_cast<int>(progress * (236 - 48 - 16));
     painter.drawPixmap(120, needleY, needle);
 
-    const QFont font("Sans", 15, QFont::Bold);
+    const QFont font = UiTheme::font(15, true);
     painter.setFont(font);
     painter.setPen(QColor(70, 35, 10));
     // Barra superior: fecha.
@@ -143,7 +144,7 @@ void HudWidget::paintEvent(QPaintEvent*) {
 
     // Contador de oro: 8 ranuras, un dígito por ranura (corrido una ranura a la derecha).
     const QString gold = QString("%1").arg(gold_).rightJustified(8, '0').right(8);
-    const QFont goldFont("Sans", 14, QFont::Bold);
+    const QFont goldFont = UiTheme::font(14, true);
     painter.setFont(goldFont);
     for (int i = 0; i < 8; ++i) {
         painter.drawText(QRect(32 + i * 27 + 4, 184, 24, 44), Qt::AlignCenter, gold.mid(i, 1));
@@ -159,11 +160,13 @@ ChatOverlay::ChatOverlay(QWidget* parent): GamePopup(parent) {
     auto* layout = content;
     layout->setContentsMargins(14, 14, 14, 28);
     history = new QTextEdit(this);
-    history->setStyleSheet("background: rgba(0,0,0,0); color: white; border: none;");
+    history->setStyleSheet(QString("background: rgba(0,0,0,0); color: white; border: none; %1")
+                                   .arg(UiTheme::fontDeclaration(13)));
     history->setReadOnly(true);
     history->setMaximumHeight(160);
     input = new QLineEdit(this);
-    input->setStyleSheet("background: rgba(0,0,0,0); color: white; border: none;");
+    input->setStyleSheet(QString("background: rgba(0,0,0,0); color: white; border: none; %1")
+                                 .arg(UiTheme::fontDeclaration(13)));
     input->setPlaceholderText("Escribí un mensaje o /comando ...");
     layout->addWidget(history);
     layout->addWidget(input);
@@ -185,20 +188,12 @@ void ChatOverlay::append(const ChatDTO& chat) {
 
 void ChatOverlay::focusInput() { input->setFocus(); }
 
-ChestShopOverlay::ChestShopOverlay(QWidget* parent): QWidget(parent) {
-    makePopup(this);
+ChestShopOverlay::ChestShopOverlay(QWidget* parent): GamePopup(parent) {
+    titleLabel->setVisible(false);
     setWindowTitle("Carpintería de Robin");
-    setStyleSheet("ChestShopOverlay { background: #ffedd1; border: 3px solid #b87333; }"
-                  "QLabel { color: #4a1c03; }"
-                  "QPushButton { background: #b87333; color: white; font-weight: bold; "
-                  "border-radius: 4px; padding: 8px; }"
-                  "QPushButton:hover { background: #d98236; }"
-                  "QPushButton:disabled { background: #9e9387; color: #eee; }"
-                  "QSpinBox { background: #fff8e8; color: #4a1c03; padding: 4px; }");
-    auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(18, 16, 18, 16);
+    auto* layout = content;
     auto* title = new QLabel("Carpintería de Robin — Cofres", this);
-    title->setStyleSheet("font-size: 18px; font-weight: bold;");
+    UiTheme::applyTitle(title, 18);
     layout->addWidget(title, 0, Qt::AlignCenter);
     auto* icon = new QLabel(this);
     icon->setPixmap(QPixmap("assets/Caverns/items and trap_animation/chest/chest_1.png")
@@ -209,6 +204,7 @@ ChestShopOverlay::ChestShopOverlay(QWidget* parent): QWidget(parent) {
     total = new QLabel(this);
     quantity = new QSpinBox(this);
     quantity->setRange(1, 99);
+    UiTheme::applyField(quantity);
     auto* form = new QFormLayout();
     form->addRow("Oro disponible:", balance);
     form->addRow("Precio unitario:", price);
@@ -221,15 +217,17 @@ ChestShopOverlay::ChestShopOverlay(QWidget* parent): QWidget(parent) {
     status->setTextFormat(Qt::PlainText);
     layout->addWidget(status);
     buy = new QPushButton("Comprar cofre(s)", this);
+    UiTheme::applyButton(buy);
     refresh = new QPushButton("Actualizar", this);
+    UiTheme::applyButton(refresh);
     auto* close = new QPushButton("Cerrar", this);
+    UiTheme::applyButton(close);
     auto* buttons = new QHBoxLayout();
     buttons->addWidget(buy);
     buttons->addWidget(refresh);
     buttons->addWidget(close);
     layout->addLayout(buttons);
-    setFixedWidth(420);
-    adjustSize();
+    resize(520, 420);
 
     connect(quantity, QOverload<int>::of(&QSpinBox::valueChanged), this,
             [this](int) { updateControls(); });
@@ -330,26 +328,18 @@ void ChestShopOverlay::purchase() {
     emit commandRequested(QString("/comprar cofre %1").arg(quantity->value()));
 }
 
-MerchantShopOverlay::MerchantShopOverlay(QWidget* parent): QWidget(parent) {
-    makePopup(this);
+MerchantShopOverlay::MerchantShopOverlay(QWidget* parent): GamePopup(parent) {
+    titleLabel->setVisible(false);
     setWindowTitle("Comercio");
-    setStyleSheet("MerchantShopOverlay { background: #ffedd1; border: 3px solid #b87333; }"
-                  "QLabel { color: #4a1c03; }"
-                  "QPushButton { background: #b87333; color: white; font-weight: bold; "
-                  "border-radius: 4px; padding: 8px; }"
-                  "QPushButton:hover { background: #d98236; }"
-                  "QPushButton:disabled { background: #9e9387; color: #eee; }"
-                  "QSpinBox { background: #fff8e8; color: #4a1c03; padding: 4px; }"
-                  "QTableWidget { background: #fff8e8; color: #4a1c03; }");
-    auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(18, 16, 18, 16);
+    auto* layout = content;
     title = new QLabel(this);
-    title->setStyleSheet("font-size: 18px; font-weight: bold;");
+    UiTheme::applyTitle(title, 18);
     layout->addWidget(title, 0, Qt::AlignCenter);
     balance = new QLabel(this);
     layout->addWidget(balance);
 
     table = new QTableWidget(0, 3, this);
+    UiTheme::applyField(table);
     table->setHorizontalHeaderLabels({"Producto", "Compra", "Venta"});
     table->horizontalHeader()->setStretchLastSection(false);
     table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
@@ -362,6 +352,7 @@ MerchantShopOverlay::MerchantShopOverlay(QWidget* parent): QWidget(parent) {
 
     quantity = new QSpinBox(this);
     quantity->setRange(1, 99);
+    UiTheme::applyField(quantity);
     auto* form = new QFormLayout();
     form->addRow("Cantidad:", quantity);
     layout->addLayout(form);
@@ -373,15 +364,17 @@ MerchantShopOverlay::MerchantShopOverlay(QWidget* parent): QWidget(parent) {
     layout->addWidget(status);
 
     buy = new QPushButton("Comprar", this);
+    UiTheme::applyButton(buy);
     sell = new QPushButton("Vender", this);
+    UiTheme::applyButton(sell);
     auto* close = new QPushButton("Cerrar", this);
+    UiTheme::applyButton(close);
     auto* buttons = new QHBoxLayout();
     buttons->addWidget(buy);
     buttons->addWidget(sell);
     buttons->addWidget(close);
     layout->addLayout(buttons);
-    setFixedWidth(460);
-    adjustSize();
+    resize(620, 480);
 
     connect(table, &QTableWidget::itemSelectionChanged, this, [this] { updateControls(); });
     connect(quantity, QOverload<int>::of(&QSpinBox::valueChanged), this,
@@ -517,27 +510,33 @@ MenuOverlay::MenuOverlay(QWidget* parent): GamePopup(parent) {
     content->addLayout(previewRow);
 
     sound = new QSlider(Qt::Horizontal, this);
+    UiTheme::applySlider(sound);
     sound->setRange(0, 100);
     music = new QSlider(Qt::Horizontal, this);
+    UiTheme::applySlider(music);
     music->setRange(0, 100);
     form->addRow("Volumen de sonido", sound);
     form->addRow("Volumen de música", music);
 
     fullscreen = new QCheckBox("Pantalla completa", this);
+    UiTheme::applyCheckBox(fullscreen);
     QSettings settings("StardewValley", "TP");
     fullscreen->setChecked(settings.value("fullscreen", true).toBool());
     form->addRow("Pantalla completa", fullscreen);
 
     maxPlayers = new QSpinBox(this);
     maxPlayers->setRange(2, 8);
+    UiTheme::applyField(maxPlayers);
     maxPlayers->setValue(4);
     maxPlayers->setPrefix("Jugadores máx.: ");
     form->addRow("Nuevo tamaño", maxPlayers);
 
     convert = new QPushButton("Convertir a multiplayer", this);
+    UiTheme::applyButton(convert);
     inviteLabel = new QLabel(this);
     inviteLabel->setVisible(false);
     auto* exit = new QPushButton("Salir de la partida", this);
+    UiTheme::applyButton(exit);
     form->addRow(convert);
     form->addRow("Código de invitación", inviteLabel);
     form->addRow(exit);
@@ -647,13 +646,16 @@ CommunityOverlay::CommunityOverlay(QWidget* parent): GamePopup(parent) {
     bundle = new QComboBox(this);
     // Pelea se completa con bajas y Dinero con monedas, así que sólo estos tres sets
     // aceptan ítems. El servidor es quien valida qué ítem y calidad corresponde.
+    UiTheme::applyField(bundle);
     bundle->addItem("Cultivos", static_cast<uint8_t>(BundleId::CROPS));
     bundle->addItem("Metales", static_cast<uint8_t>(BundleId::METALS));
     bundle->addItem("Productos animales", static_cast<uint8_t>(BundleId::ANIMAL_PRODUCTS));
     slot = new QSpinBox(this);
     slot->setRange(1, 9);
+    UiTheme::applyField(slot);
     quantity = new QSpinBox(this);
     quantity->setRange(1, 50);
+    UiTheme::applyField(quantity);
     slotInfo = new QLabel(this);
     form->addRow("Set:", bundle);
     form->addRow("Slot:", slot);
@@ -662,6 +664,7 @@ CommunityOverlay::CommunityOverlay(QWidget* parent): GamePopup(parent) {
     content->addLayout(form);
 
     auto* donate = new QPushButton("Donar ítems", this);
+    UiTheme::applyButton(donate);
     content->addWidget(donate);
     connect(donate, &QPushButton::clicked, this, [this]() {
         emit donateRequested(static_cast<uint8_t>(bundle->currentData().toUInt()),
@@ -673,9 +676,11 @@ CommunityOverlay::CommunityOverlay(QWidget* parent): GamePopup(parent) {
 
     auto* moneyRow = new QHBoxLayout();
     money = new QSpinBox(this);
+    UiTheme::applyField(money);
     money->setRange(1, 100000);
     money->setValue(100);
     auto* donateMoney = new QPushButton("Donar monedas", this);
+    UiTheme::applyButton(donateMoney);
     moneyRow->addWidget(money);
     moneyRow->addWidget(donateMoney);
     content->addLayout(moneyRow);
@@ -749,12 +754,15 @@ GiftComposeDialog::GiftComposeDialog(QWidget* parent): GamePopup(parent) {
     auto* amount = new QHBoxLayout();
     amount->addWidget(new QLabel("Cantidad:", this));
     quantity_ = new QSpinBox(this);
+    UiTheme::applyField(quantity_);
     amount->addWidget(quantity_, 1);
     content->addLayout(amount);
 
     auto* buttons = new QHBoxLayout();
     auto* send = new QPushButton("Regalar", this);
+    UiTheme::applyButton(send);
     auto* cancel = new QPushButton("Cancelar", this);
+    UiTheme::applyButton(cancel);
     buttons->addWidget(send);
     buttons->addWidget(cancel);
     content->addLayout(buttons);
@@ -762,7 +770,7 @@ GiftComposeDialog::GiftComposeDialog(QWidget* parent): GamePopup(parent) {
         emit confirmed(recipientId_, slot_, static_cast<uint8_t>(quantity_->value()));
     });
     connect(cancel, &QPushButton::clicked, this, &GiftComposeDialog::cancelled);
-    resize(440, 280);
+    resize(520, 360);
 }
 
 void GiftComposeDialog::begin(uint16_t recipientId, const QString& recipientName, uint8_t slot,
@@ -788,13 +796,15 @@ GiftDialog::GiftDialog(QWidget* parent): GamePopup(parent) {
     content->addWidget(icon_, 0, Qt::AlignCenter);
     auto* buttons = new QHBoxLayout();
     auto* accept = new QPushButton("Aceptar", this);
+    UiTheme::applyButton(accept);
     auto* reject = new QPushButton("Rechazar", this);
+    UiTheme::applyButton(reject);
     buttons->addWidget(accept);
     buttons->addWidget(reject);
     content->addLayout(buttons);
     connect(accept, &QPushButton::clicked, this, [this]() { emit answered(currentId, true); });
     connect(reject, &QPushButton::clicked, this, [this]() { emit answered(currentId, false); });
-    resize(440, 260);
+    resize(480, 300);
 }
 
 void GiftDialog::setOffer(const GiftOfferDTO& offer) {
@@ -810,9 +820,10 @@ EndDayOverlay::EndDayOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Fin del día");
     setPopupTitle("Fin del día");
     accept = new QPushButton("OK", this);
+    UiTheme::applyButton(accept);
     content->addWidget(accept);
     connect(accept, &QPushButton::clicked, this, &EndDayOverlay::accepted);
-    resize(480, 200);
+    resize(520, 240);
 }
 
 void EndDayOverlay::showDayEnd(uint16_t day) {
@@ -831,6 +842,7 @@ SleepOverlay::SleepOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Durmiendo");
     setPopupTitle("Durmiendo...");
     auto* wake = new QPushButton("Levantarme", this);
+    UiTheme::applyButton(wake);
     content->addWidget(wake);
     connect(wake, &QPushButton::clicked, this, &SleepOverlay::wakeRequested);
     setCounts(1, 1);
@@ -846,16 +858,14 @@ void SleepOverlay::setCounts(int sleeping, int total) {
 DeathOverlay::DeathOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Caíste inconsciente");
     setPopupTitle("¡Caíste inconsciente!");
-    titleLabel->setPixelScale(4);
-    messageLabel->setPixelScale(3);
+    UiTheme::applyTitle(titleLabel, 22);
+    UiTheme::applyLabel(messageLabel, 14);
 
     // Botón simple provisorio: el sprite del popup todavía no tiene un "Reaparecer" propio.
     respawn = new QPushButton("Reaparecer", this);
     respawn->setFixedSize(300, 60);
     respawn->setCursor(Qt::PointingHandCursor);
-    respawn->setStyleSheet("QPushButton { background: #b87333; color: #4a1c03; "
-                           "font: bold 16px 'Sans'; border-radius: 4px; padding: 6px; } "
-                           "QPushButton:hover { background: #d98236; }");
+    UiTheme::applyButton(respawn, 16);
 
     content->addWidget(respawn, 0, Qt::AlignCenter);
     connect(respawn, &QPushButton::clicked, this, &DeathOverlay::respawnRequested);
@@ -902,11 +912,12 @@ CheatPanel::CheatPanel(QWidget* parent): GamePopup(parent) {
     int row = 0;
     for (const Entry& entry: entries) {
         auto* button = new QPushButton(entry.label, this);
+        UiTheme::applyButton(button);
         grid->addWidget(button, row / 2, row % 2);
         connect(button, &QPushButton::clicked, this, [this, entry]() {
             emit cheatRequested(static_cast<uint8_t>(entry.code), entry.bundle, entry.amount);
         });
         ++row;
     }
-    resize(520, 340);
+    resize(560, 400);
 }

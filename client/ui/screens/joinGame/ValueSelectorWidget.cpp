@@ -2,6 +2,8 @@
 
 #include <numeric>
 #include <vector>
+
+#include "ui/utils/UiTheme.h"
 ValueSelectorWidget::ValueSelectorWidget(const QString& title, int totalOptions, int initialValue,
                                          QWidget* parent):
         QWidget(parent) {
@@ -28,23 +30,27 @@ ValueSelectorWidget::ValueSelectorWidget(const QString& title, const std::vector
 void ValueSelectorWidget::setupUI(const QString& title) {
     QHBoxLayout* layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(10);
+    layout->setSpacing(6);
 
     titleLabel = new QLabel(title, this);
-    titleLabel->setStyleSheet("color: #4a1c03; font-weight: bold; font-size: 15px;");
-    titleLabel->setFixedWidth(80);
+    UiTheme::applyLabel(titleLabel, 15, true);
+    titleLabel->setFixedWidth(110);
+    titleLabel->setToolTip(title);
 
     prevButton = new QPushButton("‹", this);
     nextButton = new QPushButton("›", this);
 
-    QString btnStyle = "QPushButton { background: #b87333; color: white; font-weight: bold; "
-                       "border-radius: 4px; padding: 4px 10px; }"
-                       "QPushButton:hover { background: #d98236; }";
+    QString btnStyle = QString("QPushButton { background: #b87333; color: white; %1 "
+                               "border-radius: 4px; padding: 4px 10px; }"
+                               "QPushButton:hover { background: #d98236; }")
+                               .arg(UiTheme::fontDeclaration(14, true));
     prevButton->setStyleSheet(btnStyle);
     nextButton->setStyleSheet(btnStyle);
 
     valueLabel = new QLabel(this);
-    valueLabel->setStyleSheet("color: #4a1c03; font-weight: bold; font-size: 16px;");
+    UiTheme::applyLabel(valueLabel, 16, true);
+    valueLabel->setFixedWidth(64);
+    valueLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
     layout->addWidget(titleLabel);
     layout->addWidget(prevButton);

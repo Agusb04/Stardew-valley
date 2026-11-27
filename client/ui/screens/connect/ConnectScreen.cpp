@@ -1,10 +1,8 @@
 #include "ConnectScreen.h"
 
-#include <QFormLayout>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLineEdit>
-#include <QPixmap>
 #include <QPushButton>
 #include <QVBoxLayout>
 
@@ -12,66 +10,96 @@
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteLineEdit.h"
 #include "ui/utils/SpriteUtils.h"
+#include "ui/utils/UiTheme.h"
 #include "ui/utils/WoodPanel.h"
+
+namespace {
+QLabel* createCaption(const QString& text, QWidget* parent) {
+    auto* label = new QLabel(text, parent);
+    UiTheme::applyLabel(label, 12, true);
+    return label;
+}
+
+QFrame* createSeparator(QWidget* parent) {
+    auto* separator = new QFrame(parent);
+    separator->setFrameShape(QFrame::HLine);
+    separator->setStyleSheet("color: #C8922A;");
+    return separator;
+}
+}  // namespace
 
 ConnectScreen::ConnectScreen(QWidget* parent): BaseScreen(parent) {
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(60, 40, 60, 40);
-    layout->setSpacing(16);
+    layout->setContentsMargins(40, 30, 40, 30);
     layout->addStretch(1);
 
+    auto* group = new QVBoxLayout();
+    group->setSpacing(24);
+    group->setAlignment(Qt::AlignCenter);
+
+    // Marco de madera real del juego.
     auto* panel = new WoodPanel(this);
+    panel->setFixedSize(900, 560);
     auto* panelLayout = new QVBoxLayout(panel);
-    panelLayout->setContentsMargins(110, 100, 110, 110);
-    panelLayout->setSpacing(14);
+    panelLayout->setContentsMargins(110, 80, 110, 80);
+    panelLayout->setSpacing(12);
 
     auto* title = new QLabel("Conectar al servidor", panel);
     title->setAlignment(Qt::AlignCenter);
-    title->setStyleSheet("color: #6b2f10; font: bold 26px 'Sans';");
+    UiTheme::applyTitle(title, 26);
     panelLayout->addWidget(title, 0, Qt::AlignCenter);
+    panelLayout->addWidget(createSeparator(panel));
 
-    auto* form = new QFormLayout();
-    form->setSpacing(14);
+    // Ambos campos usan el sprite PlainText real (normal / error / deshabilitado).
+    panelLayout->addWidget(createCaption("IP DEL SERVIDOR", panel));
     hostInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, panel);
-    portInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, panel);
+    hostInput->setPlaceholderText("192.168.0.1");
     hostInput->setAlignment(Qt::AlignCenter);
-    portInput->setAlignment(Qt::AlignCenter);
     hostInput->setMaxLength(255);
+    hostInput->setFixedSize(600, 124);
+    panelLayout->addWidget(hostInput, 0, Qt::AlignCenter);
+
+    panelLayout->addWidget(createCaption("PUERTO", panel));
+    portInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, panel);
+    portInput->setPlaceholderText("24642");
+    portInput->setAlignment(Qt::AlignCenter);
     portInput->setMaxLength(5);
-    hostInput->setPlaceholderText("IP del servidor");
-    portInput->setPlaceholderText("Puerto");
-    hostInput->setFixedSize(480, 100);
-    portInput->setFixedSize(480, 100);
-    form->addRow("IP del servidor", hostInput);
-    form->addRow("Puerto", portInput);
-    panelLayout->addLayout(form);
+    portInput->setFixedSize(600, 124);
+    panelLayout->addWidget(portInput, 0, Qt::AlignCenter);
 
     errorLabel = new QLabel(panel);
     errorLabel->setAlignment(Qt::AlignCenter);
-    errorLabel->setStyleSheet("color: #a11; font: bold 14px 'Sans';");
+    UiTheme::applyError(errorLabel);
     errorLabel->setVisible(false);
     panelLayout->addWidget(errorLabel);
+    panelLayout->addStretch();
+    group->addWidget(panel, 0, Qt::AlignCenter);
 
-    layout->addWidget(panel, 0, Qt::AlignCenter);
-
-    const QPixmap sheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
-    const SpriteUtils::ButtonStateRects connectRects = SpriteUtils::getLobbyButtonRects(1);
+    // Sprites reales LOAD y EXIT, sin reescalar.
+    const SpriteUtils::ButtonStateRects loadRects = SpriteUtils::getLobbyButtonRects(1);
     const SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getLobbyButtonRects(3);
     auto* connectButton =
-            new SpriteButton(UIPaths::LOBBY_BUTTONS, connectRects.normal, connectRects.hover,
-                             connectRects.pressed, connectRects.disabled, this);
+            new SpriteButton(UIPaths::LOBBY_BUTTONS, loadRects.normal, loadRects.hover,
+                             loadRects.pressed, loadRects.disabled, this);
     auto* exitButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, exitRects.normal, exitRects.hover,
                                         exitRects.pressed, exitRects.disabled, this);
-    connectButton->setFixedSize(220, 152);
-    exitButton->setFixedSize(220, 152);
+    // Escala uniforme: cada botón conserva la proporción de su propio rect en el spritesheet.
+    constexpr double BUTTON_SCALE = 0.55;
+    connectButton->setFixedSize(static_cast<int>(loadRects.normal.width() * BUTTON_SCALE),
+                                static_cast<int>(loadRects.normal.height() * BUTTON_SCALE));
+    exitButton->setFixedSize(static_cast<int>(exitRects.normal.width() * BUTTON_SCALE),
+                             static_cast<int>(exitRects.normal.height() * BUTTON_SCALE));
 
     auto* buttons = new QHBoxLayout();
+    buttons->setSpacing(24);
     buttons->addWidget(connectButton, 0, Qt::AlignCenter);
     buttons->addWidget(exitButton, 0, Qt::AlignCenter);
-    layout->addLayout(buttons);
-    layout->addStretch(2);
+    group->addLayout(buttons);
+
+    layout->addLayout(group);
+    layout->addStretch(1);
 
     connect(connectButton, &QPushButton::clicked, this, &ConnectScreen::tryConnect);
     connect(exitButton, &QPushButton::clicked, this, &BaseScreen::requestExitApp);

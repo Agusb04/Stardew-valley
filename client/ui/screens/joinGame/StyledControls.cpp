@@ -9,11 +9,13 @@
 #include <QPen>
 #include <QPushButton>
 
+#include "ui/utils/UiTheme.h"
+
 namespace {
-const char* ARROW_STYLE =
-        "QPushButton { background: #b87333; color: #fff2c0; font: bold 16px 'Sans'; "
-        "border-radius: 4px; padding: 2px 8px; }"
-        "QPushButton:hover { background: #d98236; }";
+const QString ARROW_STYLE = QString("QPushButton { background: #b87333; color: #fff2c0; %1 "
+                                    "border-radius: 4px; padding: 2px 8px; }"
+                                    "QPushButton:hover { background: #d98236; }")
+                                    .arg(UiTheme::fontDeclaration(16, true));
 }
 
 StyledCycle::StyledCycle(const QString& label, const QStringList& options, int index,
@@ -26,7 +28,7 @@ StyledCycle::StyledCycle(const QString& label, const QStringList& options, int i
 
     auto* title = new QLabel(label, this);
     title->setFixedWidth(110);
-    title->setStyleSheet("color: #4a1c03; font: bold 14px 'Sans';");
+    UiTheme::applyLabel(title, 14, true);
     layout->addWidget(title);
 
     auto* previousButton = new QPushButton("‹", this);
@@ -37,7 +39,7 @@ StyledCycle::StyledCycle(const QString& label, const QStringList& options, int i
     valueLabel = new QLabel(this);
     valueLabel->setMinimumWidth(90);
     valueLabel->setAlignment(Qt::AlignCenter);
-    valueLabel->setStyleSheet("color: #4a1c03; font: bold 14px 'Sans';");
+    UiTheme::applyLabel(valueLabel, 14, true);
 
     layout->addWidget(previousButton);
     layout->addWidget(valueLabel);
@@ -113,7 +115,7 @@ void StyledCheckBox::paintEvent(QPaintEvent*) {
         painter.drawLine(box.center().x() - 1, box.bottom() - 5, box.right() - 4, box.top() + 6);
     }
 
-    QFont font("Sans", 13, QFont::Bold);
+    const QFont font = UiTheme::font(13, true);
     painter.setFont(font);
     painter.setPen(QColor("#4a1c03"));
     painter.drawText(34, 0, width() - 34, height(), Qt::AlignLeft | Qt::AlignVCenter, label_);

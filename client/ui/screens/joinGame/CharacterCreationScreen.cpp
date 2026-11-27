@@ -3,7 +3,6 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QDir>
-#include <QFont>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -26,6 +25,7 @@
 #include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/ui/SpritesSizes.h"
 #include "common/constants/ui/UIConstants.h"
+#include "ui/utils/UiTheme.h"
 
 namespace CreateGameScreenConstants {
 constexpr int_fast64_t MAX_LENGTH_NAME = ProtocolLimits::MAX_PLAYER_NAME_LENGTH;
@@ -46,7 +46,7 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
     setBackgroundImage(UIPaths::SETTINGS_BG);
 
     // 1. Campo de texto para el Nombre: se recorta el sprite y se le da un borde coherente con
-    // el resto del panel (naranja/dorado) manteniendo la proporción original del recorte.
+    // el resto del panel manteniendo la proporción original del recorte.
     {
         const QPixmap sheet = SpriteUtils::loadTransparentPixmap(UIPaths::PLAIN_TEXT_INPUT);
         const SpriteUtils::LineEditStateRects states = SpriteUtils::getLineEdit2x2Rects(sheet);
@@ -54,10 +54,10 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
         // sprite original. Sin escalado: el pixmap final conserva los píxeles del recorte.
         const QPixmap inside = sheet.copy(states.normal.adjusted(30, 25, -30, -22));
         QPixmap face(inside.size() + QSize(8, 8));
-        face.fill(QColor("#ffe9c8"));
+        face.fill(QColor(UiTheme::PARCHMENT));
         QPainter painter(&face);
         painter.drawPixmap(4, 4, inside);
-        painter.setPen(QPen(QColor("#C8922A"), 4));
+        painter.setPen(QPen(QColor(UiTheme::GOLD), 4));
         painter.drawRoundedRect(face.rect().adjusted(2, 2, -2, -2), 10, 10);
         painter.end();
         const QRect full(0, 0, face.width(), face.height());
@@ -68,8 +68,8 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
     nameInput->setAlignment(Qt::AlignCenter);
 
     // 2. Selectores de apariencia modulares
-    hairSelector = new ValueSelectorWidget("Peinado:", VALID_HAIR_STYLES, 0, this);
-    hairColorSelector = new ValueSelectorWidget("Color de pelo:", 8, 0, this);
+    hairSelector = new ValueSelectorWidget("Pelo:", VALID_HAIR_STYLES, 0, this);
+    hairColorSelector = new ValueSelectorWidget("Color:", 8, 0, this);
     shirtSelector = new ValueSelectorWidget("Camisa:", TOTAL_SHIRTS, config.shirtIndex, this);
     pantsSelector = new ValueSelectorWidget("Pantalón:", PANTS_STYLES, config.pantsIndex, this);
     hatSelector = new ValueSelectorWidget("Sombrero:", TOTAL_HATS, config.hatIndex, this);
@@ -145,9 +145,7 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
 
     auto addSection = [&](const QString& text) {
         auto* section = new QLabel(text, panel);
-        QFont serifSection("DejaVu Serif", 18, QFont::Bold);
-        section->setFont(serifSection);
-        section->setStyleSheet("color: #6b2f10;");
+        UiTheme::applySection(section);
         leftColumn->addSpacing(6);
         leftColumn->addWidget(section, 0, Qt::AlignLeft);
         auto* separator = new QFrame(panel);
@@ -185,7 +183,7 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
     auto* centerColumn = new QVBoxLayout();
     auto* previewTitle = new QLabel("PREVIEW", panel);
     previewTitle->setAlignment(Qt::AlignCenter);
-    previewTitle->setStyleSheet("color: #6b2f10; font: bold 14px 'Sans';");
+    UiTheme::applyLabel(previewTitle, 14, true);
     centerColumn->addWidget(previewTitle, 0, Qt::AlignCenter);
 
     previewLabel = new QLabel(panel);
@@ -197,10 +195,7 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
 
     // Botón conmemorativo justo debajo del preview, centrado respecto a la caja.
     auto* tributeButton = new QPushButton("★ Personaje en conmemoración", panel);
-    tributeButton->setStyleSheet(
-            "QPushButton { background: #fff2d0; color: #6b2f10; font: bold 13px 'Sans'; "
-            "border: 2px solid #d98236; border-radius: 6px; padding: 10px; }"
-            "QPushButton:hover { background: #ffe0a0; }");
+    UiTheme::applyButton(tributeButton, 13);
     tributeButton->setToolTip("El Indio Solari — música ambiental especial");
     connect(tributeButton, &QPushButton::clicked, this,
             &CharacterCreationScreen::selectIndioSolari);
