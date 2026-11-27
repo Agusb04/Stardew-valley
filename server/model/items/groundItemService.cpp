@@ -4,7 +4,7 @@
 
 #include "server/constants/model/TileGrid.h"
 
-std::optional<ItemStack> GroundItemService::takeAt(const MapPosition& cell) {
+std::optional<GroundItem> GroundItemService::takeAt(const MapPosition& cell) {
     const auto found = std::find_if(items.begin(), items.end(), [&cell](const GroundItem& ground) {
         return ground.position.zone == cell.zone &&
                ground.position.dungeonLevel == cell.dungeonLevel &&
@@ -13,9 +13,9 @@ std::optional<ItemStack> GroundItemService::takeAt(const MapPosition& cell) {
     if (found == items.end()) {
         return std::nullopt;
     }
-    ItemStack stack = found->stack;
+    GroundItem ground = *found;
     items.erase(found);
-    return stack;
+    return ground;
 }
 
 void GroundItemService::drop(const ItemStack& stack, const MapPosition& position) {

@@ -415,6 +415,12 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
     const Direction direction = ClientState::directionTo(*player, x, y);
     const uint8_t dirByte = static_cast<uint8_t>(direction);
 
+    // Priorizar ítems del suelo aunque compartan celda con una entidad o un jugador.
+    if (state_.groundItemAt(x, y) != nullptr) {
+        emit collectRequested(dirByte);
+        return;
+    }
+
     // Clickear a otro jugador abre el diálogo para elegir cuánto regalar; el servidor
     // después valida distancia, ítem y capacidad del receptor.
     if (const PlayerDTO* other = state_.playerAt(x, y); other != nullptr) {
@@ -462,12 +468,6 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
             case EntityType::PROJECTILE:
                 break;
         }
-    }
-
-    if (const GroundItemDTO* ground = state_.groundItemAt(x, y); ground != nullptr) {
-        // Cualquier ítem del suelo se levanta (leche y huevos, o lo que se tiró con G).
-        emit collectRequested(dirByte);
-        return;
     }
 
     if (gameView->bedAt(x, y)) {
@@ -567,13 +567,11 @@ void InGameScreen::openChestShop() {
 }
 
 void InGameScreen::openChest(uint16_t chestId) {
-    const ChestDTO* chest = nullptr;
-    for (const auto& candidate: state_.current().chests) {
-        if (candidate.chestId == chestId) {
-            chest = &candidate;
-            break;
-        }
-    }
+    const auto& chests = state_.current().chests;
+    const auto it = std::find_if(
+            chests.begin(), chests.end(),
+            [chestId](const ChestDTO& candidate) { return candidate.chestId == chestId; });
+    const ChestDTO* chest = it != chests.end() ? &*it : nullptr;
     if (chest == nullptr) {
         setStatus("Cofre no disponible");
         return;
@@ -719,13 +717,11 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
     }
 
     if (chestOverlay->isVisible()) {
-        const ChestDTO* chest = nullptr;
-        for (const auto& candidate: current.chests) {
-            if (candidate.chestId == chestOverlay->chestId()) {
-                chest = &candidate;
-                break;
-            }
-        }
+        const auto it = std::find_if(current.chests.begin(), current.chests.end(),
+                                     [this](const ChestDTO& candidate) {
+                                         return candidate.chestId == chestOverlay->chestId();
+                                     });
+        const ChestDTO* chest = it != current.chests.end() ? &*it : nullptr;
         static const std::vector<ItemDTO> noItems;
         const std::vector<ItemDTO>& shown = chest != nullptr ? chest->items : noItems;
         chestOverlay->refresh(shown, player->inventory);

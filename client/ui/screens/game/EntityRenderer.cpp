@@ -249,6 +249,10 @@ QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
             return loadImage(MILK_IMAGE);
         case ItemId::EGG:
             return loadImage(EGG_IMAGE);
+        case ItemId::COW:
+            return loadImage(COW_IMAGE).copy(0, 0, COW_FRAME_SIZE, COW_FRAME_SIZE);
+        case ItemId::CHICKEN:
+            return loadImage(CHICKEN_IMAGE).copy(0, 0, CHICKEN_FRAME_SIZE, CHICKEN_FRAME_SIZE);
         case ItemId::COAL:
         case ItemId::SILVER:
         case ItemId::LAPIS:
