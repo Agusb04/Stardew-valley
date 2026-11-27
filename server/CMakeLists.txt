@@ -74,6 +74,7 @@ target_sources(taller_server
     commands/gift/RespondGiftCommand.cpp
     commands/interaction/InteractChestCommand.cpp
     commands/interaction/InteractNpcCommand.cpp
+    commands/interaction/DropItemCommand.cpp
     commands/interaction/PlaceDecorationCommand.cpp
     commands/movement/FaceDirectionCommand.cpp
     commands/movement/MoveCommand.cpp
@@ -189,6 +190,7 @@ target_sources(taller_server
     commands/gift/RespondGiftCommand.h
     commands/interaction/InteractChestCommand.h
     commands/interaction/InteractNpcCommand.h
+    commands/interaction/DropItemCommand.h
     commands/interaction/PlaceDecorationCommand.h
     commands/movement/FaceDirectionCommand.h
     commands/movement/MoveCommand.h

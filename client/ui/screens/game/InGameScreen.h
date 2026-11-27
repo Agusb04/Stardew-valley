@@ -45,6 +45,7 @@ public:
 signals:
     void moveRequested(uint8_t direction, bool running);
     void selectSlotRequested(uint8_t slot);
+    void dropRequested(uint8_t slot, uint8_t quantity);
     void toolRequested(uint8_t toolId, uint8_t direction);
     void attackRequested(uint8_t direction);
     void harvestRequested(uint8_t direction);
@@ -88,6 +89,7 @@ private:
     void openOverlay(QWidget* overlay);
     void hideAllOverlays();
     void closeTopOverlay();
+    void openChestShop();
 
     QLabel* statusLabel = nullptr;
     GameView* gameView = nullptr;
@@ -119,6 +121,7 @@ private:
 
     // Overlays
     ChatOverlay* chatOverlay = nullptr;
+    ChestShopOverlay* chestShop = nullptr;
     MenuOverlay* menuOverlay = nullptr;
     MapOverlay* mapOverlay = nullptr;
     CommunityOverlay* communityOverlay = nullptr;

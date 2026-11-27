@@ -50,6 +50,13 @@ std::optional<ParsedMerchantCommand> MerchantCommandParser::parse(const std::str
 
     command = toLower(command);
 
+    if (command == "/consultar_cofre") {
+        if (hasExtraTokens(stream)) {
+            return std::nullopt;
+        }
+        return ParsedMerchantCommand{MerchantCommandType::CONSULT_CATALOG, "cofre", 0};
+    }
+
     if (command == "/consultar_catalogo") {
         if (hasExtraTokens(stream)) {
             return std::nullopt;

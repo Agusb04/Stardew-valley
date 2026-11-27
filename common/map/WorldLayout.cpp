@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <vector>
 
+#include "common/map/SpriteCatalog.h"
 #include "common/map/ZoneCatalog.h"
 
 namespace {
@@ -62,6 +63,25 @@ void countCells(const PlacedZone& a, const PlacedZone& b, bool vertical, int32_t
 
 }  // namespace
 
+namespace {
+
+// ¿La celda está bloqueada solo porque cae en la parte de un sprite por la que se puede pasar (las
+// hojas de un árbol)? Los mapas guardados antes de que el tronco fuera lo único que bloquea
+// tienen toda la huella bloqueada.
+bool isWalkThroughPartOfSprite(const Zone& zone, int32_t x, int32_t y) {
+    return std::any_of(zone.sprites.begin(), zone.sprites.end(), [&](const PlacedSprite& placed) {
+        const SpriteDefinition* sprite = findSprite(placed.sprite);
+        if (sprite == nullptr || sprite->blockedRows <= 0 || sprite->blockedRows >= placed.height) {
+            return false;
+        }
+        const bool inside = x >= placed.x && x < placed.x + placed.width && y >= placed.y &&
+                            y < placed.y + placed.height;
+        return inside && y < placed.y + placed.height - sprite->blockedRows;
+    });
+}
+
+}  // namespace
+
 bool isWalkableCell(const Zone& zone, int32_t x, int32_t y) {
     const auto expected =
             static_cast<std::size_t>(zone.width) * static_cast<std::size_t>(zone.height);
@@ -71,7 +91,7 @@ bool isWalkableCell(const Zone& zone, int32_t x, int32_t y) {
     if (!layersOk || x < 0 || y < 0 || x >= zone.width || y >= zone.height) {
         return false;
     }
-    return zone.collision.cells[zone.index(x, y)] == 0;
+    return zone.collision.cells[zone.index(x, y)] == 0 || isWalkThroughPartOfSprite(zone, x, y);
 }
 
 std::optional<WorldRect> placedRect(const WorldMap& map, MapZone zone) {

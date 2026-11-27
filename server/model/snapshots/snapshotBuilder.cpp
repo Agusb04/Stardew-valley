@@ -114,6 +114,14 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
 
     for (const auto& [key, tile]: context.farm.getTiles()) {
         (void)key;
+        if (tile.getSoilState() == SoilState::TILLED) {
+            // Un id estable por celda: la tierra arada no tiene id propio.
+            const uint16_t soilId =
+                    static_cast<uint16_t>(static_cast<uint32_t>(tile.getPosition().x) * 31U +
+                                          static_cast<uint32_t>(tile.getPosition().y) * 1031U);
+            snapshot.entities.push_back(makeEntity(soilId, EntityType::SOIL, tile.getPosition(),
+                                                   tile.isWatered() ? 1 : 0, 0, MapZone::FARM));
+        }
         const Crop* crop = tile.getCrop();
         if (crop == nullptr) {
             continue;

@@ -30,6 +30,7 @@ target_sources(taller_common
     constants/model/CropSpecies.h
     constants/model/CropState.h
     constants/model/Direction.h
+    constants/model/DungeonHazard.h
     constants/model/DungeonLimits.h
     constants/model/EnemyType.h
     constants/model/EntityType.h
@@ -45,6 +46,7 @@ target_sources(taller_common
     constants/model/QualityLevel.h
     constants/model/Tools.h
     constants/model/ChatMode.h
+    constants/ui/PixelFontMap.h
     GameOperation.h
     messages/ChatDTO.h
     messages/GiftDTO.h

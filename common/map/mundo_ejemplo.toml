@@ -57389,6 +57389,41 @@ width = 31
     x = 14
     y = 19
 
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 23
+    y = 18
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 16
+    y = 22
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 10
+    y = 22
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 7
+    y = 22
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 20
+    y = 19
+
 [[dungeon]]
 collision = [
     1,
@@ -60358,6 +60393,55 @@ width = 31
     x = 5
     y = 3
 
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_up'
+    width = 1
+    x = 16
+    y = 6
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_up'
+    width = 1
+    x = 9
+    y = 8
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 22
+    y = 15
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 19
+    y = 9
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 7
+    y = 10
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 7
+    y = 13
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 7
+    y = 17
+
 [[dungeon]]
 collision = [
     1,
@@ -63326,6 +63410,55 @@ width = 31
     width = 1
     x = 10
     y = 25
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_down'
+    width = 1
+    x = 12
+    y = 8
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_up'
+    width = 1
+    x = 6
+    y = 6
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_up'
+    width = 1
+    x = 17
+    y = 12
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 24
+    y = 11
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 26
+    y = 13
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 21
+    y = 11
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 13
+    y = 12
 
 [[dungeon]]
 collision = [
@@ -66317,6 +66450,55 @@ width = 31
     x = 25
     y = 26
 
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_up'
+    width = 1
+    x = 11
+    y = 14
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 18
+    y = 14
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 10
+    y = 17
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 15
+    y = 13
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 21
+    y = 18
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 7
+    y = 18
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 24
+    y = 18
+
 [[dungeon]]
 collision = [
     1,
@@ -69279,6 +69461,62 @@ width = 31
     x = 8
     y = 21
 
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_down'
+    width = 1
+    x = 7
+    y = 20
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 22
+    y = 27
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 9
+    y = 27
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 25
+    y = 23
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 4
+    y = 20
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 27
+    y = 21
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 19
+    y = 28
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 16
+    y = 28
+
 [[dungeon]]
 collision = [
     1,
@@ -72240,6 +72478,76 @@ width = 31
     width = 1
     x = 21
     y = 4
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 24
+    y = 19
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_up'
+    width = 1
+    x = 20
+    y = 24
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_down'
+    width = 1
+    x = 9
+    y = 25
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_right'
+    width = 1
+    x = 7
+    y = 20
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 14
+    y = 27
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 18
+    y = 27
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 23
+    y = 16
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 8
+    y = 23
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 19
+    y = 25
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 11
+    y = 27
 
 [[dungeon]]
 collision = [
@@ -75231,6 +75539,69 @@ width = 31
     x = 5
     y = 8
 
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_down'
+    width = 1
+    x = 15
+    y = 6
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_up'
+    width = 1
+    x = 27
+    y = 11
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 11
+    y = 9
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 7
+    y = 13
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 12
+    y = 7
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 23
+    y = 8
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 28
+    y = 12
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 7
+    y = 17
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 7
+    y = 10
+
 [[dungeon]]
 collision = [
     1,
@@ -78185,6 +78556,76 @@ width = 31
     width = 1
     x = 6
     y = 13
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 5
+    y = 6
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_down'
+    width = 1
+    x = 9
+    y = 7
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 18
+    y = 14
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 22
+    y = 16
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 18
+    y = 16
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 3
+    y = 13
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 10
+    y = 12
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 7
+    y = 5
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 25
+    y = 15
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 3
+    y = 9
 
 [[dungeon]]
 collision = [
@@ -81141,6 +81582,76 @@ width = 31
     x = 2
     y = 14
 
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_down'
+    width = 1
+    x = 7
+    y = 20
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_down'
+    width = 1
+    x = 21
+    y = 25
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_down'
+    width = 1
+    x = 9
+    y = 25
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 27
+    y = 24
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 8
+    y = 24
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 12
+    y = 26
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 27
+    y = 21
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 17
+    y = 26
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 24
+    y = 26
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 6
+    y = 18
+
 [[dungeon]]
 collision = [
     1,
@@ -84096,6 +84607,97 @@ width = 31
     width = 1
     x = 18
     y = 3
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_up'
+    width = 1
+    x = 8
+    y = 17
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 30
+    y = 4
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 30
+    y = 11
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 19
+    y = 17
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_left'
+    width = 1
+    x = 30
+    y = 18
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'flamethrower_down'
+    width = 1
+    x = 23
+    y = 18
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 29
+    y = 14
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 14
+    y = 16
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 20
+    y = 18
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 27
+    y = 19
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 29
+    y = 8
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 29
+    y = 1
+
+    [[dungeon.sprites]]
+    height = 1
+    sprite = 'floor_spikes'
+    width = 1
+    x = 11
+    y = 16
 
 [[layout]]
 x = 0

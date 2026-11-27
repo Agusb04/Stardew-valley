@@ -35,6 +35,8 @@ public:
     void setJoinMode(const QString& playerName);
     void setCreateMode();
 signals:
+    void tributeMusicChanged(bool indio);
+
     // maxPlayers es lo que pide el jugador; el servidor lo acota a su propio límite.
     void characterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
                           const QString& mapId);
@@ -49,7 +51,9 @@ private:
     QCheckBox* multiplayerCheck = nullptr;
     QComboBox* mapSelector = nullptr;
     bool joinMode = false;
+    bool indioPreview = false;
     QString joinPlayerName;
+    void selectIndioSolari();
     void updatePreview();
     QPixmap generateCompositeSprite();
 

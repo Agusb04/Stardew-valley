@@ -33,6 +33,8 @@ target_sources(taller_client
     ui/screens/lobby/LobbyScreen.h
     ui/screens/lobby/LobbyScreen.cpp
     ui/utils/SpriteUtils.h
+    ui/utils/PixelText.h
+    ui/utils/PixelText.cpp
     ui/utils/SpriteLineEdit.h
     ui/utils/SpriteLineEdit.cpp
     ui/screens/game/MapRenderer.cpp

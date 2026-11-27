@@ -226,6 +226,13 @@ bool PlayerActionService::collectAnimalProduct(uint16_t playerId) {
         product = farm.pickUpDroppedProductAt(target.position);
     }
     if (!product.has_value()) {
+        // Un ítem tirado al suelo (con G): se levanta si entra en el inventario.
+        if (auto dropped = groundItems.takeAt(target)) {
+            if (player->addItem(*dropped)) {
+                return true;
+            }
+            groundItems.drop(*dropped, target);
+        }
         return false;
     }
 

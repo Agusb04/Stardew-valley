@@ -36,43 +36,36 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
     logo->setAlignment(Qt::AlignCenter);
 
     // 4. Spritesheets cargadas centralizadamente con transparencia
-    QPixmap mainButtonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
     QPixmap settingsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::SETTINGS_BUTTON);
 
-    SpriteUtils::ButtonStateRects newGameRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 0);
-    SpriteUtils::ButtonStateRects lobbyRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 1);
-    SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 2);
-    SpriteUtils::ButtonStateRects editorRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 3);
-    SpriteUtils::ButtonStateRects resumeRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 4);
+    SpriteUtils::ButtonStateRects newGameRects = SpriteUtils::getTitleButtonRects(0);
+    SpriteUtils::ButtonStateRects lobbyRects = SpriteUtils::getTitleButtonRects(1);
+    SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getTitleButtonRects(3);
+    SpriteUtils::ButtonStateRects editorRects = SpriteUtils::getTitleButtonRects(2);
+    SpriteUtils::ButtonStateRects resumeRects = SpriteUtils::getTitleButtonRects(4);
 
     SpriteUtils::ButtonStateRects settingsRects = SpriteUtils::getGrid2x2Rects(settingsSheet);
 
     // 5. Instanciar SpriteButtons
     newGameButton =
-            new SpriteButton(UIPaths::LOBBY_BUTTONS, newGameRects.normal, newGameRects.hover,
+            new SpriteButton(UIPaths::TITLE_BUTTONS, newGameRects.normal, newGameRects.hover,
                              newGameRects.pressed, newGameRects.disabled, this);
-    lobbyButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, lobbyRects.normal, lobbyRects.hover,
+    lobbyButton = new SpriteButton(UIPaths::TITLE_BUTTONS, lobbyRects.normal, lobbyRects.hover,
                                    lobbyRects.pressed, lobbyRects.disabled, this);
-    editorButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, editorRects.normal, editorRects.hover,
+    editorButton = new SpriteButton(UIPaths::TITLE_BUTTONS, editorRects.normal, editorRects.hover,
                                     editorRects.pressed, editorRects.disabled, this);
-    resumeButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, resumeRects.normal, resumeRects.hover,
+    resumeButton = new SpriteButton(UIPaths::TITLE_BUTTONS, resumeRects.normal, resumeRects.hover,
                                     resumeRects.pressed, resumeRects.disabled, this);
-    exitButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, exitRects.normal, exitRects.hover,
+    exitButton = new SpriteButton(UIPaths::TITLE_BUTTONS, exitRects.normal, exitRects.hover,
                                   exitRects.pressed, exitRects.disabled, this);
 
     settingsButton =
             new SpriteButton(UIPaths::SETTINGS_BUTTON, settingsRects.normal, settingsRects.hover,
                              settingsRects.pressed, settingsRects.disabled, this);
 
-    // Tamaños para comportarse adecuadamente en pantalla completa
-    const QSize minBtnSize(220, 44);
-    const QSize maxBtnSize(350, 70);
-
-    auto configureBtn = [&](SpriteButton* btn) {
-        btn->setMinimumSize(minBtnSize);
-        btn->setMaximumSize(maxBtnSize);
-        btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    };
+    // Los botones de title_buttons..png traen el texto dentro del sprite: mantienen su
+    // proporción (≈68x50) para no deformar las letras.
+    auto configureBtn = [&](SpriteButton* btn) { btn->setFixedSize(180, 132); };
 
     configureBtn(newGameButton);
     configureBtn(lobbyButton);

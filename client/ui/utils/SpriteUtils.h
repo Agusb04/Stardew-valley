@@ -51,6 +51,16 @@ inline ButtonStateRects getGrid3x5Rects(const QPixmap&, int rowIndex) {
             QRect(COL_X[0], ROW_Y[i], COL_W[0], ROW_H[i])};
 }
 
+// Botones del menú principal (title_buttons..png): fila 1 normal, fila 2 hover/pressed.
+inline ButtonStateRects getTitleButtonRects(int index) {
+    constexpr int X[] = {2, 72, 142, 212, 300};
+    constexpr int W[] = {68, 68, 68, 70, 95};
+    constexpr int H = 50;
+    const int i = index >= 0 && index < 5 ? index : 0;
+    return {QRect(X[i], 188, W[i], H), QRect(X[i], 240, W[i], H), QRect(X[i], 240, W[i], H),
+            QRect(X[i], 188, W[i], H)};
+}
+
 // Recorte de grilla 2x2 (Settings icon)
 inline ButtonStateRects getGrid2x2Rects(const QPixmap& sheet) {
     int w = sheet.width() / 2;

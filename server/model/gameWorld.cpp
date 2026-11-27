@@ -11,6 +11,7 @@
 
 #include "common/constants/model/DungeonLimits.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "server/constants/model/TileGrid.h"
 #include "server/contracts/persistence/SaveError.h"
 #include "server/model/map/worldMapCatalog.h"
 #include "server/model/persistence/ItemConversion.h"
@@ -56,7 +57,12 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
                       communityCenterService.getCommunityCenter(), rng),
         clock(config.game.day_duration_seconds()),
         progression(clock, playerService, gameMap, farm, dungeon, npcInteractions,
-                    communityCenterService) {}
+                    communityCenterService) {
+    // Los animales de la granja solo caminan por celdas transitables de la zona de la granja.
+    farm.setWalkableCheck([this](const Position& position) {
+        return gameMap.isPositionWalkable(MapPosition{position, MapZone::FARM, 0});
+    });
+}
 
 bool GameWorld::interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
                                   uint8_t chestSlot, uint8_t quantity, bool deposit) {
@@ -311,6 +317,56 @@ std::vector<PendingGiftResult> GameWorld::takePendingGiftResults() {
     return social.takePendingGiftResults();
 }
 
+bool GameWorld::dropItem(uint16_t playerId, uint8_t slot, uint8_t quantity) {
+    Player* player = playerService.getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious() || quantity == 0) {
+        return false;
+    }
+    const auto stack = player->getInventorySlot(slot);
+    if (!stack.has_value() || stack->item.isTool) {
+        return false;  // las herramientas no se pueden tirar
+    }
+
+    const uint8_t amount = std::min(quantity, stack->quantity);
+    if (!player->removeItem(slot, amount)) {
+        return false;
+    }
+
+    // Cae en la celda de enfrente (así se la puede levantar sin pararse encima); si ahí no se
+    // puede, cae a los pies del jugador.
+    const MapPosition here = player->getMapPosition();
+    const Position ahead = TileGrid::adjacent(here.position, player->getFacingDirection());
+    const MapPosition front{Position{std::floor(ahead.x) + 0.5F, std::floor(ahead.y) + 0.5F},
+                            here.zone, here.dungeonLevel};
+    ItemStack dropped = *stack;
+    dropped.quantity = amount;
+    groundItems.drop(dropped, gameMap.isPositionWalkable(front) ? front : here);
+    return true;
+}
+
+bool GameWorld::placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
+    Player* player = playerService.getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious()) {
+        return false;
+    }
+    const auto stack = player->getInventorySlot(slot);
+    if (!stack.has_value() || stack->item.type != ItemType::ANIMAL) {
+        return worldObjects.placeDecoration(playerId, slot, position);
+    }
+
+    const AnimalType type = static_cast<ItemId>(stack->item.id) == ItemId::COW ?
+                                    AnimalType::COW :
+                                    AnimalType::CHICKEN;
+    // El animal queda en el centro de la celda elegida.
+    const Position center{position.x + 0.5F, position.y + 0.5F};
+    const MapPosition target{center, MapZone::FARM, 0};
+    if (player->getMapPosition().zone != MapZone::FARM || !gameMap.isPositionWalkable(target) ||
+        !farm.addAnimal(type, center)) {
+        return false;
+    }
+    return player->removeItem(slot, 1);
+}
+
 void GameWorld::updateTick(float deltaTime) {
     if (playerService.getPlayers().empty()) {
         return;
@@ -339,6 +395,8 @@ void GameWorld::updateTick(float deltaTime) {
 
     playerService.advanceMoveBudgets(deltaTime);
     playerService.advanceActions(deltaTime);
+
+    social.closeOutOfRangeNpcChats();
 
     farm.updateTick(deltaTime);
     dungeon.updateTick(deltaTime);

@@ -5,11 +5,14 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "common/constants/model/AnimalType.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/EnemyType.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/MineralType.h"
+#include "common/constants/model/QualityLevel.h"
 
 // El día de juego va de las 6:00 a las 2:00: 20 horas de juego.
 inline constexpr float GAME_HOURS_PER_DAY = 20.0F;
@@ -63,6 +66,10 @@ struct PlayerConfig {
     float weapon_damage{10.0F};
     // En celdas por segundo (una unidad de posición es una celda del mapa).
     float movement_speed{5.0F};
+    // Vida que se recupera por segundo con el tiempo (0 = sin recuperación pasiva).
+    float health_regen_per_second{0.0F};
+    // Segundos sin recibir daño antes de que empiece a recuperarse la vida.
+    float health_regen_delay_seconds{5.0F};
     // Energía que consume cada acción exitosa (herramientas y ataque).
     float action_energy_cost{2.0F};
     std::uint32_t initial_gold_min{0};
@@ -130,6 +137,25 @@ struct QualityConfig {
     float max_luck_bonus{10.0F};
 };
 
+// Un item que pide un bundle de donación: cuál, cuántos y con qué calidad mínima.
+struct BundleItemConfig {
+    ItemId item{ItemId::COAL};
+    std::uint8_t quantity{1};
+    QualityLevel min_quality{QualityLevel::BASE};
+};
+
+// Requisitos del centro comunitario (server).
+struct CommunityConfig {
+    std::vector<BundleItemConfig> crops;
+    std::vector<BundleItemConfig> metals;
+    std::vector<BundleItemConfig> animal_products;
+    std::uint32_t money_required{0};
+    // Niveles consecutivos de mazmorra con un esqueleto eliminado.
+    std::uint8_t skeleton_streak{1};
+    // Orcos de una misma horda que hay que eliminar.
+    std::uint8_t orc_horde_kills{1};
+};
+
 struct GameConfig {
     GameRulesConfig game;
     PlayerConfig player;
@@ -143,6 +169,7 @@ struct GameConfig {
     std::unordered_map<std::string, PriceConfig> prices;
     std::unordered_map<CropSpecies, CropConfig> crops;
     QualityConfig quality;
+    CommunityConfig community;
 };
 
 

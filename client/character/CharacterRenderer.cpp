@@ -89,8 +89,15 @@ QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction dire
 
     drawBody(painter, direction, frame);
     drawPants(painter, config, direction, frame);
-    drawArms(painter, direction, frame, actionFrame, actionState);
+    // De perfil el brazo va por encima de la remera; de frente/espalda la remera tapa el brazo.
+    const bool side = direction == Direction::LEFT || direction == Direction::RIGHT;
+    if (!side) {
+        drawArms(painter, direction, frame, actionFrame, actionState);
+    }
     drawShirt(painter, config, direction);
+    if (side) {
+        drawArms(painter, direction, frame, actionFrame, actionState);
+    }
     drawHair(painter, config, direction);
     drawHat(painter, config, direction);
     drawAccessory(painter, config, direction);
@@ -334,7 +341,9 @@ void CharacterRenderer::drawArms(QPainter& painter, Direction direction, int fra
         y = BODY_BACK_OFFSET_Y;
     }
 
-    const int srcX = 104 + (frame % 2) * 16;
+    // Cada bloque de 16px del sheet trae los DOS brazos (x≈1-4 y x≈11-14 dentro del bloque).
+    // El código anterior usaba 104/120 (bloque corrido 8px) y por eso solo salía un brazo.
+    const int srcX = 96 + (frame % 2) * 16;
 
     int dx = 0;
     int dy = 0;

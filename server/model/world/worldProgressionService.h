@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <random>
+#include <unordered_map>
 
 #include "common/constants/model/BundleId.h"
+#include "common/constants/model/Direction.h"
 
 struct BundleEvent;
 struct MapPosition;
@@ -40,6 +43,10 @@ private:
     Dungeon& dungeon;
     NpcInteractionService& npcInteractions;
     CommunityCenterService& communityCenterService;
+
+    // Dirección de patrulla persistida por enemigo y generador para elegir nuevas direcciones.
+    std::unordered_map<uint16_t, Direction> patrolDirections;
+    std::mt19937 patrolRng{std::random_device{}()};
 
     void applyEnemyDamage(Player& target, float damage, uint8_t level);
     void updateTraps(DungeonLevel& dungeonLevel, uint8_t level, float deltaTime);

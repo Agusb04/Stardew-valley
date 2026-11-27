@@ -22,6 +22,8 @@ public:
     bool interactWithMerchant(uint16_t playerId, PointOfInterest poi);
     bool sendNpcChat(uint16_t playerId, const std::string& text);
     void closeNpcChat(uint16_t playerId);
+    // Termina las conversaciones con comerciantes de quienes ya se alejaron de ellos.
+    void closeOutOfRangeNpcChats();
 
     bool sendChat(uint16_t senderId, const std::string& text);
     bool sendBroadcastChat(uint16_t senderId, const std::string& text);

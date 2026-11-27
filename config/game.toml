@@ -31,6 +31,11 @@ movement_speed = 7.5
 # Multiplicador de velocidad al correr (Shift). Se aplica junto con la penalización por energía baja.
 run_speed_multiplier = 1.15
 
+# Vida que se recupera por segundo con el tiempo (0 = sin recuperación pasiva).
+health_regen_per_second = 0.5
+# Segundos sin recibir daño antes de que empiece la recuperación.
+health_regen_delay_seconds = 5.0
+
 # Energía que consume cada acción exitosa (usar herramienta o atacar).
 action_energy_cost = 2.0
 
@@ -65,8 +70,8 @@ minimum_dungeon_level = 1
 
 [enemies.orc]
 health = 70.0
-damage = 10.0
-speed = 5.5
+damage = 6.0
+speed = 4.0
 gold_min = 5
 gold_max = 25
 spawn_probability = 0.50
@@ -275,3 +280,67 @@ buy = 80
 
 [prices.beam]
 buy = 20
+
+[prices.fence]
+buy = 15
+
+# Centro comunitario: lo que pide cada bundle. `item` es el nombre del producto, `quantity` cuántas
+# unidades hacen falta y `min_quality` la calidad mínima aceptada (base, good, excellent,
+# incredible o perfect).
+[community]
+# Oro total que hay que donar para completar el bundle de dinero.
+money_required = 10000
+# Bundle de combate: niveles consecutivos de mazmorra con un esqueleto eliminado.
+skeleton_streak = 3
+# Bundle de combate: orcos de una misma horda que hay que eliminar.
+orc_horde_kills = 4
+
+[[community.crops]]
+item = "strawberry"
+quantity = 3
+min_quality = "incredible"
+
+[[community.crops]]
+item = "green_onion"
+quantity = 3
+min_quality = "incredible"
+
+[[community.crops]]
+item = "potato"
+quantity = 3
+min_quality = "incredible"
+
+[[community.crops]]
+item = "pumpkin"
+quantity = 3
+min_quality = "incredible"
+
+[[community.metals]]
+item = "coal"
+quantity = 10
+min_quality = "base"
+
+[[community.metals]]
+item = "lapis"
+quantity = 7
+min_quality = "base"
+
+[[community.metals]]
+item = "silver"
+quantity = 5
+min_quality = "base"
+
+[[community.metals]]
+item = "gold"
+quantity = 3
+min_quality = "base"
+
+[[community.animal_products]]
+item = "milk"
+quantity = 5
+min_quality = "base"
+
+[[community.animal_products]]
+item = "egg"
+quantity = 10
+min_quality = "base"

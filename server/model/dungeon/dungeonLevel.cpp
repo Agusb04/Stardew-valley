@@ -23,9 +23,11 @@ bool isVampire(EnemyType type) {
 DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config,
                            std::shared_ptr<HordeIdGenerator> hordeIds,
                            std::vector<Position> spawnCells,
-                           std::vector<std::pair<Position, DungeonTrapType>> wallTrapCells):
+                           std::vector<std::pair<Position, DungeonTrapType>> wallTrapCells,
+                           std::vector<Position> spikeCells):
         levelNumber(levelNumber),
         wallTrapCells(std::move(wallTrapCells)),
+        spikeCells(std::move(spikeCells)),
         config(config),
         enemyFactory(config),
         rng(std::random_device{}()),
@@ -224,19 +226,22 @@ void DungeonLevel::generateHazards() {
         return std::any_of(enemies.begin(), enemies.end(),
                            [&cell](const auto& enemy) { return enemy->getPosition() == cell; });
     });
-    // Primero reservar una celda junto a pared para el lanzallamas.
-    std::shuffle(wallTrapCells.begin(), wallTrapCells.end(), rng);
+    // Los lanzallamas del mapa (puestos en el editor) están siempre; su piso no se reparte.
     for (const auto& [position, type]: wallTrapCells) {
-        const auto cell = std::find_if(freeCells.begin(), freeCells.end(),
-                                       [&position](const auto& p) { return p == position; });
-        if (cell != freeCells.end()) {
-            traps.push_back({nextId++, position, type, 0.0F, {}});
-            freeCells.erase(cell);
-            break;
-        }
+        traps.push_back({nextId++, position, type, 0.0F, {}});
+        std::erase(freeCells, position);
     }
     if (const auto cell = takeFreeCell()) {
         treasures.push_back({nextId++, *cell, 100u * levelNumber});
+    }
+    if (!spikeCells.empty()) {
+        float phase = 0.0F;
+        for (const Position& cell: spikeCells) {
+            traps.push_back({nextId++, cell, DungeonTrapType::SPIKES, phase, {}});
+            std::erase(freeCells, cell);
+            phase = std::fmod(phase + 1.0F, 4.0F);
+        }
+        return;
     }
     for (int i = 0; i < 2; ++i) {
         if (const auto cell = takeFreeCell()) {

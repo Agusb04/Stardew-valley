@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 
+#include "client/audio/AudioManager.h"
 #include "client/network/ServerConnection.h"
 #include "ui/screens/BaseScreen.h"
 #include "ui/screens/joinGame/CharacterConfig.h"
@@ -78,9 +79,9 @@ private:
     bool joiningGame = false;
     bool gameIsMultiplayer = false;
     bool gameIsOwner = false;
-    std::optional<uint8_t> ambientMusicArea;
     QElapsedTimer gameElapsed_;
     uint16_t victoryDay_ = 1;
+    std::optional<MusicTrack> ambientMusicTrack;
 };
 
 #endif  // MAIN_WINDOW_H

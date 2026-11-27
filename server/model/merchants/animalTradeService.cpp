@@ -8,6 +8,7 @@
 #include "common/constants/model/QualityLevel.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
+#include "server/model/items/itemFactory.h"
 
 namespace {
 
@@ -64,7 +65,11 @@ NpcInteractionResult AnimalTradeService::buy(Player& player, AnimalType type,
     if (configIt == config.animals.end()) {
         return {NpcInteractionStatus::SUCCESS, "Marnie", "Ese animal no está disponible."};
     }
-    if (countAnimals(farm, type) + quantity > configIt->second.max_per_farm) {
+    // Los animales comprados van al inventario hasta que el jugador los coloque en la granja:
+    // cuentan para el máximo tanto los que ya están sueltos como los que lleva encima.
+    if (countAnimals(farm, type) + player.countItem(static_cast<uint16_t>(animalItem(type))) +
+                quantity >
+        configIt->second.max_per_farm) {
         return {NpcInteractionStatus::SUCCESS, "Marnie", "No caben tantos animales en la granja."};
     }
 
@@ -78,14 +83,16 @@ NpcInteractionResult AnimalTradeService::buy(Player& player, AnimalType type,
         return {NpcInteractionStatus::SUCCESS, "Marnie", "No tenés suficiente oro."};
     }
 
-    for (uint32_t i = 0; i < quantity; ++i) {
-        farm.addAnimal(type, player.getPosition());
+    const auto item = ItemFactory::createFromCatalog(static_cast<uint16_t>(animalItem(type)));
+    if (!item.has_value() || !player.addQuantity(*item, quantity)) {
+        return {NpcInteractionStatus::SUCCESS, "Marnie", "No tenés lugar en el inventario."};
     }
     player.deductGoldenCoins(static_cast<uint32_t>(total64));
     return {NpcInteractionStatus::SUCCESS, "Marnie",
             std::string("Compraste ") + std::to_string(quantity) + " " +
                     (quantity == 1 ? singularName(type) : productKey(type)) + " por " +
-                    std::to_string(total64) + " monedas."};
+                    std::to_string(total64) +
+                    " monedas. Están en tu inventario: colocalos en la granja."};
 }
 
 NpcInteractionResult AnimalTradeService::sell(Player& player, AnimalType type,

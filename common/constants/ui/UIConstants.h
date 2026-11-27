@@ -9,6 +9,7 @@ inline constexpr const char* SETTINGS_BG = "assets/Menu/SettingsBackground.png";
 
 // UI Buttons y Controles
 inline constexpr const char* LOBBY_BUTTONS = "assets/Menu/LobbyButtons.png";
+inline constexpr const char* TITLE_BUTTONS = "assets/Menu/title_buttons..png";
 inline constexpr const char* SETTINGS_BUTTON = "assets/Menu/SettingsButton.png";
 inline constexpr const char* SETTINGS_LOGIC_BUTTONS = "assets/Menu/SettingsLogicButtons.png";
 inline constexpr const char* LOGO = "assets/Menu/Logo.png";

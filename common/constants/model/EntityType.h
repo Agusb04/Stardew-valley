@@ -13,6 +13,7 @@ enum class EntityType : uint8_t {
     PROJECTILE,
     DUNGEON_CHEST,
     DUNGEON_TRAP,
+    SOIL,  // tierra arada de la granja (subType 1 = regada)
 };
 
 #endif  // ENTITY_TYPE_H

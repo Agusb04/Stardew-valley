@@ -4,6 +4,7 @@
 #include <cmath>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "common/constants/model/PointOfInterest.h"
 #include "server/constants/model/MovementLimits.h"
@@ -27,6 +28,25 @@ void faceMovement(Player& player, float dx, float dy) {
 PlayerService::PlayerService(const GameConfig& config, GameMap& gameMap):
         config(config), gameMap(gameMap) {}
 
+MapPosition PlayerService::bedOf(const Player& player) const {
+    const std::vector<MapPosition>& beds = gameMap.getPlayerBeds();
+    return beds[player.getBedIndex() % beds.size()];
+}
+
+uint8_t PlayerService::firstFreeBed() const {
+    const std::size_t bedCount = gameMap.getPlayerBeds().size();
+    for (std::size_t bed = 0; bed < bedCount; ++bed) {
+        const bool taken = std::any_of(players.begin(), players.end(), [bed](const auto& entry) {
+            return entry.second.getBedIndex() == bed;
+        });
+        if (!taken) {
+            return static_cast<uint8_t>(bed);
+        }
+    }
+    // Más jugadores que camas: se reparten por vuelta.
+    return static_cast<uint8_t>(players.size() % bedCount);
+}
+
 bool PlayerService::addPlayer(uint16_t id, const std::string& name,
                               const CharacterAppearance& appearance, std::size_t maxPlayers) {
     if (players.size() >= maxPlayers) {
@@ -42,13 +62,15 @@ bool PlayerService::addPlayer(uint16_t id, const std::string& name,
                                                      config.player.initial_gold_max);
     const uint32_t initialGold = goldDist(rng);
 
-    const MapPosition spawn = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
+    const uint8_t bedIndex = firstFreeBed();
+    const MapPosition spawn = gameMap.getPlayerBeds()[bedIndex % gameMap.getPlayerBeds().size()];
     const auto [playerIt, inserted] = players.try_emplace(id, id, name, spawn.position, initialGold,
                                                           config.player, appearance);
     if (!inserted) {
         return false;
     }
 
+    playerIt->second.setBedIndex(bedIndex);
     playerIt->second.setMapPosition(spawn);
     gameMap.updatePlayerPosition(id, spawn);
     connectedPlayers.insert(id);
@@ -59,8 +81,10 @@ bool PlayerService::restorePlayer(uint16_t id, const PlayerSave& save) {
     if (players.count(id) != 0) {
         return false;
     }
-    const MapPosition spawn = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
+    const uint8_t bedIndex = firstFreeBed();
+    const MapPosition spawn = gameMap.getPlayerBeds()[bedIndex % gameMap.getPlayerBeds().size()];
     Player player(id, save.name, spawn.position, 0, config.player);
+    player.setBedIndex(bedIndex);
     player.restore(save);  // puede lanzar SaveError: todavía no se tocó nada del servicio
     if (player.getMapPosition().zone == MapZone::DUNGEON ||
         !gameMap.isPositionWalkable(player.getMapPosition())) {
@@ -207,6 +231,7 @@ void PlayerService::advanceActions(float deltaTime) {
     for (auto& [id, player]: players) {
         static_cast<void>(id);
         player.advanceAction(deltaTime);
+        player.regenerateHealth(deltaTime);
     }
 }
 

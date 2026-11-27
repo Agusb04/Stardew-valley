@@ -26,6 +26,9 @@ private:
     // Atributos vitales
     float maxHealth;
     float currentHealth;
+    float healthRegenPerSecond;
+    float healthRegenDelaySeconds;
+    float secondsSinceDamage{0.0F};
 
     float maxEnergy;
     float currentEnergy;
@@ -39,6 +42,7 @@ private:
 
     CharacterAppearance appearance;
     uint8_t selectedSlot{0};
+    uint8_t bedIndex{0};  // cuál de las camas de la cabaña es la suya
 
     // Estado del ciclo diario
     bool isUnconscious{false};
@@ -72,6 +76,10 @@ public:
     void consumeEnergy(float amount);
     void takeDamage(float amount);
     void heal(float amount);
+    uint8_t getBedIndex() const { return bedIndex; }
+    void setBedIndex(uint8_t index) { bedIndex = index; }
+    // Recuperación pasiva de vida con el paso del tiempo.
+    void regenerateHealth(float deltaTime);
     void restoreEnergy(float amount);
 
     // Transición de día

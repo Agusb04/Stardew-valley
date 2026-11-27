@@ -1,6 +1,9 @@
 #include "SpriteButton.h"
 
+#include <QColor>
 #include <QPainter>
+
+#include "ui/utils/PixelText.h"
 
 SpriteButton::SpriteButton(const QString& image, const QRect& normal, const QRect& hover,
                            const QRect& pressed, const QRect& disabled, QWidget* parent):
@@ -29,6 +32,18 @@ void SpriteButton::paintEvent(QPaintEvent*) {
     }
 
     painter.drawPixmap(rect(), spritesheet, source);
+
+    if (!pixelText.isEmpty()) {
+        const QSize textSize = PixelText::size(pixelText, textScale);
+        const QPoint topLeft((width() - textSize.width()) / 2, (height() - textSize.height()) / 2);
+        PixelText::draw(painter, pixelText, topLeft, QColor("#4a1c03"), textScale);
+    }
+}
+
+void SpriteButton::setPixelText(const QString& text, int scale) {
+    pixelText = text;
+    textScale = scale;
+    update();
 }
 
 void SpriteButton::enterEvent(EnterEvent* event) {

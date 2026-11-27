@@ -14,7 +14,9 @@
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/ItemId.h"
 #include "common/constants/model/PlayerState.h"
+#include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/Tools.h"
+#include "common/snapshots/PositionScale.h"
 
 namespace {
 
@@ -95,7 +97,12 @@ std::optional<uint8_t> cropForSeed(uint16_t itemId) {
     }
 }
 
-bool isDecoration(uint16_t itemId) { return itemId >= static_cast<uint16_t>(ItemId::CHEST); }
+// Decoraciones y animales (que se colocan en la granja igual que un mueble).
+bool isDecoration(uint16_t itemId) {
+    return itemId >= static_cast<uint16_t>(ItemId::CHEST) ||
+           itemId == static_cast<uint16_t>(ItemId::COW) ||
+           itemId == static_cast<uint16_t>(ItemId::CHICKEN);
+}
 
 QPixmap itemIcon(uint16_t itemId) {
     const char* path = nullptr;
@@ -121,6 +128,14 @@ QPixmap itemIcon(uint16_t itemId) {
         case ItemId::CHEST:
             path = "assets/Caverns/items and trap_animation/chest/chest_1.png";
             break;
+        case ItemId::COW:
+            return QPixmap::fromImage(
+                           QImage("assets/Farm/Animals/Female Cow Brown.png").copy(0, 0, 32, 32))
+                    .scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
+        case ItemId::CHICKEN:
+            return QPixmap::fromImage(
+                           QImage("assets/Farm/Animals/Chicken Red.png").copy(0, 0, 16, 16))
+                    .scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
         default:
             break;
     }
@@ -233,6 +248,7 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(gameView, &GameView::slotScrolled, this, &InGameScreen::onSlotScrolled);
 
     chatOverlay = new ChatOverlay(this);
+    chestShop = new ChestShopOverlay(this);
     menuOverlay = new MenuOverlay(this);
     mapOverlay = new MapOverlay(this);
     communityOverlay = new CommunityOverlay(this);
@@ -242,6 +258,9 @@ InGameScreen::InGameScreen(QWidget* parent):
     cheatPanel = new CheatPanel(this);
 
     connect(chatOverlay, &ChatOverlay::messageSubmitted, this, &InGameScreen::chatSubmitted);
+    connect(chestShop, &ChestShopOverlay::commandRequested, this, &InGameScreen::chatSubmitted);
+    connect(chestShop, &ChestShopOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
+    connect(chestShop, &ChestShopOverlay::refreshRequested, this, &InGameScreen::openChestShop);
     connect(menuOverlay, &MenuOverlay::convertRequested, this, &InGameScreen::convertRequested);
     connect(menuOverlay, &MenuOverlay::exitRequested, this, &InGameScreen::exitRequested);
     connect(menuOverlay, &MenuOverlay::volumesChanged, this, &InGameScreen::volumesChanged);
@@ -314,6 +333,15 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
     const Direction direction = ClientState::directionTo(*player, x, y);
     const uint8_t dirByte = static_cast<uint8_t>(direction);
 
+    // Los animales caminan: se recolecta donde está su sprite, no donde se los colocó.
+    if (const EntityDTO* animal = state_.animalAt(x, y); animal != nullptr) {
+        const Direction toAnimal = ClientState::directionTo(
+                *player, static_cast<uint16_t>(PositionScale::toCells(animal->x)),
+                static_cast<uint16_t>(PositionScale::toCells(animal->y)));
+        emit collectRequested(static_cast<uint8_t>(toAnimal));
+        return;
+    }
+
     if (const EntityDTO* entity = state_.entityAt(x, y); entity != nullptr) {
         switch (static_cast<EntityType>(entity->entityType)) {
             case EntityType::CROP:
@@ -335,6 +363,7 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
             case EntityType::ENEMY:
             case EntityType::ROCK:
             case EntityType::DECORATION:
+            case EntityType::SOIL:
                 return;
             case EntityType::PROJECTILE:
                 break;
@@ -342,16 +371,17 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
     }
 
     if (const GroundItemDTO* ground = state_.groundItemAt(x, y); ground != nullptr) {
-        const ItemId id = static_cast<ItemId>(ground->item.itemId);
-        if (id == ItemId::MILK || id == ItemId::EGG) {
-            emit collectRequested(dirByte);
-        }
-        // El pickup de otros ítems del suelo queda en stand by.
+        // Cualquier ítem del suelo se levanta (leche y huevos, o lo que se tiró con G).
+        emit collectRequested(dirByte);
         return;
     }
 
     if (const auto poi = gameView->npcPoiAt(x, y); poi.has_value()) {
-        emit npcRequested(*poi);
+        if (*poi == static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN)) {
+            openChestShop();
+        } else {
+            emit npcRequested(*poi);
+        }
         return;
     }
 
@@ -369,6 +399,9 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
 void InGameScreen::onTileHovered(uint16_t x, uint16_t y) { hoveredTile_ = std::make_pair(x, y); }
 
 void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button) {
+    if (chestShop->isVisible()) {
+        return;
+    }
     if (button == Qt::LeftButton) {
         useSelectedToolAt(x, y);
     } else if (button == Qt::RightButton) {
@@ -377,6 +410,9 @@ void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button)
 }
 
 void InGameScreen::onSlotScrolled(int delta) {
+    if (chestShop->isVisible()) {
+        return;
+    }
     const PlayerDTO* player = state_.ownPlayer();
     if (player == nullptr) {
         return;
@@ -418,7 +454,20 @@ void InGameScreen::closeTopOverlay() {
     setFocus();
 }
 
-void InGameScreen::showChat(const ChatDTO& chat) { chatOverlay->append(chat); }
+void InGameScreen::openChestShop() {
+    const PlayerDTO* player = state_.ownPlayer();
+    if (player == nullptr) {
+        return;
+    }
+    chestShop->begin(player->gold);
+    openOverlay(chestShop);
+    emit npcRequested(static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN));
+}
+
+void InGameScreen::showChat(const ChatDTO& chat) {
+    chatOverlay->append(chat);
+    chestShop->handleChat(chat);
+}
 
 void InGameScreen::showGiftOffer(const GiftOfferDTO& offer) {
     giftDialog->setOffer(offer);
@@ -532,7 +581,11 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         // reaparecería y volvería a entrar por el marcador de retorno.
         pressedKeys.clear();
         gameView->setLocalMovement(false, false);
+        if (chestShop->isVisible()) {
+            closeTopOverlay();
+        }
     }
+    chestShop->setGold(player->gold);
     lastZone_ = std::make_pair(player->zone, player->dungeonLevel);
 
     // La victoria llega en el último snapshot, cuando el servidor ya terminó la partida.
@@ -607,6 +660,9 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
         closeTopOverlay();
         return;
     }
+    if (chestShop->isVisible()) {
+        return;
+    }
     if (event->isAutoRepeat()) {
         if (openOverlays_.empty()) {
             if (!pressedKeys.contains(event->key())) {
@@ -652,6 +708,14 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
 
     if (event->key() >= Qt::Key_1 && event->key() <= Qt::Key_9) {
         emit selectSlotRequested(static_cast<uint8_t>(event->key() - Qt::Key_1));
+    } else if (event->key() == Qt::Key_G) {
+        // G tira al suelo lo que tenés en la mano (todo el montón; con Shift, de a una unidad).
+        const PlayerDTO* player = state_.ownPlayer();
+        const ItemDTO* item = player != nullptr ? state_.itemInSlot(player->selectedSlot) : nullptr;
+        if (item != nullptr) {
+            const bool one = (event->modifiers() & Qt::ShiftModifier) != 0;
+            emit dropRequested(player->selectedSlot, one ? 1 : item->count);
+        }
     } else if (event->key() == Qt::Key_C) {
         useSelectedTool(currentDirection());
     } else if (event->key() == Qt::Key_X && hoveredTile_.has_value()) {

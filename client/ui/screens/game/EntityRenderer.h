@@ -28,6 +28,25 @@ private:
 
     std::unordered_map<uint32_t, std::vector<QImage>> enemyFrames_;
     std::unordered_map<uint16_t, float> deathStart_;
+
+    // Último movimiento visto de cada animal, para animarlo y espejarlo según hacia dónde camina.
+    struct AnimalMotion {
+        uint16_t lastX{0};
+        uint16_t lastY{0};
+        bool facingRight{false};
+        float lastMoved{-1000.0F};
+    };
+    std::unordered_map<uint16_t, AnimalMotion> animalMotion_;
+
+    // Seguimiento de los cofres de la mazmorra para animar su apertura.
+    struct ChestOpening {
+        bool seenClosed{false};
+        float openedAt{-1000.0F};
+    };
+    std::unordered_map<uint16_t, ChestOpening> chestOpenings_;
+
+    void drawChestCoin(SDL2pp::Renderer& renderer, const Camera& camera, const SDL2pp::Rect& chest,
+                       float elapsed, float now);
     SDL2pp::Renderer* renderer_ = nullptr;
     TextureCache cache_;
 };

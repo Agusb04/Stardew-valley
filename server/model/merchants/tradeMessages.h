@@ -10,6 +10,7 @@
 
 std::string tradeResultMessage(const TradeResult& result, MerchantCommandType type);
 std::string invalidCommandMessage();
-std::string catalogMessage(const Merchant& merchant, const TradePriceResolver& priceResolver);
+std::string catalogMessage(const Merchant& merchant, const TradePriceResolver& priceResolver,
+                           const std::string& product = {});
 
 #endif  // TRADE_MESSAGES_H

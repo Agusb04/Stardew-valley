@@ -1,10 +1,14 @@
 #include "GamePopup.h"
 
+#include <QFont>
 #include <QLabel>
 #include <QPainter>
+#include <QPalette>
+#include <QTextOption>
 
 #include "character/CharacterRenderer.h"
 #include "common/constants/ui/UIConstants.h"
+#include "ui/utils/PixelText.h"
 
 GamePopup::GamePopup(QWidget* parent): QWidget(parent) {
     setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
@@ -15,17 +19,50 @@ GamePopup::GamePopup(QWidget* parent): QWidget(parent) {
     content->setContentsMargins(30, 24, 30, 24);
     content->setSpacing(10);
 
-    titleLabel = new QLabel(this);
-    titleLabel->setAlignment(Qt::AlignCenter);
-    titleLabel->setStyleSheet("color: #6b2f10; font: bold 22px 'Sans';");
+    QPalette ink = palette();
+    ink.setColor(QPalette::WindowText, QColor("#4a1c03"));
+    setPalette(ink);
 
-    messageLabel = new QLabel(this);
+    titleLabel = new PixelLabel(this);
+    titleLabel->setAlignment(Qt::AlignCenter);
+    QFont titleFont("DejaVu Sans Mono");
+    titleFont.setPixelSize(18);
+    titleFont.setBold(true);
+    titleLabel->setFont(titleFont);
+    titleLabel->setPixelScale(3);
+    QPalette titleInk = titleLabel->palette();
+    titleInk.setColor(QPalette::WindowText, QColor("#6b2f10"));
+    titleLabel->setPalette(titleInk);
+
+    messageLabel = new PixelLabel(this);
     messageLabel->setWordWrap(true);
     messageLabel->setAlignment(Qt::AlignCenter);
-    messageLabel->setStyleSheet("color: #4a1c03; font: 14px 'Sans';");
+    QFont messageFont("DejaVu Sans Mono");
+    messageFont.setPixelSize(13);
+    messageLabel->setFont(messageFont);
+    messageLabel->setPalette(ink);
 
     content->addWidget(titleLabel);
     content->addWidget(messageLabel);
+}
+
+void PixelLabel::paintEvent(QPaintEvent*) {
+    QPainter painter(this);
+    const QColor ink = palette().color(QPalette::WindowText);
+    const int lineHeight = 8 * pixelScale_;
+    const QStringList lines = text().split('\n');
+    int y = rect().y() + (rect().height() - lines.size() * lineHeight) / 2;
+    for (const QString& line: lines) {
+        const QSize lineSize = PixelText::size(line, pixelScale_);
+        int x = rect().x();
+        if ((alignment() & Qt::AlignRight) != 0) {
+            x += rect().width() - lineSize.width();
+        } else if ((alignment() & Qt::AlignHCenter) != 0) {
+            x += (rect().width() - lineSize.width()) / 2;
+        }
+        PixelText::draw(painter, line, QPoint(x, y), ink, pixelScale_);
+        y += lineHeight;
+    }
 }
 
 void GamePopup::setPopupTitle(const QString& title) { titleLabel->setText(title); }

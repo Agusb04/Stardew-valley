@@ -1,6 +1,7 @@
 #include "server/model/world/worldProgressionService.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "common/constants/model/DungeonLimits.h"
@@ -29,6 +30,27 @@ constexpr float GRAVE_INJURY_HEALTH_RATIO = 0.2f;
 
 bool isSkull(EnemyType type) {
     return type == EnemyType::SKULL_BLUE_FLAME || type == EnemyType::SKULL_GREEN_FLAME;
+}
+
+Direction randomDirection(std::mt19937& rng) {
+    constexpr std::array<Direction, 4> directions{Direction::UP, Direction::DOWN, Direction::LEFT,
+                                                  Direction::RIGHT};
+    std::uniform_int_distribution<std::size_t> distribution(0, directions.size() - 1);
+    return directions[distribution(rng)];
+}
+
+Position targetInDirection(const Position& origin, Direction direction) {
+    switch (direction) {
+        case Direction::UP:
+            return {origin.x, origin.y - 1.0F};
+        case Direction::DOWN:
+            return {origin.x, origin.y + 1.0F};
+        case Direction::LEFT:
+            return {origin.x - 1.0F, origin.y};
+        case Direction::RIGHT:
+            return {origin.x + 1.0F, origin.y};
+    }
+    return origin;
 }
 
 float distanceBetween(const Position& a, const Position& b) {
@@ -86,8 +108,8 @@ bool WorldProgressionService::advanceToNextDay() {
         }
     });
 
-    const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
-    players.forEachPlayer([this, &bed](uint16_t id, Player& player) {
+    players.forEachPlayer([this](uint16_t id, Player& player) {
+        const MapPosition bed = players.bedOf(player);
         // Solo recupera el 100% si confirmó que quiere terminar el día, estaba consciente y en la
         // cama antes de terminar el día.
         const bool sleptInBed =
@@ -114,6 +136,25 @@ WorldProgressionService::ZoneChangeResult WorldProgressionService::changePlayerZ
     const bool entersDungeon = destination.zone == MapZone::DUNGEON;
     const bool changesDungeonLevel =
             wasInDungeon && (!entersDungeon || destination.dungeonLevel != previous.dungeonLevel);
+
+    if (entersDungeon && !wasInDungeon && destination.dungeonLevel >= DUNGEON_MIN_LEVEL &&
+        destination.dungeonLevel <= DUNGEON_MAX_LEVEL) {
+        // El enunciado permite que los puntos de spawn cambien cada vez que se ingresa. Si no se
+        // regenera, los enemigos muertos o desplazados de la visita anterior quedan tirados en su
+        // lugar en vez de patrullar hasta detectar al jugador. Solo se toca el nivel de entrada
+        // para no alterar a otros jugadores que sigan en los demás niveles. Si ya hay alguien
+        // adentro de ese nivel no se regenera: le borraría el nivel en plena partida.
+        bool levelOccupied = false;
+        players.forEachPlayer([&](uint16_t id, const Player& other) {
+            const MapPosition& where = other.getMapPosition();
+            levelOccupied = levelOccupied || (id != playerId && players.isPlayerConnected(id) &&
+                                              where.zone == MapZone::DUNGEON &&
+                                              where.dungeonLevel == destination.dungeonLevel);
+        });
+        if (!levelOccupied) {
+            dungeon.getLevel(destination.dungeonLevel).populateSpawns();
+        }
+    }
 
     if (changesDungeonLevel) {
         result.allBundlesCompleted |= handleBundleEvent(
@@ -259,28 +300,82 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
                 enemy->resetAttackCooldown();
             }
 
+            // Las calaveras vuelan: no les importan ni las paredes ni las rocas, pero no pueden
+            // salirse de los límites del nivel. El resto de los enemigos respeta la colisión.
             const MapPosition from{enemy->getPosition(), MapZone::DUNGEON, level};
-            const auto canMoveTo = [&](const Position& next) {
+            const Zone* zone = gameMap.getWorld().findZone(MapZone::DUNGEON, level);
+            const auto canEnemyMoveTo = [&](const Enemy& candidate, const Position& next) {
+                if (isSkull(candidate.getType())) {
+                    if (zone == nullptr) {
+                        return false;
+                    }
+                    const TileGrid::Index cell = TileGrid::toIndex(next);
+                    return cell.x >= 0 && cell.y >= 0 && cell.x < zone->width &&
+                           cell.y < zone->height;
+                }
                 return gameMap.isPositionWalkable({next, MapZone::DUNGEON, level}) &&
-                       gameMap.isStepClear(from, next);
+                       gameMap.isStepClear(from, next) &&
+                       dungeonLevel.findUnminedRockAt(next) == nullptr;
             };
 
             if (target == nullptr || nearestDistance > ENEMY_ATTACK_RANGE) {
                 if (target != nullptr) {
                     const Position next = enemy->stepTowards(target->getPosition(), deltaTime);
-                    if (canMoveTo(next)) {
+                    if (canEnemyMoveTo(*enemy, next)) {
                         enemy->setPosition(next);
                         enemy->resetPatrolOrigin();
                         continue;
                     }
                 }
 
-                // Sin objetivo cercano o con la persecución bloqueada, patrulla en horizontal.
-                const Position next = enemy->patrolStep(deltaTime);
-                if (canMoveTo(next) && dungeonLevel.findUnminedRockAt(next) == nullptr) {
+                // Sin objetivo cercano: se mantiene la patrulla horizontal original siempre que
+                // la celda lo permita. Solo si ambos sentidos están bloqueados (pasillos de una
+                // celda de ancho) se busca otra dirección caminable para no quedarse quieto.
+                const Position patrolNext = enemy->patrolStep(deltaTime);
+                if (canEnemyMoveTo(*enemy, patrolNext)) {
+                    enemy->setPosition(patrolNext);
+                    continue;
+                }
+                enemy->reversePatrol();
+                const Position reversedNext = enemy->patrolStep(deltaTime);
+                if (canEnemyMoveTo(*enemy, reversedNext)) {
+                    enemy->setPosition(reversedNext);
+                    continue;
+                }
+
+                auto directionIt = patrolDirections.find(enemy->getId());
+                if (directionIt == patrolDirections.end()) {
+                    directionIt =
+                            patrolDirections.emplace(enemy->getId(), randomDirection(patrolRng))
+                                    .first;
+                }
+                const auto tryDirection = [&](Direction direction) {
+                    const Position target = targetInDirection(enemy->getPosition(), direction);
+                    const Position next = enemy->stepTowards(target, deltaTime * 0.5F);
+                    if (!canEnemyMoveTo(*enemy, next)) {
+                        return false;
+                    }
                     enemy->setPosition(next);
-                } else {
-                    enemy->reversePatrol();
+                    patrolDirections[enemy->getId()] = direction;
+                    return true;
+                };
+                if (!tryDirection(directionIt->second)) {
+                    // Elegir otra dirección caminable en orden aleatorio; si no hay ninguna,
+                    // descartar la dirección guardada para volver a elegirla después.
+                    std::array<Direction, 4> candidates{Direction::UP, Direction::DOWN,
+                                                        Direction::LEFT, Direction::RIGHT};
+                    std::shuffle(candidates.begin(), candidates.end(), patrolRng);
+                    bool moved = false;
+                    for (const Direction candidate: candidates) {
+                        // cppcheck-suppress useStlAlgorithm
+                        if (tryDirection(candidate)) {
+                            moved = true;
+                            break;
+                        }
+                    }
+                    if (!moved) {
+                        patrolDirections.erase(enemy->getId());
+                    }
                 }
                 continue;
             }

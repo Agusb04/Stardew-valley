@@ -18,6 +18,7 @@
 #include "community/DonateMoneyCommand.h"
 #include "gift/GiveGiftCommand.h"
 #include "gift/RespondGiftCommand.h"
+#include "interaction/DropItemCommand.h"
 #include "interaction/InteractChestCommand.h"
 #include "interaction/InteractNpcCommand.h"
 #include "interaction/PlaceDecorationCommand.h"
@@ -38,6 +39,7 @@ GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::RESPAWN] = &GameCommandFactory::createRespawnCommand;
     commands[GameOperation::SELECT_SLOT] = &GameCommandFactory::createSelectSlotCommand;
     commands[GameOperation::INTERACT_NPC] = &GameCommandFactory::createInteractNpcCommand;
+    commands[GameOperation::DROP_ITEM] = &GameCommandFactory::createDropItemCommand;
     commands[GameOperation::PLACE_DECORATION] = &GameCommandFactory::createPlaceDecorationCommand;
     commands[GameOperation::INTERACT_CHEST] = &GameCommandFactory::createInteractChestCommand;
     commands[GameOperation::USE_TOOL] = &GameCommandFactory::createUseToolCommand;
@@ -88,6 +90,13 @@ std::unique_ptr<GameCommand> GameCommandFactory::createInteractNpcCommand(uint16
                                                                           Protocol& protocol) {
     uint8_t poi = protocol.receiveByte();
     return std::make_unique<InteractNpcCommand>(clientId, static_cast<PointOfInterest>(poi));
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createDropItemCommand(uint16_t clientId,
+                                                                       Protocol& protocol) {
+    const uint8_t slot = protocol.receiveByte();
+    const uint8_t quantity = protocol.receiveByte();
+    return std::make_unique<DropItemCommand>(clientId, slot, quantity);
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createPlaceDecorationCommand(uint16_t clientId,

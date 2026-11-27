@@ -60,6 +60,8 @@ private:
     std::vector<DungeonTreasure> treasures;
     std::vector<DungeonTrap> traps;
     std::vector<std::pair<Position, DungeonTrapType>> wallTrapCells;
+    // Pinchos puestos en el editor. Si el nivel no tiene ninguno, se reparten 2 al azar.
+    std::vector<Position> spikeCells;
     const GameConfig& config;
     EnemyFactory enemyFactory;
     std::mt19937 rng;
@@ -91,7 +93,8 @@ private:
 public:
     DungeonLevel(uint8_t levelNumber, const GameConfig& config,
                  std::shared_ptr<HordeIdGenerator> hordeIds, std::vector<Position> spawnCells,
-                 std::vector<std::pair<Position, DungeonTrapType>> wallTrapCells = {});
+                 std::vector<std::pair<Position, DungeonTrapType>> wallTrapCells = {},
+                 std::vector<Position> spikeCells = {});
 
     DungeonLevel(const DungeonLevel&) = delete;
     DungeonLevel& operator=(const DungeonLevel&) = delete;

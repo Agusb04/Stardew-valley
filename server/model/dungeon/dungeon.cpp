@@ -9,6 +9,8 @@
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
+#include "common/map/SpriteCatalog.h"
+#include "common/map/SpritePlacement.h"
 
 namespace {
 
@@ -37,17 +39,48 @@ std::vector<Position> spawnCellsOf(const Zone& zone) {
     return cells;
 }
 
-// Solo se colocan lanzallamas con una pared real al norte o al oeste del piso afectado.
-std::vector<std::pair<Position, DungeonTrapType>> wallTrapCellsOf(
-        const Zone& zone, const std::vector<Position>& cells) {
+DungeonTrapType flameTypeOf(Direction direction) {
+    switch (direction) {
+        case Direction::UP:
+            return DungeonTrapType::FLAME_UP;
+        case Direction::DOWN:
+            return DungeonTrapType::FLAME_DOWN;
+        case Direction::LEFT:
+            return DungeonTrapType::FLAME_LEFT;
+        case Direction::RIGHT:
+            return DungeonTrapType::FLAME_RIGHT;
+    }
+    return DungeonTrapType::FLAME_DOWN;
+}
+
+// Los lanzallamas son los que se colocaron en el editor: cada uno está sobre una pared y tira
+// fuego sobre el piso de al lado (la posición que se guarda es la del piso, no la de la pared).
+std::vector<std::pair<Position, DungeonTrapType>> wallTrapCellsOf(const Zone& zone) {
     std::vector<std::pair<Position, DungeonTrapType>> result;
-    for (const Position& cell: cells) {
-        const int x = static_cast<int>(cell.x);
-        const int y = static_cast<int>(cell.y);
-        if (y > 0 && zone.collision.cells[zone.index(x, y - 1)] != 0) {
-            result.emplace_back(cell, DungeonTrapType::FLAME_DOWN);
-        } else if (x > 0 && zone.collision.cells[zone.index(x - 1, y)] != 0) {
-            result.emplace_back(cell, DungeonTrapType::FLAME_RIGHT);
+    for (const PlacedSprite& placed: zone.sprites) {
+        const SpriteDefinition* sprite = findSprite(placed.sprite);
+        if (sprite == nullptr || !sprite->flameDirection.has_value()) {
+            continue;
+        }
+        const auto [targetX, targetY] = flameTargetCell(*sprite, placed.x, placed.y);
+        if (targetX < 0 || targetY < 0 || targetX >= zone.width || targetY >= zone.height) {
+            continue;
+        }
+        result.emplace_back(
+                Position{static_cast<float>(targetX) + 0.5f, static_cast<float>(targetY) + 0.5f},
+                flameTypeOf(*sprite->flameDirection));
+    }
+    return result;
+}
+
+// Los pinchos del suelo que se colocaron en el editor (el centro de su celda).
+std::vector<Position> spikeCellsOf(const Zone& zone) {
+    std::vector<Position> result;
+    for (const PlacedSprite& placed: zone.sprites) {
+        const SpriteDefinition* sprite = findSprite(placed.sprite);
+        if (sprite != nullptr && sprite->isSpikes) {
+            result.push_back(
+                    {static_cast<float>(placed.x) + 0.5f, static_cast<float>(placed.y) + 0.5f});
         }
     }
     return result;
@@ -65,8 +98,9 @@ Dungeon::Dungeon(const GameConfig& config, const WorldMap& world):
                                      " de la mazmorra");
         }
         auto cells = spawnCellsOf(*zone);
-        auto wallCells = wallTrapCellsOf(*zone, cells);
-        levels.emplace_back(i, config, hordeIds, std::move(cells), std::move(wallCells));
+        auto wallCells = wallTrapCellsOf(*zone);
+        levels.emplace_back(i, config, hordeIds, std::move(cells), std::move(wallCells),
+                            spikeCellsOf(*zone));
     }
 }
 

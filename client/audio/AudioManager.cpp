@@ -122,12 +122,16 @@ void AudioManager::setSoundVolume(std::uint8_t volume) {
 }
 
 std::string AudioManager::musicPath(MusicTrack track) {
-    std::array<const char*, 3> candidates{};
+    std::array<const char*, 4> candidates{};
 
     switch (track) {
         case MusicTrack::STARTUP:
-            candidates = {"assets/Audio/Music/startup.ogg", "assets/Audio/Music/startup.mp3",
-                          "assets/Audio/Music/startup.wav"};
+            candidates = {"assets/Audio/Music/startup_new.mp3", "assets/Audio/Music/startup.ogg",
+                          "assets/Audio/Music/startup.mp3", "assets/Audio/Music/startup.wav"};
+            break;
+        case MusicTrack::STARTUP_INDIO:
+            candidates = {"assets/Audio/Music/startup_indio.mp3",
+                          "assets/Audio/Music/startup_new.mp3", "assets/Audio/Music/startup.ogg"};
             break;
         case MusicTrack::TOWN:
             candidates = {"assets/Audio/Music/town.ogg", "assets/Audio/Music/town.mp3",
@@ -141,10 +145,18 @@ std::string AudioManager::musicPath(MusicTrack track) {
             candidates = {"assets/Audio/Music/general.ogg", "assets/Audio/Music/general.mp3",
                           "assets/Audio/Music/general.wav"};
             break;
+        case MusicTrack::TOWN_INDIO:
+            candidates = {"assets/Audio/Music/town_indio.mp3", "assets/Audio/Music/town.mp3",
+                          "assets/Audio/Music/town.ogg"};
+            break;
+        case MusicTrack::GENERAL_INDIO:
+            candidates = {"assets/Audio/Music/general_indio.mp3", "assets/Audio/Music/general.mp3",
+                          "assets/Audio/Music/general.ogg"};
+            break;
     }
 
     for (const char* path: candidates) {
-        if (std::filesystem::exists(path)) {
+        if (path != nullptr && std::filesystem::exists(path)) {
             return path;
         }
     }

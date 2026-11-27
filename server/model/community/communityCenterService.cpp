@@ -52,7 +52,8 @@ CommunityCenterService::CommunityCenterService(const GameConfig& config,
         gameMap(gameMap),
         chat(chat),
         npcInteractions(npcInteractions),
-        rewards(config, playerService, farm, gameMap, groundItems) {}
+        rewards(config, playerService, farm, gameMap, groundItems),
+        communityCenter(config.community) {}
 
 CommunityCenter& CommunityCenterService::getCommunityCenter() { return communityCenter; }
 

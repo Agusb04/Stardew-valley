@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -22,6 +23,38 @@ SpriteFootprint footprintFromBottomLeft(const SpriteDefinition& sprite, int32_t 
                                         int32_t cellY) {
     return SpriteFootprint{cellX, cellY - sprite.heightCells + 1, sprite.widthCells,
                            sprite.heightCells};
+}
+
+std::pair<int32_t, int32_t> flameTargetCell(const SpriteDefinition& sprite, int32_t left,
+                                            int32_t top) {
+    switch (sprite.flameDirection.value_or(Direction::DOWN)) {
+        case Direction::UP:
+            return {left, top - 1};
+        case Direction::DOWN:
+            return {left, top + 1};
+        case Direction::LEFT:
+            return {left - 1, top};
+        case Direction::RIGHT:
+            return {left + 1, top};
+    }
+    return {left, top + 1};
+}
+
+SpriteFootprint collisionFootprint(const SpriteDefinition& sprite,
+                                   const SpriteFootprint& footprint) {
+    if (sprite.isSpikes) {
+        // Los pinchos se pisan: no bloquean.
+        return SpriteFootprint{footprint.left, footprint.top, 0, 0};
+    }
+    if (sprite.flameDirection.has_value()) {
+        // Un lanzallamas va sobre una pared que ya bloquea: no pinta (ni borra) colisión.
+        return SpriteFootprint{footprint.left, footprint.top, 0, 0};
+    }
+    if (sprite.blockedRows <= 0 || sprite.blockedRows >= footprint.height) {
+        return footprint;
+    }
+    return SpriteFootprint{footprint.left, footprint.top + footprint.height - sprite.blockedRows,
+                           footprint.width, sprite.blockedRows};
 }
 
 std::vector<SpriteMarkerCell> spriteMarkerCells(const SpriteDefinition& sprite,
@@ -101,6 +134,19 @@ std::optional<std::string> placementProblem(const Zone& zone, const SpriteDefini
         if (ignore != i && spritesOverlap(candidate, zone.sprites[i])) {
             return "Se superpone con otro objeto";
         }
+    }
+
+    // 3a. Un lanzallamas hace lo contrario: tiene que ir sobre una pared, con piso adelante.
+    if (sprite.flameDirection.has_value()) {
+        if (zone.collision.cells.at(zone.index(left, top)) == 0) {
+            return "Un lanzallamas solo se puede poner sobre una pared (una celda bloqueada)";
+        }
+        const auto [targetX, targetY] = flameTargetCell(sprite, left, top);
+        if (!isInside(zone, targetX, targetY) ||
+            zone.collision.cells.at(zone.index(targetX, targetY)) != 0) {
+            return "Adelante del lanzallamas tiene que haber piso libre";
+        }
+        return std::nullopt;
     }
 
     // 3. Pisa una celda bloqueada. Las celdas del objeto que se está moviendo no cuentan: ese
