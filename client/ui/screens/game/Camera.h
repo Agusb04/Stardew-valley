@@ -21,6 +21,14 @@ public:
         y = worldY;
     }
 
+    // Tope derecho/inferior de la cámara. El offset del viewport es una división entera y las
+    // posiciones de pantalla se redondean hacia abajo, así que con la cámara justo en el borde el
+    // último tile podía terminar 1 px antes del borde de la ventana y dejaba una línea del color de
+    // fondo. Un píxel hacia adentro lo cubre siempre.
+    float maxX(int zoneSize, float halfVisible) const {
+        return static_cast<float>(zoneSize) - halfVisible - 1.0f / static_cast<float>(tilePx);
+    }
+
     void clampTo(float worldX, float worldY, int zoneW, int zoneH, int viewportW, int viewportH) {
         if (tilePx <= 0) {
             x = worldX;
@@ -34,13 +42,13 @@ public:
         if (static_cast<float>(zoneW) <= 2.0f * halfVisibleW) {
             x = static_cast<float>(zoneW) / 2.0f;
         } else {
-            x = std::clamp(worldX, halfVisibleW, static_cast<float>(zoneW) - halfVisibleW);
+            x = std::clamp(worldX, halfVisibleW, std::max(halfVisibleW, maxX(zoneW, halfVisibleW)));
         }
 
         if (static_cast<float>(zoneH) <= 2.0f * halfVisibleH) {
             y = static_cast<float>(zoneH) / 2.0f;
         } else {
-            y = std::clamp(worldY, halfVisibleH, static_cast<float>(zoneH) - halfVisibleH);
+            y = std::clamp(worldY, halfVisibleH, std::max(halfVisibleH, maxX(zoneH, halfVisibleH)));
         }
     }
 };
