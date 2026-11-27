@@ -1,17 +1,17 @@
 #include "InGameScreen.h"
 
-#include <QFont>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QKeyEvent>
-#include <QPainter>
 #include <QPixmap>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <utility>
 #include <vector>
 
+#include "CropSprite.h"
 #include "DecorationSprite.h"
+#include "HotbarIcon.h"
 #include "OreSprite.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
@@ -149,15 +149,10 @@ QPixmap itemIcon(uint16_t itemId) {
         image = QImage(path);
     } else if (itemId >= static_cast<uint16_t>(ItemId::STRAWBERRY) &&
                itemId <= static_cast<uint16_t>(ItemId::PUMPKIN)) {
-        image = QImage("assets/Farm/Crops/Spring Crops.png")
-                        .copy(7 * 16, (itemId - static_cast<uint16_t>(ItemId::STRAWBERRY)) * 32, 16,
-                              32);
+        image = CropSprite::cropImage(itemId - static_cast<uint16_t>(ItemId::STRAWBERRY));
     } else if (itemId >= static_cast<uint16_t>(ItemId::STRAWBERRY_SEED) &&
                itemId <= static_cast<uint16_t>(ItemId::PUMPKIN_SEED)) {
-        image = QImage("assets/Farm/Crops/Spring Crops.png")
-                        .copy(6 * 16,
-                              (itemId - static_cast<uint16_t>(ItemId::STRAWBERRY_SEED)) * 32, 16,
-                              32);
+        image = CropSprite::seedImage(itemId - static_cast<uint16_t>(ItemId::STRAWBERRY_SEED));
     } else if (itemId >= static_cast<uint16_t>(ItemId::COAL) &&
                itemId <= static_cast<uint16_t>(ItemId::GOLD)) {
         const int row = itemId == static_cast<uint16_t>(ItemId::COAL)   ? 0 :
@@ -175,29 +170,9 @@ QPixmap itemIcon(uint16_t itemId) {
     return QPixmap::fromImage(image).scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
 }
 
-// El inventario ya apila por material en el servidor; acá lo hacemos visible: el ícono
-// lleva la cantidad en la esquina inferior derecha cuando el stack tiene más de una unidad.
+// El inventario ya apila por material en el servidor; acá lo hacemos visible.
 QPixmap hotbarIcon(uint16_t itemId, uint8_t count) {
-    const QPixmap icon = itemIcon(itemId);
-    if (count <= 1 || icon.isNull()) {
-        return icon;
-    }
-
-    QPixmap result(26, 26);
-    result.fill(Qt::transparent);
-    QPainter painter(&result);
-    painter.drawPixmap((result.width() - icon.width()) / 2, (result.height() - icon.height()) / 2,
-                       icon);
-
-    QFont font = painter.font();
-    font.setBold(true);
-    font.setPointSize(9);
-    painter.setFont(font);
-    const QRect badge(11, 15, 15, 11);
-    painter.fillRect(badge, QColor(0, 0, 0, 190));
-    painter.setPen(Qt::white);
-    painter.drawText(badge, Qt::AlignCenter, QString::number(count));
-    return result;
+    return HotbarIcon::withCount(itemIcon(itemId), count);
 }
 
 }  // namespace

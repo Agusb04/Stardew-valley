@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "CropSprite.h"
 #include "DecorationSprite.h"
 #include "OreSprite.h"
 #include "SpriteAnchor.h"
@@ -25,7 +26,6 @@
 
 namespace {
 
-constexpr const char* CROPS_SHEET = "assets/Farm/Crops/Spring Crops.png";
 constexpr const char* COW_IMAGE = "assets/Farm/Animals/Female Cow Brown.png";
 constexpr const char* CHICKEN_IMAGE = "assets/Farm/Animals/Chicken Red.png";
 constexpr const char* MILK_IMAGE = "assets/Farm/Animals/milk.png";
@@ -157,7 +157,7 @@ const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t 
 }
 
 QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t state, int frame) {
-    const QImage crops = loadImage(CROPS_SHEET);
+    const QImage crops = loadImage(CropSprite::SHEET);
     switch (type) {
         case EntityType::CROP: {
             const int row = std::clamp<int>(subType, 0, 3) * CROP_FRAME_H;
@@ -236,7 +236,6 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
 
 QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
     const uint16_t id = item.item.itemId;
-    const QImage crops = loadImage(CROPS_SHEET);
     switch (static_cast<ItemId>(id)) {
         case ItemId::PICKAXE:
             return loadImage("assets/Misc/pickaxe.png");
@@ -264,15 +263,15 @@ QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
         case ItemId::GREEN_ONION:
         case ItemId::POTATO:
         case ItemId::PUMPKIN: {
-            const int row = (id - static_cast<uint16_t>(ItemId::STRAWBERRY)) * CROP_FRAME_H;
-            return crop(crops, 7 * CROP_FRAME_W, row, CROP_FRAME_W, CROP_FRAME_H);
+            const int row = id - static_cast<uint16_t>(ItemId::STRAWBERRY);
+            return CropSprite::cropImage(row);
         }
         case ItemId::STRAWBERRY_SEED:
         case ItemId::GREEN_ONION_SEED:
         case ItemId::POTATO_SEED:
         case ItemId::PUMPKIN_SEED: {
-            const int row = (id - static_cast<uint16_t>(ItemId::STRAWBERRY_SEED)) * CROP_FRAME_H;
-            return crop(crops, 6 * CROP_FRAME_W, row, CROP_FRAME_W, CROP_FRAME_H);
+            const int row = id - static_cast<uint16_t>(ItemId::STRAWBERRY_SEED);
+            return CropSprite::seedImage(row);
         }
         default:
             return loadImage(DecorationSprite::imagePath(id));
