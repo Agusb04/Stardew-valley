@@ -588,7 +588,7 @@ GiftComposeDialog::GiftComposeDialog(QWidget* parent): GamePopup(parent) {
     connect(send, &QPushButton::clicked, this, [this]() {
         emit confirmed(recipientId_, slot_, static_cast<uint8_t>(quantity_->value()));
     });
-    connect(cancel, &QPushButton::clicked, this, &QWidget::hide);
+    connect(cancel, &QPushButton::clicked, this, &GiftComposeDialog::cancelled);
     resize(440, 280);
 }
 

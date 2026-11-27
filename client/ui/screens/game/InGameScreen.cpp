@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "GiftToast.h"
 #include "HotbarIcon.h"
 #include "ItemIcon.h"
 #include "common/constants/model/CropSpecies.h"
@@ -213,8 +214,16 @@ InGameScreen::InGameScreen(QWidget* parent):
             &InGameScreen::donateRequested);
     connect(communityOverlay, &CommunityOverlay::moneyRequested, this,
             &InGameScreen::moneyRequested);
-    connect(giftCompose, &GiftComposeDialog::confirmed, this, &InGameScreen::giftRequested);
-    connect(giftDialog, &GiftDialog::answered, this, &InGameScreen::giftAnswered);
+    connect(giftCompose, &GiftComposeDialog::confirmed, this,
+            [this](uint16_t recipientId, uint8_t slot, uint8_t quantity) {
+                closeTopOverlay();
+                emit giftRequested(recipientId, slot, quantity);
+            });
+    connect(giftCompose, &GiftComposeDialog::cancelled, this, [this]() { closeTopOverlay(); });
+    connect(giftDialog, &GiftDialog::answered, this, [this](uint32_t giftId, bool accept) {
+        closeTopOverlay();
+        emit giftAnswered(giftId, accept);
+    });
     connect(endDayOverlay, &EndDayOverlay::accepted, this, &InGameScreen::onEndDayAccepted);
     connect(deathOverlay, &DeathOverlay::respawnRequested, this, &InGameScreen::respawnRequested);
     connect(cheatPanel, &CheatPanel::cheatRequested, this, &InGameScreen::cheatRequested);
@@ -432,7 +441,12 @@ void InGameScreen::showGiftOffer(const GiftOfferDTO& offer) {
 }
 
 void InGameScreen::showGiftResult(const GiftResultDTO& result) {
-    setStatus(QString::fromStdString(result.message));
+    // El resultado llega después de responder: si algún diálogo de regalo quedó abierto,
+    // se cierra acá también para que no bloquee el botón de volver.
+    if (giftDialog->isVisible() || giftCompose->isVisible()) {
+        closeTopOverlay();
+    }
+    GiftToast::show(this, result, toastSequence_++);
 }
 
 void InGameScreen::showEndDayOk() {

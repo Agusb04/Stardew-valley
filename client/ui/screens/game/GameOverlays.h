@@ -169,6 +169,7 @@ public:
                uint8_t maxQuantity);
 signals:
     void confirmed(uint16_t recipientId, uint8_t slot, uint8_t quantity);
+    void cancelled();
 
 private:
     uint16_t recipientId_ = 0;
