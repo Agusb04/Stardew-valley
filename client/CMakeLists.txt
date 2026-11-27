@@ -17,6 +17,7 @@ target_sources(taller_client
     ui/screens/game/OreSprite.h
     ui/screens/game/CropSprite.h
     ui/screens/game/HotbarIcon.h
+    ui/screens/game/ItemIcon.h
     ui/screens/game/DecorationSprite.h
     ui/screens/game/GameView.h
     ui/screens/game/GameView.cpp

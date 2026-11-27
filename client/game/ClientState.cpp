@@ -97,6 +97,27 @@ const EntityDTO* ClientState::animalAt(uint16_t x, uint16_t y) const {
     return it == snapshot_.entities.end() ? nullptr : &(*it);
 }
 
+const PlayerDTO* ClientState::playerAt(uint16_t x, uint16_t y) const {
+    const PlayerDTO* self = ownPlayer();
+    if (self == nullptr || !ownPlayerId_.has_value()) {
+        return nullptr;
+    }
+    const auto it = std::find_if(
+            snapshot_.players.begin(), snapshot_.players.end(), [&](const PlayerDTO& player) {
+                if (player.id == *ownPlayerId_ || player.zone != self->zone ||
+                    player.dungeonLevel != self->dungeonLevel) {
+                    return false;
+                }
+                // El sprite del jugador ocupa 2x3 celdas y apoya los pies en su posición.
+                const int px = static_cast<int>(PositionScale::toCells(player.x));
+                const int py = static_cast<int>(PositionScale::toCells(player.y));
+                const int dx = std::abs(px - static_cast<int>(x));
+                const int dy = static_cast<int>(y) - py;
+                return dx <= 1 && dy >= -2 && dy <= 0;
+            });
+    return it == snapshot_.players.end() ? nullptr : &(*it);
+}
+
 const ItemDTO* ClientState::itemInSlot(uint8_t slot) const {
     const PlayerDTO* self = ownPlayer();
     if (self == nullptr) {

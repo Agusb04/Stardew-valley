@@ -160,6 +160,24 @@ private:
     std::vector<ItemDTO> inventory_;
 };
 
+// Quien regala elige la cantidad antes de enviar la propuesta.
+class GiftComposeDialog: public GamePopup {
+    Q_OBJECT
+public:
+    explicit GiftComposeDialog(QWidget* parent = nullptr);
+    void begin(uint16_t recipientId, const QString& recipientName, uint8_t slot, uint16_t itemId,
+               uint8_t maxQuantity);
+signals:
+    void confirmed(uint16_t recipientId, uint8_t slot, uint8_t quantity);
+
+private:
+    uint16_t recipientId_ = 0;
+    uint8_t slot_ = 0;
+    QLabel* icon_ = nullptr;
+    QLabel* detail_ = nullptr;
+    QSpinBox* quantity_ = nullptr;
+};
+
 // Propuesta de regalo con Aceptar / Rechazar.
 class GiftDialog: public GamePopup {
     Q_OBJECT
@@ -171,6 +189,7 @@ signals:
 
 private:
     uint32_t currentId = 0;
+    QLabel* icon_ = nullptr;
 };
 
 // Confirmación de fin de día y pantalla de victoria.

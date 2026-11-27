@@ -27,6 +27,8 @@ public:
     const EntityDTO* entityAt(uint16_t x, uint16_t y) const;
     // El animal cuyo sprite cubre esa celda (la vaca ocupa 2x2 celdas, la gallina 1x1).
     const EntityDTO* animalAt(uint16_t x, uint16_t y) const;
+    // Otro jugador cuyo sprite cubre esa celda; excluye siempre al jugador local.
+    const PlayerDTO* playerAt(uint16_t x, uint16_t y) const;
     const ItemDTO* itemInSlot(uint8_t slot) const;
     static Direction directionTo(const PlayerDTO& from, uint16_t tileX, uint16_t tileY);
     const GroundItemDTO* groundItemAt(uint16_t x, uint16_t y) const;

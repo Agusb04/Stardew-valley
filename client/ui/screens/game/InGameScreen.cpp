@@ -9,10 +9,8 @@
 #include <utility>
 #include <vector>
 
-#include "CropSprite.h"
-#include "DecorationSprite.h"
 #include "HotbarIcon.h"
-#include "OreSprite.h"
+#include "ItemIcon.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/EntityType.h"
@@ -108,71 +106,9 @@ bool isDecoration(uint16_t itemId) {
            itemId == static_cast<uint16_t>(ItemId::CHICKEN);
 }
 
-QPixmap itemIcon(uint16_t itemId) {
-    const char* path = nullptr;
-    switch (static_cast<ItemId>(itemId)) {
-        case ItemId::PICKAXE:
-            path = "assets/Misc/pickaxe.png";
-            break;
-        case ItemId::SHOVEL:
-            path = "assets/Misc/shovel.png";
-            break;
-        case ItemId::SWORD:
-            path = "assets/Misc/sword.png";
-            break;
-        case ItemId::WATERING_CAN:
-            path = "assets/Misc/basket.png";
-            break;
-        case ItemId::MILK:
-            path = "assets/Farm/Animals/milk.png";
-            break;
-        case ItemId::EGG:
-            path = "assets/Farm/Animals/egg.png";
-            break;
-        case ItemId::CHEST:
-            path = DecorationSprite::imagePath(itemId);
-            break;
-        case ItemId::COW:
-            return QPixmap::fromImage(
-                           QImage("assets/Farm/Animals/Female Cow Brown.png").copy(0, 0, 32, 32))
-                    .scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
-        case ItemId::CHICKEN:
-            return QPixmap::fromImage(
-                           QImage("assets/Farm/Animals/Chicken Red.png").copy(0, 0, 16, 16))
-                    .scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
-        default:
-            break;
-    }
-
-    QImage image;
-    if (path != nullptr) {
-        image = QImage(path);
-    } else if (itemId >= static_cast<uint16_t>(ItemId::STRAWBERRY) &&
-               itemId <= static_cast<uint16_t>(ItemId::PUMPKIN)) {
-        image = CropSprite::cropImage(itemId - static_cast<uint16_t>(ItemId::STRAWBERRY));
-    } else if (itemId >= static_cast<uint16_t>(ItemId::STRAWBERRY_SEED) &&
-               itemId <= static_cast<uint16_t>(ItemId::PUMPKIN_SEED)) {
-        image = CropSprite::seedImage(itemId - static_cast<uint16_t>(ItemId::STRAWBERRY_SEED));
-    } else if (itemId >= static_cast<uint16_t>(ItemId::COAL) &&
-               itemId <= static_cast<uint16_t>(ItemId::GOLD)) {
-        const int row = itemId == static_cast<uint16_t>(ItemId::COAL)   ? 0 :
-                        itemId == static_cast<uint16_t>(ItemId::SILVER) ? 1 :
-                        itemId == static_cast<uint16_t>(ItemId::LAPIS)  ? 2 :
-                                                                          3;
-        return OreSprite::icon(row);
-    } else if (itemId >= static_cast<uint16_t>(ItemId::CHAIR) &&
-               itemId <= static_cast<uint16_t>(ItemId::FENCE)) {
-        image = QImage(DecorationSprite::imagePath(itemId));
-    }
-    if (image.isNull()) {
-        return QPixmap();
-    }
-    return QPixmap::fromImage(image).scaled(22, 22, Qt::KeepAspectRatio, Qt::FastTransformation);
-}
-
 // El inventario ya apila por material en el servidor; acá lo hacemos visible.
 QPixmap hotbarIcon(uint16_t itemId, uint8_t count) {
-    return HotbarIcon::withCount(itemIcon(itemId), count);
+    return HotbarIcon::withCount(ItemIcon::get(itemId), count);
 }
 
 }  // namespace
@@ -259,6 +195,7 @@ InGameScreen::InGameScreen(QWidget* parent):
     menuOverlay = new MenuOverlay(this);
     mapOverlay = new MapOverlay(this);
     communityOverlay = new CommunityOverlay(this);
+    giftCompose = new GiftComposeDialog(this);
     giftDialog = new GiftDialog(this);
     endDayOverlay = new EndDayOverlay(this);
     deathOverlay = new DeathOverlay(this);
@@ -276,6 +213,7 @@ InGameScreen::InGameScreen(QWidget* parent):
             &InGameScreen::donateRequested);
     connect(communityOverlay, &CommunityOverlay::moneyRequested, this,
             &InGameScreen::moneyRequested);
+    connect(giftCompose, &GiftComposeDialog::confirmed, this, &InGameScreen::giftRequested);
     connect(giftDialog, &GiftDialog::answered, this, &InGameScreen::giftAnswered);
     connect(endDayOverlay, &EndDayOverlay::accepted, this, &InGameScreen::onEndDayAccepted);
     connect(deathOverlay, &DeathOverlay::respawnRequested, this, &InGameScreen::respawnRequested);
@@ -339,6 +277,18 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
     }
     const Direction direction = ClientState::directionTo(*player, x, y);
     const uint8_t dirByte = static_cast<uint8_t>(direction);
+
+    // Clickear a otro jugador abre el diálogo para elegir cuánto regalar; el servidor
+    // después valida distancia, ítem y capacidad del receptor.
+    if (const PlayerDTO* other = state_.playerAt(x, y); other != nullptr) {
+        const ItemDTO* item = state_.itemInSlot(player->selectedSlot);
+        if (item != nullptr) {
+            giftCompose->begin(other->id, QString::fromStdString(other->name), player->selectedSlot,
+                               item->itemId, item->count);
+            openOverlay(giftCompose);
+        }
+        return;
+    }
 
     // Los animales caminan: se recolecta donde está su sprite, no donde se los colocó.
     if (const EntityDTO* animal = state_.animalAt(x, y); animal != nullptr) {

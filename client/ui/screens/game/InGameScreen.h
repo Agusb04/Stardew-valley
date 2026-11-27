@@ -63,6 +63,7 @@ signals:
     void fullscreenToggled(bool enabled);
     void donateRequested(uint8_t bundle, uint8_t slot, uint8_t quantity);
     void moneyRequested(uint32_t amount);
+    void giftRequested(uint16_t recipientId, uint8_t slot, uint8_t quantity);
     void giftAnswered(uint32_t giftId, bool accept);
     void endDayAccepted();
     void leaveRequested();
@@ -125,6 +126,7 @@ private:
     MenuOverlay* menuOverlay = nullptr;
     MapOverlay* mapOverlay = nullptr;
     CommunityOverlay* communityOverlay = nullptr;
+    GiftComposeDialog* giftCompose = nullptr;
     GiftDialog* giftDialog = nullptr;
     EndDayOverlay* endDayOverlay = nullptr;
     DeathOverlay* deathOverlay = nullptr;

@@ -263,6 +263,8 @@ MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
                 &ServerConnection::donateBundleItem);
         connect(inGameScreen, &InGameScreen::moneyRequested, connection.get(),
                 &ServerConnection::donateMoney);
+        connect(inGameScreen, &InGameScreen::giftRequested, connection.get(),
+                &ServerConnection::giveGift);
         connect(inGameScreen, &InGameScreen::giftAnswered, connection.get(),
                 &ServerConnection::respondGift);
         connect(inGameScreen, &InGameScreen::endDayAccepted, connection.get(),
