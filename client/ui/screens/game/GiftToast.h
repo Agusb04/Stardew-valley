@@ -43,9 +43,12 @@ inline void show(QWidget* parent, const GiftResultDTO& result, int sequence) {
     text->setWordWrap(true);
     row->addWidget(text, 1);
 
-    toast->setFixedWidth(290);
-    toast->move(parent->width() - 310, 40 + (sequence % 5) * 82);
+    // El HUD ocupa la esquina superior derecha: los avisos van debajo y se elevan
+    // explícitamente para que ningún widget del reloj los tape.
+    toast->setFixedSize(290, 64);
+    toast->move(parent->width() - 310, 320 + (sequence % 4) * 76);
     toast->show();
+    toast->raise();
     QTimer::singleShot(4000, toast, &QObject::deleteLater);
 }
 
