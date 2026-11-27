@@ -22,6 +22,7 @@ class QLabel;
 class QPushButton;
 class QSlider;
 class QSpinBox;
+class QTableWidget;
 class QVBoxLayout;
 class SpriteButton;
 
@@ -95,6 +96,47 @@ private:
     QSpinBox* quantity = nullptr;
     QPushButton* buy = nullptr;
     QPushButton* refresh = nullptr;
+};
+
+// Tienda genérica de un comerciante (Pierre, Clint, Marnie): lista el catálogo que devuelve el
+// servidor por chat privado y manda /comprar y /vender. El servidor valida todo.
+class MerchantShopOverlay: public QWidget {
+    Q_OBJECT
+
+public:
+    explicit MerchantShopOverlay(QWidget* parent = nullptr);
+    void begin(const QString& merchantName, uint32_t gold);
+    void setGold(uint32_t gold);
+    void handleChat(const ChatDTO& chat);
+
+signals:
+    void commandRequested(const QString& command);
+    void closeRequested();
+
+private:
+    struct Row {
+        QString key;
+        QString name;
+        std::optional<uint32_t> buyPrice;
+        std::optional<uint32_t> sellPrice;
+    };
+    void requestCatalog();
+    void fillTable(const QString& catalogText);
+    void updateControls();
+    const Row* selectedRow() const;
+    void trade(const QString& verb);
+
+    QString merchant_;
+    uint32_t gold_ = 0;
+    bool waitingGreeting_ = false;
+    std::vector<Row> rows_;
+    QLabel* title = nullptr;
+    QLabel* balance = nullptr;
+    QLabel* status = nullptr;
+    QTableWidget* table = nullptr;
+    QSpinBox* quantity = nullptr;
+    QPushButton* buy = nullptr;
+    QPushButton* sell = nullptr;
 };
 
 // Menú in-game (E / Escape): volúmenes, código multiplayer y salir.
@@ -205,6 +247,16 @@ signals:
 
 private:
     QPushButton* accept = nullptr;
+};
+
+// Cartel de espera al dormir: cuántos jugadores ya están acostados. Levantarse cancela.
+class SleepOverlay: public GamePopup {
+    Q_OBJECT
+public:
+    explicit SleepOverlay(QWidget* parent = nullptr);
+    void setCounts(int sleeping, int total);
+signals:
+    void wakeRequested();
 };
 
 // Pantalla de muerte. En singleplayer permite reaparecer; en multijugador espera al día siguiente.

@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <exception>
 #include <iterator>
 #include <memory>
@@ -169,6 +170,23 @@ void GameView::wheelEvent(QWheelEvent* event) {
     emit slotScrolled(event->angleDelta().y() > 0 ? 1 : -1);
 }
 
+bool GameView::bedAt(uint16_t x, uint16_t y) const {
+    const PlayerDTO* self = state_ != nullptr ? state_->ownPlayer() : nullptr;
+    if (self == nullptr || world_ == nullptr) {
+        return false;
+    }
+    const Zone* zone = world_->findZone(static_cast<MapZone>(self->zone), self->dungeonLevel);
+    if (zone == nullptr) {
+        return false;
+    }
+    // La cama ocupa más de una celda en el sprite: se acepta un margen de una celda.
+    return std::any_of(zone->markers.begin(), zone->markers.end(), [x, y](const Marker& marker) {
+        return marker.type == MarkerType::BED &&
+               std::abs(marker.x - static_cast<int32_t>(x)) <= 1 &&
+               std::abs(marker.y - static_cast<int32_t>(y)) <= 1;
+    });
+}
+
 std::optional<uint8_t> GameView::npcPoiAt(uint16_t x, uint16_t y) const {
     const PlayerDTO* self = state_ != nullptr ? state_->ownPlayer() : nullptr;
     if (self == nullptr || world_ == nullptr) {
@@ -180,7 +198,8 @@ std::optional<uint8_t> GameView::npcPoiAt(uint16_t x, uint16_t y) const {
     }
     for (const Marker& marker: zone->markers) {
         if (marker.type != MarkerType::NPC || !marker.npc.has_value() ||
-            marker.x != static_cast<int32_t>(x) || marker.y != static_cast<int32_t>(y)) {
+            std::abs(marker.x - static_cast<int32_t>(x)) > 1 ||
+            std::abs(marker.y - static_cast<int32_t>(y)) > 1) {
             continue;
         }
         switch (*marker.npc) {

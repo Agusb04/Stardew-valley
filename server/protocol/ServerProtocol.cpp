@@ -131,6 +131,7 @@ void ServerProtocol::sendPlayerDTO(const PlayerDTO& player) {
     sendByte(player.appearance.accessoryIndex);
     sendByte(player.zone);
     sendByte(player.dungeonLevel);
+    sendByte(player.sleeping);
 }
 
 void ServerProtocol::sendEntityDTO(const EntityDTO& entity) {

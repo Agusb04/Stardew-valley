@@ -24,5 +24,6 @@ struct PlayerDTO {
     CharacterAppearance appearance;
     uint8_t zone{0};          // Mapeado a MapZone.h
     uint8_t dungeonLevel{0};  // Nivel actual si zone == DUNGEON
+    uint8_t sleeping{0};      // 1 si está acostado esperando que termine el día
 };
 #endif  // PLAYER_DTO_H

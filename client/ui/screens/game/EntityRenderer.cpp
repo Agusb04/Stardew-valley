@@ -445,7 +445,8 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         }
         const int screenX = camera.toScreenX(PositionScale::toCells(item.x), viewport.x);
         const int screenY = camera.toScreenY(PositionScale::toCells(item.y), viewport.y);
-        const int size = camera.tilePx;
+        // Un ítem tirado se ve más chico que una celda; si no, tapa al jugador y al terreno.
+        const int size = std::max(8, camera.tilePx * 11 / 20);
         const SDL2pp::Rect dst(screenX - size / 2,
                                SpriteAnchor::feetY(screenY, camera.tilePx) - size, size, size);
         renderer.Copy(*tex, SDL2pp::NullOpt, dst);

@@ -193,12 +193,15 @@ InGameScreen::InGameScreen(QWidget* parent):
 
     chatOverlay = new ChatOverlay(this);
     chestShop = new ChestShopOverlay(this);
+    merchantShop = new MerchantShopOverlay(this);
     menuOverlay = new MenuOverlay(this);
     mapOverlay = new MapOverlay(this);
     communityOverlay = new CommunityOverlay(this);
     giftCompose = new GiftComposeDialog(this);
     giftDialog = new GiftDialog(this);
     endDayOverlay = new EndDayOverlay(this);
+    sleepOverlay = new SleepOverlay(this);
+    connect(sleepOverlay, &SleepOverlay::wakeRequested, this, &InGameScreen::closeTopOverlay);
     deathOverlay = new DeathOverlay(this);
     cheatPanel = new CheatPanel(this);
 
@@ -206,6 +209,10 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(chestShop, &ChestShopOverlay::commandRequested, this, &InGameScreen::chatSubmitted);
     connect(chestShop, &ChestShopOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
     connect(chestShop, &ChestShopOverlay::refreshRequested, this, &InGameScreen::openChestShop);
+    connect(merchantShop, &MerchantShopOverlay::commandRequested, this,
+            &InGameScreen::chatSubmitted);
+    connect(merchantShop, &MerchantShopOverlay::closeRequested, this,
+            &InGameScreen::closeTopOverlay);
     connect(menuOverlay, &MenuOverlay::convertRequested, this, &InGameScreen::convertRequested);
     connect(menuOverlay, &MenuOverlay::exitRequested, this, &InGameScreen::exitRequested);
     connect(menuOverlay, &MenuOverlay::volumesChanged, this, &InGameScreen::volumesChanged);
@@ -342,11 +349,16 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
         return;
     }
 
+    if (gameView->bedAt(x, y)) {
+        emit sleepRequested(true);
+        return;
+    }
+
     if (const auto poi = gameView->npcPoiAt(x, y); poi.has_value()) {
         if (*poi == static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN)) {
             openChestShop();
         } else {
-            emit npcRequested(*poi);
+            openMerchantShop(*poi);
         }
         return;
     }
@@ -365,7 +377,7 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
 void InGameScreen::onTileHovered(uint16_t x, uint16_t y) { hoveredTile_ = std::make_pair(x, y); }
 
 void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button) {
-    if (chestShop->isVisible()) {
+    if (chestShop->isVisible() || merchantShop->isVisible()) {
         return;
     }
     if (button == Qt::LeftButton) {
@@ -376,7 +388,7 @@ void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button)
 }
 
 void InGameScreen::onSlotScrolled(int delta) {
-    if (chestShop->isVisible()) {
+    if (chestShop->isVisible() || merchantShop->isVisible()) {
         return;
     }
     const PlayerDTO* player = state_.ownPlayer();
@@ -416,6 +428,9 @@ void InGameScreen::closeTopOverlay() {
     if (openOverlays_.empty()) {
         return;
     }
+    if (sleepOverlay->isVisible()) {
+        emit sleepRequested(false);
+    }
     hideAllOverlays();
     setFocus();
 }
@@ -430,9 +445,31 @@ void InGameScreen::openChestShop() {
     emit npcRequested(static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN));
 }
 
+void InGameScreen::openMerchantShop(uint8_t poi) {
+    const PlayerDTO* player = state_.ownPlayer();
+    if (player == nullptr) {
+        return;
+    }
+    QString name;
+    if (poi == static_cast<uint8_t>(PointOfInterest::MARKET_PIERRE)) {
+        name = "Pierre";
+    } else if (poi == static_cast<uint8_t>(PointOfInterest::MARKET_CLINT)) {
+        name = "Clint";
+    } else if (poi == static_cast<uint8_t>(PointOfInterest::MARKET_MARNIE)) {
+        name = "Marnie";
+    } else {
+        emit npcRequested(poi);
+        return;
+    }
+    merchantShop->begin(name, player->gold);
+    openOverlay(merchantShop);
+    emit npcRequested(poi);
+}
+
 void InGameScreen::showChat(const ChatDTO& chat) {
     chatOverlay->append(chat);
     chestShop->handleChat(chat);
+    merchantShop->handleChat(chat);
 }
 
 void InGameScreen::showGiftOffer(const GiftOfferDTO& offer) {
@@ -453,6 +490,9 @@ void InGameScreen::showEndDayOk() {
     const PlayerDTO* self = state_.ownPlayer();
     if (self != nullptr && isUnconscious(*self)) {
         return;  // La pantalla de muerte tiene prioridad sobre el fin de día.
+    }
+    if (self != nullptr && self->sleeping != 0) {
+        return;  // Ya confirmó yéndose a dormir: el día avanza solo.
     }
     endDayNeedsConfirmation_ = true;
     endDayOverlay->showDayEnd(static_cast<uint16_t>(state_.current().dayNumber + 1));
@@ -537,6 +577,21 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         menuOverlay->setAppearance(player->appearance);
     }
 
+    const bool sleepVisible = sleepOverlay->isVisible();
+    if (player->sleeping != 0 && !current.isDayEnding && !isUnconscious(*player)) {
+        if (!sleepVisible) {
+            openOverlay(sleepOverlay);
+        }
+        const auto sleepingCount =
+                std::count_if(current.players.begin(), current.players.end(),
+                              [](const PlayerDTO& other) { return other.sleeping != 0; });
+        sleepOverlay->setCounts(static_cast<int>(sleepingCount),
+                                static_cast<int>(current.players.size()));
+    } else if (sleepVisible && player->sleeping == 0) {
+        hideAllOverlays();
+        setFocus();
+    }
+
     const bool unconscious = isUnconscious(*player);
     const bool deathVisible = !openOverlays_.empty() && openOverlays_.back() == deathOverlay;
     if (unconscious && !deathVisible) {
@@ -552,11 +607,12 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         // reaparecería y volvería a entrar por el marcador de retorno.
         pressedKeys.clear();
         gameView->setLocalMovement(false, false);
-        if (chestShop->isVisible()) {
+        if (chestShop->isVisible() || merchantShop->isVisible()) {
             closeTopOverlay();
         }
     }
     chestShop->setGold(player->gold);
+    merchantShop->setGold(player->gold);
     if (communityOverlay->isVisible()) {
         communityOverlay->setBundles(current.communityCenter.bundles);
         communityOverlay->setInventory(player->inventory, player->gold);
@@ -635,7 +691,7 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
         closeTopOverlay();
         return;
     }
-    if (chestShop->isVisible()) {
+    if (chestShop->isVisible() || merchantShop->isVisible()) {
         return;
     }
     if (event->isAutoRepeat()) {

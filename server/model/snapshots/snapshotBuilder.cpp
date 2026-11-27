@@ -86,6 +86,7 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
         dto.appearance = player.getAppearance();
         dto.zone = static_cast<uint8_t>(player.getMapPosition().zone);
         dto.dungeonLevel = player.getMapPosition().dungeonLevel;
+        dto.sleeping = player.isReadyForNextDay() ? 1 : 0;
 
         if (!viewerId.has_value() || *viewerId == id) {
             for (uint8_t slot = 0; slot < INVENTORY_CAPACITY; slot++) {

@@ -31,6 +31,8 @@ public:
                             CommunityCenterService& communityCenterService);
 
     bool checkAllPlayersReady(bool unconsciousCountsAsReady) const;
+    // Acuesta o levanta al jugador. Solo se puede acostar consciente y cerca de su cama.
+    bool setSleeping(uint16_t playerId, bool sleeping);
     bool advanceToNextDay();
     ZoneChangeResult changePlayerZone(uint16_t playerId, const MapPosition& destination);
     void updateEnemyCombat(float deltaTime);

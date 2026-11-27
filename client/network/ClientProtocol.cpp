@@ -270,6 +270,7 @@ PlayerDTO ClientProtocol::receivePlayerDTO() {
     player.appearance.accessoryIndex = receiveByte();
     player.zone = receiveByte();
     player.dungeonLevel = receiveByte();
+    player.sleeping = receiveByte();
     return player;
 }
 
@@ -391,6 +392,10 @@ void ClientProtocol::sendDonateBundleItem(uint8_t bundleId, uint8_t slot, uint8_
 void ClientProtocol::sendDonateMoney(uint32_t amount) {
     sendByte(static_cast<uint8_t>(GameOperation::DONATE_MONEY));
     sendU32(amount);
+}
+void ClientProtocol::sendSleep(bool sleeping) {
+    sendByte(static_cast<uint8_t>(GameOperation::SLEEP));
+    sendByte(sleeping ? 1 : 0);
 }
 void ClientProtocol::sendAcceptEndDay() {
     sendByte(static_cast<uint8_t>(GameOperation::ACCEPT_END_DAY));

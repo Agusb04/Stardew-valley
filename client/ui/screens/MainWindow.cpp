@@ -269,6 +269,8 @@ MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
                 &ServerConnection::respondGift);
         connect(inGameScreen, &InGameScreen::endDayAccepted, connection.get(),
                 &ServerConnection::acceptEndDay);
+        connect(inGameScreen, &InGameScreen::sleepRequested, connection.get(),
+                &ServerConnection::sleep);
         connect(inGameScreen, &InGameScreen::leaveRequested, this, &MainWindow::onLeaveGame);
         connect(inGameScreen, &InGameScreen::gameWon, this, &MainWindow::onGameWon);
         connect(inGameScreen, &InGameScreen::respawnRequested, connection.get(),

@@ -273,6 +273,9 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     const std::string inviteCode = generateInviteCode();
     if (store != nullptr) {
         newGameLoop->enablePersistence(store, inviteCode);
+        // Se guarda ya para que la partida aparezca en "Retomar" sin esperar a que termine un día
+        // o se vacíe.
+        newGameLoop->saveNow();
     }
     games.emplace(id, newGameLoop);
     gamesByInviteCode.emplace(inviteCode, id);

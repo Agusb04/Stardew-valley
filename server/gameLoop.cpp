@@ -290,6 +290,10 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
         if (gameWorld.isPlayerConnected(*existingPlayer)) {
             return GameResultCode::INVALID_OPERATION;
         }
+        const uint8_t capacity = gameWorld.getGameInfo().maxPlayers;
+        if (capacity != 0 && gameWorld.getConnectedPlayerCount() >= capacity) {
+            return GameResultCode::GAME_FULL;
+        }
         // Reconectar por nombre solo no alcanza: hay que probar que somos ese jugador.
         const auto tokenIt = sessionTokens.find(playerName);
         if (tokenIt == sessionTokens.end() || sessionToken.empty() ||

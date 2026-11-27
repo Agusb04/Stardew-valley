@@ -32,6 +32,7 @@ enum class GameOperation : uint8_t {
     DONATE_BUNDLE_ITEM = 0x40,
     DONATE_MONEY = 0x41,
     ACCEPT_END_DAY = 0x42,
+    SLEEP = 0x43,
 
     // Cheats
     CHEAT_CODE = 0x90

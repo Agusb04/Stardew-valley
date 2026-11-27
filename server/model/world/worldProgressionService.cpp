@@ -88,6 +88,24 @@ bool WorldProgressionService::checkAllPlayersReady(bool unconsciousCountsAsReady
     return hasConnectedPlayer;
 }
 
+bool WorldProgressionService::setSleeping(uint16_t playerId, bool sleeping) {
+    Player* player = players.getPlayer(playerId);
+    if (player == nullptr || !players.isPlayerConnected(playerId)) {
+        return false;
+    }
+    if (!sleeping) {
+        player->setReadyForNextDay(false);
+        return true;
+    }
+    if (player->getIsUnconscious() ||
+        !GameMap::isInInteractionRange(player->getMapPosition(), players.bedOf(*player),
+                                       BED_INTERACTION_RADIUS)) {
+        return false;
+    }
+    player->setReadyForNextDay(true);
+    return true;
+}
+
 bool WorldProgressionService::advanceToNextDay() {
     bool allBundlesCompleted = false;
 

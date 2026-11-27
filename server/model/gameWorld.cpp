@@ -284,6 +284,13 @@ bool GameWorld::selectSlot(uint16_t playerId, uint8_t slot) {
 
 bool GameWorld::acceptEndDay(uint16_t playerId) { return playerService.acceptEndDay(playerId); }
 
+bool GameWorld::setSleeping(uint16_t playerId, bool sleeping) {
+    if (state != GameState::ACTIVE) {
+        return false;
+    }
+    return progression.setSleeping(playerId, sleeping);
+}
+
 bool GameWorld::sendChat(uint16_t senderId, const std::string& text) {
     return social.sendChat(senderId, text);
 }

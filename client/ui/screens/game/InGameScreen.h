@@ -66,6 +66,7 @@ signals:
     void giftRequested(uint16_t recipientId, uint8_t slot, uint8_t quantity);
     void giftAnswered(uint32_t giftId, bool accept);
     void endDayAccepted();
+    void sleepRequested(bool sleeping);
     void leaveRequested();
     void gameWon();
     void respawnRequested();
@@ -91,6 +92,7 @@ private:
     void hideAllOverlays();
     void closeTopOverlay();
     void openChestShop();
+    void openMerchantShop(uint8_t poi);
 
     QLabel* statusLabel = nullptr;
     GameView* gameView = nullptr;
@@ -123,12 +125,14 @@ private:
     // Overlays
     ChatOverlay* chatOverlay = nullptr;
     ChestShopOverlay* chestShop = nullptr;
+    MerchantShopOverlay* merchantShop = nullptr;
     MenuOverlay* menuOverlay = nullptr;
     MapOverlay* mapOverlay = nullptr;
     CommunityOverlay* communityOverlay = nullptr;
     GiftComposeDialog* giftCompose = nullptr;
     GiftDialog* giftDialog = nullptr;
     EndDayOverlay* endDayOverlay = nullptr;
+    SleepOverlay* sleepOverlay = nullptr;
     DeathOverlay* deathOverlay = nullptr;
     CheatPanel* cheatPanel = nullptr;
     std::vector<QWidget*> openOverlays_;
