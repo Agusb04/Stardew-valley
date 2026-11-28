@@ -3,6 +3,7 @@ target_sources(taller_server
     # .cpp files
     main.cpp
     gameLoop.cpp
+    network/GameLoopOutbound.cpp
     lobby/Lobby.cpp
     lobby/commands/LobbyCommandFactory.cpp
     lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.cpp
@@ -85,6 +86,7 @@ target_sources(taller_server
     PUBLIC
     # .h files
     gameLoop.h
+    network/GameLoopOutbound.h
     gameMode.h
     gameState.h
     lobby/Lobby.h

@@ -1,6 +1,7 @@
 #include "server/gameLoop.h"
 
 #include <algorithm>
+#include <cassert>
 #include <chrono>
 #include <iterator>
 #include <memory>
@@ -44,7 +45,8 @@ std::string generateSessionToken() {
 GameLoop::GameLoop(const GameConfig& config, const GameInfo& info,
                    std::shared_ptr<const WorldMap> world):
         gameWorld(config, GameMode::SINGLE_PLAYER, info, std::move(world)),
-        commandQueue(static_cast<unsigned int>(NetworkLimits::MAX_PENDING_COMMANDS)) {}
+        commandQueue(static_cast<unsigned int>(NetworkLimits::MAX_PENDING_COMMANDS)),
+        outbound(gameWorld, loopMtx, senders, lastDayEndState) {}
 
 GameLoop::~GameLoop() { stopAndJoin(); }
 
@@ -85,173 +87,23 @@ bool GameLoop::processPendingCommands() {
 }
 
 void GameLoop::updateTick(float deltaTime) {
-    std::lock_guard<std::mutex> lock(loopMtx);
+    std::unique_lock<std::mutex> lock(loopMtx);
     const GameState state = gameWorld.getState();
     if (state == GameState::ACTIVE || state == GameState::DAY_ENDING) {
         gameWorld.updateTick(deltaTime);
     }
-}
-
-void GameLoop::sendDayEndMessages() {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    const GameState current = gameWorld.getState();
-    if (current == lastDayEndState) {
-        return;
-    }
-
-    const bool wasEnding = lastDayEndState == GameState::DAY_ENDING;
-    lastDayEndState = current;
-
-    auto pushToAll = [this](const auto& makeMessage) {
-        for (const auto& playerEntry: gameWorld.getPlayers()) {
-            const uint16_t playerId = playerEntry.first;
-            if (!gameWorld.isPlayerConnected(playerId)) {
-                continue;
-            }
-            auto it = senders.find(playerId);
-            if (it == senders.end() || !it->second) {
-                continue;
-            }
-            try {
-                it->second->try_push(makeMessage());
-            } catch (const ClosedQueue&) {
-                // Ignora si la cola saliente esta cerrada.
-            }
-        }
-    };
-
-    if (current == GameState::DAY_ENDING) {
-        pushToAll([] { return std::make_unique<EndDayOkMessage>(); });
-    } else if (wasEnding && current == GameState::ACTIVE) {
-        const auto dayNumber = static_cast<uint16_t>(gameWorld.getCurrentDay());
-        pushToAll([dayNumber] { return std::make_unique<DayEndedMessage>(dayNumber); });
+    if (saveRequested_.exchange(false)) {
+        writeSaveLocked(lock);
     }
 }
 
-void GameLoop::sendSnapshots() {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    for (const auto& playerEntry: gameWorld.getPlayers()) {
-        const uint16_t playerId = playerEntry.first;
-        if (gameWorld.isPlayerConnected(playerId)) {
-            auto it = senders.find(playerId);
-            if (it != senders.end() && it->second) {
-                try {
-                    it->second->try_push(std::make_unique<SnapshotMessage>(
-                            gameWorld.makeSnapshot(playerId, false)));
-                } catch (const ClosedQueue&) {
-                    // Ignora si la cola saliente esta cerrada
-                }
-            }
-        }
-    }
-}
-
-void GameLoop::sendNotifications() {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    const std::vector<Notification> notifications = gameWorld.takeNotifications();
-    if (notifications.empty()) {
-        return;
-    }
-
-    for (const auto& playerEntry: gameWorld.getPlayers()) {
-        const uint16_t playerId = playerEntry.first;
-        if (!gameWorld.isPlayerConnected(playerId)) {
-            continue;
-        }
-
-        // Cada jugador solo recibe lo que ocurre en su zona y nivel (un jugador en la mazmorra no
-        // necesita saber que hay que regar la granja).
-        gameWorld.withPlayer(playerId, [&](const Player& player) {
-            const MapPosition& where = player.getMapPosition();
-            std::vector<Notification> relevant;
-            std::copy_if(notifications.begin(), notifications.end(), std::back_inserter(relevant),
-                         [&where](const Notification& notification) {
-                             return notification.zone == where.zone &&
-                                    notification.dungeonLevel == where.dungeonLevel;
-                         });
-            if (relevant.empty()) {
-                return;
-            }
-
-            auto it = senders.find(playerId);
-            if (it != senders.end() && it->second) {
-                try {
-                    it->second->try_push(std::make_unique<NotificationMessage>(relevant));
-                } catch (const ClosedQueue&) {
-                    // Ignora si la cola saliente esta cerrada
-                }
-            }
-        });
-    }
-}
-
-void GameLoop::sendChatMessages() {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    const std::vector<PendingChat> chats = gameWorld.takePendingChats();
-
-    auto pushChat = [this](uint16_t playerId, const ChatDTO& chat) {
-        auto it = senders.find(playerId);
-        if (it == senders.end() || !it->second) {
-            return;
-        }
-        try {
-            it->second->try_push(std::make_unique<ChatMessage>(chat));
-        } catch (const ClosedQueue&) {
-            // Ignora si la cola saliente esta cerrada.
-        }
-    };
-
-    for (const auto& pending: chats) {
-        if (!pending.recipientId.has_value()) {
-            for (const auto& playerEntry: gameWorld.getPlayers()) {
-                if (gameWorld.isPlayerConnected(playerEntry.first)) {
-                    pushChat(playerEntry.first, pending.dto);
-                }
-            }
-            continue;
-        }
-
-        pushChat(*pending.recipientId, pending.dto);
-        if (*pending.recipientId != pending.dto.senderId) {
-            pushChat(pending.dto.senderId, pending.dto);
-        }
-    }
-}
-
-void GameLoop::sendGiftMessages() {
-    std::lock_guard<std::mutex> lock(loopMtx);
-
-    auto pushMessage = [this](uint16_t playerId, std::unique_ptr<OutGoingMessage> message) {
-        auto it = senders.find(playerId);
-        if (it == senders.end() || !it->second) {
-            return;
-        }
-        try {
-            it->second->try_push(std::move(message));
-        } catch (const ClosedQueue&) {
-            // Ignora si la cola saliente esta cerrada.
-        }
-    };
-
-    for (const auto& pending: gameWorld.takePendingGiftOffers()) {
-        pushMessage(pending.targetId, std::make_unique<GiftOfferMessage>(pending.offer));
-    }
-
-    for (const auto& pending: gameWorld.takePendingGiftResults()) {
-        pushMessage(pending.targetId, std::make_unique<GiftResultMessage>(pending.result));
-    }
-}
-
+void GameLoop::sendDayEndMessages() { outbound.sendDayEndMessages(); }
+void GameLoop::sendSnapshots() { outbound.sendSnapshots(); }
+void GameLoop::sendNotifications() { outbound.sendNotifications(); }
+void GameLoop::sendChatMessages() { outbound.sendChatMessages(); }
+void GameLoop::sendGiftMessages() { outbound.sendGiftMessages(); }
 std::vector<std::pair<uint16_t, Snapshot>> GameLoop::makeSnapshots() const {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    std::vector<std::pair<uint16_t, Snapshot>> snapshots;
-    for (const auto& playerEntry: gameWorld.getPlayers()) {
-        const uint16_t playerId = playerEntry.first;
-        if (gameWorld.isPlayerConnected(playerId)) {
-            snapshots.emplace_back(playerId, gameWorld.makeSnapshot(playerId, false));
-        }
-    }
-    return snapshots;
+    return outbound.makeSnapshots();
 }
 
 bool GameLoop::addPlayer(uint16_t playerId, const std::string& playerName,
@@ -514,7 +366,8 @@ void GameLoop::run() {
     }
 }
 
-bool GameLoop::writeSaveLocked() const {
+bool GameLoop::writeSaveLocked(const std::unique_lock<std::mutex>& lock) const {
+    assert(lock.owns_lock() && "writeSaveLocked requiere loopMtx tomado");
     if (saveStore == nullptr) {
         return false;
     }
@@ -538,14 +391,14 @@ void GameLoop::enablePersistence(ISaveStore* store, std::string inviteCode) {
         gameWorld.setDayEndSaveCallback(nullptr);
         return;
     }
-    // El callback de fin de día ya existía antes de la persistencia. Corre dentro de updateTick,
-    // que ya tiene loopMtx: se reutiliza ese punto de extensión y se usa la versión sin lock.
-    gameWorld.setDayEndSaveCallback([this](const Snapshot&) { writeSaveLocked(); });
+    // El guardado se marca acá y se ejecuta en updateTick con el lock ya tomado, en vez de
+    // reentrar desde el callback con un lock implícito.
+    gameWorld.setDayEndSaveCallback([this](const Snapshot&) { saveRequested_ = true; });
 }
 
 bool GameLoop::saveNow() {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    return writeSaveLocked();
+    std::unique_lock<std::mutex> lock(loopMtx);
+    return writeSaveLocked(lock);
 }
 
 void GameLoop::restoreFromSave(const SaveData& save) {

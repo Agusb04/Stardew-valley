@@ -18,6 +18,7 @@ target_sources(taller_tests
     ../server/network/Receiver.cpp
     ../server/network/Sender.cpp
     ../server/gameLoop.cpp
+    ../server/network/GameLoopOutbound.cpp
     ../server/lobby/Lobby.cpp
     ../server/infrastructure/persistence/SaveCodec.cpp
     ../server/infrastructure/persistence/SaveStore.cpp

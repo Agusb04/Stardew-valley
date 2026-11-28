@@ -24,6 +24,7 @@
 #include "server/gameState.h"
 #include "server/model/entities/player.h"
 #include "server/model/gameWorld.h"
+#include "server/network/GameLoopOutbound.h"
 #include "server/network/SenderMessages/OutGoingMessages.h"
 
 class ISaveStore;
@@ -34,16 +35,18 @@ private:
     mutable std::mutex loopMtx;
     std::mutex lifecycleMtx;
     std::atomic<bool> stopped{false};
+    std::atomic<bool> saveRequested_{false};
     GameWorld gameWorld;
     Queue<std::unique_ptr<GameCommand>> commandQueue;
     std::unordered_map<std::string, std::string> sessionTokens;  // nombre -> token
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
     GameState lastDayEndState{GameState::ACTIVE};
+    GameLoopOutbound outbound;
     ISaveStore* saveStore{nullptr};  // no es dueño; vive más que la partida (lo posee main)
     std::string saveInviteCode;
 
-    // Guarda la partida. Requiere loopMtx tomado. Loguea y devuelve false si falla.
-    bool writeSaveLocked() const;
+    // Guarda la partida. El lock se pasa explícitamente para que el invariante sea verificable.
+    bool writeSaveLocked(const std::unique_lock<std::mutex>& lock) const;
 
     void startLocked();
     void requestStop();
