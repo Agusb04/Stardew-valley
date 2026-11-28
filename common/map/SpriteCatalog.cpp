@@ -50,10 +50,10 @@ SpriteDefinition asMerchant(SpriteDefinition sprite, NpcType npc) {
     return sprite;
 }
 
-std::vector<SpriteDefinition> buildCatalog() {
+void addBuildingsAndNature(std::vector<SpriteDefinition>& sprites) {
     using C = SpriteCategory;
-    const char* const objects = "Farm/Environment/objects_01_16x16.png";
-    std::vector<SpriteDefinition> sprites;
+
+    using C = SpriteCategory;
 
     SpriteDefinition cabin = makeSprite("cabin_house", "Cabaña", C::BUILDINGS,
                                         "Farm/Environment/House.png", 148, 3, 72, 95);
@@ -144,7 +144,11 @@ std::vector<SpriteDefinition> buildCatalog() {
                                  "Misc/tree_01_16x16.png", 33, 18, 46, 46));
     sprites.push_back(makeSprite("bush_round_small", "Arbusto redondo chico", C::BUSHES,
                                  "Misc/tree_01_16x16.png", 1, 32, 30, 32));
+}
 
+void addDecorations(std::vector<SpriteDefinition>& sprites) {
+    using C = SpriteCategory;
+    const char* const objects = "Farm/Environment/objects_01_16x16.png";
     sprites.push_back(
             makeSprite("lamp_red", "Farola roja", C::DECORATION, objects, 51, 82, 11, 28));
     sprites.push_back(
@@ -234,7 +238,10 @@ std::vector<SpriteDefinition> buildCatalog() {
     sprites.push_back(
             makeSprite("fence_vertical", "Valla vertical", C::FENCES, fence, 0, 16, 16, 16));
     sprites.push_back(makeSprite("fence_post", "Poste de valla", C::FENCES, fence, 16, 64, 16, 16));
+}
 
+void addDungeonAndEntities(std::vector<SpriteDefinition>& sprites) {
+    using C = SpriteCategory;
     const char* const dungeon = "Caverns/Environment/Dungeon_Tileset.png";
     using D = SpriteCategory;
     const D dc = D::DUNGEON_OBJECTS;
@@ -360,7 +367,14 @@ std::vector<SpriteDefinition> buildCatalog() {
                        "Caverns/items and trap_animation/peaks/peaks_3.png", 0, 0, 16, 16);
     spikes.isSpikes = true;
     sprites.push_back(spikes);
+}
 
+std::vector<SpriteDefinition> buildCatalog() {
+    using C = SpriteCategory;
+    std::vector<SpriteDefinition> sprites;
+    addBuildingsAndNature(sprites);
+    addDecorations(sprites);
+    addDungeonAndEntities(sprites);
     // Los árboles solo bloquean el tronco: la fila de abajo de la huella.
     for (SpriteDefinition& sprite: sprites) {
         if (sprite.category == C::TREES) {

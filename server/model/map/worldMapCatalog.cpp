@@ -41,12 +41,15 @@ std::shared_ptr<const WorldMap> WorldMapCatalog::get(const std::string& mapId) {
         throw MapLoadError("Identificador de mundo inválido");
     }
 
-    std::lock_guard<std::mutex> lock(mtx);
-    const auto cached = loaded.find(id);
-    if (cached != loaded.end()) {
-        return cached->second;
+    {
+        std::lock_guard<std::mutex> lock(mtx);
+        const auto cached = loaded.find(id);
+        if (cached != loaded.end()) {
+            return cached->second;
+        }
     }
 
+    // Leer y validar desde disco no necesita el mutex: solo la inserción en la caché sí.
     const std::filesystem::path path = std::filesystem::path(config.dir) / (id + ".toml");
     if (!std::filesystem::exists(path)) {
         throw MapLoadError("No existe el mundo '" + id + "'");
@@ -69,6 +72,13 @@ std::shared_ptr<const WorldMap> WorldMapCatalog::get(const std::string& mapId) {
     }
 
     auto shared = std::make_shared<const WorldMap>(std::move(world));
-    loaded.emplace(id, shared);
+    {
+        std::lock_guard<std::mutex> lock(mtx);
+        const auto again = loaded.find(id);
+        if (again != loaded.end()) {
+            return again->second;
+        }
+        loaded.emplace(id, shared);
+    }
     return shared;
 }
