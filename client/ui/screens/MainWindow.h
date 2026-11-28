@@ -21,6 +21,8 @@ class QStackedWidget;
 class LobbyScreen;
 class ResumeGameScreen;
 class InGameScreen;
+class GameplayCommandRouter;
+class LobbyResponseHandler;
 class SettingsScreen;
 class VictoryScreen;
 
@@ -59,6 +61,8 @@ private:
     void registerScreen(ScreenType type, BaseScreen* screen);
     void enterGame(const QString& playerName, const QString& description, const QString& token,
                    std::optional<uint16_t> playerId);
+    // Comparte el teardown de las tres formas de salir de una partida.
+    void endSession(bool clearInviteCode);
 
     std::unique_ptr<ServerConnection> connection;
     AudioManager& audioManager;
@@ -68,6 +72,8 @@ private:
     LobbyScreen* lobbyScreen = nullptr;
     ResumeGameScreen* resumeScreen = nullptr;
     InGameScreen* inGameScreen = nullptr;
+    GameplayCommandRouter* gameplayRouter = nullptr;
+    LobbyResponseHandler* lobbyResponseHandler = nullptr;
     SettingsScreen* settingsScreen = nullptr;
     CharacterCreationScreen* characterScreen = nullptr;
     VictoryScreen* victoryScreen = nullptr;

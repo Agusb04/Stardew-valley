@@ -3,30 +3,29 @@
 #include <QGuiApplication>
 #include <QMessageBox>
 #include <QScreen>
-#include <QSettings>
 #include <QStackedWidget>
-#include <QStringList>
 #include <algorithm>
 #include <exception>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "client/audio/AudioManager.h"
-#include "common/constants/lobby/GameResultCode.h"
-#include "common/constants/lobby/LobbyTexts.h"
 #include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/model/MapZone.h"
-#include "common/constants/model/Tools.h"
 #include "ui/screens/connect/ConnectScreen.h"
+#include "ui/screens/game/GameplayCommandRouter.h"
 #include "ui/screens/game/InGameScreen.h"
 #include "ui/screens/joinGame/CharacterCreationScreen.h"
+#include "ui/screens/lobby/LobbyResponseHandler.h"
 #include "ui/screens/lobby/LobbyScreen.h"
 #include "ui/screens/menu/MainMenuScreen.h"
 #include "ui/screens/resume/ResumeGameScreen.h"
 #include "ui/screens/settings/SettingsScreen.h"
 #include "ui/screens/victory/VictoryScreen.h"
+#include "ui/utils/ClientSettings.h"
 
 namespace MainWindowConstants {
 CharacterAppearance toAppearance(const CharacterConfig& config) {
@@ -37,45 +36,6 @@ CharacterAppearance toAppearance(const CharacterConfig& config) {
             static_cast<uint8_t>(config.accessoryIndex)};
 }
 
-QStringList knownGameCodes() {
-    QSettings settings("StardewValley", "TP");
-    return settings.value("known_games").toStringList();
-}
-
-void rememberGameCode(const QString& code) {
-    if (code.isEmpty()) {
-        return;
-    }
-    QSettings settings("StardewValley", "TP");
-    QStringList codes = knownGameCodes();
-    if (!codes.contains(code)) {
-        codes.append(code);
-        settings.setValue("known_games", codes);
-    }
-}
-
-QString describeError(GameResultCode code) {
-    switch (code) {
-        case GameResultCode::INVALID_MAP:
-            return LobbyTexts::INVALID_MAP;
-        case GameResultCode::GAME_NOT_FOUND:
-            return LobbyTexts::GAME_NOT_FOUND;
-        case GameResultCode::GAME_FULL:
-            return LobbyTexts::GAME_FULL;
-        case GameResultCode::PLAYER_NOT_FOUND:
-            return LobbyTexts::PLAYER_NOT_FOUND;
-        case GameResultCode::GAME_CREATION_FAILED:
-            return LobbyTexts::GAME_CREATION_FAILED;
-        case GameResultCode::INVALID_SESSION:
-            return LobbyTexts::INVALID_SESSION;
-        case GameResultCode::INVALID_INVITE_CODE:
-            return LobbyTexts::INVALID_INVITE_CODE;
-        case GameResultCode::INVALID_OPERATION:
-        case GameResultCode::OK:
-            break;
-    }
-    return LobbyTexts::INVALID_OPERATION;
-}
 }  // namespace MainWindowConstants
 
 
@@ -121,6 +81,24 @@ MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
     characterScreen = new CharacterCreationScreen(audioManager, this);
     settingsScreen = new SettingsScreen(audioManager, this);
     victoryScreen = new VictoryScreen(audioManager, this);
+    gameplayRouter = new GameplayCommandRouter(audioManager, inGameScreen, this);
+
+    LobbyResponseHandler::Context lobbyContext;
+    lobbyContext.lobbyScreen = lobbyScreen;
+    lobbyContext.resumeScreen = resumeScreen;
+    lobbyContext.inGameScreen = inGameScreen;
+    lobbyContext.audioManager = &audioManager;
+    lobbyContext.dialogParent = this;
+    lobbyContext.pendingInviteCode = &pendingInviteCode;
+    lobbyContext.pendingPlayerName = &pendingPlayerName;
+    lobbyContext.pendingAppearance = &pendingAppearance_;
+    lobbyContext.gameIsMultiplayer = &gameIsMultiplayer;
+    lobbyContext.gameIsOwner = &gameIsOwner;
+    lobbyContext.enterGame = [this](const QString& playerName, const QString& description,
+                                    const QString& token, std::optional<uint16_t> playerId) {
+        this->enterGame(playerName, description, token, playerId);
+    };
+    lobbyResponseHandler = new LobbyResponseHandler(lobbyContext, this);
 
     registerScreen(ScreenType::Connect, connectScreen);
     registerScreen(ScreenType::MainMenu, new MainMenuScreen(audioManager, this));
@@ -135,66 +113,16 @@ MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
 
     // Las conexiones que usan el servidor se arman recién cuando ConnectScreen entrega IP y puerto.
     connect(this, &MainWindow::connectionReady, this, [this]() {
-        connect(inGameScreen, &InGameScreen::moveRequested, connection.get(),
-                &ServerConnection::move);
-        connect(inGameScreen, &InGameScreen::selectSlotRequested, this, [this](uint8_t slot) {
-            this->audioManager.playSound(SoundEffect::SELECT_SLOT);
-            this->connection->selectSlot(slot);
-        });
-        connect(inGameScreen, &InGameScreen::toolRequested, this,
-                [this](uint8_t tool, uint8_t direction) {
-                    if (tool == static_cast<uint8_t>(Tools::WATERING_CAN)) {
-                        this->audioManager.playSound(SoundEffect::WATERING_CAN);
-                    } else {
-                        this->audioManager.playSound(SoundEffect::TOOL_USE);
-                    }
-                    this->connection->face(direction);
-                    this->connection->useTool(tool);
-                });
-        connect(inGameScreen, &InGameScreen::attackRequested, this, [this](uint8_t direction) {
-            this->audioManager.playSound(SoundEffect::ATTACK);
-            this->connection->attack(direction);
-        });
-        connect(inGameScreen, &InGameScreen::harvestRequested, this, [this](uint8_t direction) {
-            this->audioManager.playSound(SoundEffect::HARVEST_CROP);
-            this->connection->face(direction);
-            this->connection->harvestCrop();
-        });
-        connect(inGameScreen, &InGameScreen::collectRequested, this, [this](uint8_t direction) {
-            this->audioManager.playSound(SoundEffect::COLLECT_ANIMAL_PRODUCT);
-            this->connection->face(direction);
-            this->connection->collectAnimalProduct();
-        });
-        connect(inGameScreen, &InGameScreen::plantRequested, this,
-                [this](uint8_t crop, uint8_t direction) {
-                    this->audioManager.playSound(SoundEffect::PLANT_CROP);
-                    this->connection->face(direction);
-                    this->connection->plantCrop(crop);
-                });
-        connect(inGameScreen, &InGameScreen::decorationRequested, this,
-                [this](uint8_t slot, uint16_t x, uint16_t y) {
-                    this->audioManager.playSound(SoundEffect::PLACE_DECORATION);
-                    this->connection->placeDecoration(slot, x, y);
-                });
-        connect(inGameScreen, &InGameScreen::npcRequested, this, [this](uint8_t poi) {
-            this->audioManager.playSound(SoundEffect::NPC_INTERACT);
-            this->connection->interactNpc(poi);
-        });
-        connect(inGameScreen, &InGameScreen::treasureRequested, this, [this](uint16_t chestId) {
-            this->connection->interactChest(chestId, 0, 0, 1, 1);
-            this->audioManager.playSound(SoundEffect::CHEST_OPEN);
-        });
-        connect(inGameScreen, &InGameScreen::chestRequested, this,
-                [this](uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,
-                       uint8_t action) {
-                    this->audioManager.playSound(SoundEffect::CHEST_OPEN);
-                    this->connection->interactChest(chestId, playerSlot, chestSlot, quantity,
-                                                    action);
-                });
-        connect(inGameScreen, &InGameScreen::cheatRequested, connection.get(),
-                &ServerConnection::cheat);
+        gameplayRouter->wire(connection.get());
         connect(characterScreen, &CharacterCreationScreen::characterCreated, this,
                 &MainWindow::onCharacterCreated);
+        connect(characterScreen, &CharacterCreationScreen::tributeMusicChanged, this,
+                [this](bool indio) {
+                    if (!inGame) {
+                        this->audioManager.playMusic(indio ? MusicTrack::STARTUP_INDIO :
+                                                             MusicTrack::STARTUP);
+                    }
+                });
         connect(lobbyScreen, &LobbyScreen::refreshRequested, connection.get(),
                 &ServerConnection::listGames);
         connect(resumeScreen, &ResumeGameScreen::refreshRequested, connection.get(),
@@ -208,75 +136,13 @@ MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
                 &MainWindow::onLobbyResponse);
         connect(connection.get(), &ServerConnection::snapshotReceived, this,
                 &MainWindow::onSnapshotReceived);
-        connect(connection.get(), &ServerConnection::endDayOkReceived, this,
-                [this]() { this->audioManager.playSound(SoundEffect::END_DAY); });
         connect(connection.get(), &ServerConnection::connectionLost, this,
                 &MainWindow::onConnectionLost);
-        connect(connection.get(), &ServerConnection::notificationsReceived, inGameScreen,
-                &InGameScreen::showNotifications);
-        connect(connection.get(), &ServerConnection::chatReceived, inGameScreen,
-                &InGameScreen::showChat);
-        connect(connection.get(), &ServerConnection::giftOfferReceived, inGameScreen,
-                &InGameScreen::showGiftOffer);
-        connect(connection.get(), &ServerConnection::giftResultReceived, inGameScreen,
-                &InGameScreen::showGiftResult);
-        connect(connection.get(), &ServerConnection::endDayOkReceived, inGameScreen,
-                &InGameScreen::showEndDayOk);
-        connect(connection.get(), &ServerConnection::dayEndedReceived, inGameScreen,
-                &InGameScreen::showDayEnded);
-        connect(inGameScreen, &InGameScreen::chatSubmitted, this, [this](const QString& text) {
-            const std::string message = text.toStdString();
-            if (message.rfind("/", 0) == 0) {
-                this->connection->chatCommand(message);
-            } else if (message.rfind("@", 0) == 0) {
-                const auto space = message.find(' ');
-                if (space != std::string::npos) {
-                    this->connection->chatPrivate(message.substr(1, space - 1),
-                                                  message.substr(space + 1));
-                }
-            } else {
-                this->connection->chatBroadcast(message);
-            }
-        });
-        connect(inGameScreen, &InGameScreen::dropRequested, this,
-                [this](uint8_t slot, uint8_t quantity) {
-                    this->connection->dropItem(slot, quantity);
-                });
-        connect(characterScreen, &CharacterCreationScreen::tributeMusicChanged, this,
-                [this](bool indio) {
-                    if (!inGame) {
-                        this->audioManager.playMusic(indio ? MusicTrack::STARTUP_INDIO :
-                                                             MusicTrack::STARTUP);
-                    }
-                });
-        connect(inGameScreen, &InGameScreen::convertRequested, connection.get(),
-                &ServerConnection::convertToMultiplayer);
         connect(inGameScreen, &InGameScreen::fullscreenToggled, this,
                 &MainWindow::onFullscreenToggled);
-        connect(inGameScreen, &InGameScreen::volumesChanged, this, [this](int sound, int music) {
-            this->audioManager.setSoundVolume(static_cast<uint8_t>(sound));
-            this->audioManager.setMusicVolume(static_cast<uint8_t>(music));
-            QSettings settings("StardewValley", "TP");
-            settings.setValue("sound_volume", sound);
-            settings.setValue("music_volume", music);
-        });
         connect(inGameScreen, &InGameScreen::exitRequested, this, &MainWindow::onExitToMenu);
-        connect(inGameScreen, &InGameScreen::donateRequested, connection.get(),
-                &ServerConnection::donateBundleItem);
-        connect(inGameScreen, &InGameScreen::moneyRequested, connection.get(),
-                &ServerConnection::donateMoney);
-        connect(inGameScreen, &InGameScreen::giftRequested, connection.get(),
-                &ServerConnection::giveGift);
-        connect(inGameScreen, &InGameScreen::giftAnswered, connection.get(),
-                &ServerConnection::respondGift);
-        connect(inGameScreen, &InGameScreen::endDayAccepted, connection.get(),
-                &ServerConnection::acceptEndDay);
-        connect(inGameScreen, &InGameScreen::sleepRequested, connection.get(),
-                &ServerConnection::sleep);
         connect(inGameScreen, &InGameScreen::leaveRequested, this, &MainWindow::onLeaveGame);
         connect(inGameScreen, &InGameScreen::gameWon, this, &MainWindow::onGameWon);
-        connect(inGameScreen, &InGameScreen::respawnRequested, connection.get(),
-                &ServerConnection::respawn);
     });
 
     onChangeScreenRequested(ScreenType::Connect);
@@ -295,9 +161,7 @@ void MainWindow::onConnectRequested(const QString& host, const QString& port) {
         return;
     }
 
-    QSettings settings("StardewValley", "TP");
-    settings.setValue("server_host", host);
-    settings.setValue("server_port", port);
+    ClientSettings::rememberServer(host, port);
     audioManager.playUiClick();
     emit connectionReady();
     onChangeScreenRequested(ScreenType::MainMenu);
@@ -406,124 +270,17 @@ void MainWindow::onResumeRequested(const QString& inviteCode, const QString& pla
     pendingPlayerName = playerName;
     pendingInviteCode = inviteCode;
     gameIsMultiplayer = multiplayer;
-    QSettings settings("StardewValley", "TP");
-    gameIsOwner = settings.value("owner/" + inviteCode, false).toBool();
+    gameIsOwner = ClientSettings::isOwner(inviteCode);
     joiningGame = false;
-    const QString token = settings.value("session/" + inviteCode, QString()).toString();
+    const QString token = ClientSettings::sessionToken(inviteCode);
     this->connection->joinGame(inviteCode.toStdString(), playerName.toStdString(),
                                token.toStdString());
 }
 
 void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
-    switch (response.operation) {
-        case LobbyOperation::LIST_GAMES:
-            if (response.ok()) {
-                lobbyScreen->setGames(response.games);
-            }
-            return;
-        case LobbyOperation::LIST_SAVED_GAMES:
-            if (response.ok()) {
-                const QStringList known = MainWindowConstants::knownGameCodes();
-                QSettings settings("StardewValley", "TP");
-                std::vector<SavedGameInfo> visible;
-                for (SavedGameInfo game: response.savedGames) {
-                    const QString code = QString::fromStdString(game.inviteCode);
-                    if (!known.contains(code)) {
-                        continue;
-                    }
-                    const QString savedName =
-                            settings.value("playerName/" + code, QString()).toString();
-                    if (!savedName.isEmpty()) {
-                        game.playerName = savedName.toStdString();
-                    }
-                    const QStringList savedAppearance =
-                            settings.value("appearance/" + code).toStringList();
-                    if (savedAppearance.size() >= 7) {
-                        game.appearance.skinIndex =
-                                static_cast<uint8_t>(savedAppearance[0].toInt());
-                        game.appearance.hairIndex =
-                                static_cast<uint8_t>(savedAppearance[1].toInt());
-                        game.appearance.hairColorIndex =
-                                static_cast<uint8_t>(savedAppearance[2].toInt());
-                        game.appearance.shirtIndex =
-                                static_cast<uint8_t>(savedAppearance[3].toInt());
-                        game.appearance.pantsIndex =
-                                static_cast<uint8_t>(savedAppearance[4].toInt());
-                        game.appearance.hatIndex = static_cast<uint8_t>(savedAppearance[5].toInt());
-                        game.appearance.accessoryIndex =
-                                static_cast<uint8_t>(savedAppearance[6].toInt());
-                    }
-                    visible.push_back(std::move(game));
-                }
-                resumeScreen->setGames(visible);
-            }
-            return;
-        case LobbyOperation::CREATE_GAME:
-            if (response.ok() && response.gameId.has_value() && response.playerId.has_value()) {
-                const QString description =
-                        QString("Partida %1 (código: %2, hasta %3 jugadores)")
-                                .arg(*response.gameId)
-                                .arg(QString::fromStdString(response.inviteCode.value_or("")))
-                                .arg(response.maxPlayers.value_or(0));
-
-                if (response.maxPlayers.value_or(0) > 1) {
-                    QMessageBox::information(
-                            this, "Partida creada",
-                            QString("Código de invitación: %1\nCompartilo con tus amigos para que "
-                                    "se unan.")
-                                    .arg(QString::fromStdString(response.inviteCode.value_or(""))));
-                }
-
-                pendingInviteCode = QString::fromStdString(response.inviteCode.value_or(""));
-                QSettings settings("StardewValley", "TP");
-                settings.setValue("appearance/" + pendingInviteCode,
-                                  QStringList{QString::number(pendingAppearance_.skinIndex),
-                                              QString::number(pendingAppearance_.hairIndex),
-                                              QString::number(pendingAppearance_.hairColorIndex),
-                                              QString::number(pendingAppearance_.shirtIndex),
-                                              QString::number(pendingAppearance_.pantsIndex),
-                                              QString::number(pendingAppearance_.hatIndex),
-                                              QString::number(pendingAppearance_.accessoryIndex)});
-                gameIsMultiplayer = response.maxPlayers.value_or(0) > 1;
-                gameIsOwner = true;
-                enterGame(pendingPlayerName, description,
-                          QString::fromStdString(response.sessionToken.value_or("")),
-                          response.playerId);
-                return;
-            }
-            break;
-        case LobbyOperation::JOIN_GAME:
-            if (response.ok() && response.gameId.has_value() && response.playerId.has_value()) {
-                QSettings settings("StardewValley", "TP");
-                settings.setValue("appearance/" + pendingInviteCode,
-                                  QStringList{QString::number(pendingAppearance_.skinIndex),
-                                              QString::number(pendingAppearance_.hairIndex),
-                                              QString::number(pendingAppearance_.hairColorIndex),
-                                              QString::number(pendingAppearance_.shirtIndex),
-                                              QString::number(pendingAppearance_.pantsIndex),
-                                              QString::number(pendingAppearance_.hatIndex),
-                                              QString::number(pendingAppearance_.accessoryIndex)});
-                enterGame(pendingPlayerName, QString("Partida %1").arg(response.gameId.value_or(0)),
-                          QString::fromStdString(response.sessionToken.value_or("")),
-                          response.playerId);
-                return;
-            }
-            break;
-        case LobbyOperation::CONVERT_TO_MULTIPLAYER:
-            if (response.ok()) {
-                gameIsMultiplayer = true;
-                inGameScreen->setGameInfo(pendingInviteCode, true, gameIsOwner);
-            }
-            return;
-        default:
-            return;
-    }
-    audioManager.playUiClick();
-    QMessageBox::warning(this, "Stardew Valley",
-                         QString("%1 (código de error: %2)")
-                                 .arg(MainWindowConstants::describeError(response.code))
-                                 .arg(static_cast<int>(response.code)));
+    lobbyResponseHandler->handle(response);
 }
+
 
 void MainWindow::enterGame(const QString& playerName, const QString& description,
                            const QString& token, std::optional<uint16_t> playerId) {
@@ -535,11 +292,10 @@ void MainWindow::enterGame(const QString& playerName, const QString& description
     inGame = true;
     sessionToken = token;
     if (!pendingInviteCode.isEmpty()) {
-        QSettings settings("StardewValley", "TP");
-        settings.setValue("session/" + pendingInviteCode, token);
-        settings.setValue("owner/" + pendingInviteCode, gameIsOwner);
-        settings.setValue("playerName/" + pendingInviteCode, playerName);
-        MainWindowConstants::rememberGameCode(pendingInviteCode);
+        ClientSettings::setSessionToken(pendingInviteCode, token);
+        ClientSettings::setOwner(pendingInviteCode, gameIsOwner);
+        ClientSettings::setPlayerName(pendingInviteCode, playerName);
+        ClientSettings::rememberGameCode(pendingInviteCode);
     }
     ownPlayerId = playerId;
     inGameScreen->reset();
@@ -588,29 +344,30 @@ void MainWindow::onConnectionLost(const QString& reason) {
                           QString("Se perdió la conexión con el servidor: %1").arg(reason));
     close();
 }
-void MainWindow::onLeaveGame() {
+void MainWindow::endSession(bool clearInviteCode) {
     this->connection->quitGame();
     inGame = false;
     ownPlayerId.reset();
     ambientMusicTrack.reset();
-    audioManager.playMusic(MusicTrack::STARTUP);
     sessionToken.clear();
+    if (clearInviteCode) {
+        pendingInviteCode.clear();
+    }
     gameIsMultiplayer = false;
     gameIsOwner = false;
     inGameScreen->reset();
+}
+
+void MainWindow::onLeaveGame() {
+    endSession(false);
+    audioManager.playMusic(MusicTrack::STARTUP);
     setWindowTitle("Stardew Valley - Lobby");
     onChangeScreenRequested(ScreenType::Lobby);
 }
 
 void MainWindow::onExitToMenu() {
-    this->connection->quitGame();
-    inGame = false;
-    ownPlayerId.reset();
-    ambientMusicTrack.reset();
-    sessionToken.clear();
-    gameIsMultiplayer = false;
-    gameIsOwner = false;
-    inGameScreen->reset();
+    endSession(false);
+    audioManager.playMusic(MusicTrack::STARTUP);
     setWindowTitle("Stardew Valley");
     onChangeScreenRequested(ScreenType::MainMenu);
 }
@@ -621,15 +378,7 @@ void MainWindow::onGameWon() {
     }
     // La partida terminó: el servidor ya detuvo el game loop. Hay que salir de la partida en el
     // lobby para poder crear otra sin reiniciar el servidor.
-    this->connection->quitGame();
-    inGame = false;
-    ownPlayerId.reset();
-    ambientMusicTrack.reset();
-    sessionToken.clear();
-    pendingInviteCode.clear();
-    gameIsMultiplayer = false;
-    gameIsOwner = false;
-    inGameScreen->reset();
+    endSession(true);
     audioManager.stopMusic();
     audioManager.playMusic(MusicTrack::STARTUP);
     victoryScreen->setStats(victoryDay_, gameElapsed_.elapsed());

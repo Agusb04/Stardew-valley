@@ -3,16 +3,13 @@
 
 #include <QLabel>
 #include <QList>
-#include <QPoint>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QTimer>
-#include <QVector>
 #include <optional>
 #include <utility>
 #include <vector>
 
-#include "GameOverlays.h"
 #include "GameView.h"
 #include "client/game/ClientState.h"
 #include "common/constants/model/CharacterAppearance.h"
@@ -21,7 +18,9 @@
 #include "common/messages/GiftDTO.h"
 #include "common/snapshots/Snapshot.h"
 #include "ui/screens/BaseScreen.h"
-class WoodPanel;
+
+class HotbarWidget;
+class OverlayController;
 
 class InGameScreen: public BaseScreen {
     Q_OBJECT
@@ -77,7 +76,6 @@ signals:
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
-    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
     void onEndDayAccepted();
@@ -102,7 +100,7 @@ private:
 
     QLabel* statusLabel = nullptr;
     GameView* gameView = nullptr;
-    WoodPanel* hotbarPanel = nullptr;
+    HotbarWidget* hotbar = nullptr;
 
     // HUD
     QLabel* dayLabel = nullptr;
@@ -112,12 +110,10 @@ private:
     QLabel* slotLabel = nullptr;
     QLabel* nameLabel = nullptr;
     QPushButton* leaveButton = nullptr;
-    QVector<QLabel*> hotbarSlots;
 
     // Estado
     ClientState state_;
     std::optional<std::pair<uint16_t, uint16_t>> hoveredTile_;
-    std::optional<QPoint> dragOrigin_;
     std::optional<std::pair<uint8_t, uint8_t>> lastZone_;
     // El mismo overlay se usa para confirmar el fin del día y para avisar que ya pasó. Solo el
     // primero debe mandar EndDayOk al servidor.
@@ -126,26 +122,12 @@ private:
     QList<int> pressedKeys;
     QTimer* moveTimer = nullptr;
     int toastSequence_ = 0;
-    QString lastHotbarKey_;
     std::optional<CharacterAppearance> lastAppearance_;
     bool victoryAnnounced_ = false;
 
-    // Overlays
-    ChatOverlay* chatOverlay = nullptr;
-    ChestShopOverlay* chestShop = nullptr;
-    ChestOverlay* chestOverlay = nullptr;
-    MerchantShopOverlay* merchantShop = nullptr;
-    MenuOverlay* menuOverlay = nullptr;
-    MapOverlay* mapOverlay = nullptr;
-    CommunityOverlay* communityOverlay = nullptr;
-    GiftComposeDialog* giftCompose = nullptr;
-    GiftDialog* giftDialog = nullptr;
-    EndDayOverlay* endDayOverlay = nullptr;
-    SleepOverlay* sleepOverlay = nullptr;
-    DeathOverlay* deathOverlay = nullptr;
+    // Popups: el controller es el dueño y administra la pila de visibles.
+    OverlayController* overlays = nullptr;
     QWidget* deathDim = nullptr;
-    CheatPanel* cheatPanel = nullptr;
-    std::vector<QWidget*> openOverlays_;
 };
 
 #endif  // IN_GAME_SCREEN_H

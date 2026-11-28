@@ -22,12 +22,15 @@ target_sources(taller_client
     ui/screens/game/CropSprite.h
     ui/screens/game/HotbarIcon.h
     ui/screens/game/ItemIcon.h
+    ui/screens/game/ItemSpriteCatalog.h
     ui/screens/game/GiftToast.h
     ui/screens/game/DecorationSprite.h
     ui/screens/game/GameView.h
     ui/screens/game/GameView.cpp
     ui/screens/game/GameWorldQueries.h
     ui/screens/game/GameWorldQueries.cpp
+    ui/screens/game/GameplayCommandRouter.h
+    ui/screens/game/GameplayCommandRouter.cpp
     ui/screens/game/RenderContext.h
     ui/screens/game/RenderContext.cpp
     ui/screens/game/SceneRenderer.h
@@ -48,6 +51,8 @@ target_sources(taller_client
     ui/screens/resume/ResumeGameScreen.cpp
     ui/screens/lobby/LobbyScreen.h
     ui/screens/lobby/LobbyScreen.cpp
+    ui/screens/lobby/LobbyResponseHandler.h
+    ui/screens/lobby/LobbyResponseHandler.cpp
     ui/utils/SpriteUtils.h
     ui/utils/ClientSettings.h
     ui/utils/UiTheme.h
