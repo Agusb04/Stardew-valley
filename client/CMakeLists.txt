@@ -5,6 +5,17 @@ target_sources(taller_client
     main.cpp
     audio/AudioManager.cpp
     audio/AudioManager.h
+    audio/AudioCatalog.cpp
+    audio/AudioCatalog.h
+    audio/AudioDevice.cpp
+    audio/AudioDevice.h
+    audio/AudioResourceCache.cpp
+    audio/AudioResourceCache.h
+    audio/AmbientMusicSelector.cpp
+    audio/AmbientMusicSelector.h
+    audio/AudioTypes.h
+    ui/utils/AudioPreferences.cpp
+    ui/utils/AudioPreferences.h
     network/ClientProtocol.cpp
     network/ClientProtocol.h
     network/NetworkClient.cpp

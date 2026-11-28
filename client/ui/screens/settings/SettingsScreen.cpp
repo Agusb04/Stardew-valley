@@ -9,6 +9,7 @@
 #include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/joinGame/StyledControls.h"
+#include "ui/utils/AudioPreferences.h"
 #include "ui/utils/ClientSettings.h"
 #include "ui/utils/UiTheme.h"
 #include "ui/utils/WoodPanel.h"
@@ -75,13 +76,11 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
     controlsLayout->addWidget(soundValue, 0, Qt::AlignCenter);
 
     connect(musicSlider, &QSlider::valueChanged, this, [&audioManager, musicValue](int value) {
-        audioManager.setMusicVolume(static_cast<std::uint8_t>(value));
-        ClientSettings::setMusicVolume(value);
+        AudioPreferences::setMusicVolume(audioManager, value);
         musicValue->setText(QString::number(value) + "%");
     });
     connect(soundSlider, &QSlider::valueChanged, this, [&audioManager, soundValue](int value) {
-        audioManager.setSoundVolume(static_cast<std::uint8_t>(value));
-        ClientSettings::setSoundVolume(value);
+        AudioPreferences::setSoundVolume(audioManager, value);
         soundValue->setText(QString::number(value) + "%");
     });
 

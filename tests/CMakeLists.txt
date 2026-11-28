@@ -90,4 +90,7 @@ target_sources(taller_tests
     ../server/commands/interaction/PlaceDecorationCommand.cpp
     ../server/commands/movement/FaceDirectionCommand.cpp
     ../server/commands/movement/MoveCommand.cpp
+    audio_selection_test.cpp
+    ../client/audio/AmbientMusicSelector.cpp
+    ../client/audio/AudioCatalog.cpp
 )

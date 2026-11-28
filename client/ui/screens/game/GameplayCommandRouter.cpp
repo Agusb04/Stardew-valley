@@ -10,7 +10,7 @@
 #include "common/constants/model/Tools.h"
 #include "common/messages/ChatInput.h"
 #include "ui/screens/game/InGameScreen.h"
-#include "ui/utils/ClientSettings.h"
+#include "ui/utils/AudioPreferences.h"
 
 GameplayCommandRouter::GameplayCommandRouter(AudioManager& audioManager, InGameScreen* screen,
                                              QObject* parent):
@@ -132,10 +132,8 @@ void GameplayCommandRouter::wire(ServerConnection* connection) {
                             this->connection->convertToMultiplayer(cmd.maxPlayers);
                         },
                         [this](const VolumesCmd& cmd) {
-                            audioManager.setSoundVolume(static_cast<uint8_t>(cmd.sound));
-                            audioManager.setMusicVolume(static_cast<uint8_t>(cmd.music));
-                            ClientSettings::setSoundVolume(cmd.sound);
-                            ClientSettings::setMusicVolume(cmd.music);
+                            AudioPreferences::setSoundVolume(audioManager, cmd.sound);
+                            AudioPreferences::setMusicVolume(audioManager, cmd.music);
                         },
                         [this](const DonateCmd& cmd) {
                             this->connection->donateBundleItem(cmd.bundle, cmd.slot, cmd.quantity);

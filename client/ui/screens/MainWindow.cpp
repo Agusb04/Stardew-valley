@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "client/audio/AmbientMusicSelector.h"
 #include "client/audio/AudioManager.h"
 #include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/model/MapZone.h"
@@ -38,31 +39,6 @@ CharacterAppearance toAppearance(const CharacterConfig& config) {
 
 }  // namespace MainWindowConstants
 
-
-namespace {
-bool isTownZone(MapZone zone) {
-    switch (zone) {
-        case MapZone::TOWN_MARKET:
-        case MapZone::COMMUNITY_CENTER:
-        case MapZone::PIERRE_LAND:
-        case MapZone::CLINT_LAND:
-        case MapZone::MARNIE_LAND:
-        case MapZone::ROBIN_LAND:
-        case MapZone::COMMUNITY_CENTER_LAND:
-        case MapZone::DUNGEON_LAND:
-        case MapZone::PIERRE_SHOP:
-        case MapZone::CLINT_SHOP:
-        case MapZone::MARNIE_SHOP:
-        case MapZone::ROBIN_SHOP:
-            return true;
-        case MapZone::FARM:
-        case MapZone::DUNGEON:
-        case MapZone::CABIN:
-            return false;
-    }
-    return false;
-}
-}  // namespace
 
 MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
         QMainWindow(parent), audioManager(audioManager), stackedWidget(new QStackedWidget(this)) {
@@ -327,13 +303,7 @@ void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
 
         if (playerIt != snapshot.players.end()) {
             const MapZone zone = static_cast<MapZone>(playerIt->zone);
-            const bool indio = CharacterPresets::isIndioSolari(playerIt->appearance);
-            MusicTrack nextTrack = indio ? MusicTrack::GENERAL_INDIO : MusicTrack::GENERAL;
-            if (zone == MapZone::DUNGEON) {
-                nextTrack = MusicTrack::DUNGEON;
-            } else if (isTownZone(zone)) {
-                nextTrack = indio ? MusicTrack::TOWN_INDIO : MusicTrack::TOWN;
-            }
+            const MusicTrack nextTrack = AmbientMusicSelector::select(zone, playerIt->appearance);
 
             if (!ambientMusicTrack.has_value() || *ambientMusicTrack != nextTrack) {
                 ambientMusicTrack = nextTrack;

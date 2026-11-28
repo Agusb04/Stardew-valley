@@ -3,8 +3,6 @@
 #include <QMessageBox>
 #include <QScreen>
 #include <QTimer>
-#include <algorithm>
-#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -13,6 +11,7 @@
 #include "client/network/ServerConnection.h"
 #include "common/config/config_loader.h"
 #include "ui/screens/MainWindow.h"
+#include "ui/utils/AudioPreferences.h"
 #include "ui/utils/ClientSettings.h"
 #include "ui/utils/UiTheme.h"
 
@@ -30,10 +29,7 @@ int main(int argc, char* argv[]) {
     }
 
     AudioManager audioManager(config.audio);
-    audioManager.setMusicVolume(static_cast<uint8_t>(
-            std::clamp(ClientSettings::musicVolume(config.audio.music_volume), 0, 100)));
-    audioManager.setSoundVolume(static_cast<uint8_t>(
-            std::clamp(ClientSettings::soundVolume(config.audio.sound_volume), 0, 100)));
+    AudioPreferences::restore(audioManager, config.audio);
 
     bool fullscreen = ClientSettings::fullscreen();
 
