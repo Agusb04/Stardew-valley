@@ -6,7 +6,7 @@
 
 TileAtlas::TileAtlas(const QString& assetsDir) {
     for (const TileSheet& sheet: groundTileSheets()) {
-        // cppcheck-suppress useStlAlgorithm ; un bucle simple se entiende mejor que std::transform
+        // cppcheck-suppress useStlAlgorithm
         images.push_back(
                 std::make_unique<Tileset>(assetsDir + "/" + QString::fromStdString(sheet.file)));
     }
@@ -19,7 +19,7 @@ QPixmap TileAtlas::tile(int globalNumber) const {
     if (sheet == nullptr) {
         return QPixmap();
     }
-    // Posición de la hoja en la tabla: se calcula restando el comienzo de la lista.
+
     const auto sheetIndex = static_cast<std::size_t>(sheet - groundTileSheets().data());
     const Tileset& image = *images[sheetIndex];
     if (!image.isLoaded()) {

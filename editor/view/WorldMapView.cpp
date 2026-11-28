@@ -17,18 +17,14 @@
 #include "common/map/ZoneCatalog.h"
 
 namespace {
-
-// Cuántos píxeles mide una celda del mapa mundi en pantalla.
 constexpr int CELL_PIXELS = 5;
 
-// Cada dibujo de zona guarda en su "data" 0 cuál zona es (el valor numérico de MapZone).
 constexpr int ZONE_DATA_KEY = 0;
 
 constexpr qreal Z_ZONE = 0;
 constexpr qreal Z_SEAM = 1;
 constexpr qreal Z_LABEL = 2;
 
-// Un color distinto para cada zona exterior, sacado de su posición en el catálogo.
 QColor zoneColor(MapZone zone) {
     int index = 0;
     for (const ZoneInfo& info: zoneCatalog()) {
@@ -42,15 +38,14 @@ QColor zoneColor(MapZone zone) {
 
 QColor seamColor(const Seam& seam) {
     if (seam.mismatches > 0) {
-        return QColor(210, 40, 40);  // los bordes no coinciden
+        return QColor(210, 40, 40);
     }
     if (seam.openings > 0) {
-        return QColor(30, 160, 60);  // se puede pasar caminando
+        return QColor(30, 160, 60);
     }
-    return QColor(140, 140, 140);  // se tocan pero no hay ninguna abertura
+    return QColor(140, 140, 140);
 }
-
-}  // namespace
+}
 
 WorldMapView::WorldMapView(QWidget* parent): QGraphicsView(parent), world(new QGraphicsScene(this)) {
     setScene(world);
@@ -75,7 +70,6 @@ void WorldMapView::showWorld(const WorldMap& map) {
         box->setToolTip(QString::fromStdString(info.label) +
                         QStringLiteral(" (%1 x %2 celdas)").arg(rect->width).arg(rect->height));
 
-        // El nombre va como hijo del rectángulo: se mueve con él al arrastrarlo.
         auto* label = new QGraphicsSimpleTextItem(QString::fromStdString(info.label), box);
         label->setPos(4, 4);
         label->setZValue(Z_LABEL);
@@ -102,7 +96,6 @@ void WorldMapView::showWorld(const WorldMap& map) {
 QGraphicsItem* WorldMapView::zoneItemAt(const QPoint& windowPosition) const {
     const QList<QGraphicsItem*> hits = items(windowPosition);
     for (QGraphicsItem* item: hits) {
-        // El nombre es hijo del rectángulo: se sube hasta el dibujo que tiene la zona.
         for (QGraphicsItem* candidate = item; candidate != nullptr;
              candidate = candidate->parentItem()) {
             if (candidate->data(ZONE_DATA_KEY).isValid()) {
