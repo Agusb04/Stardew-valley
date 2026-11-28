@@ -6,8 +6,6 @@
 #include <vector>
 
 namespace {
-
-// ¿La celda (x, y) está dentro de la huella?
 bool covers(const PlacedSprite& sprite, int32_t x, int32_t y) {
     return x >= sprite.x && x < sprite.x + sprite.width && y >= sprite.y &&
            y < sprite.y + sprite.height;
@@ -16,7 +14,6 @@ bool covers(const PlacedSprite& sprite, int32_t x, int32_t y) {
 bool isInside(const Zone& zone, int32_t x, int32_t y) {
     return x >= 0 && y >= 0 && x < zone.width && y < zone.height;
 }
-
 }  // namespace
 
 SpriteFootprint footprintFromBottomLeft(const SpriteDefinition& sprite, int32_t cellX,
@@ -62,7 +59,6 @@ std::vector<SpriteMarkerCell> spriteMarkerCells(const SpriteDefinition& sprite,
     std::vector<SpriteMarkerCell> cells;
     const int32_t bottom = footprint.top + footprint.height - 1;
 
-    // La puerta (o la escalera): en la celda de la puerta del dibujo.
     if (sprite.hasDoor()) {
         if (sprite.leadsToBuilding) {
             cells.push_back({MarkerType::DOOR, footprint.left + sprite.doorCellX,
@@ -72,11 +68,11 @@ std::vector<SpriteMarkerCell> spriteMarkerCells(const SpriteDefinition& sprite,
                              footprint.top + sprite.doorCellY});
         }
     }
-    // La cabaña: marca dónde está, en la esquina de arriba a la izquierda.
+
     if (sprite.isCabin) {
         cells.push_back({MarkerType::CABIN, footprint.left, footprint.top});
     }
-    // Una cama o un comerciante: en la celda de abajo a la izquierda.
+
     if (sprite.createsMarker == MarkerType::BED || sprite.createsMarker == MarkerType::NPC) {
         cells.push_back({*sprite.createsMarker, footprint.left, bottom});
     }
@@ -103,7 +99,6 @@ bool markerHasSprite(const Zone& zone, const Marker& marker) {
 }
 
 bool spritesOverlap(const PlacedSprite& a, const PlacedSprite& b) {
-    // Dos rectángulos se superponen si, en cada eje, ninguno queda del todo a un lado del otro.
     return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height &&
            b.y < a.y + a.height;
 }
@@ -123,12 +118,10 @@ std::optional<std::string> placementProblem(const Zone& zone, const SpriteDefini
     const int32_t width = sprite.widthCells;
     const int32_t height = sprite.heightCells;
 
-    // 1. Se sale de la zona.
     if (left < 0 || top < 0 || left + width > zone.width || top + height > zone.height) {
         return "Se sale de la zona";
     }
 
-    // 2. Se superpone con otro objeto (menos con el que se está moviendo, si es el caso).
     const PlacedSprite candidate{sprite.id, left, top, width, height};
     for (std::size_t i = 0; i < zone.sprites.size(); ++i) {
         if (ignore != i && spritesOverlap(candidate, zone.sprites[i])) {
@@ -136,7 +129,6 @@ std::optional<std::string> placementProblem(const Zone& zone, const SpriteDefini
         }
     }
 
-    // 3a. Un lanzallamas hace lo contrario: tiene que ir sobre una pared, con piso adelante.
     if (sprite.flameDirection.has_value()) {
         if (zone.collision.cells.at(zone.index(left, top)) == 0) {
             return "Un lanzallamas solo se puede poner sobre una pared (una celda bloqueada)";
@@ -149,8 +141,6 @@ std::optional<std::string> placementProblem(const Zone& zone, const SpriteDefini
         return std::nullopt;
     }
 
-    // 3. Pisa una celda bloqueada. Las celdas del objeto que se está moviendo no cuentan: ese
-    //    objeto las bloquea él mismo.
     for (int32_t y = top; y < top + height; ++y) {
         for (int32_t x = left; x < left + width; ++x) {
             const bool blocked = zone.collision.cells.at(zone.index(x, y)) != 0;
@@ -161,7 +151,6 @@ std::optional<std::string> placementProblem(const Zone& zone, const SpriteDefini
         }
     }
 
-    // 4. Un edificio con puerta necesita lugar enfrente de ella.
     if (sprite.hasDoor()) {
         const int32_t frontX = left + sprite.doorCellX;
         const int32_t frontY = top + sprite.doorCellY + 1;

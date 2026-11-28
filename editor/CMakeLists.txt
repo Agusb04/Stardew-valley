@@ -1,43 +1,31 @@
 target_sources(taller_editor
     PRIVATE
-    # .cpp files
     main.cpp
-    controller/CellCommand.cpp
     controller/CommandStack.cpp
-    controller/CompositeCommand.cpp
+    controller/Commands.cpp
     controller/MapEditor.cpp
-    controller/MarkerCommands.cpp
     controller/NewWorld.cpp
-    controller/SpriteCommands.cpp
-    controller/SpriteTools.cpp
     controller/Tools.cpp
+    view/EditorToolBar.cpp
     view/MainWindow.cpp
+    view/Panels.cpp
     view/SpriteImages.cpp
-    view/SpritePalette.cpp
     view/TileAtlas.cpp
-    view/TilePalette.cpp
     view/Tileset.cpp
     view/WorldMapView.cpp
     view/ZoneView.cpp
     PUBLIC
-    # .h files
-    controller/CellCommand.h
     controller/Command.h
     controller/CommandStack.h
-    controller/CompositeCommand.h
-    controller/LayerId.h
+    controller/Commands.h
     controller/MapEditor.h
-    controller/MarkerCommands.h
     controller/NewWorld.h
-    controller/SpriteCommands.h
-    controller/SpriteTools.h
-    controller/ToolHandler.h
     controller/Tools.h
+    view/EditorToolBar.h
     view/MainWindow.h
+    view/Panels.h
     view/SpriteImages.h
-    view/SpritePalette.h
     view/TileAtlas.h
-    view/TilePalette.h
     view/Tileset.h
     view/WorldMapView.h
     view/ZoneView.h

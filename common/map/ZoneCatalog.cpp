@@ -5,7 +5,6 @@
 #include <vector>
 
 namespace {
-
 constexpr int32_t FARM_SIZE = 62;
 constexpr int32_t LAND_SIZE = 40;
 constexpr int32_t SHOP_WIDTH = 16;
@@ -18,7 +17,6 @@ std::vector<ZoneInfo> makeCatalog() {
     const std::optional<NpcType> noOwner;
     const std::optional<MapZone> noBuilding;
 
-    // El orden es el orden de WorldMap::zones: primero las 7 exteriores y después las 6 interiores.
     return {
             {MapZone::FARM, "farm", "FARM", "granja", outdoor, FARM_SIZE, FARM_SIZE, noOwner,
              MapZone::CABIN},
@@ -50,7 +48,6 @@ std::vector<ZoneInfo> makeCatalog() {
              interior, COMMUNITY_CENTER_SIZE, COMMUNITY_CENTER_SIZE, noOwner, noBuilding},
     };
 }
-
 }  // namespace
 
 const std::vector<ZoneInfo>& zoneCatalog() {
@@ -95,5 +92,5 @@ std::string zoneLabel(MapZone type, uint8_t level) {
     if (const ZoneInfo* info = findZoneInfo(type)) {
         return info->label;
     }
-    return "mercado";  // TOWN_MARKET: el editor ya no lo usa
+    return "mercado";
 }

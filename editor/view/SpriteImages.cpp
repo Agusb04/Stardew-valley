@@ -15,14 +15,11 @@ QPixmap SpriteImages::pixmap(const SpriteDefinition& sprite) const {
     }
     const QPixmap& sheet = sheets[path];
     if (sheet.isNull()) {
-        return QPixmap();  // no se guarda en la caché: si el archivo aparece después, se vuelve a
-                           // intentar
+        return QPixmap();
     }
     const QPixmap piece =
             sheet.copy(sprite.sourceX, sprite.sourceY, sprite.sourceWidth, sprite.sourceHeight);
 
-    // Si el recorte se repite (por ejemplo, una escalera larga), se arma el dibujo pegando el trozo
-    // una vez al lado o debajo de la otra.
     QPixmap result = piece;
     if (sprite.repeatX > 1 || sprite.repeatY > 1) {
         result = QPixmap(piece.width() * sprite.repeatX, piece.height() * sprite.repeatY);

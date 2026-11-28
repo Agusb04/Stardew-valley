@@ -16,10 +16,8 @@
 #include "common/map/ZoneCatalog.h"
 
 namespace {
-
 using Errors = std::vector<std::string>;
 
-// Una zona del mapa junto con el nombre que se usa para nombrarla en los mensajes.
 struct NamedZone {
     const Zone* zone;
     std::string label;
@@ -75,10 +73,6 @@ bool isLink(const Marker& marker) {
     return marker.type == MarkerType::DOOR || marker.type == MarkerType::STAIRS;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Forma de cada zona: capas y marcadores
-// ---------------------------------------------------------------------------------------------
-
 void checkLayers(const Zone& zone, const std::string& label, Errors& errors) {
     if (zone.width <= 0 || zone.height <= 0) {
         errors.push_back("La zona '" + label + "' debe medir al menos 1x1");
@@ -95,7 +89,7 @@ void checkLayers(const Zone& zone, const std::string& label, Errors& errors) {
                              " celdas y se esperaban " + std::to_string(expected));
         }
     }
-    // Un solo mensaje por zona alcanza.
+
     if (std::any_of(zone.collision.cells.begin(), zone.collision.cells.end(),
                     [](uint16_t cell) { return cell > 1; })) {
         errors.push_back("La capa 'collision' de la zona '" + label + "' solo puede tener 0 y 1");
@@ -125,8 +119,6 @@ void checkMarkers(const Zone& zone, const std::string& label, Errors& errors) {
     }
 }
 
-// Revisa los objetos grandes (sprites) de una zona: que existan en la tabla de sprites y que
-// entren dentro de la zona.
 void checkSprites(const Zone& zone, const std::string& label, Errors& errors) {
     for (std::size_t i = 0; i < zone.sprites.size(); ++i) {
         const PlacedSprite& sprite = zone.sprites[i];
@@ -156,7 +148,7 @@ void checkSprites(const Zone& zone, const std::string& label, Errors& errors) {
             errors.push_back(context + " tiene un tamaño imposible (" +
                              std::to_string(sprite.width) + " x " + std::to_string(sprite.height) +
                              ")");
-            continue;  // sin tamaño no tiene sentido comprobar si entra en la zona
+            continue;
         }
         if (sprite.x < 0 || sprite.y < 0 || sprite.x + sprite.width > zone.width ||
             sprite.y + sprite.height > zone.height) {
@@ -165,13 +157,6 @@ void checkSprites(const Zone& zone, const std::string& label, Errors& errors) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Puertas y escaleras: destinos y vuelta
-// ---------------------------------------------------------------------------------------------
-
-// El marcador `m`, que está en la zona `target`, es por donde se vuelve de un viaje que salió de
-// `from` (zona y nivel). Los niveles tienen que coincidir, salvo al salir de la mazmorra: la salida
-// de cualquier nivel llega a la puerta de entrada de la mazmorra.
 bool isReturnMarker(const Marker& m, const Zone& from, uint8_t fromLevel, const Zone& target) {
     if (!isLink(m) || !m.destination.has_value() || m.destination->zone != from.type) {
         return false;
@@ -204,7 +189,7 @@ void checkLink(const WorldMap& map, const Zone& from, uint8_t fromLevel,
             continue;
         }
         comesBack = true;
-        // El jugador aparece al frente (abajo) del marcador que vuelve.
+
         if (!isWalkableCell(*target, arrivalX(back), arrivalY(back))) {
             errors.push_back(context + " llega a '" + targetLabel + "' y la celda de llegada (" +
                              std::to_string(arrivalX(back)) + ", " +
@@ -240,10 +225,6 @@ bool hasLinkTo(const Zone& zone, MapZone type, uint8_t level) {
     });
 }
 
-// ---------------------------------------------------------------------------------------------
-// Reglas del enunciado
-// ---------------------------------------------------------------------------------------------
-
 void checkDungeon(const WorldMap& map, Errors& errors) {
     if (map.dungeon.size() != DUNGEON_MAX_LEVEL) {
         errors.push_back("La mazmorra debe tener exactamente " + std::to_string(DUNGEON_MAX_LEVEL) +
@@ -254,9 +235,6 @@ void checkDungeon(const WorldMap& map, Errors& errors) {
         const auto level = static_cast<uint8_t>(i + 1);
         const std::string label = "mazmorra nivel " + std::to_string(level);
 
-        // Los niveles se recorren de izquierda a derecha: se entra por la escalera de la izquierda,
-        // que vuelve al nivel anterior (en el nivel 1, a la zona de la mazmorra), y se sigue por la
-        // escalera de la derecha. No hay otras puertas.
         const bool hasWayBack = level == DUNGEON_MIN_LEVEL ?
                                         hasLinkTo(zone, MapZone::DUNGEON_LAND, 0) :
                                         hasLinkTo(zone, MapZone::DUNGEON, level - 1);
@@ -271,7 +249,6 @@ void checkDungeon(const WorldMap& map, Errors& errors) {
     }
 }
 
-// Cada comerciante está en su cabaña (el interior de su zona): exactamente uno, y el que le toca.
 void checkNpcs(const WorldMap& map, Errors& errors) {
     for (const ZoneInfo& info: zoneCatalog()) {
         const Zone* shop = map.findZone(info.type, 0);
@@ -294,10 +271,9 @@ void checkNpcs(const WorldMap& map, Errors& errors) {
 void checkCabinBeds(const WorldMap& map, std::size_t maxPlayers, Errors& errors) {
     const Zone* cabin = map.findZone(MapZone::CABIN, 0);
     if (cabin == nullptr) {
-        return;  // que falte la zona se informa por separado
+        return;
     }
 
-    // Una cama propia por jugador, cada una en su celda.
     std::set<std::pair<int32_t, int32_t>> bedCells;
     std::size_t beds = 0;
     for (const Marker& marker: cabin->markers) {
@@ -316,16 +292,11 @@ void checkCabinBeds(const WorldMap& map, std::size_t maxPlayers, Errors& errors)
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// El mapa mundi: zonas, posiciones, bordes, edificios y puertas
-// ---------------------------------------------------------------------------------------------
-
 bool isOutdoor(MapZone type) {
     const ZoneInfo* info = findZoneInfo(type);
     return info != nullptr && info->kind == ZoneKind::OUTDOOR;
 }
 
-// Están todas las zonas del catálogo, cada una una sola vez, y no hay zonas de otro tipo.
 void checkZonesPresent(const WorldMap& map, Errors& errors) {
     for (const ZoneInfo& info: zoneCatalog()) {
         const auto count = std::count_if(map.zones.begin(), map.zones.end(),
@@ -344,8 +315,6 @@ void checkZonesPresent(const WorldMap& map, Errors& errors) {
     }
 }
 
-// Las zonas exteriores están colocadas una vez, las interiores no, ninguna tiene posición negativa
-// y no se superponen.
 void checkLayout(const WorldMap& map, Errors& errors) {
     for (const ZoneInfo& info: zoneCatalog()) {
         const auto count = std::count_if(
@@ -393,8 +362,6 @@ void checkLayout(const WorldMap& map, Errors& errors) {
     }
 }
 
-// En el lado que comparten dos zonas, las celdas enfrentadas tienen que coincidir: si de un lado se
-// puede caminar, del otro también (si no, el jugador saldría de una zona hacia la nada).
 void checkSeams(const WorldMap& map, Errors& errors) {
     for (const Seam& seam: findSeams(map)) {
         if (seam.mismatches > 0) {
@@ -405,8 +372,6 @@ void checkSeams(const WorldMap& map, Errors& errors) {
     }
 }
 
-// Cada zona exterior con edificio tiene un solo marcador de edificio y la puerta a su interior; la
-// zona de la mazmorra tiene la puerta al nivel 1.
 void checkBuildings(const WorldMap& map, Errors& errors) {
     for (const ZoneInfo& info: zoneCatalog()) {
         const Zone* zone = map.findZone(info.type, 0);
@@ -434,8 +399,6 @@ void checkBuildings(const WorldMap& map, Errors& errors) {
     }
 }
 
-// Las puertas solo unen lo que corresponde: un exterior con su interior, un interior con su
-// exterior, y la mazmorra con sus niveles y con su zona. Entre zonas exteriores no hay puertas.
 void checkDoorKinds(const WorldMap& map, Errors& errors) {
     for (const NamedZone& named: allZones(map)) {
         const Zone& zone = *named.zone;
@@ -465,7 +428,6 @@ void checkDoorKinds(const WorldMap& map, Errors& errors) {
                                      "' y tendría que entrar a '" + zoneLabel(expected, 0) + "'");
                 }
             } else if (info != nullptr) {
-                // Un interior: sale a la zona exterior cuyo edificio es este interior.
                 for (const ZoneInfo& outdoor: zoneCatalog()) {
                     if (outdoor.building == zone.type && outdoor.type != to) {
                         errors.push_back(context + " lleva a '" + target +
@@ -476,7 +438,6 @@ void checkDoorKinds(const WorldMap& map, Errors& errors) {
         }
     }
 }
-
 }  // namespace
 
 std::vector<std::string> MapValidator::validate(const WorldMap& map, std::size_t maxPlayers) {

@@ -12,7 +12,6 @@ QPixmap Tileset::tile(int index) const {
         return found.value();
     }
 
-    // Posición del cuadradito en la imagen: el tile 1 es el primero, así que se resta 1.
     const int position = index - 1;
     const int left = (position % columns()) * TILE_SIZE;
     const int top = (position / columns()) * TILE_SIZE;

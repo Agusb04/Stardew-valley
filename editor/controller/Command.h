@@ -1,21 +1,42 @@
 #pragma once
 
+#include <cstdint>
+
 #include "common/map/MapData.h"
 
-// Identifica una zona del mapa: su tipo (uno de los de ZoneCatalog.h, o DUNGEON) y el nivel (0 si
-// no es de la mazmorra).
 using ZoneId = Destination;
+
+enum class LayerId : uint8_t { GROUND, OBJECTS, COLLISION };
+
+inline Layer& layerOf(Zone& zone, LayerId id) {
+    switch (id) {
+        case LayerId::GROUND:
+            return zone.ground;
+        case LayerId::OBJECTS:
+            return zone.objects;
+        case LayerId::COLLISION:
+            return zone.collision;
+    }
+    return zone.ground;
+}
+
+inline const Layer& layerOf(const Zone& zone, LayerId id) {
+    switch (id) {
+        case LayerId::GROUND:
+            return zone.ground;
+        case LayerId::OBJECTS:
+            return zone.objects;
+        case LayerId::COLLISION:
+            return zone.collision;
+    }
+    return zone.ground;
+}
 
 class Command {
 public:
     virtual ~Command() = default;
 
-    // Hace el cambio sobre el mapa.
     virtual void apply(WorldMap& map) = 0;
-
-    // Deja el mapa como estaba antes de apply().
     virtual void revert(WorldMap& map) = 0;
-
-    // La zona que este cambio modifica. La ventana lo usa para saber qué zona volver a dibujar.
     virtual ZoneId zoneId() const = 0;
 };

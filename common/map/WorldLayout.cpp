@@ -8,8 +8,6 @@
 #include "common/map/ZoneCatalog.h"
 
 namespace {
-
-// Una zona exterior colocada, con su rectángulo.
 struct PlacedZone {
     const Zone* zone;
     WorldRect rect;
@@ -30,17 +28,12 @@ std::vector<PlacedZone> placedZones(const WorldMap& map) {
     return placed;
 }
 
-// Cuenta las celdas enfrentadas a lo largo de un lado compartido, de `start` a `end` (sin incluir)
-// en coordenadas del mapa mundi. Si el lado es vertical se recorren filas y se mira la última
-// columna de la zona de la izquierda contra la primera de la de la derecha; si es horizontal se
-// recorren columnas y se mira la última fila de la de arriba contra la primera de la de abajo.
 void countCells(const PlacedZone& a, const PlacedZone& b, bool vertical, int32_t start, int32_t end,
                 Seam& seam) {
     for (int32_t position = start; position < end; ++position) {
         bool walkableA = false;
         bool walkableB = false;
         if (vertical) {
-            // a está a la izquierda de b o al revés: la celda de a es la de su columna pegada a b.
             const bool aIsLeft = a.rect.x + a.rect.width == b.rect.x;
             walkableA =
                     isWalkableCell(*a.zone, aIsLeft ? a.rect.width - 1 : 0, position - a.rect.y);
@@ -60,7 +53,6 @@ void countCells(const PlacedZone& a, const PlacedZone& b, bool vertical, int32_t
         }
     }
 }
-
 }  // namespace
 
 namespace {
@@ -112,7 +104,6 @@ std::vector<Seam> findSeams(const WorldMap& map) {
             const PlacedZone& b = placed[j];
             Seam seam{a.zone->type, b.zone->type, 0, 0, 0, 0, 0, 0};
 
-            // Lado vertical: una termina justo donde empieza la otra, y comparten algunas filas.
             const bool sideBySide =
                     a.rect.x + a.rect.width == b.rect.x || b.rect.x + b.rect.width == a.rect.x;
             const int32_t rowStart = std::max(a.rect.y, b.rect.y);
@@ -128,8 +119,6 @@ std::vector<Seam> findSeams(const WorldMap& map) {
                 continue;
             }
 
-            // Lado horizontal: una termina justo donde empieza la otra, y comparten algunas
-            // columnas.
             const bool stacked =
                     a.rect.y + a.rect.height == b.rect.y || b.rect.y + b.rect.height == a.rect.y;
             const int32_t columnStart = std::max(a.rect.x, b.rect.x);

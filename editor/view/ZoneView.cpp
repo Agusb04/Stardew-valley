@@ -23,37 +23,36 @@
 #include "editor/view/TileAtlas.h"
 #include "editor/view/Tileset.h"
 
-namespace {
+QString zoneTabTitle(const ZoneInfo& info) {
+    QString title = QString::fromStdString(info.label);
+    title[0] = title[0].toUpper();
+    return title + (info.kind == ZoneKind::OUTDOOR ? QStringLiteral(" (exterior)") :
+                                                     QStringLiteral(" (interior)"));
+}
 
-// Orden de dibujo, de abajo hacia arriba: el suelo y los objetos de tiles (0), el velo rojo de
-// colisión, los sprites y los marcadores. El velo va DEBAJO de los sprites: como todo objeto
-// bloquea el paso, si fuera encima los teñiría de rojo y no se verían bien.
+namespace {
 constexpr qreal Z_COLLISION = 1;
 constexpr qreal Z_SPRITE = 2;
 constexpr qreal Z_MARKER = 4;
-constexpr qreal Z_GHOST = 10;  // el fantasma va por encima de todo
+constexpr qreal Z_GHOST = 10;
 
-// Lado de cada celda dibujada, en píxeles.
 constexpr int CELL_SIZE = 24;
 
-// Color del suelo según el número de tile. El 0 significa "vacío". Los números 1 a 3 son los que
-// usa el mapa de ejemplo; cualquier otro número recibe un color distinto calculado a partir de él.
 QColor groundColor(uint16_t tile) {
     switch (tile) {
         case 0:
-            return QColor(40, 40, 40);  // vacío
+            return QColor(40, 40, 40);
         case 1:
-            return QColor(96, 160, 72);  // pasto
+            return QColor(96, 160, 72);
         case 2:
-            return QColor(176, 128, 80);  // madera
+            return QColor(176, 128, 80);
         case 3:
-            return QColor(130, 130, 140);  // piedra
+            return QColor(130, 130, 140);
         default:
             return QColor::fromHsv((tile * 47) % 360, 120, 200);
     }
 }
 
-// Nombre de una zona para mostrar en los textos (por ejemplo "Mazmorra, nivel 3").
 QString zoneName(MapZone zone, uint8_t level) {
     return QString::fromStdString(zoneLabel(zone, level));
 }
@@ -72,7 +71,6 @@ QString npcName(NpcType npc) {
     return QStringLiteral("?");
 }
 
-// Cómo se dibuja un marcador: la letra que lleva y su color de fondo.
 struct MarkerLook {
     QString letter;
     QColor color;
@@ -94,7 +92,6 @@ MarkerLook markerLook(MarkerType type) {
     return {QStringLiteral("?"), Qt::white};
 }
 
-// El texto que aparece al dejar el mouse sobre un marcador.
 QString markerDescription(const Marker& marker) {
     QString text;
     switch (marker.type) {
@@ -121,15 +118,14 @@ QString markerDescription(const Marker& marker) {
     }
     return text + QStringLiteral(" (celda %1, %2)").arg(marker.x).arg(marker.y);
 }
-
 }  // namespace
 
 ZoneView::ZoneView(QWidget* parent): QGraphicsView(parent), scene(new QGraphicsScene(this)) {
     setScene(scene);
     setBackgroundBrush(QColor(25, 25, 25));
-    // El arrastre de la vista lo hacemos nosotros con el botón del medio (ver mousePressEvent).
+
     setDragMode(QGraphicsView::NoDrag);
-    // Sin esto, Qt solo avisa del movimiento del mouse mientras hay un botón apretado.
+
     setMouseTracking(true);
     viewport()->setMouseTracking(true);
 }
@@ -137,8 +133,8 @@ ZoneView::ZoneView(QWidget* parent): QGraphicsView(parent), scene(new QGraphicsS
 void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Tileset* objectTiles,
                         const SpriteImages* spriteImages) {
     scene->clear();
-    collisionItems.clear();  // scene->clear() ya borró esos dibujos
-    ghostImage = nullptr;    // ... y el fantasma también
+    collisionItems.clear();
+    ghostImage = nullptr;
     ghostFootprint = nullptr;
     zoneWidth = zone.width;
     zoneHeight = zone.height;
@@ -149,8 +145,6 @@ void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Ti
             const qreal left = static_cast<qreal>(x) * CELL_SIZE;
             const qreal top = static_cast<qreal>(y) * CELL_SIZE;
 
-            // 1. El suelo, con un borde finito para que se vea la grilla. Si hay imagen del tile,
-            //    se dibuja encima de un fondo oscuro; si no, se usa un color de reemplazo.
             const uint16_t groundTile = zone.ground.cells[index];
             const bool hasGroundImage = groundTiles != nullptr && groundTiles->isLoaded();
             scene->addRect(left, top, CELL_SIZE, CELL_SIZE, QPen(QColor(0, 0, 0, 60)),
@@ -159,7 +153,6 @@ void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Ti
                 addTileImage(groundTiles->tile(groundTile), left, top);
             }
 
-            // 2. El objeto de encima, si hay uno.
             const uint16_t objectTile = zone.objects.cells[index];
             if (objectTile != 0) {
                 if (objectTiles != nullptr && objectTiles->isLoaded()) {
@@ -172,7 +165,6 @@ void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Ti
                 }
             }
 
-            // 3. El velo rojo si la celda está bloqueada.
             if (zone.collision.cells[index] != 0) {
                 QGraphicsRectItem* veil =
                         scene->addRect(left, top, CELL_SIZE, CELL_SIZE, QPen(Qt::NoPen),
@@ -184,16 +176,11 @@ void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Ti
         }
     }
 
-    // 4. Los objetos grandes (sprites), encima del suelo.
     for (const PlacedSprite& sprite: zone.sprites) {
         addSprite(sprite, spriteImages);
     }
 
-    // 5. Los marcadores van arriba de todo. Los comerciantes se dibujan con su sprite.
     for (const Marker& marker: zone.markers) {
-        // Un marcador que creó un sprite (una puerta, una cama, un comerciante...) ya se ve con ese
-        // sprite: no se dibuja la cajita aparte. Solo los marcadores sueltos (como los de mapas
-        // guardados antes) se dibujan: los comerciantes con su personaje y los demás con una letra.
         if (markerHasSprite(zone, marker)) {
             continue;
         }
@@ -242,7 +229,6 @@ void ZoneView::addSprite(const PlacedSprite& sprite, const SpriteImages* images)
     }
 
     if (image.isNull()) {
-        // No se puede dibujar: se marca el lugar que ocuparía para que se note el problema.
         const qreal width = static_cast<qreal>(sprite.width) * CELL_SIZE;
         const qreal height = static_cast<qreal>(sprite.height) * CELL_SIZE;
         QGraphicsRectItem* box =
@@ -254,8 +240,6 @@ void ZoneView::addSprite(const PlacedSprite& sprite, const SpriteImages* images)
         return;
     }
 
-    // El sprite se dibuja a su tamaño real (los píxeles de la imagen, agrandados igual que los
-    // tiles), con su borde de abajo apoyado en el borde de abajo de su huella.
     QGraphicsPixmapItem* item = scene->addPixmap(image);
     item->setScale(scale);
     item->setPos(left, bottom - static_cast<qreal>(image.height()) * scale);
@@ -270,7 +254,7 @@ bool ZoneView::addNpcSprite(const Marker& marker, const SpriteImages* images) {
     if (!marker.npc.has_value() || images == nullptr) {
         return false;
     }
-    // Los sprites de los comerciantes se llaman npc_marnie, npc_clint, npc_pierre y npc_robin.
+
     const SpriteDefinition* definition =
             findSprite("npc_" + npcName(*marker.npc).toLower().toStdString());
     if (definition == nullptr) {
@@ -281,8 +265,6 @@ bool ZoneView::addNpcSprite(const Marker& marker, const SpriteImages* images) {
         return false;
     }
 
-    // El comerciante "está parado" en la celda del marcador: su sprite se apoya en el borde de
-    // abajo de esa celda y sobresale hacia arriba.
     const qreal scale = static_cast<qreal>(CELL_SIZE) / SPRITE_CELL_PIXELS;
     QGraphicsPixmapItem* item = scene->addPixmap(image);
     item->setScale(scale);
@@ -306,13 +288,12 @@ void ZoneView::showGhost(const QPixmap& image, int widthCells, int heightCells, 
         ghostImage->setOpacity(0.65);
         ghostFootprint = scene->addRect(0, 0, 1, 1);
         ghostFootprint->setZValue(Z_GHOST);
-        ghostWasValid = !valid;  // fuerza a pintar el estado la primera vez
+        ghostWasValid = !valid;
     }
     ghostImage->setPixmap(image);
     ghostImage->setScale(scale);
     ghostImage->setPos(left, bottom - static_cast<qreal>(image.height()) * scale);
 
-    // El recuadro de las celdas que ocuparía el objeto.
     const qreal width = static_cast<qreal>(widthCells) * CELL_SIZE;
     const qreal height = static_cast<qreal>(heightCells) * CELL_SIZE;
     ghostFootprint->setRect(left, bottom - height, width, height);
@@ -320,11 +301,10 @@ void ZoneView::showGhost(const QPixmap& image, int widthCells, int heightCells, 
     if (valid != ghostWasValid) {
         ghostWasValid = valid;
         if (valid) {
-            ghostImage->setGraphicsEffect(nullptr);  // el efecto anterior se borra solo
+            ghostImage->setGraphicsEffect(nullptr);
             ghostFootprint->setPen(QPen(QColor(80, 220, 100), 2));
             ghostFootprint->setBrush(QBrush(QColor(80, 220, 100, 35)));
         } else {
-            // Se tiñe de rojo toda la imagen.
             QGraphicsColorizeEffect* tint = new QGraphicsColorizeEffect();
             tint->setColor(QColor(255, 30, 30));
             tint->setStrength(0.85);
@@ -349,13 +329,11 @@ void ZoneView::hideGhost() {
 void ZoneView::addTileImage(const QPixmap& image, qreal left, qreal top) {
     QGraphicsPixmapItem* item = scene->addPixmap(image);
     item->setPos(left, top);
-    // El tile mide 16 píxeles y la celda se dibuja más grande: se agranda para que encaje.
+
     item->setScale(static_cast<qreal>(CELL_SIZE) / Tileset::TILE_SIZE);
 }
 
 bool ZoneView::cellAt(const QPoint& windowPosition, int& x, int& y) const {
-    // 1. De posición en la ventana a posición en el lienzo (esto tiene en cuenta el zoom y el
-    //    scroll). 2. De posición en el lienzo a número de celda: se divide por el lado de la celda.
     const QPointF scenePosition = mapToScene(windowPosition);
     x = static_cast<int>(std::floor(scenePosition.x() / CELL_SIZE));
     y = static_cast<int>(std::floor(scenePosition.y() / CELL_SIZE));
@@ -365,8 +343,6 @@ bool ZoneView::cellAt(const QPoint& windowPosition, int& x, int& y) const {
 void ZoneView::mouseMoveEvent(QMouseEvent* event) {
     QGraphicsView::mouseMoveEvent(event);
 
-    // Mientras se arrastra con el botón del medio, se mueven las barras de scroll lo mismo que
-    // se movió el mouse.
     if (isPanning) {
         const QPoint moved = event->pos() - lastPanPosition;
         lastPanPosition = event->pos();
@@ -380,12 +356,11 @@ void ZoneView::mouseMoveEvent(QMouseEvent* event) {
         x = -1;
         y = -1;
     }
-    if (x != hoveredX || y != hoveredY) {  // solo se avisa cuando cambia de celda
+    if (x != hoveredX || y != hoveredY) {
         hoveredX = x;
         hoveredY = y;
         emit cellHovered(x, y);
 
-        // Si hay una pasada en curso, la celda nueva también es parte de ella.
         if (isDrawing && x >= 0 && (event->buttons() & Qt::LeftButton)) {
             lastDrawnX = x;
             lastDrawnY = y;
@@ -397,7 +372,7 @@ void ZoneView::mouseMoveEvent(QMouseEvent* event) {
 void ZoneView::mousePressEvent(QMouseEvent* event) {
     QGraphicsView::mousePressEvent(event);
 
-    if (event->button() == Qt::MiddleButton) {  // empieza a mover la vista
+    if (event->button() == Qt::MiddleButton) {
         isPanning = true;
         lastPanPosition = event->pos();
         setCursor(Qt::ClosedHandCursor);
@@ -407,7 +382,7 @@ void ZoneView::mousePressEvent(QMouseEvent* event) {
     int x = 0;
     int y = 0;
     if (event->button() == Qt::LeftButton && cellAt(event->pos(), x, y)) {
-        isDrawing = true;  // empieza una pasada
+        isDrawing = true;
         lastDrawnX = x;
         lastDrawnY = y;
         emit cellClicked(x, y);
@@ -416,11 +391,11 @@ void ZoneView::mousePressEvent(QMouseEvent* event) {
 
 void ZoneView::mouseReleaseEvent(QMouseEvent* event) {
     QGraphicsView::mouseReleaseEvent(event);
-    if (event->button() == Qt::MiddleButton) {  // termina de mover la vista
+    if (event->button() == Qt::MiddleButton) {
         isPanning = false;
         unsetCursor();
     }
-    if (event->button() == Qt::LeftButton && isDrawing) {  // termina la pasada
+    if (event->button() == Qt::LeftButton && isDrawing) {
         isDrawing = false;
         emit strokeFinished();
     }
@@ -428,7 +403,7 @@ void ZoneView::mouseReleaseEvent(QMouseEvent* event) {
 
 void ZoneView::leaveEvent(QEvent* event) {
     QGraphicsView::leaveEvent(event);
-    if (hoveredX != -1 || hoveredY != -1) {  // el mouse salió de la vista
+    if (hoveredX != -1 || hoveredY != -1) {
         hoveredX = -1;
         hoveredY = -1;
         emit cellHovered(-1, -1);
@@ -437,7 +412,7 @@ void ZoneView::leaveEvent(QEvent* event) {
 
 void ZoneView::wheelEvent(QWheelEvent* event) {
     if ((event->modifiers() & Qt::ControlModifier) == 0) {
-        QGraphicsView::wheelEvent(event);  // sin Ctrl: scroll normal
+        QGraphicsView::wheelEvent(event);
         return;
     }
     const qreal factor = event->angleDelta().y() > 0 ? 1.15 : 1.0 / 1.15;

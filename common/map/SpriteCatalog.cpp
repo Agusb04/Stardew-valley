@@ -6,11 +6,8 @@
 #include <vector>
 
 namespace {
-
-// Cuántas celdas hacen falta para cubrir esa cantidad de píxeles (se redondea hacia arriba).
 int cellsFor(int pixels) { return (pixels + SPRITE_CELL_PIXELS - 1) / SPRITE_CELL_PIXELS; }
 
-// Arma la ficha de un sprite. El tamaño en celdas sale del tamaño de la imagen.
 SpriteDefinition makeSprite(const char* id, const char* name, SpriteCategory category,
                             const char* sheet, int x, int y, int width, int height) {
     SpriteDefinition sprite{};
@@ -27,8 +24,6 @@ SpriteDefinition makeSprite(const char* id, const char* name, SpriteCategory cat
     return sprite;
 }
 
-// Repite el recorte de un sprite `columns` veces a lo ancho y `rows` veces a lo alto, y recalcula
-// cuántas celdas ocupa. Se usa con trozos que encajan consigo mismos (como una escalera).
 SpriteDefinition repeated(SpriteDefinition sprite, int columns, int rows) {
     sprite.repeatX = columns;
     sprite.repeatY = rows;
@@ -37,8 +32,6 @@ SpriteDefinition repeated(SpriteDefinition sprite, int columns, int rows) {
     return sprite;
 }
 
-// Marca un sprite como puerta o escalera suelta: crea su marcador al colocarlo, y el marcador va en
-// la celda de abajo a la izquierda de su dibujo (que es la que necesita espacio libre enfrente).
 SpriteDefinition asDoor(SpriteDefinition sprite, MarkerType marker) {
     sprite.createsMarker = marker;
     sprite.doorCellX = 0;
@@ -46,43 +39,34 @@ SpriteDefinition asDoor(SpriteDefinition sprite, MarkerType marker) {
     return sprite;
 }
 
-// Marca un sprite como una cama: crea un marcador de cama al colocarlo.
 SpriteDefinition asBed(SpriteDefinition sprite) {
     sprite.createsMarker = MarkerType::BED;
     return sprite;
 }
 
-// Marca un sprite como un comerciante: crea el marcador de ese comerciante al colocarlo.
 SpriteDefinition asMerchant(SpriteDefinition sprite, NpcType npc) {
     sprite.createsMarker = MarkerType::NPC;
     sprite.npcType = npc;
     return sprite;
 }
 
-// LA TABLA DE SPRITES. Cada línea es un sprite: id, nombre, categoría, imagen (dentro de assets),
-// y el rectángulo (x, y, ancho, alto) en píxeles dentro de esa imagen.
-// Para agregar uno nuevo: sumar una línea acá con un id que no se repita (hay un test que lo
-// comprueba, y otro que verifica que el rectángulo entre en la imagen).
 std::vector<SpriteDefinition> buildCatalog() {
     using C = SpriteCategory;
     const char* const objects = "Farm/Environment/objects_01_16x16.png";
     std::vector<SpriteDefinition> sprites;
 
-    // ---- Edificios ----
     SpriteDefinition cabin = makeSprite("cabin_house", "Cabaña", C::BUILDINGS,
                                         "Farm/Environment/House.png", 148, 3, 72, 95);
-    cabin.doorCellX = 3;  // la puerta está a ~48 píxeles del borde izquierdo, abajo de todo
+    cabin.doorCellX = 3;
     cabin.doorCellY = cabin.heightCells - 1;
     cabin.leadsToBuilding = true;
     cabin.isCabin = true;
     sprites.push_back(cabin);
 
-    // Los dos edificios del pueblo salen de una hoja donde los edificios están pegados unos a
-    // otros; los rectángulos se midieron a mano sobre la imagen.
     SpriteDefinition market =
             makeSprite("market_store", "Mercado", C::BUILDINGS,
                        "Market/World/StradewValley/PelicanTown_Buildings.png", 80, 176, 160, 144);
-    market.doorCellX = 5;  // la puerta de vidrio está en el medio, abajo de todo
+    market.doorCellX = 5;
     market.doorCellY = market.heightCells - 1;
     market.leadsToBuilding = true;
     market.isCabin = true;
@@ -91,16 +75,12 @@ std::vector<SpriteDefinition> buildCatalog() {
     SpriteDefinition center =
             makeSprite("community_center", "Centro comunitario", C::BUILDINGS,
                        "Market/World/StradewValley/PelicanTown_Buildings.png", 192, 640, 192, 160);
-    center.doorCellX = 6;  // las puertas verdes están en el centro, abajo de todo
+    center.doorCellX = 6;
     center.doorCellY = center.heightCells - 1;
     center.leadsToBuilding = true;
     center.isCabin = true;
     sprites.push_back(center);
 
-    // Dos cabañas más, de la hoja de cabañas: tiene 3 columnas de 80 px y filas de 112 px, y cada
-    // cabaña incluye su buzón y su felpudo. Son la de arriba a la derecha y la de la segunda fila,
-    // última columna. La puerta se marca en la fila de abajo (el porche) para que la celda de
-    // llegada, una más abajo, quede afuera del edificio.
     const char* const cabins = "Farm/Environment/Tilesets_Cabins.png";
     SpriteDefinition logCabin = makeSprite("cabin_log_red", "Cabaña de troncos roja", C::BUILDINGS,
                                            cabins, 160, 0, 80, 112);
@@ -118,12 +98,10 @@ std::vector<SpriteDefinition> buildCatalog() {
     greenCabin.isCabin = true;
     sprites.push_back(greenCabin);
 
-    // Los edificios de los comerciantes, de la misma hoja del pueblo que la tienda de arriba. Los
-    // rectángulos se midieron a mano sobre la imagen. La puerta está en la fila de abajo.
     const char* const town = "Market/World/StradewValley/PelicanTown_Buildings.png";
     SpriteDefinition carpenter = makeSprite("shop_carpenter", "Casa de madera (carpintería)",
                                             C::BUILDINGS, town, 0, 0, 127, 140);
-    carpenter.doorCellX = 1;  // la puerta roja está a la izquierda
+    carpenter.doorCellX = 1;
     carpenter.doorCellY = carpenter.heightCells - 1;
     carpenter.leadsToBuilding = true;
     carpenter.isCabin = true;
@@ -131,7 +109,7 @@ std::vector<SpriteDefinition> buildCatalog() {
 
     SpriteDefinition brickHouse = makeSprite("shop_brick_house", "Casa de ladrillo (taberna)",
                                              C::BUILDINGS, town, 240, 176, 112, 140);
-    brickHouse.doorCellX = 5;  // la puerta de madera está a la derecha, abajo
+    brickHouse.doorCellX = 5;
     brickHouse.doorCellY = brickHouse.heightCells - 1;
     brickHouse.leadsToBuilding = true;
     brickHouse.isCabin = true;
@@ -139,13 +117,12 @@ std::vector<SpriteDefinition> buildCatalog() {
 
     SpriteDefinition blacksmith = makeSprite("shop_blacksmith", "Herrería de piedra", C::BUILDINGS,
                                              town, 400, 2, 80, 128);
-    blacksmith.doorCellX = 3;  // la puerta de madera está a la derecha
+    blacksmith.doorCellX = 3;
     blacksmith.doorCellY = blacksmith.heightCells - 1;
     blacksmith.leadsToBuilding = true;
     blacksmith.isCabin = true;
     sprites.push_back(blacksmith);
 
-    // ---- Árboles (cada uno es un archivo suelto) ----
     sprites.push_back(
             makeSprite("tree_a_1", "Árbol A (1)", C::TREES, "Misc/tree1/tree1.png", 0, 0, 32, 34));
     sprites.push_back(
@@ -163,14 +140,11 @@ std::vector<SpriteDefinition> buildCatalog() {
     sprites.push_back(
             makeSprite("tree_b_4", "Árbol B (4)", C::TREES, "Misc/tree2/tree4.png", 0, 0, 28, 43));
 
-    // ---- Arbustos ----
     sprites.push_back(makeSprite("bush_round_big", "Arbusto redondo grande", C::BUSHES,
                                  "Misc/tree_01_16x16.png", 33, 18, 46, 46));
     sprites.push_back(makeSprite("bush_round_small", "Arbusto redondo chico", C::BUSHES,
                                  "Misc/tree_01_16x16.png", 1, 32, 30, 32));
 
-    // ---- Decoración ----
-    // Las farolas ocupan dos filas de tiles de la hoja de objetos; acá son un solo sprite.
     sprites.push_back(
             makeSprite("lamp_red", "Farola roja", C::DECORATION, objects, 51, 82, 11, 28));
     sprites.push_back(
@@ -197,10 +171,6 @@ std::vector<SpriteDefinition> buildCatalog() {
     sprites.push_back(
             makeSprite("statue", "Estatua", C::DECORATION, "Misc/statue.png", 0, 0, 75, 60));
 
-    // ---- Lo que quedaba de la hoja de objetos (objects_01_16x16.png) ----
-    // Esa hoja se ofrecía antes como tiles sueltos. Las farolas, antorchas y el banco ya estaban
-    // arriba; acá van el resto: ollas, cofres, cajones, una bolsa, un canasto y los carteles. Cada
-    // rectángulo es el dibujo ajustado a sus píxeles, tomado de la grilla de 16 x 16 de la hoja.
     sprites.push_back(makeSprite("pot_blue", "Olla azul", C::DECORATION, objects, 1, 17, 15, 15));
     sprites.push_back(
             makeSprite("pot_green", "Olla verde", C::DECORATION, objects, 17, 17, 15, 15));
@@ -224,7 +194,6 @@ std::vector<SpriteDefinition> buildCatalog() {
     sprites.push_back(makeSprite("bag", "Bolsa", C::DECORATION, objects, 2, 50, 12, 13));
     sprites.push_back(makeSprite("basket", "Canasto", C::DECORATION, objects, 17, 50, 14, 14));
 
-    // Los carteles: una grilla de 4 columnas x 4 filas, cada uno de 16 x 15 píxeles.
     for (int row = 0; row < 4; ++row) {
         for (int column = 0; column < 4; ++column) {
             const std::string number = std::to_string(row * 4 + column + 1);
@@ -236,9 +205,6 @@ std::vector<SpriteDefinition> buildCatalog() {
         }
     }
 
-    // ---- Piezas de la casa (de House.png) ----
-    // Esa imagen es un "kit" para armar casas: ventanas, puertas, un escalón y una chimenea. La
-    // casa con puerta es la cabaña de arriba.
     const char* const house = "Farm/Environment/House.png";
     sprites.push_back(
             makeSprite("house_window_1", "Casa: ventana (1)", C::DECORATION, house, 81, 8, 14, 13));
@@ -262,7 +228,6 @@ std::vector<SpriteDefinition> buildCatalog() {
     sprites.push_back(
             makeSprite("house_chimney", "Casa: chimenea", C::DECORATION, house, 90, 64, 13, 30));
 
-    // ---- Vallas (piezas de una celda que se ponen una al lado de la otra) ----
     const char* const fence = "Farm/Environment/Fence's copiar.png";
     sprites.push_back(
             makeSprite("fence_horizontal", "Valla horizontal", C::FENCES, fence, 16, 32, 16, 16));
@@ -270,15 +235,10 @@ std::vector<SpriteDefinition> buildCatalog() {
             makeSprite("fence_vertical", "Valla vertical", C::FENCES, fence, 0, 16, 16, 16));
     sprites.push_back(makeSprite("fence_post", "Poste de valla", C::FENCES, fence, 16, 64, 16, 16));
 
-    // ---- Objetos de la mazmorra (de Dungeon_Tileset.png) ----
-    // Esa hoja mezcla paredes y suelos (que se pintan como tiles) con objetos, que son sprites:
-    // portones, escalera, vigas, escombros, telarañas, huesos, cofres, monedas, pociones, llaves,
-    // antorchas y candelabros. Los rectángulos son los píxeles de cada dibujo en la hoja.
     const char* const dungeon = "Caverns/Environment/Dungeon_Tileset.png";
     using D = SpriteCategory;
     const D dc = D::DUNGEON_OBJECTS;
-    // Los portones, la reja y la escalera de esa hoja son puertas y escalera: van en sus
-    // categorías.
+
     sprites.push_back(asDoor(makeSprite("dungeon_gate_double", "Portón doble de mazmorra", D::DOORS,
                                         dungeon, 96, 48, 32, 16),
                              MarkerType::DOOR));
@@ -288,8 +248,7 @@ std::vector<SpriteDefinition> buildCatalog() {
     sprites.push_back(asDoor(
             makeSprite("dungeon_bars", "Reja de mazmorra", D::DOORS, dungeon, 128, 48, 16, 16),
             MarkerType::DOOR));
-    // La escalera de madera tiene los rieles sin cortar arriba y abajo, así que apilada se ve como
-    // una sola escalera más larga: hay de 1, 2 y 3 tramos.
+
     sprites.push_back(asDoor(makeSprite("dungeon_ladder", "Escalera de madera (1 tramo)", D::STAIRS,
                                         dungeon, 144, 48, 16, 16),
                              MarkerType::STAIRS));
@@ -356,8 +315,6 @@ std::vector<SpriteDefinition> buildCatalog() {
                                  148, 8, 10));
     sprites.push_back(makeSprite("dungeon_key_gold", "Llave dorada", dc, dungeon, 147, 149, 11, 8));
 
-    // ---- Comerciantes ----
-    // Un solo dibujo de cada uno: el de la columna 0, fila 0 de su hoja de personaje (16 x 32 px).
     sprites.push_back(asMerchant(
             makeSprite("npc_marnie", "Marnie", C::NPCS, "Market/NPCs/NPC_Marnie.png", 0, 0, 16, 32),
             NpcType::MARNIE));
@@ -371,8 +328,6 @@ std::vector<SpriteDefinition> buildCatalog() {
             makeSprite("npc_robin", "Robin", C::NPCS, "Market/NPCs/NPC_Robin.png", 0, 0, 16, 32),
             NpcType::ROBIN));
 
-    // ---- Camas (de Interior.png) ----
-    // Al colocar una cama se crea el marcador de cama. En la cabaña hace falta una por jugador.
     const char* const interior = "Farm/Environment/Interior.png";
     sprites.push_back(
             asBed(makeSprite("bed_single", "Cama simple", C::BEDS, interior, 87, 8, 18, 34)));
@@ -415,7 +370,6 @@ std::vector<SpriteDefinition> buildCatalog() {
 
     return sprites;
 }
-
 }  // namespace
 
 std::string spriteCategoryName(SpriteCategory category) {
@@ -449,7 +403,7 @@ std::string spriteCategoryName(SpriteCategory category) {
 }
 
 const std::vector<SpriteDefinition>& allSprites() {
-    static const std::vector<SpriteDefinition> catalog = buildCatalog();  // se arma una sola vez
+    static const std::vector<SpriteDefinition> catalog = buildCatalog();
     return catalog;
 }
 
