@@ -153,12 +153,6 @@ InGameScreen::InGameScreen(QWidget* parent):
     deathDim->hide();
 
     connect(overlays->chat(), &ChatOverlay::messageSubmitted, this, &InGameScreen::chatSubmitted);
-    connect(overlays->chestShop(), &ChestShopOverlay::commandRequested, this,
-            &InGameScreen::chatSubmitted);
-    connect(overlays->chestShop(), &ChestShopOverlay::closeRequested, this,
-            &InGameScreen::closeTopOverlay);
-    connect(overlays->chestShop(), &ChestShopOverlay::refreshRequested, this,
-            &InGameScreen::openChestShop);
     connect(overlays->chest(), &ChestOverlay::transferRequested, this,
             &InGameScreen::chestRequested);
     connect(overlays->chest(), &ChestOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
@@ -316,9 +310,6 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
         case Interaction::Kind::Sleep:
             emit sleepRequested(true);
             return;
-        case Interaction::Kind::OpenChestShop:
-            openChestShop();
-            return;
         case Interaction::Kind::OpenMerchantShop:
             openMerchantShop(action.poi);
             return;
@@ -334,7 +325,7 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
 void InGameScreen::onTileHovered(uint16_t x, uint16_t y) { hoveredTile_ = std::make_pair(x, y); }
 
 void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button) {
-    if (overlays->chestShop()->isVisible() || overlays->merchantShop()->isVisible()) {
+    if (overlays->merchantShop()->isVisible()) {
         return;
     }
     if (button == Qt::LeftButton) {
@@ -345,7 +336,7 @@ void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button)
 }
 
 void InGameScreen::onSlotScrolled(int delta) {
-    if (overlays->chestShop()->isVisible() || overlays->merchantShop()->isVisible()) {
+    if (overlays->merchantShop()->isVisible()) {
         return;
     }
     const PlayerDTO* player = state_.ownPlayer();
@@ -378,16 +369,6 @@ void InGameScreen::closeTopOverlay() {
     setFocus();
 }
 
-void InGameScreen::openChestShop() {
-    const PlayerDTO* player = state_.ownPlayer();
-    if (player == nullptr) {
-        return;
-    }
-    overlays->chestShop()->begin(player->gold);
-    openOverlay(overlays->chestShop());
-    emit npcRequested(static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN));
-}
-
 void InGameScreen::openChest(uint16_t chestId) {
     const auto& chests = state_.current().chests;
     const auto chestIt =
@@ -418,6 +399,8 @@ void InGameScreen::openMerchantShop(uint8_t poi) {
         name = "Clint";
     } else if (poi == static_cast<uint8_t>(PointOfInterest::MARKET_MARNIE)) {
         name = "Marnie";
+    } else if (poi == static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN)) {
+        name = "Robin";
     } else {
         emit npcRequested(poi);
         return;
@@ -429,7 +412,6 @@ void InGameScreen::openMerchantShop(uint8_t poi) {
 
 void InGameScreen::showChat(const ChatDTO& chat) {
     overlays->chat()->append(chat);
-    overlays->chestShop()->handleChat(chat);
     overlays->merchantShop()->handleChat(chat);
 }
 
@@ -581,11 +563,10 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         // reaparecería y volvería a entrar por el marcador de retorno.
         pressedKeys.clear();
         gameView->setLocalMovement(false, false);
-        if (overlays->chestShop()->isVisible() || overlays->merchantShop()->isVisible()) {
+        if (overlays->merchantShop()->isVisible()) {
             closeTopOverlay();
         }
     }
-    overlays->chestShop()->setGold(player->gold);
     overlays->merchantShop()->setGold(player->gold);
     if (overlays->community()->isVisible()) {
         overlays->community()->setBundles(current.communityCenter.bundles);
@@ -640,7 +621,7 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
         closeTopOverlay();
         return;
     }
-    if (overlays->chestShop()->isVisible() || overlays->merchantShop()->isVisible()) {
+    if (overlays->merchantShop()->isVisible()) {
         return;
     }
     if (event->isAutoRepeat()) {

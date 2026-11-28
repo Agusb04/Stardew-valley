@@ -5,7 +5,6 @@
 
 OverlayController::OverlayController(QWidget* host, QObject* parent): QObject(parent), host_(host) {
     chat_ = new ChatOverlay(host);
-    chestShop_ = new ChestShopOverlay(host);
     chest_ = new ChestOverlay(host);
     merchantShop_ = new MerchantShopOverlay(host);
     menu_ = new MenuOverlay(host);

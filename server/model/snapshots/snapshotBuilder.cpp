@@ -8,9 +8,19 @@
 #include "common/constants/model/MapZone.h"
 #include "common/constants/model/PlayerState.h"
 #include "common/snapshots/PositionScale.h"
+#include "server/model/entities/vampire.h"
 #include "server/model/items/itemFactory.h"
 
 namespace {
+
+// Bit que se suma al estado del enemigo cuando un vampiro está en frenesí (el cliente lo tiñe).
+constexpr uint8_t ENEMY_FRENZY_STATE_BIT = 0x10;
+
+bool isFrenzied(const Enemy& enemy) {
+    const bool vampire = enemy.getType() == EnemyType::VAMPIRE_MALE ||
+                         enemy.getType() == EnemyType::VAMPIRE_FEMALE;
+    return vampire && !enemy.getIsDead() && static_cast<const Vampire&>(enemy).getIsInFrenzy();
+}
 
 uint16_t toU16(float value) {
     if (value < 0.0f || value > 65536.0f) {
@@ -153,11 +163,12 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
                     MapZone::DUNGEON, level));
         }
         for (const auto& enemy: dungeonLevel.getEnemies()) {
-            snapshot.entities.push_back(
-                    makeEntity(enemy->getId(), EntityType::ENEMY, enemy->getPosition(),
-                               static_cast<uint8_t>(enemy->getType()),
-                               enemy->getIsDead() ? 1 : (enemy->isAttacking() ? 2 : 0),
-                               MapZone::DUNGEON, level));
+            snapshot.entities.push_back(makeEntity(
+                    enemy->getId(), EntityType::ENEMY, enemy->getPosition(),
+                    static_cast<uint8_t>(enemy->getType()),
+                    static_cast<uint8_t>((enemy->getIsDead() ? 1 : (enemy->isAttacking() ? 2 : 0)) |
+                                         (isFrenzied(*enemy) ? ENEMY_FRENZY_STATE_BIT : 0)),
+                    MapZone::DUNGEON, level));
         }
         for (const auto& chest: dungeonLevel.getTreasures()) {
             snapshot.entities.push_back(makeEntity(chest.id, EntityType::DUNGEON_CHEST,
@@ -179,7 +190,7 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
 
     for (const Chest& chest: context.chests) {
         snapshot.entities.push_back(makeEntity(chest.getId(), EntityType::CHEST,
-                                               chest.getPosition(), 0, 0, MapZone::FARM));
+                                               chest.getPosition(), 0, 0, chest.getZone()));
 
         ChestDTO chestDTO;
         chestDTO.chestId = chest.getId();
@@ -198,7 +209,7 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
     for (const PlacedDecoration& decoration: context.decorations) {
         snapshot.entities.push_back(
                 makeEntity(decoration.id, EntityType::DECORATION, decoration.position,
-                           static_cast<uint8_t>(decoration.itemId), 0, MapZone::FARM));
+                           static_cast<uint8_t>(decoration.itemId), 0, decoration.zone));
     }
 
     for (const GroundItem& ground: context.groundItems) {

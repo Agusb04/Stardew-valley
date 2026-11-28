@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "common/map/MapSerializer.h"
+#include "common/map/ZoneCatalog.h"
 #include "common/snapshots/PositionScale.h"
 
 namespace {
@@ -86,6 +87,35 @@ void SceneRenderer::reset() {
     playerRenderer_.reset();
     mapRenderer_.setWorld(nullptr);
 }
+
+namespace {
+
+// Filtro oscuro de la noche sobre las zonas exteriores. El día va de las 6:00 a las 2:00: desde las
+// 18:00 anochece de a poco, de 20:00 a 24:00 es noche cerrada y de 24:00 a 6:00 sigue oscuro.
+constexpr uint8_t NIGHT_MAX_ALPHA = 110;
+constexpr int DUSK_START_HOUR = 18;
+constexpr int NIGHT_START_HOUR = 20;
+constexpr int DAWN_HOUR = 6;
+
+uint8_t nightAlpha(uint8_t hour, uint8_t minute) {
+    if (hour < DAWN_HOUR || hour >= NIGHT_START_HOUR) {
+        return NIGHT_MAX_ALPHA;
+    }
+    if (hour < DUSK_START_HOUR) {
+        return 0;
+    }
+    const float progress =
+            (static_cast<float>(hour - DUSK_START_HOUR) + static_cast<float>(minute) / 60.0F) /
+            static_cast<float>(NIGHT_START_HOUR - DUSK_START_HOUR);
+    return static_cast<uint8_t>(progress * NIGHT_MAX_ALPHA);
+}
+
+bool isOutdoorZone(uint8_t zone) {
+    const ZoneInfo* info = findZoneInfo(static_cast<MapZone>(zone));
+    return info != nullptr && info->kind == ZoneKind::OUTDOOR;
+}
+
+}  // namespace
 
 RenderOutcome SceneRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
                                     const ClientState& state,
@@ -228,6 +258,17 @@ RenderOutcome SceneRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Po
                 const int x = camera_.toScreenX(alert.position.x, viewport.x);
                 const int y = camera_.toScreenY(alert.position.y, viewport.y);
                 renderer.Copy(*alertTexture, SDL2pp::NullOpt, SDL2pp::Rect(x - 8, y - 24, 16, 16));
+            }
+        }
+
+        // De noche, las zonas exteriores se oscurecen. Va antes del HUD para que no se oscurezca.
+        if (own != nullptr && isOutdoorZone(own->zone)) {
+            const uint8_t alpha = nightAlpha(state.current().hour, state.current().minute);
+            if (alpha > 0) {
+                renderer.SetDrawBlendMode(SDL_BLENDMODE_BLEND);
+                renderer.SetDrawColor(10, 15, 50, alpha);
+                renderer.FillRect(SDL2pp::Rect(0, 0, viewport.x, viewport.y));
+                renderer.SetDrawBlendMode(SDL_BLENDMODE_NONE);
             }
         }
 

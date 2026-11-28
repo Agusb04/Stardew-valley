@@ -17,7 +17,7 @@ class SocialService {
 public:
     SocialService(PlayerService& playerService, ChatService& chat,
                   NpcInteractionService& npcInteractions, GameMap& gameMap,
-                  GroundItemService& groundItems);
+                  GroundItemService& groundItems, float merchantEnergyCost = 0.0F);
 
     bool interactWithMerchant(uint16_t playerId, PointOfInterest poi);
     bool sendNpcChat(uint16_t playerId, const std::string& text);
@@ -46,6 +46,8 @@ private:
     NpcInteractionService& npcInteractions;
     GameMap& gameMap;
     GroundItemService& groundItems;
+    // Energía que cuesta empezar a hablar con un comerciante.
+    float merchantEnergyCost;
 
     void drainOrphanedGiftItems();
 };

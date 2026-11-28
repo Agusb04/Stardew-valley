@@ -32,6 +32,16 @@ public:
         }
     }
 
+    // Si la pareja revivió, el frenesí termina y vuelven los valores de la config.
+    void exitFrenzy() {
+        if (!isInFrenzy)
+            return;
+
+        isInFrenzy = false;
+        attackDamage = baseAttackDamage;
+        movementSpeed = baseMovementSpeed;
+    }
+
     bool tryReviveFromBlood() {
         if (!isDead)
             return false;

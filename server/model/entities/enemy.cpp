@@ -56,8 +56,8 @@ uint32_t Enemy::calculateGoldDrop() const {
     if (!isDead)
         return 0;
 
-    // Drop aleatorio de oro, determinista por id de enemigo
-    std::mt19937 gen(1337u + id);
+    // Drop aleatorio de oro: cada muerte tira de nuevo (un esqueleto que revive no repite).
+    static thread_local std::mt19937 gen{std::random_device{}()};
     std::uniform_int_distribution<uint32_t> dis(goldMin, goldMax);
     return dis(gen);
 }

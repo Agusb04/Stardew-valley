@@ -89,7 +89,9 @@ std::string catalogMessage(const Merchant& merchant, const TradePriceResolver& p
             continue;
         }
 
-        message += "\n- " + offer.productKey + " (" + itemName(offer.itemId) + "):";
+        // El número tras el nombre es el id del ítem: el cliente lo usa para dibujar su sprite.
+        message += "\n- " + offer.productKey + " (" + itemName(offer.itemId) + ") #" +
+                   std::to_string(static_cast<unsigned>(offer.itemId)) + ":";
         if (buyPrice.has_value()) {
             message += " comprás a " + coins(*buyPrice) + ".";
         }

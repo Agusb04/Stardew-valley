@@ -464,6 +464,7 @@ toml::table encode(const SaveData& data) {
         put(entry, "item_id", object.itemId);
         put(entry, "x", object.x);
         put(entry, "y", object.y);
+        put(entry, "zone", object.zone);
         return entry;
     });
     putList(root, "session_tokens", data.sessionTokens, [](const SessionTokenSave& token) {
@@ -514,6 +515,10 @@ SaveData decode(const toml::table& table) {
         object.itemId = requireInt<uint16_t>(entry, "item_id", "objeto colocado");
         object.x = requireFloat(entry, "x", "objeto colocado");
         object.y = requireFloat(entry, "y", "objeto colocado");
+        // Los guardados anteriores a la cabaña no tienen la clave: están en la granja (0).
+        object.zone = entry.get("zone") != nullptr ?
+                              requireInt<uint8_t>(entry, "zone", "objeto colocado") :
+                              0;
         data.placedObjects.push_back(std::move(object));
     });
     forEachTable(table, "session_tokens", context, [&](const toml::table& entry) {

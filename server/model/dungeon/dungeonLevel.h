@@ -74,6 +74,7 @@ private:
     std::vector<Position> freeCells;
 
     std::optional<Position> takeFreeCell();
+    std::vector<Position> takeFreeCellsNear(const Position& center, std::size_t count);
     std::vector<Position> cellsNear(const Position& center, std::size_t count) const;
 
     MineralType getMineralType();

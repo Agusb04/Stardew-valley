@@ -52,7 +52,8 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
         communityCenterService(config, playerService, farm, gameMap, groundItems, chat,
                                npcInteractions),
         cheats(*this, communityCenterService, farm),
-        social(playerService, chat, npcInteractions, gameMap, groundItems),
+        social(playerService, chat, npcInteractions, gameMap, groundItems,
+               config.player.merchant_energy_cost),
         playerActions(config, playerService, farm, dungeon, groundItems,
                       communityCenterService.getCommunityCenter(), rng),
         clock(config.game.day_duration_seconds()),
@@ -361,27 +362,35 @@ bool GameWorld::placeDecoration(uint16_t playerId, uint8_t slot, const Position&
         return false;
     }
 
+    // Cofres y muebles se colocan en la granja o en la cabaña, según dónde esté el jugador.
+    const MapZone zone = player->getMapPosition().zone;
+    const bool canDecorateZone = zone == MapZone::FARM || zone == MapZone::CABIN;
+
     if (stack->item.type == ItemType::CHEST) {
-        const MapPosition target{position, MapZone::FARM, 0};
+        const MapPosition target{position, zone, 0};
         const bool occupied =
                 std::any_of(worldObjects.getChests().begin(), worldObjects.getChests().end(),
                             [&](const auto& chest) {
-                                return TileGrid::sameTile(chest.getPosition(), position);
+                                return chest.getZone() == zone &&
+                                       TileGrid::sameTile(chest.getPosition(), position);
                             }) ||
                 std::any_of(worldObjects.getDecorations().begin(),
                             worldObjects.getDecorations().end(), [&](const auto& decoration) {
-                                return TileGrid::sameTile(decoration.position, position);
+                                return decoration.zone == zone &&
+                                       TileGrid::sameTile(decoration.position, position);
                             });
-        if (player->getMapPosition().zone != MapZone::FARM || !gameMap.isPositionWalkable(target) ||
-            occupied) {
+        if (!canDecorateZone || !gameMap.isPositionWalkable(target) || occupied) {
             return false;
         }
-        worldObjects.addChest(position);
+        worldObjects.addChest(position, zone);
         return player->removeItem(slot, 1);
     }
 
     if (stack->item.type != ItemType::ANIMAL) {
-        return worldObjects.placeDecoration(playerId, slot, position);
+        if (!canDecorateZone) {
+            return false;
+        }
+        return worldObjects.placeDecoration(playerId, slot, position, zone);
     }
 
     const AnimalType type = static_cast<ItemId>(stack->item.id) == ItemId::COW ?

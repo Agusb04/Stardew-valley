@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "common/constants/model/MapZone.h"
 #include "common/constants/model/Position.h"
 #include "server/contracts/persistence/SaveData.h"
 #include "server/model/entities/chest.h"
@@ -13,6 +14,7 @@ struct PlacedDecoration {
     uint16_t id;
     uint16_t itemId;
     Position position;
+    MapZone zone{MapZone::FARM};
 };
 
 // Dueño de los objetos colocados en el mundo: cofres y decoraciones.
@@ -27,13 +29,14 @@ private:
 public:
     explicit WorldObjectService(PlayerService& players);
 
-    uint16_t addChest(const Position& position);
+    uint16_t addChest(const Position& position, MapZone zone = MapZone::FARM);
     const std::vector<Chest>& getChests() const { return chests; }
     const std::vector<PlacedDecoration>& getDecorations() const { return decorations; }
 
     bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
                            uint8_t chestSlot, uint8_t quantity, bool deposit);
-    bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position);
+    bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position,
+                         MapZone zone = MapZone::FARM);
 
     // Persistencia: un itemId == CHEST identifica al cofre.
     void collectPlacedObjects(std::vector<PlacedObjectSave>& out) const;

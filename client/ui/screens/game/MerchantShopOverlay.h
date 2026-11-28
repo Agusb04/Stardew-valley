@@ -32,6 +32,7 @@ private:
     struct Row {
         QString key;
         QString name;
+        uint16_t itemId = 0;
         std::optional<uint32_t> buyPrice;
         std::optional<uint32_t> sellPrice;
     };

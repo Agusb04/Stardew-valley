@@ -49,6 +49,25 @@ std::optional<Position> DungeonLevel::takeFreeCell() {
 
 // Las `count` celdas caminables mas cercanas a `center`: sirve para que una horda aparezca junta
 // pero siempre sobre piso caminable.
+// Como cellsNear, pero solo entre las celdas libres del reparto actual, que además reserva: asi
+// una horda o una pareja no pisan a otro enemigo, una roca o un cofre.
+std::vector<Position> DungeonLevel::takeFreeCellsNear(const Position& center, std::size_t count) {
+    const auto distance2 = [&center](const Position& cell) {
+        const float dx = cell.x - center.x;
+        const float dy = cell.y - center.y;
+        return dx * dx + dy * dy;
+    };
+    const std::size_t amount = std::min(count, freeCells.size());
+    std::partial_sort(freeCells.begin(), freeCells.begin() + static_cast<std::ptrdiff_t>(amount),
+                      freeCells.end(), [&distance2](const Position& a, const Position& b) {
+                          return distance2(a) < distance2(b);
+                      });
+    std::vector<Position> taken(freeCells.begin(),
+                                freeCells.begin() + static_cast<std::ptrdiff_t>(amount));
+    freeCells.erase(freeCells.begin(), freeCells.begin() + static_cast<std::ptrdiff_t>(amount));
+    return taken;
+}
+
 std::vector<Position> DungeonLevel::cellsNear(const Position& center, std::size_t count) const {
     std::vector<Position> cells = spawnCells;
     const auto distance2 = [&center](const Position& cell) {
@@ -128,7 +147,9 @@ void DungeonLevel::spawnOrcs() {
             if (!center.has_value()) {
                 return;
             }
-            const auto nearbyCells = cellsNear(*center, static_cast<std::size_t>(groupSize));
+            freeCells.push_back(*center);
+            const auto nearbyCells =
+                    takeFreeCellsNear(*center, static_cast<std::size_t>(groupSize));
             std::transform(nearbyCells.begin(), nearbyCells.end(), std::back_inserter(enemies),
                            [&](const Position& position) {
                                return enemyFactory.createEnemy(nextId++, EnemyType::ORC, position,
@@ -152,7 +173,8 @@ void DungeonLevel::spawnVampires() {
             if (!center.has_value()) {
                 return;
             }
-            const std::vector<Position> pair = cellsNear(*center, 2);
+            freeCells.push_back(*center);
+            const std::vector<Position> pair = takeFreeCellsNear(*center, 2);
             if (pair.size() < 2) {
                 return;
             }
@@ -351,21 +373,23 @@ void DungeonLevel::updateTick(float deltaTime) {
 }
 
 void DungeonLevel::updateVampireFrenzy() {
+    // El frenesí dura mientras la pareja siga muerta: si revive, el que quedó vivo se calma.
     for (const auto& enemy: enemies) {
-        if (!isVampire(enemy->getType()) || !enemy->getIsDead()) {
+        if (!isVampire(enemy->getType()) || enemy->getIsDead()) {
             continue;
         }
 
-        const auto* vampire = static_cast<const Vampire*>(enemy.get());
-        for (auto& candidate: enemies) {
-            if (candidate.get() == enemy.get() || !isVampire(candidate->getType())) {
-                continue;
-            }
-
-            auto* partner = static_cast<Vampire*>(candidate.get());
-            if (partner->getId() == vampire->getPartnerId() && !partner->getIsDead()) {
-                partner->enterFrenzy();
-            }
+        auto* vampire = static_cast<Vampire*>(enemy.get());
+        const auto partner = std::find_if(enemies.begin(), enemies.end(), [vampire](const auto& c) {
+            return c->getId() == vampire->getPartnerId();
+        });
+        if (partner == enemies.end()) {
+            continue;
+        }
+        if ((*partner)->getIsDead()) {
+            vampire->enterFrenzy();
+        } else {
+            vampire->exitFrenzy();
         }
     }
 }

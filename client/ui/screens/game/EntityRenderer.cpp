@@ -1,6 +1,8 @@
 #include "EntityRenderer.h"
 
+#include <QColor>
 #include <QImage>
+#include <QPainter>
 #include <QString>
 #include <algorithm>
 #include <chrono>
@@ -27,6 +29,30 @@
 
 namespace {
 
+// Tiñe de rojo los píxeles visibles de un sprite sin tocar su transparencia.
+QImage tintedRed(const QImage& source) {
+    QImage image = source.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    QPainter painter(&image);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+    painter.fillRect(image.rect(), QColor(255, 0, 0, 110));
+    return image;
+}
+
+// Pasa una llama azul a verde intercambiando los canales rojo/azul y realzando el verde.
+QImage tintedGreen(const QImage& source) {
+    QImage image = source.convertToFormat(QImage::Format_ARGB32);
+    for (int y = 0; y < image.height(); ++y) {
+        auto* line = reinterpret_cast<QRgb*>(image.scanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            const QRgb px = line[x];
+            const int blue = qBlue(px);
+            const int green = qGreen(px);
+            line[x] = qRgba(qRed(px) / 2, std::max(blue, green), qRed(px) / 2, qAlpha(px));
+        }
+    }
+    return image;
+}
+
 constexpr const char* COW_IMAGE = UIPaths::Items::COW;
 constexpr const char* CHICKEN_IMAGE = UIPaths::Items::CHICKEN;
 constexpr const char* SKELETON_WALK = UIPaths::Caverns::SKELETON_WALK;
@@ -34,6 +60,8 @@ constexpr const char* SKELETON_ATTACK = UIPaths::Caverns::SKELETON_ATTACK;
 constexpr const char* SKELETON_DEATH = UIPaths::Caverns::SKELETON_DEATH;
 constexpr const char* ORC_DEATH = UIPaths::Caverns::ORC_DEATH;
 constexpr const char* VAMPIRE_DEATH = UIPaths::Caverns::VAMPIRE_DEATH;
+constexpr const char* ORC_ATTACK = UIPaths::Caverns::ORC_ATTACK;
+constexpr const char* VAMPIRE_ATTACK = UIPaths::Caverns::VAMPIRE_ATTACK;
 constexpr const char* ORC_WALK = UIPaths::Caverns::ORC_WALK;
 constexpr const char* VAMPIRE_WALK = UIPaths::Caverns::VAMPIRE_WALK;
 constexpr const char* SKULL_FIRE = UIPaths::Caverns::SKULL_FIRE;
@@ -53,7 +81,9 @@ constexpr float ANIMAL_FRAME_SECONDS = 0.18F;
 constexpr float ANIMAL_STILL_SECONDS = 0.4F;  // sin moverse este tiempo = quieto
 constexpr uint8_t ANIMAL_FACING_RIGHT = 2;
 constexpr int ANIMAL_FRAMES = 4;
-constexpr int ENEMY_FRAME_SLOTS = 20;  // tapa el strip de muerte más largo (17 frames)
+constexpr uint8_t ENEMY_FACING_LEFT_BIT = 0x20;  // solo del cliente: espeja el sprite
+constexpr uint8_t ENEMY_FRENZY_BIT = 0x10;  // el servidor lo suma al estado del vampiro en frenesí
+constexpr int ENEMY_FRAME_SLOTS = 20;       // tapa el strip de muerte más largo (17 frames)
 constexpr const char* CHEST_IMAGE = UIPaths::Caverns::CHEST;
 
 constexpr int COW_FRAME_SIZE = 32;
@@ -102,8 +132,10 @@ SDL2pp::Texture* EntityRenderer::texture(uint64_t key, const std::function<QImag
     return cache_.get(key, [&]() { return textureFromImage(*renderer_, makeImage()); });
 }
 
-const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t state) {
-    const uint32_t key = (static_cast<uint32_t>(state) << 8) | subType;
+const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t fullState) {
+    const bool frenzy = (fullState & ENEMY_FRENZY_BIT) != 0;
+    const uint8_t state = fullState & ~ENEMY_FRENZY_BIT;
+    const uint32_t key = (static_cast<uint32_t>(fullState) << 8) | subType;
     const auto cached = enemyFrames_.find(key);
     if (cached != enemyFrames_.end()) {
         return cached->second;
@@ -112,9 +144,11 @@ const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t 
     std::vector<QImage> frames;
     switch (static_cast<EnemyType>(subType)) {
         case EnemyType::ORC: {
-            const bool dead = state == 1;
-            const QImage sheet = loadImage(dead ? ORC_DEATH : ORC_WALK);
-            const int count = dead ? 4 : 8;
+            // state 1 = muerto, state 2 = golpeando, el resto = caminando.
+            const QImage sheet = loadImage(state == 1 ? ORC_DEATH :
+                                           state == 2 ? ORC_ATTACK :
+                                                        ORC_WALK);
+            const int count = state == 1 ? 4 : (state == 2 ? 6 : 8);
             for (int i = 0; i < count; ++i) {
                 frames.push_back(crop(sheet, i * 100 + 32, 25, 32, 50));
             }
@@ -133,21 +167,31 @@ const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t 
         }
         case EnemyType::VAMPIRE_MALE:
         case EnemyType::VAMPIRE_FEMALE: {
-            const bool dead = state == 1;
-            const QImage sheet = loadImage(dead ? VAMPIRE_DEATH : VAMPIRE_WALK);
-            const int count = dead ? 14 : 8;
+            const QImage sheet = loadImage(state == 1 ? VAMPIRE_DEATH :
+                                           state == 2 ? VAMPIRE_ATTACK :
+                                                        VAMPIRE_WALK);
+            const int count = state == 1 ? 14 : (state == 2 ? 16 : 8);
             for (int i = 0; i < count; ++i) {
                 frames.push_back(crop(sheet, i * 32 + 4, 0, 16, 32));
             }
             break;
         }
         case EnemyType::SKULL_BLUE_FLAME:
-        case EnemyType::SKULL_GREEN_FLAME:
+        case EnemyType::SKULL_GREEN_FLAME: {
+            // Un solo sprite azul; la calavera verde es el mismo con el tono pasado a verde.
+            const bool green = static_cast<EnemyType>(subType) == EnemyType::SKULL_GREEN_FLAME;
+            const char* pattern = SKULL_IDLE_PATTERN;
             for (int i = 1; i <= 4; ++i) {
-                frames.push_back(
-                        loadImage(QString(SKULL_IDLE_PATTERN).arg(i).toUtf8().constData()));
+                const QImage skull = loadImage(QString(pattern).arg(i).toUtf8().constData());
+                frames.push_back(green ? tintedGreen(skull) : skull);
             }
             break;
+        }
+    }
+    if (frenzy) {
+        // Frenesí del vampiro: se tiñe de rojo para distinguirlo.
+        std::transform(frames.begin(), frames.end(), frames.begin(),
+                       [](const QImage& frame) { return tintedRed(frame); });
     }
     return enemyFrames_.emplace(key, std::move(frames)).first->second;
 }
@@ -174,15 +218,18 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             // El servidor manda 0..3 según el daño; cada estado es una columna del sheet.
             return OreSprite::stageImage(OreSprite::row(subType), state);
         case EntityType::ENEMY: {
-            const std::vector<QImage>& frames = enemyFrames(subType, state);
+            const std::vector<QImage>& frames =
+                    enemyFrames(subType, static_cast<uint8_t>(state & ~ENEMY_FACING_LEFT_BIT));
             if (frames.empty()) {
                 return QImage();
             }
             const int last = static_cast<int>(frames.size()) - 1;
+            const bool dead = (state & 0x0F) == 1;
             const std::size_t index =
-                    state == 1 ? static_cast<std::size_t>(std::clamp(frame, 0, last)) :
-                                 static_cast<std::size_t>(std::max(0, frame)) % frames.size();
-            return frames[index];
+                    dead ? static_cast<std::size_t>(std::clamp(frame, 0, last)) :
+                           static_cast<std::size_t>(std::max(0, frame)) % frames.size();
+            return (state & ENEMY_FACING_LEFT_BIT) != 0 ? frames[index].mirrored(true, false) :
+                                                          frames[index];
         }
         case EntityType::CHEST:
             return loadImage(CHEST_IMAGE);
@@ -223,7 +270,10 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
         case EntityType::DECORATION:
             return loadImage(DecorationSprite::imagePath(subType));
         case EntityType::PROJECTILE:
-            return loadImage(SKULL_FIRE);
+            // Llama azul: la de la imagen. Verde: la misma imagen con el tono rotado.
+            return static_cast<EnemyType>(subType) == EnemyType::SKULL_GREEN_FLAME ?
+                           tintedGreen(loadImage(SKULL_FIRE)) :
+                           loadImage(SKULL_FIRE);
     }
     return QImage();
 }
@@ -273,7 +323,7 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         }
         int frame = 0;
         if (type == EntityType::ENEMY) {
-            if (e.state == 1) {
+            if ((e.state & ~ENEMY_FRENZY_BIT) == 1) {
                 // Muerto: se reproduce una vez y se queda en el último frame (no hace un loop).
                 const auto start = deathStart_.find(e.id);
                 if (start == deathStart_.end()) {
@@ -292,6 +342,21 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         // quietos (primer cuadro) cuando no se mueven. El bit 1 del estado de dibujo es "mirando a
         // la derecha".
         uint8_t drawState = e.state;
+        if (type == EntityType::ENEMY) {
+            // Los sprites miran a la derecha: se espejan cuando el enemigo camina hacia la
+            // izquierda. Las calaveras flotan de frente y no se espejan.
+            const auto enemyType = static_cast<EnemyType>(e.subType);
+            const bool skull = enemyType == EnemyType::SKULL_BLUE_FLAME ||
+                               enemyType == EnemyType::SKULL_GREEN_FLAME;
+            EnemyFacing& facing = enemyFacing_[e.id];
+            if (e.x != facing.lastX) {
+                facing.facingLeft = e.x < facing.lastX;
+                facing.lastX = e.x;
+            }
+            if (facing.facingLeft && !skull) {
+                drawState = static_cast<uint8_t>(drawState | ENEMY_FACING_LEFT_BIT);
+            }
+        }
         if (type == EntityType::ANIMAL) {
             AnimalMotion& motion = animalMotion_[e.id];
             if (e.x != motion.lastX || e.y != motion.lastY) {
@@ -362,6 +427,17 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
         } else if (type == EntityType::ENEMY) {
             drawW = camera.tilePx * 2;
             drawH = camera.tilePx * 3;
+            const auto enemyType = static_cast<EnemyType>(e.subType);
+            if (enemyType == EnemyType::SKELETON) {
+                // Frame de 16x32: se dibuja con esa proporción, del alto de un personaje.
+                drawW = camera.tilePx;
+                drawH = camera.tilePx * 2;
+            } else if (enemyType == EnemyType::SKULL_BLUE_FLAME ||
+                       enemyType == EnemyType::SKULL_GREEN_FLAME) {
+                // Frame cuadrado de 16x16: 2x2 celdas, no un sprite de 2x3.
+                drawW = camera.tilePx * 2;
+                drawH = camera.tilePx * 2;
+            }
         } else if (type == EntityType::DUNGEON_CHEST || type == EntityType::DUNGEON_TRAP ||
                    type == EntityType::SOIL) {
             drawW = camera.tilePx;
@@ -447,6 +523,7 @@ void EntityRenderer::reset() {
     // un cofre abierto anterior seguiría aplicando su animación.
     deathStart_.clear();
     animalMotion_.clear();
+    enemyFacing_.clear();
     chestOpenings_.clear();
 }
 

@@ -89,8 +89,6 @@ target_sources(taller_client
     ui/screens/game/OverlayUtils.cpp
     ui/screens/game/ChatOverlay.h
     ui/screens/game/ChatOverlay.cpp
-    ui/screens/game/ChestShopOverlay.h
-    ui/screens/game/ChestShopOverlay.cpp
     ui/screens/game/ChestOverlay.h
     ui/screens/game/ChestOverlay.cpp
     ui/screens/game/MerchantShopOverlay.h

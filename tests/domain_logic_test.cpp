@@ -153,7 +153,7 @@ TEST(InteractionResolverTest, ProjectileFallsThroughToTheBed) {
 TEST(InteractionResolverTest, NpcOpensTheRightShop) {
     InteractionScene scene = baseScene();
     scene.poi = static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN);
-    EXPECT_EQ(InteractionResolver::resolve(scene).kind, Interaction::Kind::OpenChestShop);
+    EXPECT_EQ(InteractionResolver::resolve(scene).kind, Interaction::Kind::OpenMerchantShop);
 
     scene.poi = static_cast<uint8_t>(PointOfInterest::MARKET_PIERRE);
     const Interaction merchant = InteractionResolver::resolve(scene);

@@ -37,7 +37,10 @@ health_regen_per_second = 0.5
 health_regen_delay_seconds = 5.0
 
 # Energía que consume cada acción exitosa (usar herramienta o atacar).
-action_energy_cost = 2.0
+action_energy_cost = 1.5
+
+# Energía que cuesta empezar a hablar con un comerciante.
+merchant_energy_cost = 0.5
 
 # Oro inicial aleatorio entre estos dos valores (enunciado: entre 0 y 100).
 initial_gold_min = 0
@@ -79,7 +82,7 @@ minimum_dungeon_level = 2
 
 [enemies.vampire_male]
 health = 120.0
-damage = 18.0
+damage = 9.0
 speed = 6.5
 gold_min = 5
 gold_max = 25
@@ -88,7 +91,7 @@ minimum_dungeon_level = 6
 
 [enemies.vampire_female]
 health = 100.0
-damage = 12.0
+damage = 6.0
 speed = 8.0
 gold_min = 5
 gold_max = 25

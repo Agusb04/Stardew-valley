@@ -38,7 +38,6 @@ struct Interaction {
         Treasure,
         OpenChest,
         Sleep,
-        OpenChestShop,
         OpenMerchantShop,
         Plant,
         PlaceDecoration
@@ -115,9 +114,7 @@ inline Interaction resolve(const InteractionScene& scene) {
     }
     if (scene.poi.has_value()) {
         action.poi = *scene.poi;
-        action.kind = *scene.poi == static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN) ?
-                              Interaction::Kind::OpenChestShop :
-                              Interaction::Kind::OpenMerchantShop;
+        action.kind = Interaction::Kind::OpenMerchantShop;
         return action;
     }
     if (!scene.hasSelectedItem) {

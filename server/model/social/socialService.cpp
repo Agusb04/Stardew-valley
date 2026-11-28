@@ -18,15 +18,16 @@ constexpr const char* SYSTEM_SENDER_NAME = "Sistema";
 
 SocialService::SocialService(PlayerService& playerService, ChatService& chat,
                              NpcInteractionService& npcInteractions, GameMap& gameMap,
-                             GroundItemService& groundItems):
+                             GroundItemService& groundItems, float merchantEnergyCost):
         playerService(playerService),
         chat(chat),
         npcInteractions(npcInteractions),
         gameMap(gameMap),
-        groundItems(groundItems) {}
+        groundItems(groundItems),
+        merchantEnergyCost(merchantEnergyCost) {}
 
 bool SocialService::interactWithMerchant(uint16_t playerId, PointOfInterest poi) {
-    const Player* player = playerService.getPlayer(playerId);
+    Player* player = playerService.getPlayer(playerId);
     if (player == nullptr || !playerService.isPlayerConnected(playerId)) {
         return false;
     }
@@ -34,6 +35,10 @@ bool SocialService::interactWithMerchant(uint16_t playerId, PointOfInterest poi)
     const NpcInteractionResult result = npcInteractions.interact(playerId, *player, gameMap, poi);
     const std::string senderName = result.npcName.empty() ? SYSTEM_SENDER_NAME : result.npcName;
     chat.addPrivate(NPC_SENDER_ID, senderName, playerId, result.message);
+    if (result.succeeded()) {
+        // Hablar con un comerciante cansa: se cobra al arrancar la conversación.
+        player->consumeEnergy(merchantEnergyCost);
+    }
     return result.succeeded();
 }
 

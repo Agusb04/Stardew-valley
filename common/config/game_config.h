@@ -71,7 +71,9 @@ struct PlayerConfig {
     // Segundos sin recibir daño antes de que empiece a recuperarse la vida.
     float health_regen_delay_seconds{5.0F};
     // Energía que consume cada acción exitosa (herramientas y ataque).
-    float action_energy_cost{2.0F};
+    float action_energy_cost{1.5F};
+    // Energía que cuesta empezar a hablar con un comerciante.
+    float merchant_energy_cost{0.5F};
     std::uint32_t initial_gold_min{0};
     std::uint32_t initial_gold_max{100};
     // Multiplicador de velocidad al correr (Shift).

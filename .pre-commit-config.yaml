@@ -20,6 +20,7 @@ repos:
         entry: >-
           cppcheck
           --library=qt
+          --library=googletest
           --enable=warning,style,performance,portability
           --suppress=missingInclude
           --suppress=missingIncludeSystem

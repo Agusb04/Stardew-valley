@@ -43,6 +43,13 @@ private:
     };
     std::unordered_map<uint16_t, AnimalMotion> animalMotion_;
 
+    // Hacia dónde miraba cada enemigo la última vez que se movió en horizontal.
+    struct EnemyFacing {
+        uint16_t lastX{0};
+        bool facingLeft{false};
+    };
+    std::unordered_map<uint16_t, EnemyFacing> enemyFacing_;
+
     // Seguimiento de los cofres de la mazmorra para animar su apertura.
     struct ChestOpening {
         bool seenClosed{false};

@@ -295,6 +295,13 @@ void load_player(const toml::table& root, GameConfig& config) {
     config.player.weapon_damage = require_number(player, "weapon_damage", "[player]");
     config.player.movement_speed = require_number(player, "movement_speed", "[player]");
     config.player.action_energy_cost = require_number(player, "action_energy_cost", "[player]");
+    if (player.contains("merchant_energy_cost")) {
+        config.player.merchant_energy_cost =
+                require_number(player, "merchant_energy_cost", "[player]");
+        if (config.player.merchant_energy_cost < 0.0F) {
+            throw std::runtime_error("player.merchant_energy_cost cannot be negative");
+        }
+    }
     config.player.initial_gold_min = checked_uint32(
             require_integer(player, "initial_gold_min", "[player]"), "player.initial_gold_min");
     config.player.initial_gold_max = checked_uint32(

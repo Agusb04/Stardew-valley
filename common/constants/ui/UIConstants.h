@@ -67,14 +67,18 @@ inline constexpr const char* SKELETON_ATTACK =
 inline constexpr const char* SKELETON_DEATH =
         "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_death.png";
 inline constexpr const char* ORC_DEATH = "assets/Caverns/Enemies/Orcs/Orc_Death.png";
+inline constexpr const char* ORC_ATTACK = "assets/Caverns/Enemies/Orcs/Orc_Attack01.png";
+inline constexpr const char* VAMPIRE_ATTACK =
+        "assets/Caverns/Enemies/Vampire/enemies-vampire_attack.png";
 inline constexpr const char* ORC_WALK = "assets/Caverns/Enemies/Orcs/Orc_Walk.png";
 inline constexpr const char* VAMPIRE_DEATH =
         "assets/Caverns/Enemies/Vampire/enemies-vampire_death.png";
 inline constexpr const char* VAMPIRE_WALK =
         "assets/Caverns/Enemies/Vampire/enemies-vampire_movement.png";
 inline constexpr const char* SKULL_FIRE = "assets/Caverns/Enemies/Skull/fire/fire_skull.png";
+// La v1 trae píxeles rojos de guía en las esquinas del cuadrado; la v2 está limpia.
 inline constexpr const char* SKULL_IDLE_PATTERN =
-        "assets/Caverns/Enemies/Skull/Idle/v1/skull_v1_%1.png";
+        "assets/Caverns/Enemies/Skull/Idle/v2/skull_v2_%1.png";
 }  // namespace Caverns
 
 namespace Decorations {

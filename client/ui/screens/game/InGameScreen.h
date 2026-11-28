@@ -94,7 +94,6 @@ private:
     void openOverlay(QWidget* overlay);
     void hideAllOverlays();
     void closeTopOverlay();
-    void openChestShop();
     void openChest(uint16_t chestId);
     void openMerchantShop(uint8_t poi);
 

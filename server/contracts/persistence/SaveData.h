@@ -167,6 +167,8 @@ struct PlacedObjectSave {
     uint16_t itemId{0};
     float x{0.0f};
     float y{0.0f};
+    // MapZone donde está colocado (0 = granja, que es lo que tienen los guardados viejos).
+    uint8_t zone{0};
 
     bool operator==(const PlacedObjectSave&) const = default;
 };

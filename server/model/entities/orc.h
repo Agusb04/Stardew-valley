@@ -21,7 +21,7 @@ public:
         if (!isDead)
             return false;
 
-        std::mt19937 gen(1337u + id);
+        static thread_local std::mt19937 gen{std::random_device{}()};
         std::uniform_int_distribution<int> dis(1, 100);
         return dis(gen) <= 20;
     }

@@ -155,13 +155,15 @@ WorldProgressionService::ZoneChangeResult WorldProgressionService::changePlayerZ
     const bool changesDungeonLevel =
             wasInDungeon && (!entersDungeon || destination.dungeonLevel != previous.dungeonLevel);
 
-    if (entersDungeon && !wasInDungeon && destination.dungeonLevel >= DUNGEON_MIN_LEVEL &&
+    const bool entersNewDungeonLevel =
+            entersDungeon && (!wasInDungeon || destination.dungeonLevel != previous.dungeonLevel);
+    if (entersNewDungeonLevel && destination.dungeonLevel >= DUNGEON_MIN_LEVEL &&
         destination.dungeonLevel <= DUNGEON_MAX_LEVEL) {
-        // El enunciado permite que los puntos de spawn cambien cada vez que se ingresa. Si no se
-        // regenera, los enemigos muertos o desplazados de la visita anterior quedan tirados en su
-        // lugar en vez de patrullar hasta detectar al jugador. Solo se toca el nivel de entrada
-        // para no alterar a otros jugadores que sigan en los demás niveles. Si ya hay alguien
-        // adentro de ese nivel no se regenera: le borraría el nivel en plena partida.
+        // El enunciado permite que los puntos de spawn cambien cada vez que se ingresa a un nivel
+        // (desde afuera o desde otro nivel). Se regenera todo al azar: rocas, enemigos, cofre y
+        // trampas, en vez de reponer lo que había. Solo se toca el nivel de entrada para no
+        // alterar a otros jugadores que sigan en los demás niveles. Si ya hay alguien adentro de
+        // ese nivel no se regenera: le borraría el nivel en plena partida.
         bool levelOccupied = false;
         players.forEachPlayer([&](uint16_t id, const Player& other) {
             const MapPosition& where = other.getMapPosition();
@@ -183,7 +185,7 @@ WorldProgressionService::ZoneChangeResult WorldProgressionService::changePlayerZ
     player->setMapPosition(destination);
     gameMap.updatePlayerPosition(playerId, destination);
 
-    if (entersDungeon && (!wasInDungeon || destination.dungeonLevel != previous.dungeonLevel)) {
+    if (entersNewDungeonLevel) {
         communityCenterService.getCommunityCenter().enterDungeonLevel(
                 playerId, destination.dungeonLevel, levelHasSkull(destination.dungeonLevel));
     }

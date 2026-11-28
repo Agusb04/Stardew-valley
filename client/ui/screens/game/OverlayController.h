@@ -19,7 +19,6 @@ public:
     explicit OverlayController(QWidget* host, QObject* parent = nullptr);
 
     ChatOverlay* chat() const { return chat_; }
-    ChestShopOverlay* chestShop() const { return chestShop_; }
     ChestOverlay* chest() const { return chest_; }
     MerchantShopOverlay* merchantShop() const { return merchantShop_; }
     MenuOverlay* menu() const { return menu_; }
@@ -47,7 +46,6 @@ private:
     std::vector<QWidget*> open_;
 
     ChatOverlay* chat_ = nullptr;
-    ChestShopOverlay* chestShop_ = nullptr;
     ChestOverlay* chest_ = nullptr;
     MerchantShopOverlay* merchantShop_ = nullptr;
     MenuOverlay* menu_ = nullptr;

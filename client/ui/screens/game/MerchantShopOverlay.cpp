@@ -5,6 +5,7 @@
 #include <QTableWidget>
 #include <utility>
 
+#include "ItemIcon.h"
 #include "ui/utils/UiTheme.h"
 
 MerchantShopOverlay::MerchantShopOverlay(QWidget* parent): GamePopup(parent) {
@@ -26,6 +27,7 @@ MerchantShopOverlay::MerchantShopOverlay(QWidget* parent): GamePopup(parent) {
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setIconSize(QSize(22, 22));
     table->setMinimumHeight(220);
     layout->addWidget(table);
 
@@ -96,7 +98,7 @@ const MerchantShopOverlay::Row* MerchantShopOverlay::selectedRow() const {
 
 void MerchantShopOverlay::fillTable(const QString& catalogText) {
     static const QRegularExpression line(
-            QStringLiteral(R"(^- (\S+) \(([^)]*)\):(?: comprás a ([0-9]+) monedas?\.)?)"
+            QStringLiteral(R"(^- (\S+) \(([^)]*)\) #([0-9]+):(?: comprás a ([0-9]+) monedas?\.)?)"
                            R"((?: vendés a ([0-9]+) monedas?\.)?\s*$)"));
     const QString selectedKey = selectedRow() != nullptr ? selectedRow()->key : QString();
     rows_.clear();
@@ -108,11 +110,12 @@ void MerchantShopOverlay::fillTable(const QString& catalogText) {
         Row row;
         row.key = match.captured(1);
         row.name = match.captured(2);
-        if (!match.captured(3).isEmpty()) {
-            row.buyPrice = match.captured(3).toUInt();
-        }
+        row.itemId = static_cast<uint16_t>(match.captured(3).toUInt());
         if (!match.captured(4).isEmpty()) {
-            row.sellPrice = match.captured(4).toUInt();
+            row.buyPrice = match.captured(4).toUInt();
+        }
+        if (!match.captured(5).isEmpty()) {
+            row.sellPrice = match.captured(5).toUInt();
         }
         rows_.push_back(std::move(row));
     }
@@ -120,7 +123,9 @@ void MerchantShopOverlay::fillTable(const QString& catalogText) {
     for (std::size_t i = 0; i < rows_.size(); ++i) {
         const Row& row = rows_[i];
         const int r = static_cast<int>(i);
-        table->setItem(r, 0, new QTableWidgetItem(row.name));
+        auto* nameItem = new QTableWidgetItem(row.name);
+        nameItem->setIcon(QIcon(ItemIcon::get(row.itemId)));
+        table->setItem(r, 0, nameItem);
         table->setItem(r, 1,
                        new QTableWidgetItem(row.buyPrice ? QString::number(*row.buyPrice) : "—"));
         table->setItem(r, 2,

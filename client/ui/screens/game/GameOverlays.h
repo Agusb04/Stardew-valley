@@ -6,7 +6,6 @@
 #include "ChatOverlay.h"
 #include "CheatPanel.h"
 #include "ChestOverlay.h"
-#include "ChestShopOverlay.h"
 #include "CommunityOverlay.h"
 #include "DayCycleOverlays.h"
 #include "DeathOverlay.h"

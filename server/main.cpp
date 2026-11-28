@@ -1,6 +1,8 @@
+#include <poll.h>
 #include <pthread.h>
 #include <unistd.h>
 
+#include <atomic>
 #include <csignal>
 #include <cstdint>
 #include <cstdlib>
@@ -21,7 +23,51 @@
 
 namespace {
 constexpr const char* CONFIG_PATH = "config/game.toml";
-}
+constexpr int STDIN_POLL_MS = 200;
+
+// Lee la entrada estándar buscando la línea `q` (o el fin de la entrada) y entonces se manda un
+// SIGTERM al propio proceso. Usa poll + read en vez de std::getline: un hilo bloqueado en getline
+// conserva el lock de `stdin` y `exit()` se colgaba al querer vaciar ese mismo FILE al terminar.
+class StdinQuitWatcher {
+private:
+    std::atomic<bool> stopRequested{false};
+    std::thread worker;
+
+    void run() {
+        std::string line;
+        while (!stopRequested) {
+            pollfd descriptor{STDIN_FILENO, POLLIN, 0};
+            if (::poll(&descriptor, 1, STDIN_POLL_MS) <= 0) {
+                continue;
+            }
+            char byte = 0;
+            if (::read(STDIN_FILENO, &byte, 1) <= 0) {
+                break;  // fin de la entrada
+            }
+            if (byte != '\n') {
+                line.push_back(byte);
+                continue;
+            }
+            if (line == "q") {
+                break;
+            }
+            line.clear();
+        }
+        if (!stopRequested) {
+            ::kill(::getpid(), SIGTERM);
+        }
+    }
+
+public:
+    StdinQuitWatcher(): worker([this]() { run(); }) {}
+    StdinQuitWatcher(const StdinQuitWatcher&) = delete;
+    StdinQuitWatcher& operator=(const StdinQuitWatcher&) = delete;
+    ~StdinQuitWatcher() {
+        stopRequested = true;
+        worker.join();
+    }
+};
+}  // namespace
 
 int main(int argc, const char* argv[]) {
     if (argc != 2) {
@@ -64,15 +110,7 @@ int main(int argc, const char* argv[]) {
 
         // Escribir `q` (o cerrar stdin) se convierte en un SIGTERM al propio proceso, así los tres
         // caminos de apagado (q, Ctrl+C, kill) terminan en el mismo sigwait.
-        std::thread([]() {
-            std::string input;
-            while (std::getline(std::cin, input)) {
-                if (input == "q") {
-                    break;
-                }
-            }
-            ::kill(::getpid(), SIGTERM);
-        }).detach();
+        StdinQuitWatcher quitWatcher;
 
         int received = 0;
         sigwait(&shutdownSignals, &received);
