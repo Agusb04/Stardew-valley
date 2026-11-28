@@ -135,6 +135,8 @@ InGameScreen::InGameScreen(QWidget* parent):
             [this](uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity) {
                 emit chestRequested(chestId, playerSlot, chestSlot, quantity, 1);
             });
+    connect(hotbar, &HotbarWidget::objectPickupRequested, this,
+            &InGameScreen::objectPickupRequested);
     connect(gameView, &GameView::decorationMoveRequested, this,
             &InGameScreen::decorationMoveRequested);
     connect(gameView, &GameView::itemDropped, this, [this](uint8_t slot, uint16_t x, uint16_t y) {

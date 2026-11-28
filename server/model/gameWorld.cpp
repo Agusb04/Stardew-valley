@@ -10,9 +10,12 @@
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
+#include "common/constants/model/EntityType.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "server/constants/model/TileGrid.h"
 #include "server/contracts/persistence/SaveError.h"
+#include "server/model/items/itemFactory.h"
 #include "server/model/map/worldMapCatalog.h"
 #include "server/model/persistence/ItemConversion.h"
 #include "server/model/snapshots/snapshotBuilder.h"
@@ -406,7 +409,62 @@ bool GameWorld::placeDecoration(uint16_t playerId, uint8_t slot, const Position&
     return player->removeItem(slot, 1);
 }
 
-bool GameWorld::moveDecoration(uint16_t playerId, uint16_t decorationId, const Position& position) {
+bool GameWorld::moveDecoration(uint16_t playerId, uint16_t objectId, uint8_t objectType,
+                               const Position& position) {
+    Player* player = playerService.getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious()) {
+        return false;
+    }
+    const MapZone zone = player->getMapPosition().zone;
+    if (zone != MapZone::FARM && zone != MapZone::CABIN) {
+        return false;
+    }
+    const MapPosition target{position, zone, 0};
+    if (!gameMap.isPositionWalkable(target)) {
+        return false;
+    }
+
+    const auto& decorations = worldObjects.getDecorations();
+    const auto& chests = worldObjects.getChests();
+    const auto occupied = [&](uint16_t ignoreId, bool ignoreChest) {
+        const bool chestBusy =
+                ignoreChest ? false :
+                              std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
+                                  return chest.getId() != ignoreId && chest.getZone() == zone &&
+                                         TileGrid::sameTile(chest.getPosition(), position);
+                              });
+        return chestBusy ||
+               std::any_of(decorations.begin(), decorations.end(), [&](const PlacedDecoration& d) {
+                   return d.id != ignoreId && d.zone == zone &&
+                          TileGrid::sameTile(d.position, position);
+               });
+    };
+
+    const EntityType type = static_cast<EntityType>(objectType);
+    if (type == EntityType::CHEST) {
+        const auto it =
+                std::find_if(chests.begin(), chests.end(), [objectId, zone](const Chest& c) {
+                    return c.getId() == objectId && c.getZone() == zone;
+                });
+        if (it == chests.end() || occupied(objectId, true)) {
+            return false;
+        }
+        return worldObjects.moveChest(objectId, position);
+    }
+    if (type != EntityType::DECORATION) {
+        return false;
+    }
+    const auto it = std::find_if(decorations.begin(), decorations.end(),
+                                 [objectId, zone](const PlacedDecoration& decoration) {
+                                     return decoration.id == objectId && decoration.zone == zone;
+                                 });
+    if (it == decorations.end() || occupied(objectId, false)) {
+        return false;
+    }
+    return worldObjects.moveDecoration(objectId, position);
+}
+
+bool GameWorld::pickupObject(uint16_t playerId, uint16_t objectId, uint8_t objectType) {
     Player* player = playerService.getPlayer(playerId);
     if (player == nullptr || player->getIsUnconscious()) {
         return false;
@@ -416,31 +474,45 @@ bool GameWorld::moveDecoration(uint16_t playerId, uint16_t decorationId, const P
         return false;
     }
 
-    const auto& decorations = worldObjects.getDecorations();
-    const auto it =
-            std::find_if(decorations.begin(), decorations.end(),
-                         [decorationId, zone](const PlacedDecoration& decoration) {
-                             return decoration.id == decorationId && decoration.zone == zone;
-                         });
-    if (it == decorations.end()) {
+    const EntityType type = static_cast<EntityType>(objectType);
+    uint16_t itemId = 0;
+    if (type == EntityType::CHEST) {
+        const auto& chests = worldObjects.getChests();
+        const auto it =
+                std::find_if(chests.begin(), chests.end(), [objectId, zone](const Chest& c) {
+                    return c.getId() == objectId && c.getZone() == zone;
+                });
+        // Guardar un cofre con contenido perdería sus ítems: solo se permite vacío.
+        if (it == chests.end() || !it->isEmpty()) {
+            return false;
+        }
+        itemId = static_cast<uint16_t>(ItemId::CHEST);
+    } else if (type == EntityType::DECORATION) {
+        const auto& decorations = worldObjects.getDecorations();
+        const auto it =
+                std::find_if(decorations.begin(), decorations.end(),
+                             [objectId, zone](const PlacedDecoration& decoration) {
+                                 return decoration.id == objectId && decoration.zone == zone;
+                             });
+        if (it == decorations.end()) {
+            return false;
+        }
+        itemId = it->itemId;
+    } else {
         return false;
     }
 
-    const MapPosition target{position, zone, 0};
-    const bool occupied =
-            std::any_of(worldObjects.getChests().begin(), worldObjects.getChests().end(),
-                        [&](const Chest& chest) {
-                            return chest.getZone() == zone &&
-                                   TileGrid::sameTile(chest.getPosition(), position);
-                        }) ||
-            std::any_of(decorations.begin(), decorations.end(), [&](const PlacedDecoration& d) {
-                return d.id != decorationId && d.zone == zone &&
-                       TileGrid::sameTile(d.position, position);
-            });
-    if (!gameMap.isPositionWalkable(target) || occupied) {
+    const auto item = ItemFactory::createFromCatalog(itemId, QualityLevel::BASE);
+    if (!item.has_value()) {
         return false;
     }
-    return worldObjects.moveDecoration(decorationId, position);
+    const ItemStack stack{*item, 1};
+    if (!player->canAddItem(stack)) {
+        return false;
+    }
+    const bool removed = type == EntityType::CHEST ? worldObjects.removeChest(objectId) :
+                                                     worldObjects.removeDecoration(objectId);
+    return removed && player->addItem(stack);
 }
 
 void GameWorld::updateTick(float deltaTime) {

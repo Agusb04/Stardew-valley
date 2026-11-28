@@ -331,11 +331,18 @@ void ClientProtocol::sendPlaceDecoration(uint8_t slot, uint32_t x, uint32_t y) {
     sendU32(x);
     sendU32(y);
 }
-void ClientProtocol::sendMoveDecoration(uint16_t decorationId, uint32_t x, uint32_t y) {
+void ClientProtocol::sendMoveDecoration(uint16_t objectId, uint8_t objectType, uint32_t x,
+                                        uint32_t y) {
     sendByte(static_cast<uint8_t>(GameOperation::MOVE_DECORATION));
-    sendU16(decorationId);
+    sendU16(objectId);
+    sendByte(objectType);
     sendU32(x);
     sendU32(y);
+}
+void ClientProtocol::sendPickupObject(uint16_t objectId, uint8_t objectType) {
+    sendByte(static_cast<uint8_t>(GameOperation::PICKUP_OBJECT));
+    sendU16(objectId);
+    sendByte(objectType);
 }
 void ClientProtocol::sendInteractChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
                                        uint8_t quantity, uint8_t action) {

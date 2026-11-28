@@ -55,9 +55,13 @@ void GameplayCommandRouter::wire(ServerConnection* connection) {
                 this->connection->placeDecoration(slot, x, y);
             });
     connect(screen, &InGameScreen::decorationMoveRequested, this,
-            [this](uint16_t decorationId, uint16_t x, uint16_t y) {
+            [this](uint16_t objectId, uint8_t objectType, uint16_t x, uint16_t y) {
                 this->audioManager.playSound(SoundEffect::PLACE_DECORATION);
-                this->connection->moveDecoration(decorationId, x, y);
+                this->connection->moveDecoration(objectId, objectType, x, y);
+            });
+    connect(screen, &InGameScreen::objectPickupRequested, this,
+            [this](uint16_t objectId, uint8_t objectType) {
+                this->connection->pickupObject(objectId, objectType);
             });
     connect(screen, &InGameScreen::npcRequested, this, [this](uint8_t poi) {
         this->audioManager.playSound(SoundEffect::NPC_INTERACT);

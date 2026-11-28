@@ -41,7 +41,8 @@ public:
     void sendRespawn();
     void sendDropItem(uint8_t slot, uint8_t quantity);
     void sendPlaceDecoration(uint8_t slot, uint32_t x, uint32_t y);
-    void sendMoveDecoration(uint16_t decorationId, uint32_t x, uint32_t y);
+    void sendMoveDecoration(uint16_t objectId, uint8_t objectType, uint32_t x, uint32_t y);
+    void sendPickupObject(uint16_t objectId, uint8_t objectType);
     void sendInteractChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
                            uint8_t quantity, uint8_t action);
     void sendCheat(uint8_t code, uint8_t bundle, int32_t amount);

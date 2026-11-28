@@ -118,13 +118,14 @@ void GameView::mouseMoveEvent(QMouseEvent* event) {
     if (!originTile.has_value()) {
         return;
     }
-    const EntityDTO* decoration = decorationAt(originTile->first, originTile->second);
-    if (decoration == nullptr) {
+    const EntityDTO* placed = decorationAt(originTile->first, originTile->second);
+    if (placed == nullptr) {
         return;
     }
     auto* drag = new QDrag(this);
     auto* mime = new QMimeData();
-    mime->setData(DragPayload::decorationMime(), DragPayload::encodeDecoration(decoration->id));
+    mime->setData(DragPayload::decorationMime(),
+                  DragPayload::encodePlacedObject({placed->id, placed->entityType}));
     drag->setMimeData(mime);
     drag->exec(Qt::CopyAction);
 }
@@ -149,9 +150,9 @@ void GameView::dragEnterEvent(QDragEnterEvent* event) {
 void GameView::dropEvent(QDropEvent* event) {
     const auto tile = screenToTile(event->position().toPoint());
     if (tile.has_value()) {
-        const auto decorationId = DragPayload::decodeDecoration(event->mimeData());
-        if (decorationId.has_value()) {
-            emit decorationMoveRequested(*decorationId, tile->first, tile->second);
+        const auto placed = DragPayload::decodePlacedObject(event->mimeData());
+        if (placed.has_value()) {
+            emit decorationMoveRequested(placed->id, placed->type, tile->first, tile->second);
         } else {
             const auto slot =
                     DragPayload::decodePlayerSlot(event->mimeData(), DragPayload::HOTBAR_SLOTS);

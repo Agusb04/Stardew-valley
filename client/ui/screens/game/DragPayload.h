@@ -22,20 +22,32 @@ inline QString playerSlotMime() { return QStringLiteral("application/x-tp-slot")
 inline QString chestSlotMime() { return QStringLiteral("application/x-tp-chest-slot"); }
 inline QString decorationMime() { return QStringLiteral("application/x-tp-decoration"); }
 
-inline QByteArray encodeDecoration(uint16_t decorationId) {
-    return QByteArray::number(decorationId);
+// Los ids de cofres y muebles se numeran por separado, así que el tipo viaja con el id.
+struct PlacedObject {
+    uint16_t id{0};
+    uint8_t type{0};  // EntityDTO::entityType
+};
+
+inline QByteArray encodePlacedObject(const PlacedObject& object) {
+    return QStringLiteral("%1:%2").arg(object.id).arg(object.type).toUtf8();
 }
 
-inline std::optional<uint16_t> decodeDecoration(const QMimeData* mime) {
+inline std::optional<PlacedObject> decodePlacedObject(const QMimeData* mime) {
     if (mime == nullptr || !mime->hasFormat(decorationMime())) {
         return std::nullopt;
     }
-    bool ok = false;
-    const int id = mime->data(decorationMime()).toInt(&ok);
-    if (!ok || id < 0 || id > 65535) {
+    const auto parts = mime->data(decorationMime()).split(':');
+    if (parts.size() != 2) {
         return std::nullopt;
     }
-    return static_cast<uint16_t>(id);
+    bool okId = false;
+    bool okType = false;
+    const int id = parts[0].toInt(&okId);
+    const int type = parts[1].toInt(&okType);
+    if (!okId || !okType || id < 0 || id > 65535 || type < 0 || type > 255) {
+        return std::nullopt;
+    }
+    return PlacedObject{static_cast<uint16_t>(id), static_cast<uint8_t>(type)};
 }
 
 struct ChestTransfer {

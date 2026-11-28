@@ -51,7 +51,8 @@ const EntityDTO* decorationAt(const ClientState* state, uint16_t x, uint16_t y) 
         return nullptr;
     }
     for (const EntityDTO& entity: state->current().entities) {
-        if (entity.entityType != static_cast<uint8_t>(EntityType::DECORATION) ||
+        if ((entity.entityType != static_cast<uint8_t>(EntityType::DECORATION) &&
+             entity.entityType != static_cast<uint8_t>(EntityType::CHEST)) ||
             entity.zone != self->zone || entity.dungeonLevel != self->dungeonLevel) {
             continue;
         }

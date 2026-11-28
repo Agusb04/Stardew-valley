@@ -54,7 +54,8 @@ signals:
     void collectRequested(uint8_t direction);
     void plantRequested(uint8_t cropId, uint8_t direction);
     void decorationRequested(uint8_t slot, uint16_t x, uint16_t y);
-    void decorationMoveRequested(uint16_t decorationId, uint16_t x, uint16_t y);
+    void decorationMoveRequested(uint16_t objectId, uint8_t objectType, uint16_t x, uint16_t y);
+    void objectPickupRequested(uint16_t objectId, uint8_t objectType);
     void npcRequested(uint8_t poi);
     void treasureRequested(uint16_t chestId);
     void chestRequested(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,

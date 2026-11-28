@@ -29,6 +29,8 @@ class GameCommandFactory: public CommandFactoryBase<GameCommand, GameOperation> 
                                                                      Protocol& protocol);
     static std::unique_ptr<GameCommand> createMoveDecorationCommand(uint16_t clientId,
                                                                     Protocol& protocol);
+    static std::unique_ptr<GameCommand> createPickupObjectCommand(uint16_t clientId,
+                                                                  Protocol& protocol);
     static std::unique_ptr<GameCommand> createInteractChestCommand(uint16_t clientId,
                                                                    Protocol& protocol);
     static std::unique_ptr<GameCommand> createChatCommand(uint16_t clientId, Protocol& protocol);

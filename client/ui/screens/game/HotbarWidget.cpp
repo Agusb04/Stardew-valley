@@ -85,7 +85,9 @@ bool HotbarWidget::eventFilter(QObject* watched, QEvent* event) {
     }
     if (event->type() == QEvent::DragEnter) {
         auto* dragEvent = static_cast<QDragEnterEvent*>(event);
-        if (dragEvent->mimeData()->hasFormat(DragPayload::chestSlotMime())) {
+        const QMimeData* mime = dragEvent->mimeData();
+        if (mime->hasFormat(DragPayload::chestSlotMime()) ||
+            mime->hasFormat(DragPayload::decorationMime())) {
             dragEvent->acceptProposedAction();
         }
         return true;
@@ -96,6 +98,10 @@ bool HotbarWidget::eventFilter(QObject* watched, QEvent* event) {
         if (transfer.has_value()) {
             emit chestDropRequested(transfer->chestId, static_cast<uint8_t>(index), transfer->slot,
                                     transfer->count);
+        }
+        const auto placed = DragPayload::decodePlacedObject(dropEvent->mimeData());
+        if (placed.has_value()) {
+            emit objectPickupRequested(placed->id, placed->type);
         }
         dropEvent->acceptProposedAction();
         return true;

@@ -54,7 +54,8 @@ signals:
     void tileClicked(uint16_t x, uint16_t y, Qt::MouseButton button);
     void slotScrolled(int delta);
     void itemDropped(uint8_t slot, uint16_t x, uint16_t y);
-    void decorationMoveRequested(uint16_t decorationId, uint16_t x, uint16_t y);
+    void decorationMoveRequested(uint16_t objectId, uint8_t objectType, uint16_t x, uint16_t y);
+    void objectPickupRequested(uint16_t objectId, uint8_t objectType);
 
 protected:
     void showEvent(QShowEvent* event) override;

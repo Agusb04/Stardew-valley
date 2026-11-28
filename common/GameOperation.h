@@ -13,6 +13,7 @@ enum class GameOperation : uint8_t {
     FACE_DIRECTION = 0x16,
     RESPAWN = 0x17,
     MOVE_DECORATION = 0x18,
+    PICKUP_OBJECT = 0x19,
     // Acciones
     USE_TOOL = 0x20,
     PLANT_CROP = 0x21,
