@@ -78,6 +78,8 @@ target_sources(taller_client
     ui/screens/game/EntityRenderer.cpp
     ui/screens/game/EntityRenderer.h
     ui/screens/game/GameOverlays.h
+    ui/screens/game/OverlayController.h
+    ui/screens/game/OverlayController.cpp
     ui/screens/game/OverlayUtils.h
     ui/screens/game/OverlayUtils.cpp
     ui/screens/game/ChatOverlay.h
