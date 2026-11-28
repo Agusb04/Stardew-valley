@@ -12,6 +12,7 @@
 
 #include "GameView.h"
 #include "client/game/ClientState.h"
+#include "client/game/GameIntents.h"
 #include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/model/Direction.h"
 #include "common/messages/ChatDTO.h"
@@ -45,34 +46,15 @@ public:
     void onExit() override;
 
 signals:
-    void moveRequested(uint8_t direction, bool running);
-    void selectSlotRequested(uint8_t slot);
-    void dropRequested(uint8_t slot, uint8_t quantity);
-    void toolRequested(uint8_t toolId, uint8_t direction);
-    void attackRequested(uint8_t direction);
-    void harvestRequested(uint8_t direction);
-    void collectRequested(uint8_t direction);
-    void plantRequested(uint8_t cropId, uint8_t direction);
-    void decorationRequested(uint8_t slot, uint16_t x, uint16_t y);
-    void npcRequested(uint8_t poi);
-    void treasureRequested(uint16_t chestId);
-    void chestRequested(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,
-                        uint8_t action);
-    void cheatRequested(uint8_t code, uint8_t bundle, int32_t amount);
-    void chatSubmitted(const QString& text);
-    void convertRequested(uint8_t maxPlayers);
+    void worldCommand(const WorldCommand& command);
+    void inventoryCommand(const InventoryCommand& command);
+    void socialCommand(const SocialCommand& command);
+
+    // Ciclo de vida: las consume MainWindow, no el router de comandos.
     void exitRequested();
-    void volumesChanged(int sound, int music);
     void fullscreenToggled(bool enabled);
-    void donateRequested(uint8_t bundle, uint8_t slot, uint8_t quantity);
-    void moneyRequested(uint32_t amount);
-    void giftRequested(uint16_t recipientId, uint8_t slot, uint8_t quantity);
-    void giftAnswered(uint32_t giftId, bool accept);
-    void endDayAccepted();
-    void sleepRequested(bool sleeping);
     void leaveRequested();
     void gameWon();
-    void respawnRequested();
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -120,7 +102,6 @@ private:
     // Orden de pulsación: gana la dirección apretada más recientemente, no un orden fijo.
     QList<int> pressedKeys;
     QTimer* moveTimer = nullptr;
-    int toastSequence_ = 0;
     std::optional<CharacterAppearance> lastAppearance_;
     bool victoryAnnounced_ = false;
 

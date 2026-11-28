@@ -1,5 +1,7 @@
 #include "GameView.h"
 
+#include <QApplication>
+#include <QDrag>
 #include <QMimeData>
 #include <QTimer>
 #include <QWheelEvent>
@@ -91,17 +93,47 @@ std::optional<std::pair<uint16_t, uint16_t>> GameView::screenToTile(const QPoint
 }
 
 void GameView::mousePressEvent(QMouseEvent* event) {
-    const auto tile = screenToTile(event->position().toPoint());
+    const QPoint pos = event->position().toPoint();
+    if (event->button() == Qt::LeftButton) {
+        dragOrigin_ = pos;
+    }
+    const auto tile = screenToTile(pos);
     if (tile.has_value()) {
         emit tileClicked(tile->first, tile->second, event->button());
     }
 }
 
 void GameView::mouseMoveEvent(QMouseEvent* event) {
-    hoveredTile_ = screenToTile(event->position().toPoint());
+    const QPoint pos = event->position().toPoint();
+    hoveredTile_ = screenToTile(pos);
     if (hoveredTile_.has_value()) {
         emit tileHovered(hoveredTile_->first, hoveredTile_->second);
     }
+    if (!dragOrigin_.has_value() || !(event->buttons() & Qt::LeftButton) ||
+        (pos - *dragOrigin_).manhattanLength() < QApplication::startDragDistance()) {
+        return;
+    }
+    const auto originTile = screenToTile(*dragOrigin_);
+    dragOrigin_.reset();
+    if (!originTile.has_value()) {
+        return;
+    }
+    const EntityDTO* placed = decorationAt(originTile->first, originTile->second);
+    if (placed == nullptr) {
+        return;
+    }
+    auto* drag = new QDrag(this);
+    auto* mime = new QMimeData();
+    mime->setData(DragPayload::decorationMime(),
+                  DragPayload::encodePlacedObject({placed->id, placed->entityType}));
+    drag->setMimeData(mime);
+    emit dragStarted();
+    drag->exec(Qt::CopyAction);
+}
+
+void GameView::mouseReleaseEvent(QMouseEvent* event) {
+    dragOrigin_.reset();
+    QWidget::mouseReleaseEvent(event);
 }
 
 void GameView::wheelEvent(QWheelEvent* event) {
@@ -109,22 +141,36 @@ void GameView::wheelEvent(QWheelEvent* event) {
 }
 
 void GameView::dragEnterEvent(QDragEnterEvent* event) {
-    if (event->mimeData()->hasFormat(DragPayload::playerSlotMime())) {
+    const QMimeData* mime = event->mimeData();
+    if (mime->hasFormat(DragPayload::playerSlotMime()) ||
+        mime->hasFormat(DragPayload::decorationMime())) {
         event->acceptProposedAction();
     }
 }
 
 void GameView::dropEvent(QDropEvent* event) {
-    const auto slot = DragPayload::decodePlayerSlot(event->mimeData(), DragPayload::HOTBAR_SLOTS);
     const auto tile = screenToTile(event->position().toPoint());
-    if (slot.has_value() && tile.has_value()) {
-        emit itemDropped(*slot, tile->first, tile->second);
+    if (tile.has_value()) {
+        const auto placed = DragPayload::decodePlacedObject(event->mimeData());
+        if (placed.has_value()) {
+            emit decorationMoveRequested(placed->id, placed->type, tile->first, tile->second);
+        } else {
+            const auto slot =
+                    DragPayload::decodePlayerSlot(event->mimeData(), DragPayload::HOTBAR_SLOTS);
+            if (slot.has_value()) {
+                emit itemDropped(*slot, tile->first, tile->second);
+            }
+        }
     }
     event->acceptProposedAction();
 }
 
 bool GameView::bedAt(uint16_t x, uint16_t y) const {
     return GameWorldQueries::bedAt(state_, scene_->world(), x, y);
+}
+
+const EntityDTO* GameView::decorationAt(uint16_t x, uint16_t y) const {
+    return GameWorldQueries::decorationAt(state_, x, y);
 }
 
 std::optional<uint8_t> GameView::npcPoiAt(uint16_t x, uint16_t y) const {

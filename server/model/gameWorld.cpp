@@ -10,9 +10,12 @@
 #include <vector>
 
 #include "common/constants/model/DungeonLimits.h"
+#include "common/constants/model/EntityType.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "server/constants/model/TileGrid.h"
 #include "server/contracts/persistence/SaveError.h"
+#include "server/model/items/itemFactory.h"
 #include "server/model/map/worldMapCatalog.h"
 #include "server/model/persistence/ItemConversion.h"
 #include "server/model/snapshots/snapshotBuilder.h"
@@ -49,6 +52,7 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
         animalTrades(config, farm),
         npcInteractions(config, &animalTrades),
         worldObjects(playerService),
+        placedObjects(playerService, worldObjects, gameMap, farm),
         communityCenterService(config, playerService, farm, gameMap, groundItems, chat,
                                npcInteractions),
         cheats(*this, communityCenterService, farm),
@@ -353,57 +357,16 @@ bool GameWorld::dropItem(uint16_t playerId, uint8_t slot, uint8_t quantity) {
 }
 
 bool GameWorld::placeDecoration(uint16_t playerId, uint8_t slot, const Position& position) {
-    Player* player = playerService.getPlayer(playerId);
-    if (player == nullptr || player->getIsUnconscious()) {
-        return false;
-    }
-    const auto stack = player->getInventorySlot(slot);
-    if (!stack.has_value()) {
-        return false;
-    }
+    return placedObjects.place(playerId, slot, position);
+}
 
-    // Cofres y muebles se colocan en la granja o en la cabaña, según dónde esté el jugador.
-    const MapZone zone = player->getMapPosition().zone;
-    const bool canDecorateZone = zone == MapZone::FARM || zone == MapZone::CABIN;
+bool GameWorld::moveDecoration(uint16_t playerId, uint16_t objectId, uint8_t objectType,
+                               const Position& position) {
+    return placedObjects.move(playerId, objectId, objectType, position);
+}
 
-    if (stack->item.type == ItemType::CHEST) {
-        const MapPosition target{position, zone, 0};
-        const bool occupied =
-                std::any_of(worldObjects.getChests().begin(), worldObjects.getChests().end(),
-                            [&](const auto& chest) {
-                                return chest.getZone() == zone &&
-                                       TileGrid::sameTile(chest.getPosition(), position);
-                            }) ||
-                std::any_of(worldObjects.getDecorations().begin(),
-                            worldObjects.getDecorations().end(), [&](const auto& decoration) {
-                                return decoration.zone == zone &&
-                                       TileGrid::sameTile(decoration.position, position);
-                            });
-        if (!canDecorateZone || !gameMap.isPositionWalkable(target) || occupied) {
-            return false;
-        }
-        worldObjects.addChest(position, zone);
-        return player->removeItem(slot, 1);
-    }
-
-    if (stack->item.type != ItemType::ANIMAL) {
-        if (!canDecorateZone) {
-            return false;
-        }
-        return worldObjects.placeDecoration(playerId, slot, position, zone);
-    }
-
-    const AnimalType type = static_cast<ItemId>(stack->item.id) == ItemId::COW ?
-                                    AnimalType::COW :
-                                    AnimalType::CHICKEN;
-    // El animal queda en el centro de la celda elegida.
-    const Position center{position.x + 0.5F, position.y + 0.5F};
-    const MapPosition target{center, MapZone::FARM, 0};
-    if (player->getMapPosition().zone != MapZone::FARM || !gameMap.isPositionWalkable(target) ||
-        !farm.addAnimal(type, center)) {
-        return false;
-    }
-    return player->removeItem(slot, 1);
+bool GameWorld::pickupObject(uint16_t playerId, uint16_t objectId, uint8_t objectType) {
+    return placedObjects.pickup(playerId, objectId, objectType);
 }
 
 void GameWorld::updateTick(float deltaTime) {

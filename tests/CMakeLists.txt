@@ -4,6 +4,7 @@ target_sources(taller_tests
     domain_logic_test.cpp
     ground_item_pickup_test.cpp
     client_network_test.cpp
+    protocol_roundtrip_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
     ../server/lobby/commands/LobbyCommandFactory.cpp
@@ -18,6 +19,7 @@ target_sources(taller_tests
     ../server/network/Receiver.cpp
     ../server/network/Sender.cpp
     ../server/gameLoop.cpp
+    ../server/network/GameLoopOutbound.cpp
     ../server/lobby/Lobby.cpp
     ../server/infrastructure/persistence/SaveCodec.cpp
     ../server/infrastructure/persistence/SaveStore.cpp
@@ -57,6 +59,7 @@ target_sources(taller_tests
     ../server/model/social/socialService.cpp
     ../server/model/world/cheatService.cpp
     ../server/model/world/worldClock.cpp
+    ../server/model/world/placedObjectService.cpp
     ../server/model/world/worldObjectService.cpp
     ../server/model/world/worldPersistenceService.cpp
     ../server/model/world/worldProgressionService.cpp
@@ -79,6 +82,8 @@ target_sources(taller_tests
     ../server/commands/gift/RespondGiftCommand.cpp
     ../server/commands/interaction/InteractChestCommand.cpp
     ../server/commands/interaction/InteractNpcCommand.cpp
+    ../server/commands/interaction/MoveDecorationCommand.cpp
+    ../server/commands/interaction/PickupObjectCommand.cpp
     ../server/commands/interaction/DropItemCommand.cpp
     ../server/commands/interaction/PlaceDecorationCommand.cpp
     ../server/commands/movement/FaceDirectionCommand.cpp

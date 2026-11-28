@@ -120,6 +120,7 @@ target_sources(taller_client
     character/CharacterRenderer.h
     character/CharacterRenderer.cpp
     game/ClientState.h
+    game/GameIntents.h
     game/ClientState.cpp
     game/InteractionResolver.h
     game/PlayerRules.h

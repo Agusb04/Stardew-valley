@@ -88,6 +88,8 @@ constexpr const char* CHEST_IMAGE = UIPaths::Caverns::CHEST;
 
 constexpr int COW_FRAME_SIZE = 32;
 constexpr int CHICKEN_FRAME_SIZE = 16;
+// Los sprites del juego usan 16 px por celda en su resolución original.
+constexpr int NATIVE_CELL_PX = 16;
 constexpr int CROP_FRAME_W = 16;
 constexpr int CROP_FRAME_H = 32;
 
@@ -196,7 +198,7 @@ const std::vector<QImage>& EntityRenderer::enemyFrames(uint8_t subType, uint8_t 
     return enemyFrames_.emplace(key, std::move(frames)).first->second;
 }
 
-QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t state, int frame) {
+QImage EntityRenderer::entityImage(EntityType type, uint16_t subType, uint8_t state, int frame) {
     const QImage crops = loadImage(CropSprite::SHEET);
     switch (type) {
         case EntityType::CROP: {
@@ -219,7 +221,8 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             return OreSprite::stageImage(OreSprite::row(subType), state);
         case EntityType::ENEMY: {
             const std::vector<QImage>& frames =
-                    enemyFrames(subType, static_cast<uint8_t>(state & ~ENEMY_FACING_LEFT_BIT));
+                    enemyFrames(static_cast<uint8_t>(subType),
+                                static_cast<uint8_t>(state & ~ENEMY_FACING_LEFT_BIT));
             if (frames.empty()) {
                 return QImage();
             }
@@ -394,9 +397,10 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             }
         }
         const int cacheFrame = frame % ENEMY_FRAME_SLOTS;
-        const uint64_t key = (static_cast<uint64_t>(cacheFrame) << 40) |
-                             (static_cast<uint64_t>(type) << 24) |
-                             (static_cast<uint64_t>(e.subType) << 16) | drawState;
+        // subType ocupa 16 bits: va en 24-39, type en 40-47 y cacheFrame desde el bit 48.
+        const uint64_t key = (static_cast<uint64_t>(cacheFrame) << 48) |
+                             (static_cast<uint64_t>(type) << 40) |
+                             (static_cast<uint64_t>(e.subType) << 24) | drawState;
         SDL2pp::Texture* tex =
                 texture(key, [&]() { return entityImage(type, e.subType, drawState, frame); });
         if (tex == nullptr) {
@@ -422,8 +426,9 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             drawW = camera.tilePx;
             drawH = camera.tilePx;
         } else if (type == EntityType::DECORATION) {
-            drawW = camera.tilePx * 2;
-            drawH = camera.tilePx * 2;
+            // Cada mueble tiene su tamaño real (de 9x9 a 75x60 px): 16 px nativos = 1 celda.
+            drawW = std::max(4, tex->GetWidth() * camera.tilePx / NATIVE_CELL_PX);
+            drawH = std::max(4, tex->GetHeight() * camera.tilePx / NATIVE_CELL_PX);
         } else if (type == EntityType::ENEMY) {
             drawW = camera.tilePx * 2;
             drawH = camera.tilePx * 3;

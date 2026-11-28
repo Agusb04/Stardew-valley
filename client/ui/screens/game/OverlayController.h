@@ -7,6 +7,11 @@
 
 #include "GameOverlays.h"
 
+class ClientState;
+struct ChatDTO;
+struct GiftOfferDTO;
+struct GiftResultDTO;
+struct Notification;
 class QWidget;
 
 // Dueño de los popups de la partida y de la pila de los visibles. Centraliza
@@ -16,7 +21,7 @@ class OverlayController: public QObject {
     Q_OBJECT
 
 public:
-    explicit OverlayController(QWidget* host, QObject* parent = nullptr);
+    explicit OverlayController(QWidget* host, ClientState& state, QObject* parent = nullptr);
 
     ChatOverlay* chat() const { return chat_; }
     ChestOverlay* chest() const { return chest_; }
@@ -41,8 +46,17 @@ public:
     bool hasOpen() const { return !open_.empty(); }
     bool isTop(const QWidget* overlay) const;
 
+    // Presentación de lo que manda el servidor: el estado de dominio sigue en InGameScreen.
+    void presentChat(const ChatDTO& chat);
+    void presentGiftOffer(const GiftOfferDTO& offer);
+    void presentGiftResult(const GiftResultDTO& result);
+    void showEndDay(uint16_t dayNumber);
+    void showNotifications(const std::vector<Notification>& notifications);
+
 private:
     QWidget* host_ = nullptr;
+    ClientState& state_;
+    int toastSequence_ = 0;
     std::vector<QWidget*> open_;
 
     ChatOverlay* chat_ = nullptr;

@@ -24,7 +24,7 @@ public:
     void shutdown();
 
 private:
-    QImage entityImage(EntityType type, uint8_t subType, uint8_t state, int frame);
+    QImage entityImage(EntityType type, uint16_t subType, uint8_t state, int frame);
     const std::vector<QImage>& enemyFrames(uint8_t subType, uint8_t state);
     QImage groundImage(const GroundItemDTO& item) const;
     // La imagen se arma solo si la textura no está en caché: decodificar el PNG en cada frame y

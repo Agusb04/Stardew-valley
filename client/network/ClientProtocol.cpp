@@ -6,10 +6,11 @@
 
 #include "common/GameOperation.h"
 #include "common/protocolo/ServerOperation.h"
+#include "common/snapshots/PositionScale.h"
 namespace {
 
 Position toPosition(uint16_t x, uint16_t y) {
-    return Position{static_cast<float>(x), static_cast<float>(y)};
+    return Position{PositionScale::toCells(x), PositionScale::toCells(y)};
 }
 
 }  // namespace
@@ -293,7 +294,7 @@ EntityDTO ClientProtocol::receiveEntityDTO() {
     entity.entityType = receiveByte();
     entity.x = receiveU16();
     entity.y = receiveU16();
-    entity.subType = receiveByte();
+    entity.subType = receiveU16();
     entity.state = receiveByte();
     entity.zone = receiveByte();
     entity.dungeonLevel = receiveByte();
@@ -330,6 +331,19 @@ void ClientProtocol::sendPlaceDecoration(uint8_t slot, uint32_t x, uint32_t y) {
     sendByte(slot);
     sendU32(x);
     sendU32(y);
+}
+void ClientProtocol::sendMoveDecoration(uint16_t objectId, uint8_t objectType, uint32_t x,
+                                        uint32_t y) {
+    sendByte(static_cast<uint8_t>(GameOperation::MOVE_DECORATION));
+    sendU16(objectId);
+    sendByte(objectType);
+    sendU32(x);
+    sendU32(y);
+}
+void ClientProtocol::sendPickupObject(uint16_t objectId, uint8_t objectType) {
+    sendByte(static_cast<uint8_t>(GameOperation::PICKUP_OBJECT));
+    sendU16(objectId);
+    sendByte(objectType);
 }
 void ClientProtocol::sendInteractChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
                                        uint8_t quantity, uint8_t action) {

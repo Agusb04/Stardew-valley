@@ -34,6 +34,7 @@ signals:
     void slotSelected(uint8_t slot);
     void chestDropRequested(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
                             uint8_t quantity);
+    void objectPickupRequested(uint16_t objectId, uint8_t objectType);
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

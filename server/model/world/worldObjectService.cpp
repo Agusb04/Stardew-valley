@@ -80,6 +80,52 @@ bool WorldObjectService::placeDecoration(uint16_t playerId, uint8_t slot, const 
     return result;
 }
 
+bool WorldObjectService::moveDecoration(uint16_t decorationId, const Position& position) {
+    const auto it = std::find_if(decorations.begin(), decorations.end(),
+                                 [decorationId](const PlacedDecoration& decoration) {
+                                     return decoration.id == decorationId;
+                                 });
+    if (it == decorations.end()) {
+        return false;
+    }
+    it->position = position;
+    return true;
+}
+
+bool WorldObjectService::moveChest(uint16_t chestId, const Position& position) {
+    const auto it = std::find_if(chests.begin(), chests.end(), [chestId](const Chest& chest) {
+        return chest.getId() == chestId;
+    });
+    if (it == chests.end()) {
+        return false;
+    }
+    it->setPosition(position);
+    return true;
+}
+
+bool WorldObjectService::removeChest(uint16_t chestId) {
+    const auto it = std::find_if(chests.begin(), chests.end(), [chestId](const Chest& chest) {
+        return chest.getId() == chestId;
+    });
+    if (it == chests.end()) {
+        return false;
+    }
+    chests.erase(it);
+    return true;
+}
+
+bool WorldObjectService::removeDecoration(uint16_t decorationId) {
+    const auto it = std::find_if(decorations.begin(), decorations.end(),
+                                 [decorationId](const PlacedDecoration& decoration) {
+                                     return decoration.id == decorationId;
+                                 });
+    if (it == decorations.end()) {
+        return false;
+    }
+    decorations.erase(it);
+    return true;
+}
+
 void WorldObjectService::collectPlacedObjects(std::vector<PlacedObjectSave>& out) const {
     out.reserve(out.size() + chests.size() + decorations.size());
     std::transform(chests.begin(), chests.end(), std::back_inserter(out),

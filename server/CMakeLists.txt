@@ -3,6 +3,7 @@ target_sources(taller_server
     # .cpp files
     main.cpp
     gameLoop.cpp
+    network/GameLoopOutbound.cpp
     lobby/Lobby.cpp
     lobby/commands/LobbyCommandFactory.cpp
     lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.cpp
@@ -47,6 +48,7 @@ target_sources(taller_server
     model/social/socialService.cpp
     model/world/cheatService.cpp
     model/world/worldClock.cpp
+    model/world/placedObjectService.cpp
     model/world/worldObjectService.cpp
     model/world/worldPersistenceService.cpp
     model/world/worldProgressionService.cpp
@@ -75,6 +77,8 @@ target_sources(taller_server
     commands/gift/RespondGiftCommand.cpp
     commands/interaction/InteractChestCommand.cpp
     commands/interaction/InteractNpcCommand.cpp
+    commands/interaction/MoveDecorationCommand.cpp
+    commands/interaction/PickupObjectCommand.cpp
     commands/interaction/DropItemCommand.cpp
     commands/interaction/PlaceDecorationCommand.cpp
     commands/movement/FaceDirectionCommand.cpp
@@ -82,6 +86,7 @@ target_sources(taller_server
     PUBLIC
     # .h files
     gameLoop.h
+    network/GameLoopOutbound.h
     gameMode.h
     gameState.h
     lobby/Lobby.h
@@ -155,6 +160,7 @@ target_sources(taller_server
     model/social/socialService.h
     model/world/cheatService.h
     model/world/worldClock.h
+    model/world/placedObjectService.h
     model/world/worldObjectService.h
     model/world/worldPersistenceService.h
     model/world/worldProgressionService.h
@@ -192,6 +198,8 @@ target_sources(taller_server
     commands/gift/RespondGiftCommand.h
     commands/interaction/InteractChestCommand.h
     commands/interaction/InteractNpcCommand.h
+    commands/interaction/MoveDecorationCommand.h
+    commands/interaction/PickupObjectCommand.h
     commands/interaction/DropItemCommand.h
     commands/interaction/PlaceDecorationCommand.h
     commands/movement/FaceDirectionCommand.h

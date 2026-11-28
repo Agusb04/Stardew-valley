@@ -40,6 +40,7 @@
 #include "server/model/social/giftService.h"
 #include "server/model/social/socialService.h"
 #include "server/model/world/cheatService.h"
+#include "server/model/world/placedObjectService.h"
 #include "server/model/world/worldClock.h"
 #include "server/model/world/worldObjectService.h"
 #include "server/model/world/worldPersistenceService.h"
@@ -70,6 +71,7 @@ private:
 
     GroundItemService groundItems;
     WorldObjectService worldObjects;
+    PlacedObjectService placedObjects;
     NotificationBus notifications;
     ChatService chat;
     CommunityCenterService communityCenterService;
@@ -168,12 +170,7 @@ public:
         return communityCenterService.getCommunityCenter();
     }
 
-    // Compatibilidad con tests (no usar desde producción).
-    Farm& getFarm() { return farm; }
-    Dungeon& getDungeon() { return dungeon; }
-    GameMap& getGameMap() { return gameMap; }
-    NpcInteractionService& getNpcInteractions() { return npcInteractions; }
-    CommunityCenter& getCommunityCenter() { return communityCenterService.getCommunityCenter(); }
+    // Solo las versiones const son públicas: los tests consultan estados, no mutan subsistemas.
     bool isMarketRewardActive() const { return communityCenterService.isMarketRewardActive(); }
 
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).
@@ -191,6 +188,11 @@ public:
     bool respawnPlayer(uint16_t playerId);
     // Coloca el ítem del slot: una decoración o un animal (que pasa a vivir en la granja).
     bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position);
+    // Mueve un mueble colocado; la zona se toma de donde esté el jugador (granja o cabaña).
+    bool moveDecoration(uint16_t playerId, uint16_t objectId, uint8_t objectType,
+                        const Position& position);
+    // Devuelve el objeto al inventario; un cofre solo si está vacío.
+    bool pickupObject(uint16_t playerId, uint16_t objectId, uint8_t objectType);
 
     // Notificaciones pendientes de enviar al cliente.
     const std::vector<Notification>& getNotifications() const { return notifications.getPending(); }

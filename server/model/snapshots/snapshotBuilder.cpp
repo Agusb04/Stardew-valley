@@ -31,7 +31,7 @@ uint16_t toU16(float value) {
 
 uint16_t toPosition(float cells) { return PositionScale::toCenti(cells); }
 
-EntityDTO makeEntity(uint16_t id, EntityType type, const Position& position, uint8_t subType,
+EntityDTO makeEntity(uint16_t id, EntityType type, const Position& position, uint16_t subType,
                      uint8_t state, MapZone zone, uint8_t dungeonLevel = 0) {
     EntityDTO dto;
     dto.id = id;
@@ -209,7 +209,7 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
     for (const PlacedDecoration& decoration: context.decorations) {
         snapshot.entities.push_back(
                 makeEntity(decoration.id, EntityType::DECORATION, decoration.position,
-                           static_cast<uint8_t>(decoration.itemId), 0, decoration.zone));
+                           static_cast<uint16_t>(decoration.itemId), 0, decoration.zone));
     }
 
     for (const GroundItem& ground: context.groundItems) {

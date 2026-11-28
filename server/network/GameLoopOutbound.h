@@ -1,0 +1,40 @@
+#ifndef GAME_LOOP_OUTBOUND_H
+#define GAME_LOOP_OUTBOUND_H
+
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#include "common/snapshots/Snapshot.h"
+#include "server/gameState.h"
+#include "server/network/SenderMessages/OutGoingMessages.h"
+
+class GameWorld;
+
+// Todo lo que el GameLoop envía a los clientes. Antes vivía dentro de GameLoop y accedía
+// a sus campos directamente; acá recibe esas dependencias por referencia.
+class GameLoopOutbound {
+private:
+    GameWorld& world_;
+    std::mutex& mtx_;
+    std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>>& senders_;
+    GameState& lastDayEndState_;
+
+public:
+    GameLoopOutbound(GameWorld& world, std::mutex& mtx,
+                     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>>& senders,
+                     GameState& lastDayEndState);
+
+    void sendDayEndMessages();
+    void sendSnapshots();
+    void sendNotifications();
+    void sendChatMessages();
+    void sendGiftMessages();
+    std::vector<std::pair<uint16_t, Snapshot>> makeSnapshots() const;
+};
+
+#endif  // GAME_LOOP_OUTBOUND_H

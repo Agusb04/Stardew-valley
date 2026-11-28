@@ -1,6 +1,7 @@
 #ifndef GAME_VIEW_H
 #define GAME_VIEW_H
 
+#include <QPoint>
 #include <QWidget>
 #include <chrono>
 #include <cstdint>
@@ -16,6 +17,7 @@ class QResizeEvent;
 class QPaintEvent;
 class QMouseEvent;
 class QWheelEvent;
+struct EntityDTO;
 class QPoint;
 class QDragEnterEvent;
 class QDropEvent;
@@ -41,6 +43,7 @@ public:
     // Devuelve el PointOfInterest de un marcador NPC en la celda, si hay uno.
     std::optional<uint8_t> npcPoiAt(uint16_t x, uint16_t y) const;
     bool bedAt(uint16_t x, uint16_t y) const;
+    const EntityDTO* decorationAt(uint16_t x, uint16_t y) const;
     std::shared_ptr<const WorldMap> world() const;
 
     // Olvida la partida anterior (snapshots, mapa y jugador propio).
@@ -51,6 +54,10 @@ signals:
     void tileClicked(uint16_t x, uint16_t y, Qt::MouseButton button);
     void slotScrolled(int delta);
     void itemDropped(uint8_t slot, uint16_t x, uint16_t y);
+    void decorationMoveRequested(uint16_t objectId, uint8_t objectType, uint16_t x, uint16_t y);
+    void objectPickupRequested(uint16_t objectId, uint8_t objectType);
+    // QDrag::exec bloquea el event loop: el cliente debe soltar el input antes de entrar.
+    void dragStarted();
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -59,6 +66,7 @@ protected:
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
@@ -79,6 +87,7 @@ private:
     bool localRunning_ = false;
     const ClientState* state_ = nullptr;
     std::optional<std::pair<uint16_t, uint16_t>> hoveredTile_;
+    std::optional<QPoint> dragOrigin_;
 };
 
 #endif  // GAME_VIEW_H

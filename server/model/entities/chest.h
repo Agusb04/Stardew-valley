@@ -19,6 +19,16 @@ public:
 
     uint16_t getId() const { return id; }
     Position getPosition() const { return position; }
+    void setPosition(const Position& where) { position = where; }
+    // Solo se puede guardar en el inventario si no tiene nada adentro.
+    bool isEmpty() const {
+        for (uint8_t slot = 0; slot < CHEST_CAPACITY; ++slot) {
+            if (getSlot(slot).has_value()) {
+                return false;
+            }
+        }
+        return true;
+    }
     // Zona donde está colocado: la granja o la cabaña.
     MapZone getZone() const { return zone; }
 };

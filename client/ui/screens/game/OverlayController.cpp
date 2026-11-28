@@ -3,7 +3,16 @@
 #include <QPoint>
 #include <QWidget>
 
-OverlayController::OverlayController(QWidget* host, QObject* parent): QObject(parent), host_(host) {
+#include "GiftToast.h"
+#include "client/game/ClientState.h"
+#include "common/constants/model/NotificationType.h"
+#include "common/messages/ChatDTO.h"
+#include "common/messages/GiftDTO.h"
+#include "common/notifications/Notification.h"
+#include "ui/utils/UiToast.h"
+
+OverlayController::OverlayController(QWidget* host, ClientState& state, QObject* parent):
+        QObject(parent), host_(host), state_(state) {
     chat_ = new ChatOverlay(host);
     chest_ = new ChestOverlay(host);
     merchantShop_ = new MerchantShopOverlay(host);
@@ -62,4 +71,41 @@ void OverlayController::repositionTop() const {
 
 bool OverlayController::isTop(const QWidget* overlay) const {
     return !open_.empty() && open_.back() == overlay;
+}
+
+void OverlayController::presentChat(const ChatDTO& chat) {
+    chat_->append(chat);
+    merchantShop_->handleChat(chat);
+}
+
+void OverlayController::presentGiftOffer(const GiftOfferDTO& offer) {
+    giftDialog_->setOffer(offer);
+}
+
+void OverlayController::presentGiftResult(const GiftResultDTO& result) {
+    GiftToast::show(host_, result, toastSequence_++);
+}
+
+void OverlayController::showEndDay(uint16_t dayNumber) { endDay_->showDayEnd(dayNumber); }
+
+void OverlayController::showNotifications(const std::vector<Notification>& notifications) {
+    state_.applyNotifications(notifications);
+    if (host_ == nullptr || !host_->isVisible()) {
+        return;
+    }
+    for (const Notification& notification: notifications) {
+        QString text;
+        switch (notification.type) {
+            case NotificationType::WATER_NEEDED:
+                text = "Un cultivo necesita agua";
+                break;
+            case NotificationType::MILK_READY:
+                text = "Una vaca está lista para ordeñar";
+                break;
+            case NotificationType::EGGS_READY:
+                text = "Hay huevos listos para recoger";
+                break;
+        }
+        UiToast::showMessage(host_, text, toastSequence_++);
+    }
 }
