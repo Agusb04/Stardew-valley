@@ -2,6 +2,20 @@ target_sources(taller_common
     PRIVATE
     # .cpp files
     config/config_loader.cpp
+    config/parsing/toml_reader.cpp
+    config/parsing/toml_reader.h
+    config/loaders/game_rules_loader.cpp
+    config/loaders/game_rules_loader.h
+    config/loaders/farming_loader.cpp
+    config/loaders/farming_loader.h
+    config/loaders/dungeon_loader.cpp
+    config/loaders/dungeon_loader.h
+    config/loaders/community_loader.cpp
+    config/loaders/community_loader.h
+    config/loaders/economy_loader.cpp
+    config/loaders/economy_loader.h
+    config/loaders/runtime_loader.cpp
+    config/loaders/runtime_loader.h
     map/MapSerializer.cpp
     map/MapValidator.cpp
     map/SpriteCatalog.cpp

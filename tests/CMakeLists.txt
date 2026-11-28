@@ -1,5 +1,6 @@
 target_sources(taller_tests
     PRIVATE
+    config_loader_test.cpp
     ProtocolTest.cpp
     domain_logic_test.cpp
     ground_item_pickup_test.cpp
