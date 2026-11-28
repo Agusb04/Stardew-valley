@@ -135,6 +135,10 @@ InGameScreen::InGameScreen(QWidget* parent):
             [this](uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity) {
                 emit chestRequested(chestId, playerSlot, chestSlot, quantity, 1);
             });
+    connect(gameView, &GameView::dragStarted, this, [this]() {
+        pressedKeys.clear();
+        gameView->setLocalMovement(false, false);
+    });
     connect(hotbar, &HotbarWidget::objectPickupRequested, this,
             &InGameScreen::objectPickupRequested);
     connect(gameView, &GameView::decorationMoveRequested, this,
@@ -333,6 +337,11 @@ void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button)
         return;
     }
     if (button == Qt::LeftButton) {
+        // Un click sobre el cofre abre/interactúa con él, nunca ataca con el arma equipada.
+        const EntityDTO* placed = gameView->decorationAt(x, y);
+        if (placed != nullptr && placed->entityType == static_cast<uint8_t>(EntityType::CHEST)) {
+            return;
+        }
         useSelectedToolAt(x, y);
     } else if (button == Qt::RightButton) {
         interactAt(x, y);

@@ -127,6 +127,7 @@ void GameView::mouseMoveEvent(QMouseEvent* event) {
     mime->setData(DragPayload::decorationMime(),
                   DragPayload::encodePlacedObject({placed->id, placed->entityType}));
     drag->setMimeData(mime);
+    emit dragStarted();
     drag->exec(Qt::CopyAction);
 }
 

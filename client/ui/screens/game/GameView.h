@@ -56,6 +56,8 @@ signals:
     void itemDropped(uint8_t slot, uint16_t x, uint16_t y);
     void decorationMoveRequested(uint16_t objectId, uint8_t objectType, uint16_t x, uint16_t y);
     void objectPickupRequested(uint16_t objectId, uint8_t objectType);
+    // QDrag::exec bloquea el event loop: el cliente debe soltar el input antes de entrar.
+    void dragStarted();
 
 protected:
     void showEvent(QShowEvent* event) override;
