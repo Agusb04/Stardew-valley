@@ -11,6 +11,7 @@
 
 #include "CropSprite.h"
 #include "DecorationSprite.h"
+#include "ItemSpriteCatalog.h"
 #include "OreSprite.h"
 #include "SpriteAnchor.h"
 #include "TextureCache.h"
@@ -20,28 +21,23 @@
 #include "common/constants/model/DungeonHazard.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/EntityType.h"
-#include "common/constants/model/ItemId.h"
 #include "common/constants/model/QualityLevel.h"
+#include "common/constants/ui/UIConstants.h"
 #include "common/snapshots/PositionScale.h"
 
 namespace {
 
-constexpr const char* COW_IMAGE = "assets/Farm/Animals/Female Cow Brown.png";
-constexpr const char* CHICKEN_IMAGE = "assets/Farm/Animals/Chicken Red.png";
-constexpr const char* MILK_IMAGE = "assets/Farm/Animals/milk.png";
-constexpr const char* EGG_IMAGE = "assets/Farm/Animals/egg.png";
-constexpr const char* SKELETON_WALK =
-        "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_movement.png";
-constexpr const char* SKELETON_ATTACK =
-        "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_attack.png";
-constexpr const char* SKELETON_DEATH =
-        "assets/Caverns/Enemies/Skeleton/V1/enemies-skeleton1_death.png";
-constexpr const char* ORC_DEATH = "assets/Caverns/Enemies/Orcs/Orc_Death.png";
-constexpr const char* VAMPIRE_DEATH = "assets/Caverns/Enemies/Vampire/enemies-vampire_death.png";
-constexpr const char* ORC_WALK = "assets/Caverns/Enemies/Orcs/Orc_Walk.png";
-constexpr const char* VAMPIRE_WALK = "assets/Caverns/Enemies/Vampire/enemies-vampire_movement.png";
-constexpr const char* SKULL_FIRE = "assets/Caverns/Enemies/Skull/fire/fire_skull.png";
-constexpr const char* SKULL_IDLE_PATTERN = "assets/Caverns/Enemies/Skull/Idle/v1/skull_v1_%1.png";
+constexpr const char* COW_IMAGE = UIPaths::Items::COW;
+constexpr const char* CHICKEN_IMAGE = UIPaths::Items::CHICKEN;
+constexpr const char* SKELETON_WALK = UIPaths::Caverns::SKELETON_WALK;
+constexpr const char* SKELETON_ATTACK = UIPaths::Caverns::SKELETON_ATTACK;
+constexpr const char* SKELETON_DEATH = UIPaths::Caverns::SKELETON_DEATH;
+constexpr const char* ORC_DEATH = UIPaths::Caverns::ORC_DEATH;
+constexpr const char* VAMPIRE_DEATH = UIPaths::Caverns::VAMPIRE_DEATH;
+constexpr const char* ORC_WALK = UIPaths::Caverns::ORC_WALK;
+constexpr const char* VAMPIRE_WALK = UIPaths::Caverns::VAMPIRE_WALK;
+constexpr const char* SKULL_FIRE = UIPaths::Caverns::SKULL_FIRE;
+constexpr const char* SKULL_IDLE_PATTERN = UIPaths::Caverns::SKULL_IDLE_PATTERN;
 constexpr float ENEMY_FRAME_SECONDS = 0.12F;
 constexpr float NOT_OPENED = -1000.0F;
 constexpr float CHEST_OPEN_FRAME_SECONDS = 0.12F;
@@ -51,14 +47,14 @@ constexpr float COIN_FRAME_SECONDS = 0.1F;
 constexpr float COIN_RISE_CELLS = 1.2F;
 constexpr float COIN_FADE_SECONDS = 0.4F;
 constexpr int COIN_FRAMES = 4;
-constexpr const char* CHEST_OPEN_PATH = "assets/Caverns/items and trap_animation/chest/chest_open_";
-constexpr const char* COIN_PATH = "assets/Caverns/items and trap_animation/coin/coin_";
+constexpr const char* CHEST_OPEN_PATH = UIPaths::Caverns::CHEST_OPEN_PREFIX;
+constexpr const char* COIN_PATH = UIPaths::Caverns::COIN_PREFIX;
 constexpr float ANIMAL_FRAME_SECONDS = 0.18F;
 constexpr float ANIMAL_STILL_SECONDS = 0.4F;  // sin moverse este tiempo = quieto
 constexpr uint8_t ANIMAL_FACING_RIGHT = 2;
 constexpr int ANIMAL_FRAMES = 4;
 constexpr int ENEMY_FRAME_SLOTS = 20;  // tapa el strip de muerte más largo (17 frames)
-constexpr const char* CHEST_IMAGE = "assets/Caverns/items and trap_animation/chest/chest_1.png";
+constexpr const char* CHEST_IMAGE = UIPaths::Caverns::CHEST;
 
 constexpr int COW_FRAME_SIZE = 32;
 constexpr int CHICKEN_FRAME_SIZE = 16;
@@ -164,8 +160,8 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             return crop(crops, cropColumn(state) * CROP_FRAME_W, row, CROP_FRAME_W, CROP_FRAME_H);
         }
         case EntityType::SOIL:
-            return loadImage(subType == 1 ? "assets/Misc/soil_watered.png" :
-                                            "assets/Misc/soil_tilled.png");
+            return loadImage(subType == 1 ? UIPaths::Items::SOIL_WATERED :
+                                            UIPaths::Items::SOIL_TILLED);
         case EntityType::ANIMAL: {
             // Hoja de animación: la primera fila es el animal de costado, mirando a la izquierda.
             const bool cow = static_cast<AnimalType>(subType) == AnimalType::COW;
@@ -204,8 +200,7 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
                 const int stage = trapState == DungeonTrapState::ACTIVE ?
                                           1 :
                                           (trapState == DungeonTrapState::WARNING ? 4 : 3);
-                return QImage(QString("assets/Caverns/items and trap_animation/peaks/peaks_%1.png")
-                                      .arg(stage));
+                return QImage(QString(UIPaths::Caverns::PEAKS_PATTERN).arg(stage));
             }
             // Las imágenes vienen para fuego hacia abajo (1) y hacia la derecha (2); las otras dos
             // direcciones son las mismas espejadas.
@@ -214,8 +209,7 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
             const int stage = trapState == DungeonTrapState::ACTIVE ?
                                       2 :
                                       (trapState == DungeonTrapState::WARNING ? 1 : 4);
-            const QImage image(QString("assets/Caverns/items and trap_animation/flamethrower/"
-                                       "flamethrower_%1_%2.png")
+            const QImage image(QString(UIPaths::Caverns::FLAMETHROWER_PATTERN)
                                        .arg(vertical ? 1 : 2)
                                        .arg(stage));
             if (trapType == DungeonTrapType::FLAME_UP) {
@@ -235,51 +229,12 @@ QImage EntityRenderer::entityImage(EntityType type, uint8_t subType, uint8_t sta
 }
 
 QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
-    const uint16_t id = item.item.itemId;
-    switch (static_cast<ItemId>(id)) {
-        case ItemId::PICKAXE:
-            return loadImage("assets/Misc/pickaxe.png");
-        case ItemId::SHOVEL:
-            return loadImage("assets/Misc/shovel.png");
-        case ItemId::SWORD:
-            return loadImage("assets/Misc/sword.png");
-        case ItemId::WATERING_CAN:
-            return loadImage("assets/Misc/basket.png");
-        case ItemId::MILK:
-            return loadImage(MILK_IMAGE);
-        case ItemId::EGG:
-            return loadImage(EGG_IMAGE);
-        case ItemId::COW:
-            return loadImage(COW_IMAGE).copy(0, 0, COW_FRAME_SIZE, COW_FRAME_SIZE);
-        case ItemId::CHICKEN:
-            return loadImage(CHICKEN_IMAGE).copy(0, 0, CHICKEN_FRAME_SIZE, CHICKEN_FRAME_SIZE);
-        case ItemId::COAL:
-        case ItemId::SILVER:
-        case ItemId::LAPIS:
-        case ItemId::GOLD: {
-            const uint8_t row = id == static_cast<uint16_t>(ItemId::COAL)   ? 0 :
-                                id == static_cast<uint16_t>(ItemId::SILVER) ? 1 :
-                                id == static_cast<uint16_t>(ItemId::LAPIS)  ? 2 :
-                                                                              3;
-            return OreSprite::iconImage(row);
-        }
-        case ItemId::STRAWBERRY:
-        case ItemId::GREEN_ONION:
-        case ItemId::POTATO:
-        case ItemId::PUMPKIN: {
-            const int row = id - static_cast<uint16_t>(ItemId::STRAWBERRY);
-            return CropSprite::cropImage(row);
-        }
-        case ItemId::STRAWBERRY_SEED:
-        case ItemId::GREEN_ONION_SEED:
-        case ItemId::POTATO_SEED:
-        case ItemId::PUMPKIN_SEED: {
-            const int row = id - static_cast<uint16_t>(ItemId::STRAWBERRY_SEED);
-            return CropSprite::seedImage(row);
-        }
-        default:
-            return loadImage(DecorationSprite::imagePath(id));
+    const QImage image = ItemSpriteCatalog::nativeImage(item.item.itemId);
+    if (image.isNull()) {
+        // Los IDs sin sprite propia caían en el default: la imagen del cofre.
+        return loadImage(DecorationSprite::imagePath(item.item.itemId));
     }
+    return image;
 }
 
 void EntityRenderer::drawChestCoin(SDL2pp::Renderer& renderer, const Camera& camera,
@@ -487,8 +442,16 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
     }
 }
 
+void EntityRenderer::reset() {
+    // Los mapas se indexan por id de entidad: si se reutilizan ids en otra partida, una muerte o
+    // un cofre abierto anterior seguiría aplicando su animación.
+    deathStart_.clear();
+    animalMotion_.clear();
+    chestOpenings_.clear();
+}
+
 void EntityRenderer::shutdown() {
     cache_.clear();
     enemyFrames_.clear();
-    deathStart_.clear();
+    reset();
 }

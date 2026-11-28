@@ -196,9 +196,13 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
     }
 }
 
+void PlayerRenderer::reset() {
+    animations_.clear();
+    actionTimers_.clear();
+}
+
 void PlayerRenderer::shutdown() {
     cache_.clear();
     nameCache_.clear();
-    animations_.clear();
-    actionTimers_.clear();
+    reset();
 }

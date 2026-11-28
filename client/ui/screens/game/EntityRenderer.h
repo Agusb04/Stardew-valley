@@ -19,6 +19,8 @@ public:
     bool load(SDL2pp::Renderer& renderer);
     void render(SDL2pp::Renderer& renderer, const Camera& camera, const SDL2pp::Point& viewport,
                 const std::vector<EntityDTO>& entities, const std::vector<GroundItemDTO>& items);
+    // Descarta el estado de animación entre partidas; conserva las texturas en caché.
+    void reset();
     void shutdown();
 
 private:
