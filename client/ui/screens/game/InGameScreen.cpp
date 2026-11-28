@@ -128,23 +128,28 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(gameView, &GameView::tileHovered, this, &InGameScreen::onTileHovered);
     connect(gameView, &GameView::tileClicked, this, &InGameScreen::onTileClicked);
     connect(gameView, &GameView::slotScrolled, this, &InGameScreen::onSlotScrolled);
-    connect(hotbar, &HotbarWidget::slotSelected, this, &InGameScreen::selectSlotRequested);
+    connect(hotbar, &HotbarWidget::slotSelected, this,
+            [this](uint8_t slot) { emit inventoryCommand(SelectSlotCmd{slot}); });
     connect(hotbar, &HotbarWidget::chestDropRequested, this,
             [this](uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity) {
-                emit chestRequested(chestId, playerSlot, chestSlot, quantity, 1);
+                emit worldCommand(ChestTransferCmd{chestId, playerSlot, chestSlot, quantity, 1});
             });
     connect(gameView, &GameView::dragStarted, this, [this]() {
         pressedKeys.clear();
         gameView->setLocalMovement(false, false);
     });
     connect(hotbar, &HotbarWidget::objectPickupRequested, this,
-            &InGameScreen::objectPickupRequested);
+            [this](uint16_t objectId, uint8_t objectType) {
+                emit worldCommand(PickupObjectCmd{objectId, objectType});
+            });
     connect(gameView, &GameView::decorationMoveRequested, this,
-            &InGameScreen::decorationMoveRequested);
+            [this](uint16_t objectId, uint8_t objectType, uint16_t x, uint16_t y) {
+                emit worldCommand(MoveDecorationCmd{objectId, objectType, x, y});
+            });
     connect(gameView, &GameView::itemDropped, this, [this](uint8_t slot, uint16_t x, uint16_t y) {
         const ItemDTO* item = state_.itemInSlot(slot);
         if (item != nullptr && ItemRules::isDecoration(item->itemId)) {
-            emit decorationRequested(slot, x, y);
+            emit worldCommand(PlaceDecorationCmd{slot, x, y});
         }
     });
 
@@ -158,41 +163,51 @@ InGameScreen::InGameScreen(QWidget* parent):
     deathDim->setStyleSheet(UiTheme::dimStyle());
     deathDim->hide();
 
-    connect(overlays->chat(), &ChatOverlay::messageSubmitted, this, &InGameScreen::chatSubmitted);
+    connect(overlays->chat(), &ChatOverlay::messageSubmitted, this,
+            [this](const QString& text) { emit socialCommand(ChatCmd{text}); });
     connect(overlays->chest(), &ChestOverlay::transferRequested, this,
-            &InGameScreen::chestRequested);
+            [this](uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,
+                   uint8_t action) {
+                emit worldCommand(
+                        ChestTransferCmd{chestId, playerSlot, chestSlot, quantity, action});
+            });
     connect(overlays->chest(), &ChestOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
     connect(overlays->merchantShop(), &MerchantShopOverlay::commandRequested, this,
-            &InGameScreen::chatSubmitted);
+            [this](const QString& text) { emit socialCommand(ChatCmd{text}); });
     connect(overlays->merchantShop(), &MerchantShopOverlay::closeRequested, this,
             &InGameScreen::closeTopOverlay);
     connect(overlays->menu(), &MenuOverlay::convertRequested, this,
-            &InGameScreen::convertRequested);
+            [this](uint8_t maxPlayers) { emit socialCommand(ConvertCmd{maxPlayers}); });
     connect(overlays->menu(), &MenuOverlay::exitRequested, this, &InGameScreen::exitRequested);
-    connect(overlays->menu(), &MenuOverlay::volumesChanged, this, &InGameScreen::volumesChanged);
+    connect(overlays->menu(), &MenuOverlay::volumesChanged, this,
+            [this](int sound, int music) { emit socialCommand(VolumesCmd{sound, music}); });
     connect(overlays->menu(), &MenuOverlay::fullscreenToggled, this,
             &InGameScreen::fullscreenToggled);
     connect(overlays->community(), &CommunityOverlay::donateRequested, this,
-            &InGameScreen::donateRequested);
+            [this](uint8_t bundle, uint8_t slot, uint8_t quantity) {
+                emit socialCommand(DonateCmd{bundle, slot, quantity});
+            });
     connect(overlays->community(), &CommunityOverlay::moneyRequested, this,
-            &InGameScreen::moneyRequested);
+            [this](uint32_t amount) { emit socialCommand(MoneyCmd{amount}); });
     connect(overlays->giftCompose(), &GiftComposeDialog::confirmed, this,
             [this](uint16_t recipientId, uint8_t slot, uint8_t quantity) {
                 closeTopOverlay();
-                emit giftRequested(recipientId, slot, quantity);
+                emit socialCommand(GiftCmd{recipientId, slot, quantity});
             });
     connect(overlays->giftCompose(), &GiftComposeDialog::cancelled, this,
             [this]() { closeTopOverlay(); });
     connect(overlays->giftDialog(), &GiftDialog::answered, this,
             [this](uint32_t giftId, bool accept) {
                 closeTopOverlay();
-                emit giftAnswered(giftId, accept);
+                emit socialCommand(GiftAnswerCmd{giftId, accept});
             });
     connect(overlays->endDay(), &EndDayOverlay::accepted, this, &InGameScreen::onEndDayAccepted);
     connect(overlays->death(), &DeathOverlay::respawnRequested, this,
-            &InGameScreen::respawnRequested);
+            [this]() { emit worldCommand(RespawnCmd{}); });
     connect(overlays->cheatPanel(), &CheatPanel::cheatRequested, this,
-            &InGameScreen::cheatRequested);
+            [this](uint8_t code, uint8_t bundle, int32_t amount) {
+                emit socialCommand(CheatCmd{code, bundle, amount});
+            });
 }
 
 void InGameScreen::resizeEvent(QResizeEvent* event) {
@@ -228,12 +243,12 @@ void InGameScreen::useSelectedTool(Direction direction) {
         return;
     }
     if (static_cast<ItemId>(item->itemId) == ItemId::SWORD) {
-        emit attackRequested(static_cast<uint8_t>(direction));
+        emit worldCommand(AttackCmd{static_cast<uint8_t>(direction)});
         return;
     }
     const auto tool = ItemRules::toolForItem(item->itemId);
     if (tool.has_value()) {
-        emit toolRequested(static_cast<uint8_t>(*tool), static_cast<uint8_t>(direction));
+        emit worldCommand(ToolCmd{static_cast<uint8_t>(*tool), static_cast<uint8_t>(direction)});
     }
 }
 
@@ -294,7 +309,7 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
         case Interaction::Kind::None:
             return;
         case Interaction::Kind::Collect:
-            emit collectRequested(action.direction);
+            emit worldCommand(CollectCmd{action.direction});
             return;
         case Interaction::Kind::Gift: {
             // El servidor valida distancia, ítem y capacidad del receptor.
@@ -305,25 +320,25 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
             return;
         }
         case Interaction::Kind::Harvest:
-            emit harvestRequested(action.direction);
+            emit worldCommand(HarvestCmd{action.direction});
             return;
         case Interaction::Kind::Treasure:
-            emit treasureRequested(action.entityId);
+            emit worldCommand(TreasureCmd{action.entityId});
             return;
         case Interaction::Kind::OpenChest:
             openChest(action.entityId);
             return;
         case Interaction::Kind::Sleep:
-            emit sleepRequested(true);
+            emit worldCommand(SleepCmd{true});
             return;
         case Interaction::Kind::OpenMerchantShop:
             openMerchantShop(action.poi);
             return;
         case Interaction::Kind::Plant:
-            emit plantRequested(action.crop, action.direction);
+            emit worldCommand(PlantCmd{action.crop, action.direction});
             return;
         case Interaction::Kind::PlaceDecoration:
-            emit decorationRequested(action.slot, action.x, action.y);
+            emit worldCommand(PlaceDecorationCmd{action.slot, action.x, action.y});
             return;
     }
 }
@@ -355,7 +370,7 @@ void InGameScreen::onSlotScrolled(int delta) {
         return;
     }
     const int next = (static_cast<int>(player->selectedSlot) + delta + 9) % 9;
-    emit selectSlotRequested(static_cast<uint8_t>(next));
+    emit inventoryCommand(SelectSlotCmd{static_cast<uint8_t>(next)});
 }
 
 void InGameScreen::hideAllOverlays() { overlays->hideAll(); }
@@ -374,7 +389,7 @@ void InGameScreen::closeTopOverlay() {
         return;
     }
     if (overlays->sleep()->isVisible()) {
-        emit sleepRequested(false);
+        emit worldCommand(SleepCmd{false});
     }
     overlays->closeTop();
     setFocus();
@@ -413,12 +428,12 @@ void InGameScreen::openMerchantShop(uint8_t poi) {
     } else if (poi == static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN)) {
         name = "Robin";
     } else {
-        emit npcRequested(poi);
+        emit worldCommand(NpcCmd{poi});
         return;
     }
     overlays->merchantShop()->begin(name, player->gold);
     openOverlay(overlays->merchantShop());
-    emit npcRequested(poi);
+    emit worldCommand(NpcCmd{poi});
 }
 
 void InGameScreen::showChat(const ChatDTO& chat) { overlays->presentChat(chat); }
@@ -465,7 +480,7 @@ void InGameScreen::onEndDayAccepted() {
     endDayNeedsConfirmation_ = false;
     closeTopOverlay();
     if (confirm) {
-        emit endDayAccepted();
+        emit socialCommand(EndDayCmd{});
     }
 }
 
@@ -663,14 +678,15 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
     }
 
     if (event->key() >= Qt::Key_1 && event->key() <= Qt::Key_9) {
-        emit selectSlotRequested(static_cast<uint8_t>(event->key() - Qt::Key_1));
+        emit inventoryCommand(SelectSlotCmd{static_cast<uint8_t>(event->key() - Qt::Key_1)});
     } else if (event->key() == Qt::Key_G) {
         // G tira al suelo lo que tenés en la mano (todo el montón; con Shift, de a una unidad).
         const PlayerDTO* player = state_.ownPlayer();
         const ItemDTO* item = player != nullptr ? state_.itemInSlot(player->selectedSlot) : nullptr;
         if (item != nullptr) {
             const bool one = (event->modifiers() & Qt::ShiftModifier) != 0;
-            emit dropRequested(player->selectedSlot, one ? 1 : item->count);
+            emit inventoryCommand(
+                    DropCmd{player->selectedSlot, static_cast<uint8_t>(one ? 1 : item->count)});
         }
     } else if (event->key() == Qt::Key_C) {
         useSelectedTool(currentDirection());
@@ -695,6 +711,6 @@ void InGameScreen::sendMovement() {
     const std::optional<Direction> direction = activeDirection(pressedKeys);
     gameView->setLocalMovement(direction.has_value(), running);
     if (direction.has_value()) {
-        emit moveRequested(static_cast<uint8_t>(*direction), running);
+        emit worldCommand(MoveCmd{static_cast<uint8_t>(*direction), running});
     }
 }

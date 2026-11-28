@@ -170,12 +170,7 @@ public:
         return communityCenterService.getCommunityCenter();
     }
 
-    // Compatibilidad con tests (no usar desde producción).
-    Farm& getFarm() { return farm; }
-    Dungeon& getDungeon() { return dungeon; }
-    GameMap& getGameMap() { return gameMap; }
-    NpcInteractionService& getNpcInteractions() { return npcInteractions; }
-    CommunityCenter& getCommunityCenter() { return communityCenterService.getCommunityCenter(); }
+    // Solo las versiones const son públicas: los tests consultan estados, no mutan subsistemas.
     bool isMarketRewardActive() const { return communityCenterService.isMarketRewardActive(); }
 
     // Ítems tirados al suelo (por ejemplo, por inventario lleno).
