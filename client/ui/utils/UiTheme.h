@@ -24,6 +24,13 @@ inline constexpr const char* PARCHMENT = "#ffe9c8";
 inline constexpr const char* LIGHT = "#fff2d0";
 inline constexpr const char* ERROR = "#a11";
 inline constexpr const char* FONT_FAMILY = "DejaVu Serif";
+inline constexpr const char* COPPER = "#b87333";
+inline constexpr const char* COPPER_HOVER = "#d98236";
+inline constexpr const char* CREAM = "#fff2c0";
+inline constexpr const char* GIFT_ACCEPTED = "#8ed46a";
+inline constexpr const char* GIFT_REJECTED = "#e0a24a";
+inline constexpr const char* GIFT_FAILED = "#e06a63";
+inline constexpr const char* GIFT_TEXT = "#f5e6c8";
 
 inline QFont font(int size = 14, bool bold = false) {
     QFont result(QString::fromLatin1(FONT_FAMILY), size);
@@ -99,6 +106,70 @@ inline void applyCheckBox(QCheckBox* check) {
                     "border: 2px solid %3; background: %4; } "
                     "QCheckBox::indicator:checked { background: %5; border-color: %6; }")
                     .arg(INK, fontDeclaration(14, true), BORDER, LIGHT, GOLD, BORDER));
+}
+
+// HUD de la partida: etiquetas sobre fondo oscuro y botón/estado de error.
+inline QString hudStyle() {
+    return QString("padding: 4px; color: white; background: #202020; %1").arg(fontDeclaration(13));
+}
+
+inline void applyHudLabel(QLabel* label) {
+    if (label != nullptr) {
+        label->setStyleSheet(hudStyle());
+    }
+}
+
+inline QString dangerStyle(bool bold = false) {
+    return QString("padding: 4px; color: white; background: #8B0000; %1")
+            .arg(fontDeclaration(13, bold));
+}
+
+inline void applyDangerLabel(QWidget* widget, bool bold = false) {
+    if (widget != nullptr) {
+        widget->setStyleSheet(dangerStyle(bold));
+    }
+}
+
+// Ranuras de la hotbar y del cofre, tal como se ven en la partida.
+inline QString hotbarSlotStyle(bool selected) {
+    return selected ? QString("background: #ffe0a0; border: 2px solid #FFD700; border-radius: 6px; "
+                              "color: #5a2a12; %1")
+                              .arg(fontDeclaration(13, true)) :
+                      QString("background: rgba(255, 238, 200, 220); border: 2px solid #8b5a2b; "
+                              "border-radius: 6px; color: #5a2a12; %1")
+                              .arg(fontDeclaration(13, true));
+}
+
+inline void applyHotbarSlot(QLabel* label, bool selected) {
+    if (label != nullptr) {
+        label->setStyleSheet(hotbarSlotStyle(selected));
+    }
+}
+
+inline QString slotStyle() {
+    return QString("border: 1px solid %1; background: rgba(0, 0, 0, 30);").arg(BORDER);
+}
+
+inline QString dimStyle() { return QString("background: rgb(0, 0, 0);"); }
+
+// Avisos flotantes: mensajes verdes arriba a la izquierda y resultados de regalo a la derecha.
+inline QString messageToastStyle() {
+    return QString("padding: 6px; color: white; background: rgba(40, 90, 40, 220); "
+                   "border: 1px solid #8f8; %1")
+            .arg(fontDeclaration(12));
+}
+
+inline QString resultToastStyle(const QString& accent) {
+    return QString("background: rgba(32, 24, 18, 235); border: 2px solid %1; "
+                   "border-radius: 8px; %2")
+            .arg(accent, fontDeclaration(12));
+}
+
+// Flechas de los selectores circulares; dos configuraciones heredadas (14/16 px) conviven.
+inline QString arrowButtonStyle(int size, const QString& textColor, const QString& padding) {
+    return QString("QPushButton { background: %1; color: %2; %3 border-radius: 4px; padding: %4; } "
+                   "QPushButton:hover { background: %5; }")
+            .arg(COPPER, textColor, fontDeclaration(size, true), padding, COPPER_HOVER);
 }
 
 inline void applyButton(QPushButton* button, int size = 14) {

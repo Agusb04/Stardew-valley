@@ -2,7 +2,6 @@
 #include <QGuiApplication>
 #include <QMessageBox>
 #include <QScreen>
-#include <QSettings>
 #include <QTimer>
 #include <algorithm>
 #include <cstdint>
@@ -14,6 +13,7 @@
 #include "client/network/ServerConnection.h"
 #include "common/config/config_loader.h"
 #include "ui/screens/MainWindow.h"
+#include "ui/utils/ClientSettings.h"
 #include "ui/utils/UiTheme.h"
 
 int main(int argc, char* argv[]) {
@@ -29,14 +29,13 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    QSettings settings("StardewValley", "TP");
     AudioManager audioManager(config.audio);
     audioManager.setMusicVolume(static_cast<uint8_t>(
-            std::clamp(settings.value("music_volume", config.audio.music_volume).toInt(), 0, 100)));
+            std::clamp(ClientSettings::musicVolume(config.audio.music_volume), 0, 100)));
     audioManager.setSoundVolume(static_cast<uint8_t>(
-            std::clamp(settings.value("sound_volume", config.audio.sound_volume).toInt(), 0, 100)));
+            std::clamp(ClientSettings::soundVolume(config.audio.sound_volume), 0, 100)));
 
-    bool fullscreen = settings.value("fullscreen", true).toBool();
+    bool fullscreen = ClientSettings::fullscreen();
 
     MainWindow window(audioManager);
     // Los argumentos siguen funcionando: si vienen dados, conectan y entran directo al menú.

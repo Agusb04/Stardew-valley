@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "TextureCache.h"
+#include "common/constants/ui/UIConstants.h"
 #include "ui/utils/UiTheme.h"
 
 namespace {
@@ -24,7 +25,7 @@ QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold)
     image.fill(Qt::transparent);
     QPainter painter(&image);
 
-    const QPixmap clock("assets/Menu/clock.png");
+    const QPixmap clock(UIPaths::Hud::CLOCK);
     if (clock.isNull()) {
         return image;
     }

@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "common/constants/model/MineralType.h"
+#include "common/constants/ui/UIConstants.h"
 
 namespace OreSprite {
 
@@ -35,7 +36,7 @@ inline int row(uint8_t subType) {
     return 0;
 }
 
-inline QImage sheet() { return QImage("assets/Caverns/Mining/ore.png"); }
+inline QImage sheet() { return QImage(UIPaths::Caverns::ORE_SHEET); }
 
 // Etapas 0..3: montón completo, montón mediano, montón chico y pepa.
 inline QImage stageImage(int rowIndex, uint8_t state) {

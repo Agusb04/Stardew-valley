@@ -4,12 +4,14 @@
 #include <QImage>
 #include <cstdint>
 
+#include "common/constants/ui/UIConstants.h"
+
 namespace CropSprite {
 
 // "Spring Crops.png" tiene 14 columnas de 16x32: la 6 es el crecimiento de la planta,
 // la 7 el paquete de semillas y la 8 la cosecha lista. Antes se leían la 6 y la 7,
 // dejando las semillas sin ícono y mostrando paquetes como si fueran cultivos.
-constexpr const char* SHEET = "assets/Farm/Crops/Spring Crops.png";
+constexpr const char* SHEET = UIPaths::Crops::SPRING_SHEET;
 constexpr int FRAME_W = 16;
 constexpr int FRAME_H = 32;
 constexpr int SEED_COLUMN = 7;

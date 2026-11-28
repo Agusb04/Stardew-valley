@@ -14,6 +14,7 @@ target_sources(taller_client
     network/ServerMessage.h
     ui/screens/game/InGameScreen.cpp
     ui/screens/game/InGameScreen.h
+    ui/screens/game/DragPayload.h
     ui/screens/game/OreSprite.h
     ui/screens/game/CropSprite.h
     ui/screens/game/HotbarIcon.h
@@ -39,6 +40,7 @@ target_sources(taller_client
     ui/screens/lobby/LobbyScreen.h
     ui/screens/lobby/LobbyScreen.cpp
     ui/utils/SpriteUtils.h
+    ui/utils/ClientSettings.h
     ui/utils/UiTheme.h
     ui/utils/WoodPanel.h
     ui/utils/WoodPanel.cpp

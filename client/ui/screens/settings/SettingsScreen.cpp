@@ -1,7 +1,6 @@
 #include "SettingsScreen.h"
 
 #include <QLabel>
-#include <QSettings>
 #include <QSlider>
 #include <QVBoxLayout>
 #include <cstdint>
@@ -9,6 +8,7 @@
 #include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/joinGame/StyledControls.h"
+#include "ui/utils/ClientSettings.h"
 #include "ui/utils/UiTheme.h"
 #include "ui/utils/WoodPanel.h"
 
@@ -67,20 +67,17 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
 
     connect(musicSlider, &QSlider::valueChanged, this, [&audioManager, musicValue](int value) {
         audioManager.setMusicVolume(static_cast<std::uint8_t>(value));
-        QSettings settings("StardewValley", "TP");
-        settings.setValue("music_volume", value);
+        ClientSettings::setMusicVolume(value);
         musicValue->setText(QString::number(value) + "%");
     });
     connect(soundSlider, &QSlider::valueChanged, this, [&audioManager, soundValue](int value) {
         audioManager.setSoundVolume(static_cast<std::uint8_t>(value));
-        QSettings settings("StardewValley", "TP");
-        settings.setValue("sound_volume", value);
+        ClientSettings::setSoundVolume(value);
         soundValue->setText(QString::number(value) + "%");
     });
 
     fullscreenCheck = new StyledCheckBox("Pantalla completa", panel);
-    QSettings settings("StardewValley", "TP");
-    fullscreenCheck->setChecked(settings.value("fullscreen", true).toBool());
+    fullscreenCheck->setChecked(ClientSettings::fullscreen());
     connect(fullscreenCheck, &StyledCheckBox::toggled, this, &SettingsScreen::onFullscreenToggled);
     controlsLayout->addSpacing(18);
     controlsLayout->addWidget(fullscreenCheck, 0, Qt::AlignCenter);
@@ -96,7 +93,6 @@ void SettingsScreen::onEnter() {
 }
 
 void SettingsScreen::onFullscreenToggled(bool checked) {
-    QSettings settings("StardewValley", "TP");
-    settings.setValue("fullscreen", checked);
+    ClientSettings::setFullscreen(checked);
     emit fullscreenToggled(checked);
 }
