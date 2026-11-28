@@ -1,6 +1,7 @@
 #ifndef COMMUNITY_OVERLAY_H
 #define COMMUNITY_OVERLAY_H
 
+#include <cstdint>
 #include <vector>
 
 #include "GamePopup.h"
@@ -10,11 +11,13 @@
 class QComboBox;
 class QLabel;
 class QSpinBox;
-class QVBoxLayout;
+class QProgressBar;
+class QPushButton;
 
-// Progreso del centro comunitario y donaciones con elección de set, slot y cantidad.
+// Progreso del centro comunitario y donaciones con elección de bundle e ítem válido.
 class CommunityOverlay: public GamePopup {
     Q_OBJECT
+
 public:
     explicit CommunityOverlay(QWidget* parent = nullptr);
     void setBundles(const std::vector<BundleProgressDTO>& bundles);
@@ -25,15 +28,23 @@ signals:
     void moneyRequested(uint32_t amount);
 
 private:
-    void refreshSlotInfo();
+    const BundleProgressDTO* selectedBundle() const;
+    void refreshSelection();
+    void refreshQuantity();
 
-    QVBoxLayout* list = nullptr;
     QComboBox* bundle = nullptr;
-    QSpinBox* slot = nullptr;
+    QComboBox* item = nullptr;
+    QProgressBar* progress = nullptr;
+    QLabel* requirements = nullptr;
+    QWidget* itemPanel = nullptr;
+    QWidget* moneyPanel = nullptr;
     QSpinBox* quantity = nullptr;
-    QLabel* slotInfo = nullptr;
+    QPushButton* donate = nullptr;
     QSpinBox* money = nullptr;
+    QPushButton* donateMoney = nullptr;
+    std::vector<BundleProgressDTO> bundles_;
     std::vector<ItemDTO> inventory_;
+    uint32_t gold_{0};
 };
 
 #endif  // COMMUNITY_OVERLAY_H

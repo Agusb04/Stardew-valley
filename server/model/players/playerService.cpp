@@ -198,6 +198,9 @@ PlayerService::MoveResult PlayerService::movePlayer(uint16_t id, float dx, float
         return {true, step->destination};
     }
 
+    if (movementBlocked && movementBlocked(current, step->destination)) {
+        return {};
+    }
     player->setMapPosition(step->destination);
     gameMap.updatePlayerPosition(id, step->destination);
     return {true, std::nullopt};

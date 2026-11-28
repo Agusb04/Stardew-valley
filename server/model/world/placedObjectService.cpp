@@ -1,12 +1,12 @@
 #include "placedObjectService.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/ItemId.h"
 #include "common/constants/model/ItemType.h"
 #include "common/constants/model/QualityLevel.h"
-#include "server/constants/model/TileGrid.h"
 #include "server/model/entities/chest.h"
 #include "server/model/entities/player.h"
 #include "server/model/farming/farm.h"
@@ -32,28 +32,19 @@ bool PlacedObjectService::place(uint16_t playerId, uint8_t slot, const Position&
     const MapZone zone = player->getMapPosition().zone;
     const bool canDecorateZone = zone == MapZone::FARM || zone == MapZone::CABIN;
 
-    if (stack->item.type == ItemType::CHEST) {
-        const MapPosition target{position, zone, 0};
-        const bool occupied =
-                std::any_of(objects.getChests().begin(), objects.getChests().end(),
-                            [&](const Chest& chest) {
-                                return chest.getZone() == zone &&
-                                       TileGrid::sameTile(chest.getPosition(), position);
-                            }) ||
-                std::any_of(objects.getDecorations().begin(), objects.getDecorations().end(),
-                            [&](const PlacedDecoration& decoration) {
-                                return decoration.zone == zone &&
-                                       TileGrid::sameTile(decoration.position, position);
-                            });
-        if (!canDecorateZone || !map.isPositionWalkable(target) || occupied) {
+    if (stack->item.type == ItemType::CHEST || stack->item.type == ItemType::DECORATION) {
+        const Position center{std::floor(position.x) + 0.5F, std::floor(position.y) + 0.5F};
+        if (!canDecorateZone || !objects.canPlaceObject(stack->item.id, center, zone)) {
             return false;
         }
-        objects.addChest(position, zone);
-        return player->removeItem(slot, 1);
+        if (stack->item.type == ItemType::CHEST) {
+            objects.addChest(center, zone);
+            return player->removeItem(slot, 1);
+        }
+        return objects.placeDecoration(playerId, slot, center, zone);
     }
-
     if (stack->item.type != ItemType::ANIMAL) {
-        return canDecorateZone ? objects.placeDecoration(playerId, slot, position, zone) : false;
+        return false;
     }
 
     const AnimalType type = static_cast<ItemId>(stack->item.id) == ItemId::COW ?
@@ -78,26 +69,9 @@ bool PlacedObjectService::move(uint16_t playerId, uint16_t objectId, uint8_t obj
     if (zone != MapZone::FARM && zone != MapZone::CABIN) {
         return false;
     }
-    const MapPosition target{position, zone, 0};
-    if (!map.isPositionWalkable(target)) {
-        return false;
-    }
-
+    const Position center{std::floor(position.x) + 0.5F, std::floor(position.y) + 0.5F};
     const auto& decorations = objects.getDecorations();
     const auto& chests = objects.getChests();
-    const auto occupied = [&](uint16_t ignoreId, bool ignoreChest) {
-        const bool chestBusy =
-                ignoreChest ? false :
-                              std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
-                                  return chest.getId() != ignoreId && chest.getZone() == zone &&
-                                         TileGrid::sameTile(chest.getPosition(), position);
-                              });
-        return chestBusy ||
-               std::any_of(decorations.begin(), decorations.end(), [&](const PlacedDecoration& d) {
-                   return d.id != ignoreId && d.zone == zone &&
-                          TileGrid::sameTile(d.position, position);
-               });
-    };
 
     const EntityType type = static_cast<EntityType>(objectType);
     if (type == EntityType::CHEST) {
@@ -105,10 +79,11 @@ bool PlacedObjectService::move(uint16_t playerId, uint16_t objectId, uint8_t obj
                 std::find_if(chests.begin(), chests.end(), [objectId, zone](const Chest& c) {
                     return c.getId() == objectId && c.getZone() == zone;
                 });
-        if (it == chests.end() || occupied(objectId, true)) {
+        if (it == chests.end() ||
+            !objects.canPlaceObject(static_cast<uint16_t>(ItemId::CHEST), center, zone, objectId)) {
             return false;
         }
-        return objects.moveChest(objectId, position);
+        return objects.moveChest(objectId, center);
     }
     if (type != EntityType::DECORATION) {
         return false;
@@ -117,10 +92,10 @@ bool PlacedObjectService::move(uint16_t playerId, uint16_t objectId, uint8_t obj
                                  [objectId, zone](const PlacedDecoration& decoration) {
                                      return decoration.id == objectId && decoration.zone == zone;
                                  });
-    if (it == decorations.end() || occupied(objectId, false)) {
+    if (it == decorations.end() || !objects.canPlaceObject(it->itemId, center, zone, objectId)) {
         return false;
     }
-    return objects.moveDecoration(objectId, position);
+    return objects.moveDecoration(objectId, center);
 }
 
 bool PlacedObjectService::pickup(uint16_t playerId, uint16_t objectId, uint8_t objectType) {

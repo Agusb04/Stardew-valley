@@ -83,6 +83,13 @@ void ServerProtocol::sendSnapshot(const Snapshot& snapshot) {
         sendByte(bundle.completed ? 1 : 0);
         sendU32(bundle.progress);
         sendU32(bundle.required);
+        sendU32(static_cast<uint32_t>(bundle.requirements.size()));
+        for (const auto& requirement: bundle.requirements) {
+            sendU16(requirement.itemId);
+            sendByte(requirement.required);
+            sendByte(requirement.donated);
+            sendByte(requirement.minimumQuality);
+        }
     }
     sendByte(snapshot.communityCenter.allCompleted ? 1 : 0);
 

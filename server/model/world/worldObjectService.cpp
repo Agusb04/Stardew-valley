@@ -1,6 +1,7 @@
 #include "server/model/world/worldObjectService.h"
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 #include "common/constants/model/ItemType.h"
@@ -8,7 +9,156 @@
 #include "server/model/items/ItemCatalog.h"
 #include "server/model/players/playerService.h"
 
+namespace {
+
+constexpr float PLAYER_RADIUS = 0.2F;
+
+struct Footprint {
+    float left;
+    float right;
+    float top;
+    float bottom;
+
+    bool contains(const Position& point, float margin = 0.0F) const {
+        return point.x > left - margin && point.x < right + margin && point.y > top - margin &&
+               point.y < bottom + margin;
+    }
+
+    bool overlaps(const Footprint& other) const {
+        return left < other.right && right > other.left && top < other.bottom && bottom > other.top;
+    }
+};
+
+Footprint footprint(uint16_t itemId, const Position& position) {
+    // 16 px por celda. La estatua tiene 64 px opacos de ancho y el pozo 20.
+    // Los muebles altos sólo bloquean su base, para poder caminar por detrás.
+    float halfWidth = 0.5F;
+    switch (static_cast<ItemId>(itemId)) {
+        case ItemId::STATUE:
+            halfWidth = 2.0F;
+            break;
+        case ItemId::WELL:
+            halfWidth = 0.625F;
+            break;
+        default:
+            break;
+    }
+    return {position.x - halfWidth, position.x + halfWidth, position.y - 0.5F, position.y + 0.5F};
+}
+
+// Intersección de un segmento con el rectángulo expandido por el radio del jugador.
+// También cubre desplazamientos largos sin atravesar el objeto de un solo paso.
+bool intersectsAxis(float start, float delta, float low, float high, float& enter, float& leave) {
+    if (std::abs(delta) < 0.00001F) {
+        return start > low && start < high;
+    }
+    const float a = (low - start) / delta;
+    const float b = (high - start) / delta;
+    enter = std::max(enter, std::min(a, b));
+    leave = std::min(leave, std::max(a, b));
+    return enter < leave;
+}
+
+bool blocksStep(const Footprint& area, MapZone zone, const MapPosition& from,
+                const MapPosition& to) {
+    if (to.zone != zone || to.dungeonLevel != 0) {
+        return false;
+    }
+    if (from.zone != zone || from.dungeonLevel != 0) {
+        return area.contains(to.position, PLAYER_RADIUS);
+    }
+    // Un guardado anterior puede tener al jugador dentro de un mueble. Dejarlo salir,
+    // sin permitirle volver a entrar una vez que está fuera.
+    if (area.contains(from.position, PLAYER_RADIUS)) {
+        return false;
+    }
+    float enter = 0.0F;
+    float leave = 1.0F;
+    return intersectsAxis(from.position.x, to.position.x - from.position.x,
+                          area.left - PLAYER_RADIUS, area.right + PLAYER_RADIUS, enter, leave) &&
+           intersectsAxis(from.position.y, to.position.y - from.position.y,
+                          area.top - PLAYER_RADIUS, area.bottom + PLAYER_RADIUS, enter, leave);
+}
+
+}  // namespace
+
 WorldObjectService::WorldObjectService(PlayerService& players): players(players) {}
+
+bool WorldObjectService::blocksMovement(const MapPosition& from, const MapPosition& to) const {
+    return std::any_of(decorations.begin(), decorations.end(),
+                       [&](const PlacedDecoration& deco) {
+                           return blocksStep(footprint(deco.itemId, deco.position), deco.zone, from,
+                                             to);
+                       }) ||
+           std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
+               return blocksStep(
+                       footprint(static_cast<uint16_t>(ItemId::CHEST), chest.getPosition()),
+                       chest.getZone(), from, to);
+           });
+}
+
+bool WorldObjectService::canPlaceObject(uint16_t itemId, const Position& position, MapZone zone,
+                                        uint16_t ignoredId) const {
+    const Footprint area = footprint(itemId, position);
+    const GameMap& map = players.getMap();
+    const Zone* data = map.getWorld().findZone(zone, 0);
+    if (data == nullptr || !std::isfinite(position.x) || !std::isfinite(position.y) ||
+        area.left < 0.0F || area.top < 0.0F || area.right > static_cast<float>(data->width) ||
+        area.bottom > static_cast<float>(data->height)) {
+        return false;
+    }
+    // Verificar todas las celdas que ocupa la base, no sólo la celda del ancla.
+    for (int32_t y = static_cast<int32_t>(std::floor(area.top));
+         static_cast<float>(y) < area.bottom; ++y) {
+        for (int32_t x = static_cast<int32_t>(std::floor(area.left));
+             static_cast<float>(x) < area.right; ++x) {
+            if (!map.isPositionWalkable(
+                        {{static_cast<float>(x) + 0.5F, static_cast<float>(y) + 0.5F}, zone, 0})) {
+                return false;
+            }
+        }
+    }
+    const bool isChest = itemId == static_cast<uint16_t>(ItemId::CHEST);
+    if (std::any_of(decorations.begin(), decorations.end(),
+                    [&](const PlacedDecoration& deco) {
+                        return deco.zone == zone && (isChest || deco.id != ignoredId) &&
+                               area.overlaps(footprint(deco.itemId, deco.position));
+                    }) ||
+        std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
+            return chest.getZone() == zone && (!isChest || chest.getId() != ignoredId) &&
+                   area.overlaps(
+                           footprint(static_cast<uint16_t>(ItemId::CHEST), chest.getPosition()));
+        })) {
+        return false;
+    }
+    const auto& allPlayers = players.getPlayers();
+    if (std::any_of(allPlayers.begin(), allPlayers.end(), [&](const auto& entry) {
+            const MapPosition& where = entry.second.getMapPosition();
+            return where.zone == zone && area.contains(where.position, PLAYER_RADIUS);
+        })) {
+        return false;
+    }
+    const auto& beds = map.getPlayerBeds();
+    if (std::any_of(beds.begin(), beds.end(), [&](const MapPosition& bed) {
+            return bed.zone == zone && area.contains(bed.position, PLAYER_RADIUS);
+        })) {
+        return false;
+    }
+    // Reservar el marcador y los puntos de llegada de puertas/escaleras.
+    return std::none_of(data->markers.begin(), data->markers.end(), [&](const Marker& marker) {
+        if (!marker.destination.has_value()) {
+            return false;
+        }
+        const auto arrival =
+                map.arrivalPoint(marker.destination->zone, marker.destination->level, zone, 0);
+        const Position door{static_cast<float>(marker.x) + 0.5F,
+                            static_cast<float>(marker.y) + 0.5F};
+        const Position front{static_cast<float>(arrivalX(marker)) + 0.5F,
+                             static_cast<float>(arrivalY(marker)) + 0.5F};
+        return area.contains(door, PLAYER_RADIUS) || area.contains(front, PLAYER_RADIUS) ||
+               (arrival.has_value() && area.contains(arrival->position, PLAYER_RADIUS));
+    });
+}
 
 uint16_t WorldObjectService::addChest(const Position& position, MapZone zone) {
     const uint16_t id = nextChestId++;

@@ -9,6 +9,7 @@
 #include "server/model/entities/chest.h"
 
 class PlayerService;
+struct MapPosition;
 
 struct PlacedDecoration {
     uint16_t id;
@@ -32,6 +33,11 @@ public:
     uint16_t addChest(const Position& position, MapZone zone = MapZone::FARM);
     const std::vector<Chest>& getChests() const { return chests; }
     const std::vector<PlacedDecoration>& getDecorations() const { return decorations; }
+
+    // Colisión del suelo de los muebles (no de la parte alta del sprite).
+    bool blocksMovement(const MapPosition& from, const MapPosition& to) const;
+    bool canPlaceObject(uint16_t itemId, const Position& position, MapZone zone,
+                        uint16_t ignoredId = 0) const;
 
     bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
                            uint8_t chestSlot, uint8_t quantity, bool deposit);

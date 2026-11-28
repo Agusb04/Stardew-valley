@@ -63,6 +63,9 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
         clock(config.game.day_duration_seconds()),
         progression(clock, playerService, gameMap, farm, dungeon, npcInteractions,
                     communityCenterService) {
+    playerService.setMovementBlocker([this](const MapPosition& from, const MapPosition& to) {
+        return worldObjects.blocksMovement(from, to);
+    });
     // Los animales de la granja solo caminan por celdas transitables de la zona de la granja.
     farm.setWalkableCheck([this](const Position& position) {
         return gameMap.isPositionWalkable(MapPosition{position, MapZone::FARM, 0});

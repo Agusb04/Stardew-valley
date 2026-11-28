@@ -213,7 +213,16 @@ Snapshot ClientProtocol::receiveSnapshot() {
         bundle.completed = receiveByte() != 0;
         bundle.progress = receiveU32();
         bundle.required = receiveU32();
-        snapshot.communityCenter.bundles.push_back(bundle);
+        const uint32_t requirementCount = receiveU32();
+        for (uint32_t j = 0; j < requirementCount; ++j) {
+            BundleRequirementDTO requirement;
+            requirement.itemId = receiveU16();
+            requirement.required = receiveByte();
+            requirement.donated = receiveByte();
+            requirement.minimumQuality = receiveByte();
+            bundle.requirements.push_back(requirement);
+        }
+        snapshot.communityCenter.bundles.push_back(std::move(bundle));
     }
     snapshot.communityCenter.allCompleted = receiveByte() != 0;
 
@@ -246,9 +255,9 @@ Snapshot ClientProtocol::receiveSnapshot() {
     for (uint16_t i = 0; i < chestCount; ++i) {
         ChestDTO chest;
         chest.chestId = receiveU16();
-        const uint8_t itemCount = receiveByte();
-        chest.items.reserve(itemCount);
-        for (uint8_t j = 0; j < itemCount; ++j) {
+        const uint8_t chestItemCount = receiveByte();
+        chest.items.reserve(chestItemCount);
+        for (uint8_t j = 0; j < chestItemCount; ++j) {
             chest.items.push_back(receiveItemDTO());
         }
         snapshot.chests.push_back(chest);

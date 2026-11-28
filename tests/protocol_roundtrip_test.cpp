@@ -62,7 +62,7 @@ Snapshot richSnapshot() {
     snapshot.mapId = "mundo_prueba";
 
     snapshot.communityCenter.bundles.push_back({1, true, 3, 3});
-    snapshot.communityCenter.bundles.push_back({2, false, 2, 5});
+    snapshot.communityCenter.bundles.push_back({2, false, 2, 5, {{401, 5, 2, 1}}});
     snapshot.communityCenter.allCompleted = false;
 
     PlayerDTO player;
@@ -157,6 +157,12 @@ TEST(ProtocolRoundTripTest, AllServerMessagesKeepTheirFields) {
     EXPECT_EQ(snapshot.mapId, sent.mapId);
     ASSERT_EQ(snapshot.communityCenter.bundles.size(), 2u);
     EXPECT_EQ(snapshot.communityCenter.bundles[1].required, 5u);
+    ASSERT_EQ(snapshot.communityCenter.bundles[1].requirements.size(), 1u);
+    const auto& requirement = snapshot.communityCenter.bundles[1].requirements.front();
+    EXPECT_EQ(requirement.itemId, 401);
+    EXPECT_EQ(requirement.required, 5);
+    EXPECT_EQ(requirement.donated, 2);
+    EXPECT_EQ(requirement.minimumQuality, 1);
     ASSERT_EQ(snapshot.players.size(), 1u);
     const PlayerDTO& player = snapshot.players[0];
     EXPECT_EQ(player.name, "alice");

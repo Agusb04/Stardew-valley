@@ -91,6 +91,9 @@ public:
 
     MoveResult movePlayer(uint16_t id, float dx, float dy, float deltaTime, bool running = false);
     MoveResult movePlayerByCommand(uint16_t id, float dx, float dy, bool running = false);
+    void setMovementBlocker(std::function<bool(const MapPosition&, const MapPosition&)> blocker) {
+        movementBlocked = std::move(blocker);
+    }
     void advanceMoveBudgets(float deltaTime);
     void advanceActions(float deltaTime);
     void setPortalCooldown(uint16_t id);
@@ -104,6 +107,7 @@ private:
     uint8_t firstFreeBed() const;
     const GameConfig& config;
     GameMap& gameMap;
+    std::function<bool(const MapPosition&, const MapPosition&)> movementBlocked;
     std::unordered_map<uint16_t, Player> players;
     std::unordered_map<uint16_t, float> moveBudgetSeconds;
     std::unordered_map<uint16_t, float> portalCooldownSeconds;

@@ -342,8 +342,18 @@ CommunityCenterDTO CommunityCenter::toDTO() const {
     CommunityCenterDTO dto;
     dto.bundles.reserve(bundles.size());
     for (const BundleState& state: bundles) {
-        dto.bundles.push_back(BundleProgressDTO{static_cast<uint8_t>(state.id), state.completed,
-                                                state.progress, state.required});
+        BundleProgressDTO progress{static_cast<uint8_t>(state.id), state.completed, state.progress,
+                                   state.required};
+        progress.requirements.reserve(state.requirements.size());
+        std::transform(state.requirements.begin(), state.requirements.end(),
+                       std::back_inserter(progress.requirements),
+                       [](const BundleRequirement& requirement) {
+                           return BundleRequirementDTO{
+                                   static_cast<uint16_t>(requirement.itemId), requirement.required,
+                                   requirement.donated,
+                                   static_cast<uint8_t>(requirement.minimumQuality)};
+                       });
+        dto.bundles.push_back(std::move(progress));
     }
     dto.allCompleted = allCompleted();
     return dto;
