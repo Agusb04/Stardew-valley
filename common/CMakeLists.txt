@@ -49,6 +49,7 @@ target_sources(taller_common
     constants/ui/PixelFontMap.h
     GameOperation.h
     messages/ChatDTO.h
+    messages/ChatInput.h
     messages/GiftDTO.h
     networking/liberror.h
     networking/resolver.h
