@@ -148,7 +148,7 @@ void ServerProtocol::sendEntityDTO(const EntityDTO& entity) {
     sendByte(entity.entityType);
     sendU16(entity.x);
     sendU16(entity.y);
-    sendByte(entity.subType);
+    sendU16(entity.subType);
     sendByte(entity.state);
     sendByte(entity.zone);
     sendByte(entity.dungeonLevel);

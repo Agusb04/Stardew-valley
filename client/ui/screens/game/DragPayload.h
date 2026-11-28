@@ -20,6 +20,23 @@ inline constexpr int MAX_TRANSFER = 50;
 
 inline QString playerSlotMime() { return QStringLiteral("application/x-tp-slot"); }
 inline QString chestSlotMime() { return QStringLiteral("application/x-tp-chest-slot"); }
+inline QString decorationMime() { return QStringLiteral("application/x-tp-decoration"); }
+
+inline QByteArray encodeDecoration(uint16_t decorationId) {
+    return QByteArray::number(decorationId);
+}
+
+inline std::optional<uint16_t> decodeDecoration(const QMimeData* mime) {
+    if (mime == nullptr || !mime->hasFormat(decorationMime())) {
+        return std::nullopt;
+    }
+    bool ok = false;
+    const int id = mime->data(decorationMime()).toInt(&ok);
+    if (!ok || id < 0 || id > 65535) {
+        return std::nullopt;
+    }
+    return static_cast<uint16_t>(id);
+}
 
 struct ChestTransfer {
     uint16_t chestId{0};

@@ -76,6 +76,9 @@ void ServerConnection::dropItem(uint8_t slot, uint8_t quantity) { client.dropIte
 void ServerConnection::placeDecoration(uint8_t slot, uint32_t x, uint32_t y) {
     client.placeDecoration(slot, x, y);
 }
+void ServerConnection::moveDecoration(uint16_t decorationId, uint32_t x, uint32_t y) {
+    client.moveDecoration(decorationId, x, y);
+}
 void ServerConnection::interactChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
                                      uint8_t quantity, uint8_t action) {
     client.interactChest(chestId, playerSlot, chestSlot, quantity, action);

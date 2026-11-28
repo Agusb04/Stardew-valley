@@ -167,6 +167,11 @@ void NetworkClient::dropItem(uint8_t slot, uint8_t quantity) {
 void NetworkClient::placeDecoration(uint8_t slot, uint32_t x, uint32_t y) {
     send([slot, x, y](ClientProtocol& protocol) { protocol.sendPlaceDecoration(slot, x, y); });
 }
+void NetworkClient::moveDecoration(uint16_t decorationId, uint32_t x, uint32_t y) {
+    send([decorationId, x, y](ClientProtocol& protocol) {
+        protocol.sendMoveDecoration(decorationId, x, y);
+    });
+}
 void NetworkClient::interactChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot,
                                   uint8_t quantity, uint8_t action) {
     send([chestId, playerSlot, chestSlot, quantity, action](ClientProtocol& protocol) {

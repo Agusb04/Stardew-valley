@@ -22,6 +22,7 @@
 #include "interaction/DropItemCommand.h"
 #include "interaction/InteractChestCommand.h"
 #include "interaction/InteractNpcCommand.h"
+#include "interaction/MoveDecorationCommand.h"
 #include "interaction/PlaceDecorationCommand.h"
 #include "movement/FaceDirectionCommand.h"
 #include "movement/MoveCommand.h"
@@ -42,6 +43,7 @@ GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::INTERACT_NPC] = &GameCommandFactory::createInteractNpcCommand;
     commands[GameOperation::DROP_ITEM] = &GameCommandFactory::createDropItemCommand;
     commands[GameOperation::PLACE_DECORATION] = &GameCommandFactory::createPlaceDecorationCommand;
+    commands[GameOperation::MOVE_DECORATION] = &GameCommandFactory::createMoveDecorationCommand;
     commands[GameOperation::INTERACT_CHEST] = &GameCommandFactory::createInteractChestCommand;
     commands[GameOperation::USE_TOOL] = &GameCommandFactory::createUseToolCommand;
     commands[GameOperation::PLANT_CROP] = &GameCommandFactory::createPlantCropCommand;
@@ -107,6 +109,14 @@ std::unique_ptr<GameCommand> GameCommandFactory::createPlaceDecorationCommand(ui
     const uint32_t x = protocol.receiveU32();
     const uint32_t y = protocol.receiveU32();
     return std::make_unique<PlaceDecorationCommand>(clientId, slot, x, y);
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createMoveDecorationCommand(uint16_t clientId,
+                                                                             Protocol& protocol) {
+    const uint16_t decorationId = protocol.receiveU16();
+    const uint32_t x = protocol.receiveU32();
+    const uint32_t y = protocol.receiveU32();
+    return std::make_unique<MoveDecorationCommand>(clientId, decorationId, x, y);
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createInteractChestCommand(uint16_t clientId,

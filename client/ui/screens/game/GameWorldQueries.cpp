@@ -6,7 +6,9 @@
 #include "Camera.h"
 #include "MapRenderer.h"
 #include "client/game/ClientState.h"
+#include "common/constants/model/EntityType.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "common/snapshots/PositionScale.h"
 
 namespace GameWorldQueries {
 
@@ -41,6 +43,26 @@ bool bedAt(const ClientState* state, const std::shared_ptr<const WorldMap>& worl
                std::abs(marker.x - static_cast<int32_t>(x)) <= 1 &&
                std::abs(marker.y - static_cast<int32_t>(y)) <= 1;
     });
+}
+
+const EntityDTO* decorationAt(const ClientState* state, uint16_t x, uint16_t y) {
+    const PlayerDTO* self = state != nullptr ? state->ownPlayer() : nullptr;
+    if (self == nullptr) {
+        return nullptr;
+    }
+    for (const EntityDTO& entity: state->current().entities) {
+        if (entity.entityType != static_cast<uint8_t>(EntityType::DECORATION) ||
+            entity.zone != self->zone || entity.dungeonLevel != self->dungeonLevel) {
+            continue;
+        }
+        const int32_t ex = static_cast<int32_t>(PositionScale::toCells(entity.x));
+        const int32_t ey = static_cast<int32_t>(PositionScale::toCells(entity.y));
+        if (std::abs(ex - static_cast<int32_t>(x)) <= 1 &&
+            std::abs(ey - static_cast<int32_t>(y)) <= 1) {
+            return &entity;
+        }
+    }
+    return nullptr;
 }
 
 std::optional<uint8_t> npcPoiAt(const ClientState* state,

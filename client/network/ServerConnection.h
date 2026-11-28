@@ -38,6 +38,7 @@ public:
     void respawn();
     void dropItem(uint8_t slot, uint8_t quantity);
     void placeDecoration(uint8_t slot, uint32_t x, uint32_t y);
+    void moveDecoration(uint16_t decorationId, uint32_t x, uint32_t y);
     void interactChest(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,
                        uint8_t action);
     void cheat(uint8_t code, uint8_t bundle, int32_t amount);

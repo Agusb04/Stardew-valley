@@ -191,6 +191,8 @@ public:
     bool respawnPlayer(uint16_t playerId);
     // Coloca el ítem del slot: una decoración o un animal (que pasa a vivir en la granja).
     bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position);
+    // Mueve un mueble colocado; la zona se toma de donde esté el jugador (granja o cabaña).
+    bool moveDecoration(uint16_t playerId, uint16_t decorationId, const Position& position);
 
     // Notificaciones pendientes de enviar al cliente.
     const std::vector<Notification>& getNotifications() const { return notifications.getPending(); }

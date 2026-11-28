@@ -80,6 +80,18 @@ bool WorldObjectService::placeDecoration(uint16_t playerId, uint8_t slot, const 
     return result;
 }
 
+bool WorldObjectService::moveDecoration(uint16_t decorationId, const Position& position) {
+    const auto it = std::find_if(decorations.begin(), decorations.end(),
+                                 [decorationId](const PlacedDecoration& decoration) {
+                                     return decoration.id == decorationId;
+                                 });
+    if (it == decorations.end()) {
+        return false;
+    }
+    it->position = position;
+    return true;
+}
+
 void WorldObjectService::collectPlacedObjects(std::vector<PlacedObjectSave>& out) const {
     out.reserve(out.size() + chests.size() + decorations.size());
     std::transform(chests.begin(), chests.end(), std::back_inserter(out),

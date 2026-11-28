@@ -406,6 +406,43 @@ bool GameWorld::placeDecoration(uint16_t playerId, uint8_t slot, const Position&
     return player->removeItem(slot, 1);
 }
 
+bool GameWorld::moveDecoration(uint16_t playerId, uint16_t decorationId, const Position& position) {
+    Player* player = playerService.getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious()) {
+        return false;
+    }
+    const MapZone zone = player->getMapPosition().zone;
+    if (zone != MapZone::FARM && zone != MapZone::CABIN) {
+        return false;
+    }
+
+    const auto& decorations = worldObjects.getDecorations();
+    const auto it =
+            std::find_if(decorations.begin(), decorations.end(),
+                         [decorationId, zone](const PlacedDecoration& decoration) {
+                             return decoration.id == decorationId && decoration.zone == zone;
+                         });
+    if (it == decorations.end()) {
+        return false;
+    }
+
+    const MapPosition target{position, zone, 0};
+    const bool occupied =
+            std::any_of(worldObjects.getChests().begin(), worldObjects.getChests().end(),
+                        [&](const Chest& chest) {
+                            return chest.getZone() == zone &&
+                                   TileGrid::sameTile(chest.getPosition(), position);
+                        }) ||
+            std::any_of(decorations.begin(), decorations.end(), [&](const PlacedDecoration& d) {
+                return d.id != decorationId && d.zone == zone &&
+                       TileGrid::sameTile(d.position, position);
+            });
+    if (!gameMap.isPositionWalkable(target) || occupied) {
+        return false;
+    }
+    return worldObjects.moveDecoration(decorationId, position);
+}
+
 void GameWorld::updateTick(float deltaTime) {
     if (playerService.getPlayers().empty()) {
         return;

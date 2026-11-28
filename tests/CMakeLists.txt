@@ -79,6 +79,7 @@ target_sources(taller_tests
     ../server/commands/gift/RespondGiftCommand.cpp
     ../server/commands/interaction/InteractChestCommand.cpp
     ../server/commands/interaction/InteractNpcCommand.cpp
+    ../server/commands/interaction/MoveDecorationCommand.cpp
     ../server/commands/interaction/DropItemCommand.cpp
     ../server/commands/interaction/PlaceDecorationCommand.cpp
     ../server/commands/movement/FaceDirectionCommand.cpp

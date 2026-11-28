@@ -37,6 +37,7 @@ public:
                            uint8_t chestSlot, uint8_t quantity, bool deposit);
     bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position,
                          MapZone zone = MapZone::FARM);
+    bool moveDecoration(uint16_t decorationId, const Position& position);
 
     // Persistencia: un itemId == CHEST identifica al cofre.
     void collectPlacedObjects(std::vector<PlacedObjectSave>& out) const;
