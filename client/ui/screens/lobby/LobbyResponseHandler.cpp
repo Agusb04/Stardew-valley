@@ -1,14 +1,16 @@
 #include "LobbyResponseHandler.h"
 
-#include <QMessageBox>
 #include <QStringList>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "client/audio/AudioManager.h"
+#include "client/game/SavedAppearance.h"
 #include "client/ui/screens/game/InGameScreen.h"
+#include "client/ui/screens/lobby/LobbyPopup.h"
 #include "client/ui/screens/lobby/LobbyScreen.h"
 #include "client/ui/screens/resume/ResumeGameScreen.h"
 #include "common/constants/lobby/GameResultCode.h"
@@ -48,6 +50,29 @@ QStringList appearanceList(const CharacterAppearance& appearance) {
             QString::number(appearance.accessoryIndex)};
 }
 
+std::optional<CharacterAppearance> parseAppearance(const QStringList& values) {
+    if (values.size() < 7) {
+        return std::nullopt;
+    }
+    int parsed[7] = {};
+    for (int i = 0; i < 7; ++i) {
+        bool ok = false;
+        parsed[i] = values[i].toInt(&ok);
+        if (!ok || parsed[i] < 0 || parsed[i] > 255) {
+            return std::nullopt;
+        }
+    }
+    CharacterAppearance appearance;
+    appearance.skinIndex = static_cast<uint8_t>(parsed[0]);
+    appearance.hairIndex = static_cast<uint8_t>(parsed[1]);
+    appearance.hairColorIndex = static_cast<uint8_t>(parsed[2]);
+    appearance.shirtIndex = static_cast<uint8_t>(parsed[3]);
+    appearance.pantsIndex = static_cast<uint8_t>(parsed[4]);
+    appearance.hatIndex = static_cast<uint8_t>(parsed[5]);
+    appearance.accessoryIndex = static_cast<uint8_t>(parsed[6]);
+    return appearance;
+}
+
 // Sólo se listan las partidas recordadas, con el nombre y la apariencia guardados para ese
 // código. El servidor no conoce esos datos del cliente.
 std::vector<SavedGameInfo> visibleGames(const std::vector<SavedGameInfo>& savedGames) {
@@ -62,15 +87,9 @@ std::vector<SavedGameInfo> visibleGames(const std::vector<SavedGameInfo>& savedG
         if (!savedName.isEmpty()) {
             game.playerName = savedName.toStdString();
         }
-        const QStringList savedAppearance = ClientSettings::appearance(code);
-        if (savedAppearance.size() >= 7) {
-            game.appearance.skinIndex = static_cast<uint8_t>(savedAppearance[0].toInt());
-            game.appearance.hairIndex = static_cast<uint8_t>(savedAppearance[1].toInt());
-            game.appearance.hairColorIndex = static_cast<uint8_t>(savedAppearance[2].toInt());
-            game.appearance.shirtIndex = static_cast<uint8_t>(savedAppearance[3].toInt());
-            game.appearance.pantsIndex = static_cast<uint8_t>(savedAppearance[4].toInt());
-            game.appearance.hatIndex = static_cast<uint8_t>(savedAppearance[5].toInt());
-            game.appearance.accessoryIndex = static_cast<uint8_t>(savedAppearance[6].toInt());
+        const auto savedAppearance = parseAppearance(ClientSettings::appearance(code));
+        if (SavedAppearance::shouldOverride(game.appearance, savedAppearance)) {
+            game.appearance = *savedAppearance;
         }
         visible.push_back(std::move(game));
     }
@@ -103,7 +122,7 @@ void LobbyResponseHandler::handle(const LobbyResponseMsg& response) {
                                 .arg(response.maxPlayers.value_or(0));
 
                 if (response.maxPlayers.value_or(0) > 1) {
-                    QMessageBox::information(
+                    LobbyPopup::information(
                             context_.dialogParent, "Partida creada",
                             QString("Código de invitación: %1\nCompartilo con tus amigos para que "
                                     "se unan.")
@@ -144,8 +163,8 @@ void LobbyResponseHandler::handle(const LobbyResponseMsg& response) {
             return;
     }
     context_.audioManager->playUiClick();
-    QMessageBox::warning(context_.dialogParent, "Stardew Valley",
-                         QString("%1 (código de error: %2)")
-                                 .arg(describeError(response.code))
-                                 .arg(static_cast<int>(response.code)));
+    LobbyPopup::warning(context_.dialogParent, "Stardew Valley",
+                        QString("%1 (código de error: %2)")
+                                .arg(describeError(response.code))
+                                .arg(static_cast<int>(response.code)));
 }

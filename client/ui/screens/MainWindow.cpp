@@ -1,7 +1,6 @@
 #include "ui/screens/MainWindow.h"
 
 #include <QGuiApplication>
-#include <QMessageBox>
 #include <QScreen>
 #include <QStackedWidget>
 #include <algorithm>
@@ -19,6 +18,7 @@
 #include "ui/screens/game/GameplayCommandRouter.h"
 #include "ui/screens/game/InGameScreen.h"
 #include "ui/screens/joinGame/CharacterCreationScreen.h"
+#include "ui/screens/lobby/LobbyPopup.h"
 #include "ui/screens/lobby/LobbyResponseHandler.h"
 #include "ui/screens/lobby/LobbyScreen.h"
 #include "ui/screens/menu/MainMenuScreen.h"
@@ -230,7 +230,7 @@ void MainWindow::onChangeScreenRequested(ScreenType nextScreen) {
 void MainWindow::onExitAppRequested() { close(); }
 
 void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
-                                    const QString& mapId) {
+                                    const QString& mapId, const QString& gameName) {
     if (inGame)
         return;
     pendingPlayerName = config.name;
@@ -241,8 +241,10 @@ void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayer
         this->connection->joinGame(pendingInviteCode.toStdString(), config.name.toStdString(),
                                    sessionToken.toStdString(), appearance);
     } else {
-        this->connection->createGame(QString("Partida de %1").arg(config.name).toStdString(),
-                                     config.name.toStdString(),
+        // El nombre es opcional: si lo dejan vacío se mantiene el nombre de siempre.
+        const QString effectiveName =
+                gameName.isEmpty() ? QString("Partida de %1").arg(config.name) : gameName;
+        this->connection->createGame(effectiveName.toStdString(), config.name.toStdString(),
                                      static_cast<uint8_t>(multiplayer ? maxPlayers : 1), appearance,
                                      mapId.toStdString());
     }
@@ -272,9 +274,14 @@ void MainWindow::onResumeRequested(const QString& inviteCode, const QString& pla
     gameIsMultiplayer = multiplayer;
     gameIsOwner = ClientSettings::isOwner(inviteCode);
     joiningGame = false;
+    // Al retomar, la apariencia es la de la partida guardada: no hay que reutilizar la del
+    // último personaje creado ni dejar que el handler escriba ceros en QSettings.
+    if (const auto appearance = resumeScreen->selectedAppearance()) {
+        pendingAppearance_ = *appearance;
+    }
     const QString token = ClientSettings::sessionToken(inviteCode);
     this->connection->joinGame(inviteCode.toStdString(), playerName.toStdString(),
-                               token.toStdString());
+                               token.toStdString(), pendingAppearance_);
 }
 
 void MainWindow::onLobbyResponse(const LobbyResponseMsg& response) {
@@ -340,8 +347,8 @@ void MainWindow::onSnapshotReceived(const Snapshot& snapshot) {
 
 void MainWindow::onConnectionLost(const QString& reason) {
     audioManager.playUiClick();
-    QMessageBox::critical(this, "Stardew Valley",
-                          QString("Se perdió la conexión con el servidor: %1").arg(reason));
+    LobbyPopup::critical(this, "Stardew Valley",
+                         QString("Se perdió la conexión con el servidor: %1").arg(reason));
     close();
 }
 void MainWindow::endSession(bool clearInviteCode) {

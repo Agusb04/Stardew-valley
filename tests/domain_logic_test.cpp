@@ -1,7 +1,9 @@
 #include <cstdint>
+#include <optional>
 
 #include "client/game/InteractionResolver.h"
 #include "client/game/PlayerRules.h"
+#include "client/game/SavedAppearance.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/PlayerState.h"
@@ -184,6 +186,40 @@ TEST(InteractionResolverTest, SeedsPlantAndDecorationsArePlaced) {
 TEST(InteractionResolverTest, EmptyHandDoesNothing) {
     InteractionScene scene = baseScene();
     EXPECT_EQ(InteractionResolver::resolve(scene).kind, Interaction::Kind::None);
+}
+
+TEST(SavedAppearanceTest, BlankAppearanceIsDetected) {
+    EXPECT_TRUE(SavedAppearance::isBlank(CharacterAppearance{}));
+    CharacterAppearance dressed;
+    dressed.shirtIndex = 85;
+    dressed.pantsIndex = 15;
+    EXPECT_FALSE(SavedAppearance::isBlank(dressed));
+}
+
+TEST(SavedAppearanceTest, MissingAppearanceNeverOverridesServer) {
+    CharacterAppearance server;
+    server.shirtIndex = 1;
+    EXPECT_FALSE(SavedAppearance::shouldOverride(server, std::nullopt));
+}
+
+TEST(SavedAppearanceTest, StoredZerosDoNotEraseServerAppearance) {
+    CharacterAppearance server;
+    server.shirtIndex = 1;
+    server.hairIndex = 3;
+    EXPECT_FALSE(SavedAppearance::shouldOverride(server, CharacterAppearance{}));
+}
+
+TEST(SavedAppearanceTest, RealStoredAppearanceOverridesServer) {
+    CharacterAppearance server;
+    server.shirtIndex = 1;
+    CharacterAppearance saved;
+    saved.shirtIndex = 85;
+    saved.pantsIndex = 15;
+    EXPECT_TRUE(SavedAppearance::shouldOverride(server, saved));
+}
+
+TEST(SavedAppearanceTest, BlankServerAppearanceCanBeReplaced) {
+    EXPECT_TRUE(SavedAppearance::shouldOverride(CharacterAppearance{}, CharacterAppearance{}));
 }
 
 }  // namespace

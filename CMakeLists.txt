@@ -252,6 +252,13 @@ if(TALLER_TESTS)
     gtest_discover_tests(taller_tests)
 endif()
 
-# copiar assets al build
-file(COPY "${CMAKE_SOURCE_DIR}/assets"
-     DESTINATION "${CMAKE_BINARY_DIR}")
+# Copiar assets al build en cada compilación: así un asset recién agregado aparece sin
+# necesidad de volver a configurar CMake (file(COPY) sólo corría al configurar).
+add_custom_target(copy_assets ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/assets" "${CMAKE_BINARY_DIR}/assets"
+    COMMENT "Copiando assets al directorio de build"
+    VERBATIM)
+if(TALLER_CLIENT)
+    add_dependencies(taller_client copy_assets)
+endif()

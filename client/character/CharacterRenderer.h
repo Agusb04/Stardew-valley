@@ -34,8 +34,12 @@ private:
                    int frame) const;
     // Camisas y peinados no tienen frames de caminata: sus columnas son variedades distintas.
     void drawShirt(QPainter& painter, const CharacterConfig& config, Direction direction) const;
-    void drawHair(QPainter& painter, const CharacterConfig& config, Direction direction) const;
+    // El pelo se dibuja antes que el sombrero; si el sombrero tapa toda la cabeza se recorta
+    // la parte alta del peinado, pero se conserva lo que cae sobre los hombros.
+    void drawHair(QPainter& painter, const CharacterConfig& config, Direction direction,
+                  bool hideAboveShoulders) const;
     void drawHat(QPainter& painter, const CharacterConfig& config, Direction direction) const;
+    bool hatCoversHead(int hatIndex) const;
     void drawAccessory(QPainter& painter, const CharacterConfig& config, Direction direction) const;
     // Los brazos son piezas separadas del sheet (columnas 104/120 por frame).
     void drawArms(QPainter& painter, Direction direction, int frame, int actionFrame,

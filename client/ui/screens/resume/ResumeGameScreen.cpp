@@ -2,15 +2,16 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPixmap>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include <optional>
 #include <vector>
 
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/screens/game/GamePopup.h"
+#include "ui/screens/lobby/LobbyPopup.h"
 #include "ui/utils/SpriteUtils.h"
 #include "ui/utils/UiTheme.h"
 #include "ui/utils/WoodPanel.h"
@@ -96,8 +97,8 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
 void ResumeGameScreen::onEnter() { emit refreshRequested(); }
 
 void ResumeGameScreen::setGames(const std::vector<SavedGameInfo>& games) {
-    games_ = games;
     gamesList->clear();
+    games_ = games;
     for (const SavedGameInfo& game: games) {
         const QString mode = game.isMultiplayer ? QStringLiteral("Multijugador") :
                                                   QStringLiteral("Singleplayer");
@@ -111,7 +112,18 @@ void ResumeGameScreen::setGames(const std::vector<SavedGameInfo>& games) {
         item->setData(Qt::UserRole, game.completed);
         gamesList->addItem(item);
     }
+    if (!games_.empty()) {
+        gamesList->setCurrentRow(0);
+    }
     onSelectionChanged();
+}
+
+std::optional<CharacterAppearance> ResumeGameScreen::selectedAppearance() const {
+    const int row = gamesList->currentRow();
+    if (row < 0 || row >= static_cast<int>(games_.size())) {
+        return std::nullopt;
+    }
+    return games_[static_cast<std::size_t>(row)].appearance;
 }
 
 void ResumeGameScreen::onSelectionChanged() {
@@ -141,7 +153,7 @@ void ResumeGameScreen::showSummary() {
     }
     const SavedGameInfo& game = games_[static_cast<std::size_t>(row)];
     const uint32_t totalMinutes = game.elapsedSeconds / 60;
-    QMessageBox::information(
+    LobbyPopup::information(
             this, "Resumen de partida",
             QStringLiteral(
                     "%1\nJugador: %2\nModo: %3\nDía: %4\nTiempo de juego: %5h %6m\nEstado: %7")

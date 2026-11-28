@@ -38,7 +38,7 @@ signals:
 
     // maxPlayers es lo que pide el jugador; el servidor lo acota a su propio límite.
     void characterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
-                          const QString& mapId);
+                          const QString& mapId, const QString& gameName);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -60,6 +60,7 @@ private:
     CharacterRenderer renderer;
     // UI Controls
     SpriteLineEdit* nameInput = nullptr;
+    SpriteLineEdit* gameNameInput = nullptr;
     QLabel* previewLabel = nullptr;
     StyledCycle* maxPlayersInput = nullptr;
     SpriteButton* confirmButton = nullptr;

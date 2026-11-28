@@ -8,6 +8,7 @@
 
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
+#include "ui/screens/lobby/LobbyPopup.h"
 #include "ui/utils/SpriteLineEdit.h"
 #include "ui/utils/SpriteUtils.h"
 #include "ui/utils/UiTheme.h"
@@ -69,11 +70,6 @@ ConnectScreen::ConnectScreen(QWidget* parent): BaseScreen(parent) {
     portInput->setFixedSize(600, 124);
     panelLayout->addWidget(portInput, 0, Qt::AlignCenter);
 
-    errorLabel = new QLabel(panel);
-    errorLabel->setAlignment(Qt::AlignCenter);
-    UiTheme::applyError(errorLabel);
-    errorLabel->setVisible(false);
-    panelLayout->addWidget(errorLabel);
     panelLayout->addStretch();
     group->addWidget(panel, 0, Qt::AlignCenter);
 
@@ -108,7 +104,6 @@ ConnectScreen::ConnectScreen(QWidget* parent): BaseScreen(parent) {
 }
 
 void ConnectScreen::onEnter() {
-    errorLabel->setVisible(false);
     hostInput->setErrorState(false);
     portInput->setErrorState(false);
     hostInput->clear();
@@ -117,10 +112,9 @@ void ConnectScreen::onEnter() {
 }
 
 void ConnectScreen::showError(const QString& message) {
-    errorLabel->setText(message);
-    errorLabel->setVisible(true);
     hostInput->setErrorState(true);
     portInput->setErrorState(true);
+    LobbyPopup::warning(this, "Stardew Valley", message);
 }
 
 void ConnectScreen::tryConnect() {
@@ -135,7 +129,6 @@ void ConnectScreen::tryConnect() {
 
     hostInput->setErrorState(false);
     portInput->setErrorState(false);
-    errorLabel->setVisible(false);
     playUiClick();
     emit connectRequested(host, port);
 }

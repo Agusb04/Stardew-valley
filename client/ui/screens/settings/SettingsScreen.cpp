@@ -1,6 +1,7 @@
 #include "SettingsScreen.h"
 
 #include <QLabel>
+#include <QPixmap>
 #include <QSlider>
 #include <QVBoxLayout>
 #include <cstdint>
@@ -27,11 +28,19 @@ QSlider* createVolumeSlider(int value, QWidget* parent) {
     slider->setFixedWidth(420);
     return slider;
 }
+
+QPixmap nightBackground() {
+    QPixmap source(UIPaths::DAY_NIGHT_BG);
+    if (source.isNull()) {
+        return source;
+    }
+    return source.copy(0, source.height() / 2, source.width(), source.height() / 2);
+}
 }  // namespace
 
 SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
         BaseScreen(parent, &audioManager), audioManager(audioManager) {
-    setBackgroundImage(UIPaths::SETTINGS_BG);
+    setBackgroundPixmap(nightBackground());
 
     auto* panel = new WoodPanel(this);
     panel->setFixedSize(900, 640);

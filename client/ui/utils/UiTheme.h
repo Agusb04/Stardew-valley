@@ -27,9 +27,11 @@ inline constexpr const char* FONT_FAMILY = "DejaVu Serif";
 inline constexpr const char* COPPER = "#b87333";
 inline constexpr const char* COPPER_HOVER = "#d98236";
 inline constexpr const char* CREAM = "#fff2c0";
+inline constexpr const char* WARNING = "#e0a24a";
+inline constexpr const char* DANGER = "#e06a63";
 inline constexpr const char* GIFT_ACCEPTED = "#8ed46a";
-inline constexpr const char* GIFT_REJECTED = "#e0a24a";
-inline constexpr const char* GIFT_FAILED = "#e06a63";
+inline constexpr const char* GIFT_REJECTED = WARNING;
+inline constexpr const char* GIFT_FAILED = DANGER;
 inline constexpr const char* GIFT_TEXT = "#f5e6c8";
 
 inline QFont font(int size = 14, bool bold = false) {

@@ -53,6 +53,8 @@ target_sources(taller_client
     ui/screens/lobby/LobbyScreen.cpp
     ui/screens/lobby/LobbyResponseHandler.h
     ui/screens/lobby/LobbyResponseHandler.cpp
+    ui/screens/lobby/LobbyPopup.h
+    ui/screens/lobby/LobbyPopup.cpp
     ui/utils/SpriteUtils.h
     ui/utils/ClientSettings.h
     ui/utils/UiTheme.h
@@ -60,6 +62,8 @@ target_sources(taller_client
     ui/utils/UiToast.cpp
     ui/utils/WoodPanel.h
     ui/utils/WoodPanel.cpp
+    ui/utils/ParchmentPanel.h
+    ui/utils/ParchmentPanel.cpp
     ui/utils/PixelText.h
     ui/utils/PixelText.cpp
     ui/utils/SpriteLineEdit.h
@@ -119,6 +123,7 @@ target_sources(taller_client
     game/ClientState.cpp
     game/InteractionResolver.h
     game/PlayerRules.h
+    game/SavedAppearance.h
     # Clases Qt del editor que el cliente reutiliza para dibujar el mundo (no van en taller_common:
     # el servidor y los tests no usan Qt).
     ${CMAKE_SOURCE_DIR}/editor/view/Tileset.cpp

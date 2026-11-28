@@ -7,10 +7,11 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPainter>
 #include <QPen>
 #include <QPushButton>
+#include <QRect>
+#include <QSize>
 #include <QVBoxLayout>
 #include <vector>
 
@@ -18,6 +19,7 @@
 #include "client/ui/screens/buttons/SpriteButton.h"
 #include "client/ui/screens/joinGame/StyledControls.h"
 #include "client/ui/screens/joinGame/ValueSelectorWidget.h"
+#include "client/ui/screens/lobby/LobbyPopup.h"
 #include "client/ui/utils/SpriteLineEdit.h"
 #include "client/ui/utils/SpriteUtils.h"
 #include "client/ui/utils/WoodPanel.h"
@@ -27,8 +29,35 @@
 #include "common/constants/ui/UIConstants.h"
 #include "ui/utils/UiTheme.h"
 
+namespace {
+
+struct TextFieldSprites {
+    QPixmap face;
+    QRect full;
+    QRect error;
+};
+
+// Recorte interior del sprite PlainText, con el borde propio del cliente. Ambos campos de texto
+// comparten exactamente el mismo aspecto.
+TextFieldSprites textFieldSprites() {
+    const QPixmap sheet = SpriteUtils::loadTransparentPixmap(UIPaths::PLAIN_TEXT_INPUT);
+    const SpriteUtils::LineEditStateRects states = SpriteUtils::getLineEdit2x2Rects(sheet);
+    const QPixmap inside = sheet.copy(states.normal.adjusted(30, 25, -30, -22));
+    QPixmap face(inside.size() + QSize(8, 8));
+    face.fill(QColor(UiTheme::PARCHMENT));
+    QPainter painter(&face);
+    painter.drawPixmap(4, 4, inside);
+    painter.setPen(QPen(QColor(UiTheme::GOLD), 4));
+    painter.drawRoundedRect(face.rect().adjusted(2, 2, -2, -2), 10, 10);
+    painter.end();
+    return {face, QRect(0, 0, face.width(), face.height()), states.error};
+}
+
+}  // namespace
+
 namespace CreateGameScreenConstants {
 constexpr int_fast64_t MAX_LENGTH_NAME = ProtocolLimits::MAX_PLAYER_NAME_LENGTH;
+constexpr int_fast64_t MAX_LENGTH_GAME_NAME = ProtocolLimits::MAX_GAME_NAME_LENGTH;
 constexpr int MIN_PLAYERS = 1;
 constexpr int MAX_PLAYERS = 8;
 constexpr int DEFAULT_PLAYERS = 4;
@@ -43,29 +72,21 @@ const std::vector<int> CharacterCreationScreen::VALID_HAIR_STYLES = {
 
 CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWidget* parent):
         BaseScreen(parent, &audioManager) {
-    setBackgroundImage(UIPaths::SETTINGS_BG);
+    setBackgroundImage(UIPaths::PANORAMA_BG);
 
-    // 1. Campo de texto para el Nombre: se recorta el sprite y se le da un borde coherente con
-    // el resto del panel manteniendo la proporción original del recorte.
-    {
-        const QPixmap sheet = SpriteUtils::loadTransparentPixmap(UIPaths::PLAIN_TEXT_INPUT);
-        const SpriteUtils::LineEditStateRects states = SpriteUtils::getLineEdit2x2Rects(sheet);
-        // Solo el interior pergamino: así el borde nuevo es único y no se duplica con el del
-        // sprite original. Sin escalado: el pixmap final conserva los píxeles del recorte.
-        const QPixmap inside = sheet.copy(states.normal.adjusted(30, 25, -30, -22));
-        QPixmap face(inside.size() + QSize(8, 8));
-        face.fill(QColor(UiTheme::PARCHMENT));
-        QPainter painter(&face);
-        painter.drawPixmap(4, 4, inside);
-        painter.setPen(QPen(QColor(UiTheme::GOLD), 4));
-        painter.drawRoundedRect(face.rect().adjusted(2, 2, -2, -2), 10, 10);
-        painter.end();
-        const QRect full(0, 0, face.width(), face.height());
-        nameInput = new SpriteLineEdit(face, full, full, full, states.error, this);
-    }
-    nameInput->setPlaceholderText("Nombre de Personaje");
+    // 1. Campos de texto: el nombre del personaje y, al crear, el nombre de la partida.
+    const TextFieldSprites sprites = textFieldSprites();
+    nameInput = new SpriteLineEdit(sprites.face, sprites.full, sprites.full, sprites.full,
+                                   sprites.error, this);
+    nameInput->setPlaceholderText("Ingresá tu nombre...");
     nameInput->setMaxLength(CreateGameScreenConstants::MAX_LENGTH_NAME);
     nameInput->setAlignment(Qt::AlignCenter);
+
+    gameNameInput = new SpriteLineEdit(sprites.face, sprites.full, sprites.full, sprites.full,
+                                       sprites.error, this);
+    gameNameInput->setPlaceholderText("Nombre de la partida (opcional)");
+    gameNameInput->setMaxLength(CreateGameScreenConstants::MAX_LENGTH_GAME_NAME);
+    gameNameInput->setAlignment(Qt::AlignCenter);
 
     // 2. Selectores de apariencia modulares
     hairSelector = new ValueSelectorWidget("Pelo:", VALID_HAIR_STYLES, 0, this);
@@ -155,9 +176,9 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
     };
 
     // Columna izquierda: configuración.
-    nameInput->setPlaceholderText("Ingresá tu nombre...");
     nameInput->setFixedSize(480, 81);  // proporción del recorte interior + borde (731x123)
-    leftColumn->addSpacing(20);        // margen superior dentro del pergamino
+    gameNameInput->setFixedSize(480, 81);
+    leftColumn->addSpacing(20);  // margen superior dentro del pergamino
     leftColumn->addWidget(nameInput, 0, Qt::AlignLeft);
 
     addSection("APARIENCIA");
@@ -173,6 +194,7 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
     leftColumn->addLayout(appearanceGrid);
 
     addSection("PARTIDA");
+    leftColumn->addWidget(gameNameInput, 0, Qt::AlignLeft);
     leftColumn->addWidget(multiplayerCheck, 0, Qt::AlignLeft);
     leftColumn->addWidget(maxPlayersInput, 0, Qt::AlignLeft);
     leftColumn->addWidget(mapSelector, 0, Qt::AlignLeft);
@@ -266,12 +288,16 @@ void CharacterCreationScreen::onEnter() {
     if (joinMode) {
         nameInput->setText(joinPlayerName);
         nameInput->setReadOnly(true);
+        gameNameInput->clear();
+        gameNameInput->setVisible(false);  // el nombre lo eligió quien creó la partida
         multiplayerCheck->setVisible(false);
         maxPlayersInput->setVisible(false);
-        mapSelector->setVisible(false);  // el mapa ya lo eligió quien creó la partida
+        mapSelector->setVisible(false);
     } else {
         nameInput->setText("");
         nameInput->setReadOnly(false);
+        gameNameInput->clear();
+        gameNameInput->setVisible(true);
         multiplayerCheck->setVisible(true);
         maxPlayersInput->setVisible(true);
         mapSelector->setVisible(true);
@@ -365,11 +391,12 @@ void CharacterCreationScreen::confirm() {
     nameInput->setErrorState(false);
 
     if (config.shirtIndex <= 0 || config.pantsIndex <= 0) {
-        QMessageBox::warning(this, QStringLiteral("Stardew Valley"),
-                             QStringLiteral("Elegí camisa y pantalón antes de continuar."));
+        LobbyPopup::warning(this, QStringLiteral("Stardew Valley"),
+                            QStringLiteral("Elegí camisa y pantalón antes de continuar."));
         return;
     }
 
     emit characterCreated(config, maxPlayersInput->currentText().toInt(),
-                          multiplayerCheck->isChecked(), mapSelector->currentText());
+                          multiplayerCheck->isChecked(), mapSelector->currentText(),
+                          gameNameInput->text().trimmed());
 }

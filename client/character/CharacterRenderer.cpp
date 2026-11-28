@@ -25,6 +25,16 @@ constexpr std::array<int, 13> DIG_DY = {0, 0, 0, 0, 0, 0, 0, 0, -2, -2, 0, 0, 0}
 constexpr std::array<int, 4> ATTACK_ANGLES = {-70, -25, 25, 70};
 constexpr std::array<int, 5> WATER_ANGLES = {0, -12, -28, -42, -12};
 
+// Caja de la cabeza dentro de un tile de sombrero (que se dibuja en -2,-2). Se mide sobre el
+// sprite de frente: si casi toda la caja está cubierta, el sombrero es de los que tapan el pelo.
+constexpr int HAT_HEAD_LEFT = 6;
+constexpr int HAT_HEAD_RIGHT = 18;
+constexpr int HAT_HEAD_TOP = 4;
+constexpr int HAT_HEAD_BOTTOM = 16;
+constexpr int HAT_FULL_COVER_MIN = 110;  // de 144 píxeles de la caja
+// A partir de esta fila del frame el pelo ya cae sobre los hombros y no se recorta.
+constexpr int HAIR_SHOULDER_Y = 14;
+
 // PlayerState: 4 ATTACKING, 5 MINING, 6 DIGGING, 7 WATERING.
 void actionOffset(uint8_t state, int frame, int& dx, int& dy) {
     dx = 0;
@@ -124,7 +134,7 @@ QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction dire
     if (side) {
         drawArms(painter, direction, frame, actionFrame, actionState);
     }
-    drawHair(painter, config, direction);
+    drawHair(painter, config, direction, hatCoversHead(config.hatIndex));
     drawHat(painter, config, direction);
     drawAccessory(painter, config, direction);
     drawHeldItem(painter, heldItemId, direction, frame, actionFrame, actionState);
@@ -216,7 +226,7 @@ void CharacterRenderer::drawShirt(QPainter& painter, const CharacterConfig& conf
 }
 
 void CharacterRenderer::drawHair(QPainter& painter, const CharacterConfig& config,
-                                 Direction direction) const {
+                                 Direction direction, bool hideAboveShoulders) const {
     if (hairSheet.isNull() || config.hairIndex <= 0)
         return;
 
@@ -274,12 +284,37 @@ void CharacterRenderer::drawHair(QPainter& painter, const CharacterConfig& confi
         painter.scale(-1, 1);
     }
 
-    // Se suma 'hatOffsetY' a la posición Y en pantalla
     const QPixmap hairTile = hairSheet.copy(col * HAIR_W, row * HAIR_H, HAIR_W, HAIR_H);
     const QPixmap tinted =
             config.hairColorIndex > 0 ? tintHair(hairTile, config.hairColorIndex) : hairTile;
-    painter.drawPixmap(HAIR_OFFSET_X, HAIR_OFFSET_Y + hatOffsetY, tinted);
+
+    // Con un sombrero que cubre toda la cabeza se descarta el pelo de arriba hacia los hombros.
+    // Es un recorte del source, así que funciona igual aunque el peinado esté espejado (LEFT).
+    const int sourceY = hideAboveShoulders ? std::max(0, HAIR_SHOULDER_Y - hatOffsetY) : 0;
+    const QPixmap visibleHair =
+            sourceY > 0 ? tinted.copy(0, sourceY, HAIR_W, HAIR_H - sourceY) : tinted;
+    painter.drawPixmap(HAIR_OFFSET_X, HAIR_OFFSET_Y + hatOffsetY + sourceY, visibleHair);
     painter.restore();
+}
+
+bool CharacterRenderer::hatCoversHead(int hatIndex) const {
+    if (hatSheet.isNull() || hatIndex <= 0) {
+        return false;
+    }
+    const int tile = (hatIndex - 1) % TOTAL_HATS;
+    const QRect source((tile % HATS_PER_ROW) * HAT_W, (tile / HATS_PER_ROW) * HATS_PER_COL * HAT_H,
+                       HAT_W, HAT_H);
+    const QImage hatTile = hatSheet.copy(source).toImage().convertToFormat(QImage::Format_ARGB32);
+
+    int covered = 0;
+    for (int y = HAT_HEAD_TOP; y < HAT_HEAD_BOTTOM; ++y) {
+        for (int x = HAT_HEAD_LEFT; x < HAT_HEAD_RIGHT; ++x) {
+            if (hatTile.pixelColor(x, y).alpha() > 128) {
+                ++covered;
+            }
+        }
+    }
+    return covered >= HAT_FULL_COVER_MIN;
 }
 
 void CharacterRenderer::drawHat(QPainter& painter, const CharacterConfig& config,
@@ -301,10 +336,11 @@ void CharacterRenderer::drawHat(QPainter& painter, const CharacterConfig& config
         case Direction::RIGHT:
             srcY += 1 * HAT_H;
             break;
-        case Direction::UP:
+        case Direction::LEFT:
+            // La hoja va abajo, derecha, izquierda, arriba: LEFT es la fila 2.
             srcY += 2 * HAT_H;
             break;
-        case Direction::LEFT:
+        case Direction::UP:
             srcY += 3 * HAT_H;
             break;
     }

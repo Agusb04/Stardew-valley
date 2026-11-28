@@ -6,7 +6,6 @@
 
 #include "ui/screens/BaseScreen.h"
 
-class QLabel;
 class SpriteButton;
 class SpriteLineEdit;
 
@@ -29,7 +28,6 @@ private slots:
 private:
     SpriteLineEdit* hostInput = nullptr;
     SpriteLineEdit* portInput = nullptr;
-    QLabel* errorLabel = nullptr;
 };
 
 #endif  // CONNECT_SCREEN_H

@@ -4,7 +4,6 @@
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPixmap>
 #include <QProcess>
 #include <QRect>
@@ -16,14 +15,13 @@
 #include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
+#include "ui/screens/lobby/LobbyPopup.h"
 #include "ui/utils/SpriteUtils.h"
 
 MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
         BaseScreen(parent, &audioManager) {
     // 1. Fondo de la pantalla
-    QPixmap bg(UIPaths::MAIN_MENU_BG);
-    QPixmap dayBackground = bg.copy(0, 0, bg.width(), bg.height() / 2);
-    setBackgroundPixmap(dayBackground);
+    setBackgroundImage(UIPaths::PANORAMA_BG);
 
     // 2. Configuración de Layout Principal
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
@@ -140,13 +138,13 @@ void MainMenuScreen::openEditor() {
     const QString appDir = QCoreApplication::applicationDirPath();
     const QString editorPath = appDir + QStringLiteral("/taller_editor");
     if (!QFileInfo::exists(editorPath)) {
-        QMessageBox::warning(this, QStringLiteral("Stardew Valley"),
-                             QStringLiteral("No se encontró el editor en:\n%1").arg(editorPath));
+        LobbyPopup::warning(this, QStringLiteral("Stardew Valley"),
+                            QStringLiteral("No se encontró el editor en:\n%1").arg(editorPath));
         return;
     }
     if (!QProcess::startDetached(editorPath, QStringList(), appDir)) {
-        QMessageBox::warning(this, QStringLiteral("Stardew Valley"),
-                             QStringLiteral("No se pudo iniciar el editor."));
+        LobbyPopup::warning(this, QStringLiteral("Stardew Valley"),
+                            QStringLiteral("No se pudo iniciar el editor."));
     }
 }
 

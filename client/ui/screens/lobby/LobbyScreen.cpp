@@ -20,7 +20,7 @@ constexpr int MAX_LENGTH_INVITE_CODE = ProtocolLimits::MAX_INVITE_CODE_LENGTH;
 
 LobbyScreen::LobbyScreen(AudioManager& audioManager, QWidget* parent):
         BaseScreen(parent, &audioManager) {
-    setBackgroundImage(UIPaths::SETTINGS_BG);
+    setBackgroundImage(UIPaths::PANORAMA_BG);
 
     nameInput = new SpriteLineEdit(UIPaths::PLAIN_TEXT_INPUT, this);
     nameInput->setPlaceholderText("NOMBRE DE JUGADOR");

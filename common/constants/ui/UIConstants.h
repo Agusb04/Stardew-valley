@@ -4,7 +4,9 @@
 namespace UIPaths {
 
 // Fondos
-inline constexpr const char* MAIN_MENU_BG = "assets/Menu/Background.png";
+inline constexpr const char* PANORAMA_BG = "assets/Menu/panorama.png";
+// Imagen partida en dos: mitad superior de día y mitad inferior de noche.
+inline constexpr const char* DAY_NIGHT_BG = "assets/Menu/Background.png";
 inline constexpr const char* SETTINGS_BG = "assets/Menu/SettingsBackground.png";
 
 // UI Buttons y Controles

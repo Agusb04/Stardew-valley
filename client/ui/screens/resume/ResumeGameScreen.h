@@ -3,6 +3,7 @@
 
 #include <QListWidget>
 #include <QString>
+#include <optional>
 #include <vector>
 
 #include "common/constants/lobby/GameInfo.h"
@@ -20,6 +21,9 @@ public:
 
     void onEnter() override;
     void setGames(const std::vector<SavedGameInfo>& games);
+
+    // Apariencia de la partida seleccionada, usada al retomarla.
+    std::optional<CharacterAppearance> selectedAppearance() const;
 
 signals:
     void refreshRequested();
