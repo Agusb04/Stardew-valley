@@ -8,6 +8,7 @@
 #include <QPixmap>
 #include <QProcess>
 #include <QRect>
+#include <QResizeEvent>
 #include <QSize>
 #include <QStringList>
 #include <QVBoxLayout>
@@ -38,62 +39,64 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
     // 4. Spritesheets cargadas centralizadamente con transparencia
     QPixmap settingsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::SETTINGS_BUTTON);
 
-    SpriteUtils::ButtonStateRects newGameRects = SpriteUtils::getTitleButtonRects(0);
-    SpriteUtils::ButtonStateRects lobbyRects = SpriteUtils::getTitleButtonRects(1);
-    SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getTitleButtonRects(3);
-    SpriteUtils::ButtonStateRects editorRects = SpriteUtils::getTitleButtonRects(2);
-    SpriteUtils::ButtonStateRects resumeRects = SpriteUtils::getTitleButtonRects(4);
+    SpriteUtils::ButtonStateRects newGameRects = SpriteUtils::getLobbyButtonRects(0);  // NEW
+    SpriteUtils::ButtonStateRects resumeRects = SpriteUtils::getLobbyButtonRects(1);   // LOAD
+    SpriteUtils::ButtonStateRects lobbyRects = SpriteUtils::getLobbyButtonRects(2);    // CO-OP
+    SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getLobbyButtonRects(3);     // EXIT
+    SpriteUtils::ButtonStateRects editorRects = SpriteUtils::getLobbyButtonRects(4);   // CREATE MAP
 
     SpriteUtils::ButtonStateRects settingsRects = SpriteUtils::getGrid2x2Rects(settingsSheet);
 
     // 5. Instanciar SpriteButtons
     newGameButton =
-            new SpriteButton(UIPaths::TITLE_BUTTONS, newGameRects.normal, newGameRects.hover,
+            new SpriteButton(UIPaths::LOBBY_BUTTONS, newGameRects.normal, newGameRects.hover,
                              newGameRects.pressed, newGameRects.disabled, this);
-    lobbyButton = new SpriteButton(UIPaths::TITLE_BUTTONS, lobbyRects.normal, lobbyRects.hover,
+    lobbyButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, lobbyRects.normal, lobbyRects.hover,
                                    lobbyRects.pressed, lobbyRects.disabled, this);
-    editorButton = new SpriteButton(UIPaths::TITLE_BUTTONS, editorRects.normal, editorRects.hover,
+    editorButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, editorRects.normal, editorRects.hover,
                                     editorRects.pressed, editorRects.disabled, this);
-    resumeButton = new SpriteButton(UIPaths::TITLE_BUTTONS, resumeRects.normal, resumeRects.hover,
+    resumeButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, resumeRects.normal, resumeRects.hover,
                                     resumeRects.pressed, resumeRects.disabled, this);
-    exitButton = new SpriteButton(UIPaths::TITLE_BUTTONS, exitRects.normal, exitRects.hover,
+    exitButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, exitRects.normal, exitRects.hover,
                                   exitRects.pressed, exitRects.disabled, this);
 
     settingsButton =
             new SpriteButton(UIPaths::SETTINGS_BUTTON, settingsRects.normal, settingsRects.hover,
                              settingsRects.pressed, settingsRects.disabled, this);
 
-    // Los botones de title_buttons..png traen el texto dentro del sprite: mantienen su
-    // proporción (≈68x50) para no deformar las letras.
-    auto configureBtn = [&](SpriteButton* btn) { btn->setFixedSize(180, 132); };
+    // Los botones del LobbyButtons.png traen el texto dentro del sprite: mantienen su
+    // proporción para no deformar las letras.
+    auto configureBtn = [&](SpriteButton* btn) { btn->setFixedSize(220, 152); };
 
     configureBtn(newGameButton);
     configureBtn(lobbyButton);
-    configureBtn(editorButton);
     configureBtn(resumeButton);
     configureBtn(exitButton);
+    configureBtn(editorButton);
 
-    settingsButton->setFixedSize(56, 56);
+    settingsButton->setFixedSize(90, 90);
+    settingsButton->setToolTip("Configuración");
 
     // 6. Armado de la Interfaz
     mainLayout->addStretch(1);
     mainLayout->addWidget(logo, 0, Qt::AlignCenter);
     mainLayout->addStretch(1);
 
-    mainLayout->addWidget(newGameButton, 0, Qt::AlignCenter);
-    mainLayout->addWidget(lobbyButton, 0, Qt::AlignCenter);
-    mainLayout->addWidget(editorButton, 0, Qt::AlignCenter);
-    mainLayout->addWidget(resumeButton, 0, Qt::AlignCenter);
-    mainLayout->addWidget(exitButton, 0, Qt::AlignCenter);
+    auto* buttonsRow = new QHBoxLayout();
+    // Los sprites tienen margen transparente a los lados: un spacing negativo compensa ese
+    // margen y deja los botones visualmente juntos sin achicarlos ni recortarlos.
+    buttonsRow->setSpacing(-12);
+    buttonsRow->addWidget(newGameButton, 0, Qt::AlignCenter);
+    buttonsRow->addWidget(resumeButton, 0, Qt::AlignCenter);
+    buttonsRow->addWidget(lobbyButton, 0, Qt::AlignCenter);
+    buttonsRow->addWidget(editorButton, 0, Qt::AlignCenter);
+    buttonsRow->addWidget(exitButton, 0, Qt::AlignCenter);
+    mainLayout->addLayout(buttonsRow);
 
     mainLayout->addStretch(2);
 
-    QHBoxLayout* bottomLayout = new QHBoxLayout();
-    bottomLayout->setContentsMargins(0, 0, 10, 10);
-    bottomLayout->addStretch();
-    bottomLayout->addWidget(settingsButton);
-
-    mainLayout->addLayout(bottomLayout);
+    // El botón de Settings se ubica en resizeEvent como overlay abajo a la derecha, para que
+    // nunca quede fuera de pantalla por el stretch del layout.
 
     // 7. Conexiones de Eventos
     connect(newGameButton, &QPushButton::clicked, this, &MainMenuScreen::newGame);
@@ -102,6 +105,22 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
     connect(resumeButton, &QPushButton::clicked, this, &MainMenuScreen::resumeGame);
     connect(exitButton, &QPushButton::clicked, this, &MainMenuScreen::exitApp);
     connect(settingsButton, &QPushButton::clicked, this, &MainMenuScreen::showSettings);
+    positionSettingsButton();
+}
+
+void MainMenuScreen::positionSettingsButton() {
+    if (settingsButton == nullptr) {
+        return;
+    }
+    settingsButton->setGeometry(width() - settingsButton->width() - 20,
+                                height() - settingsButton->height() - 20, settingsButton->width(),
+                                settingsButton->height());
+    settingsButton->raise();
+}
+
+void MainMenuScreen::resizeEvent(QResizeEvent* event) {
+    BaseScreen::resizeEvent(event);
+    positionSettingsButton();
 }
 
 void MainMenuScreen::newGame() {

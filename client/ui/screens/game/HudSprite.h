@@ -7,38 +7,45 @@
 
 #include "SDL2pp/SDL2pp.hh"
 
-// Compone el HUD del reloj sobre una QImage y lo sube a SDL. Se actualiza solo cuando cambian
-// día/hora/minuto/oro/vida/energía, para que no parpadee con los snapshots.
+// Compone el reloj/oro y, por separado, las barras de vida y energía. Cada textura se regenera
+// solo cuando cambian sus propios datos, para que no parpadeen con los snapshots.
 class HudSprite {
 public:
     static constexpr int WIDTH = 284;
     static constexpr int HEIGHT = 296;
+    static constexpr int BARS_WIDTH = 96;
+    static constexpr int BARS_HEIGHT = 190;
 
     void load(SDL2pp::Renderer& renderer);
-    SDL2pp::Texture* get(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold, uint16_t hp,
-                         uint16_t maxHp, uint16_t energy, uint16_t maxEnergy);
+    SDL2pp::Texture* get(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold);
+    SDL2pp::Texture* getBars(uint16_t hp, uint16_t maxHp, uint16_t energy, uint16_t maxEnergy);
     void shutdown();
 
 private:
-    // Todo lo que se dibuja en el HUD. Si algo cambia, se regenera la textura.
-    struct Key {
+    struct ClockKey {
         uint16_t day;
         uint8_t hour;
         uint8_t minute;
         uint32_t gold;
+        bool operator==(const ClockKey&) const = default;
+    };
+
+    struct BarsKey {
         uint16_t hp;
         uint16_t maxHp;
         uint16_t energy;
         uint16_t maxEnergy;
-        bool operator==(const Key&) const = default;
+        bool operator==(const BarsKey&) const = default;
     };
 
     SDL2pp::Renderer* renderer_ = nullptr;
-    Key key_{};
+    ClockKey clockKey_{};
+    BarsKey barsKey_{};
     std::unique_ptr<SDL2pp::Texture> texture_;
+    std::unique_ptr<SDL2pp::Texture> barsTexture_;
 };
 
-QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold, uint16_t hp,
-                      uint16_t maxHp, uint16_t energy, uint16_t maxEnergy);
+QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold);
+QImage renderBarsImage(uint16_t hp, uint16_t maxHp, uint16_t energy, uint16_t maxEnergy);
 
 #endif  // HUD_SPRITE_H

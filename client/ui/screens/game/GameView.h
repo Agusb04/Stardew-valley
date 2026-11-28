@@ -1,7 +1,6 @@
 #ifndef GAME_VIEW_H
 #define GAME_VIEW_H
 
-
 #include <QWidget>
 #include <chrono>
 #include <cstdint>
@@ -10,15 +9,6 @@
 #include <string>
 #include <utility>
 
-#include "Camera.h"
-#include "EntityRenderer.h"
-#include "HudSprite.h"
-#include "MapRenderer.h"
-#include "PlayerRenderer.h"
-#include "client/game/ClientState.h"
-#include "common/constants/model/PointOfInterest.h"
-#include "common/map/MapData.h"
-#include "common/snapshots/Snapshot.h"
 class QTimer;
 class QShowEvent;
 class QHideEvent;
@@ -27,15 +17,15 @@ class QPaintEvent;
 class QMouseEvent;
 class QWheelEvent;
 class QPoint;
+class QDragEnterEvent;
+class QDropEvent;
+class ClientState;
+class WorldMap;
+class RenderContext;
+class SceneRenderer;
 
-namespace SDL2pp {
-class SDL;
-class Window;
-class Renderer;
-class Texture;
-class Point;
-}  // namespace SDL2pp
-
+// Fachada Qt: ciclo de vida del widget, eventos de entrada y señales. El render y las consultas
+// del mundo viven en collaborators con una única responsabilidad.
 class GameView: public QWidget {
     Q_OBJECT
 
@@ -51,7 +41,7 @@ public:
     // Devuelve el PointOfInterest de un marcador NPC en la celda, si hay uno.
     std::optional<uint8_t> npcPoiAt(uint16_t x, uint16_t y) const;
     bool bedAt(uint16_t x, uint16_t y) const;
-    std::shared_ptr<const WorldMap> world() const { return world_; }
+    std::shared_ptr<const WorldMap> world() const;
 
     // Olvida la partida anterior (snapshots, mapa y jugador propio).
     void reset();
@@ -60,6 +50,7 @@ signals:
     void tileHovered(uint16_t x, uint16_t y);
     void tileClicked(uint16_t x, uint16_t y, Qt::MouseButton button);
     void slotScrolled(int delta);
+    void itemDropped(uint8_t slot, uint16_t x, uint16_t y);
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -69,48 +60,25 @@ protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
 
 private slots:
     void renderFrame();
 
 private:
-    bool initializeSdl();
-    void shutdownSdl();
-    void applyViewportSize();
-    // Carga maps/<mapId>.toml (el mismo archivo que usa el servidor).
-    void loadMap(const std::string& mapId);
+    bool initialize();
     std::optional<std::pair<uint16_t, uint16_t>> screenToTile(const QPoint& pos) const;
 
-    // SDL
-    std::unique_ptr<SDL2pp::SDL> sdl_;
-    std::unique_ptr<SDL2pp::Window> window_;
-    std::unique_ptr<SDL2pp::Renderer> renderer_;
-    std::unique_ptr<SDL2pp::Texture> alertTexture_;
-
-    // Sub-renderers
-    Camera camera_;
-    bool localMoving_ = false;
-    bool localRunning_ = false;
-    MapRenderer mapRenderer_;
-    PlayerRenderer playerRenderer_;
-    EntityRenderer entityRenderer_;
-    HudSprite hud_;
-
-    // Qt
+    std::unique_ptr<RenderContext> context_;
+    std::unique_ptr<SceneRenderer> scene_;
     QTimer* renderTimer_ = nullptr;
     std::chrono::steady_clock::time_point lastFrameTime_{};
     bool hasLastFrameTime_ = false;
-    // Fundido corto al cambiar de zona para disimular el salto de cámara al cruzar una puerta.
-    float zoneFade_ = 0.0F;
-    uint8_t lastZone_ = 0;
-    uint8_t lastDungeonLevel_ = 0;
-    bool hasLastZone_ = false;
-
-    // Estado
-    std::shared_ptr<const WorldMap> world_;
-    std::string mapId_;
+    bool localMoving_ = false;
+    bool localRunning_ = false;
     const ClientState* state_ = nullptr;
     std::optional<std::pair<uint16_t, uint16_t>> hoveredTile_;
 };
 
-#endif
+#endif  // GAME_VIEW_H

@@ -15,6 +15,7 @@
 #include "common/constants/ui/UIConstants.h"
 #include "ui/screens/buttons/SpriteButton.h"
 #include "ui/utils/SpriteUtils.h"
+#include "ui/utils/UiTheme.h"
 
 VictoryScreen::VictoryScreen(AudioManager& audioManager, QWidget* parent):
         BaseScreen(parent, &audioManager) {
@@ -32,17 +33,17 @@ VictoryScreen::VictoryScreen(AudioManager& audioManager, QWidget* parent):
 
     congratsLabel = new QLabel("¡Felicitaciones! Completaste el juego.", this);
     congratsLabel->setAlignment(Qt::AlignCenter);
-    congratsLabel->setStyleSheet("color: #ffe9a8; font: bold 22px 'Sans';");
+    UiTheme::applyTitle(congratsLabel, 22);
 
     statsLabel = new QLabel(this);
     statsLabel->setAlignment(Qt::AlignCenter);
-    statsLabel->setStyleSheet("color: white; font: 16px 'Sans';");
+    UiTheme::applyLabel(statsLabel, 16);
 
     // 4. Spritesheets cargadas centralizadamente con transparencia
     QPixmap mainButtonsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::LOBBY_BUTTONS);
 
-    SpriteUtils::ButtonStateRects newGameRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 0);
-    SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getGrid3x5Rects(mainButtonsSheet, 2);
+    SpriteUtils::ButtonStateRects newGameRects = SpriteUtils::getLobbyButtonRects(0);
+    SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getLobbyButtonRects(3);
 
     // 5. Instanciar SpriteButtons
     newGameButton =
@@ -51,15 +52,8 @@ VictoryScreen::VictoryScreen(AudioManager& audioManager, QWidget* parent):
     exitButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, exitRects.normal, exitRects.hover,
                                   exitRects.pressed, exitRects.disabled, this);
 
-    // Tamaños para comportarse adecuadamente en pantalla completa
-    const QSize minBtnSize(220, 44);
-    const QSize maxBtnSize(350, 70);
-
-    auto configureBtn = [&](SpriteButton* btn) {
-        btn->setMinimumSize(minBtnSize);
-        btn->setMaximumSize(maxBtnSize);
-        btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    };
+    // Proporción del sprite nuevo (405x280).
+    auto configureBtn = [&](SpriteButton* btn) { btn->setFixedSize(220, 152); };
 
     configureBtn(newGameButton);
     configureBtn(exitButton);

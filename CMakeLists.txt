@@ -176,6 +176,21 @@ if(TALLER_CLIENT)
         SDL2_mixer::SDL2_mixer-static
         ${QT_LIBRARIES}
     )
+
+    # Qt es pesado y casi todas las unidades del cliente lo usan: se compila una sola vez y se
+    # reutiliza. Cada .cpp sigue incluyendo lo que usa (el PCH no reemplaza a los includes).
+    target_precompile_headers(taller_client PRIVATE
+        <QtCore>
+        <QtGui>
+        <QtWidgets>
+        <algorithm>
+        <cstdint>
+        <memory>
+        <optional>
+        <string>
+        <utility>
+        <vector>
+    )
 endif()
 
 # Servidor

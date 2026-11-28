@@ -8,6 +8,7 @@
 
 #include "common/constants/model/ItemId.h"
 #include "common/constants/ui/SpritesSizes.h"
+#include "ui/screens/game/ItemIcon.h"
 
 namespace {
 
@@ -58,6 +59,31 @@ QPixmap tintHair(const QPixmap& hair, int colorIndex) {
         }
     }
     return QPixmap::fromImage(image);
+}
+
+// Recorte exacto al contenido no transparente: evita que el borde transparente del PNG desplace
+// el mango respecto de la mano cuando se escala.
+QPixmap cropToContent(const QPixmap& source) {
+    const QImage image = source.toImage().convertToFormat(QImage::Format_ARGB32);
+    int left = image.width();
+    int top = image.height();
+    int right = -1;
+    int bottom = -1;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (image.pixelColor(x, y).alpha() <= 8) {
+                continue;
+            }
+            left = std::min(left, x);
+            top = std::min(top, y);
+            right = std::max(right, x);
+            bottom = std::max(bottom, y);
+        }
+    }
+    if (right < left) {
+        return source;
+    }
+    return QPixmap::fromImage(image.copy(left, top, right - left + 1, bottom - top + 1));
 }
 
 }  // namespace
@@ -364,33 +390,37 @@ void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Directi
         return;
     }
 
-    const char* path = nullptr;
-    switch (static_cast<ItemId>(itemId)) {
-        case ItemId::PICKAXE:
-            path = "assets/Misc/pickaxe.png";
-            break;
-        case ItemId::SHOVEL:
-            path = "assets/Misc/shovel.png";
-            break;
-        case ItemId::SWORD:
-            path = "assets/Misc/sword.png";
-            break;
-        case ItemId::WATERING_CAN:
-            path = "assets/Misc/basket.png";
-            break;
-        default:
-            return;
-    }
-
-    const QPixmap icon(path);
-    if (icon.isNull()) {
+    // Sprite original recortado justo a su contenido, sin pasar antes por el ícono de 22x22.
+    QPixmap held = cropToContent(ItemIcon::native(itemId));
+    if (held.isNull()) {
         return;
     }
-    // Herramientas pequeñas (9x9) centradas en la mano del frame del cuerpo.
-    const QPixmap small = icon.scaled(9, 9, Qt::KeepAspectRatio, Qt::FastTransformation);
+
     const bool side = direction == Direction::LEFT || direction == Direction::RIGHT;
-    const int x = (side ? 6 : 5) + (frame % 2);
-    const int y = (side ? 13 : 15) + (frame % 2);
+    const bool isTool = itemId == static_cast<uint16_t>(ItemId::PICKAXE) ||
+                        itemId == static_cast<uint16_t>(ItemId::SHOVEL) ||
+                        itemId == static_cast<uint16_t>(ItemId::SWORD) ||
+                        itemId == static_cast<uint16_t>(ItemId::WATERING_CAN);
+    if (isTool) {
+        // Las herramientas originales miden 12-14 px: 13 px deja el mango legible sin que se
+        // salga del frame de 16 px del personaje.
+        held = held.scaled(13, 13, Qt::KeepAspectRatio, Qt::FastTransformation);
+    } else if (held.width() > 16 || held.height() > 16) {
+        held = held.scaled(16, 16, Qt::KeepAspectRatio, Qt::FastTransformation);
+    } else if (held.width() > 12 || held.height() > 12) {
+        held = held.scaled(12, 12, Qt::KeepAspectRatio, Qt::FastTransformation);
+    }
+
+
+    const int handX = (side ? 11 : 12) + (frame % 2);
+    const int handY = side ? 23 : 24 + (frame % 2);
+    int offsetX = -held.width() / 2;
+    int offsetY = -held.height() / 2;
+    if (isTool && itemId != static_cast<uint16_t>(ItemId::WATERING_CAN)) {
+        offsetX = -2;
+        offsetY = -held.height() + 3;
+    }
+
     int dx = 0;
     int dy = 0;
     actionOffset(actionState, actionFrame, dx, dy);
@@ -400,7 +430,11 @@ void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Directi
     } else if (actionState == 7 && actionFrame >= 0) {  // WATERING
         angle = WATER_ANGLES[std::clamp(actionFrame, 0, 4)];
     }
-    const int dirAngle = side ? -35 : 0;
+
+    int dirAngle = side ? -35 : 0;
+    if (!side && isTool && actionFrame < 0) {
+        dirAngle = -50;
+    }
 
     painter.save();
     if (direction == Direction::LEFT) {
@@ -408,8 +442,9 @@ void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Directi
         painter.scale(-1, 1);
     }
     painter.translate(dx, dy);
-    painter.translate(x + small.width() / 2, y + small.height() / 2);
+    // Rotamos alrededor de la mano, no del centro del torso: el objeto parece sostenido.
+    painter.translate(handX, handY);
     painter.rotate(static_cast<qreal>(dirAngle + angle));
-    painter.drawPixmap(-small.width() / 2, -small.height() / 2, small);
+    painter.drawPixmap(offsetX, offsetY, held);
     painter.restore();
 }

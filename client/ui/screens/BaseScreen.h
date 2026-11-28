@@ -57,10 +57,12 @@ protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void playUiClick();
+    void positionBackButton();
 
 private:
     QPixmap backgroundPixmap;
     AudioManager* audioManager = nullptr;
+    SpriteButton* backButton = nullptr;
 };
 
 #endif  // BASESCREEN_H

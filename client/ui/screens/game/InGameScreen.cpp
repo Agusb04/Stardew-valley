@@ -1,40 +1,35 @@
 #include "InGameScreen.h"
 
 #include <QHBoxLayout>
-#include <QImage>
 #include <QKeyEvent>
-#include <QPixmap>
+#include <QLabel>
+#include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <utility>
 #include <vector>
 
 #include "GiftToast.h"
-#include "HotbarIcon.h"
-#include "ItemIcon.h"
-#include "common/constants/model/CropSpecies.h"
+#include "HotbarWidget.h"
+#include "ItemRules.h"
+#include "OverlayController.h"
 #include "common/constants/model/Direction.h"
-#include "common/constants/model/EntityType.h"
 #include "common/constants/model/ItemId.h"
-#include "common/constants/model/PlayerState.h"
 #include "common/constants/model/PointOfInterest.h"
-#include "common/constants/model/Tools.h"
 #include "common/snapshots/PositionScale.h"
+#include "game/InteractionResolver.h"
+#include "game/PlayerRules.h"
+#include "ui/utils/UiTheme.h"
+#include "ui/utils/UiToast.h"
 
 namespace {
 
-// El DTO prioriza los estados transitorios (atacar, minar...) sobre el estado vital, así que
-// también miramos vida/energía: cualquiera en 0 significa que el jugador cayó inconsciente.
 bool sameAppearance(const CharacterAppearance& a, const CharacterAppearance& b) {
     return a.skinIndex == b.skinIndex && a.hairIndex == b.hairIndex &&
            a.hairColorIndex == b.hairColorIndex && a.shirtIndex == b.shirtIndex &&
            a.pantsIndex == b.pantsIndex && a.hatIndex == b.hatIndex &&
            a.accessoryIndex == b.accessoryIndex;
-}
-
-bool isUnconscious(const PlayerDTO& player) {
-    return static_cast<PlayerState>(player.state) == PlayerState::UNCONSCIOUS || player.hp == 0 ||
-           player.energy == 0;
 }
 
 std::optional<Direction> directionForKey(int key) {
@@ -70,48 +65,6 @@ std::optional<Direction> activeDirection(const QList<int>& pressedKeys) {
     return std::nullopt;
 }
 
-std::optional<Tools> toolForItem(uint16_t itemId) {
-    switch (static_cast<ItemId>(itemId)) {
-        case ItemId::PICKAXE:
-            return Tools::PICKAXE;
-        case ItemId::WATERING_CAN:
-            return Tools::WATERING_CAN;
-        case ItemId::SHOVEL:
-            return Tools::SHOVEL;
-        case ItemId::SWORD:
-            return Tools::SWORD;
-        default:
-            return std::nullopt;
-    }
-}
-
-std::optional<uint8_t> cropForSeed(uint16_t itemId) {
-    switch (static_cast<ItemId>(itemId)) {
-        case ItemId::STRAWBERRY_SEED:
-            return static_cast<uint8_t>(CropSpecies::STRAWBERRY);
-        case ItemId::GREEN_ONION_SEED:
-            return static_cast<uint8_t>(CropSpecies::GREEN_ONION);
-        case ItemId::POTATO_SEED:
-            return static_cast<uint8_t>(CropSpecies::POTATO);
-        case ItemId::PUMPKIN_SEED:
-            return static_cast<uint8_t>(CropSpecies::PUMPKIN);
-        default:
-            return std::nullopt;
-    }
-}
-
-// Decoraciones y animales (que se colocan en la granja igual que un mueble).
-bool isDecoration(uint16_t itemId) {
-    return itemId >= static_cast<uint16_t>(ItemId::CHEST) ||
-           itemId == static_cast<uint16_t>(ItemId::COW) ||
-           itemId == static_cast<uint16_t>(ItemId::CHICKEN);
-}
-
-// El inventario ya apila por material en el servidor; acá lo hacemos visible.
-QPixmap hotbarIcon(uint16_t itemId, uint8_t count) {
-    return HotbarIcon::withCount(ItemIcon::get(itemId), count);
-}
-
 }  // namespace
 
 InGameScreen::InGameScreen(QWidget* parent):
@@ -126,14 +79,13 @@ InGameScreen::InGameScreen(QWidget* parent):
     leaveButton = new QPushButton("Salir", this);
     leaveButton->setVisible(false);
 
-    const QString hudStyle = "padding: 4px; color: white; background: #202020;";
-    dayLabel->setStyleSheet(hudStyle);
-    goldLabel->setStyleSheet(hudStyle);
-    energyLabel->setStyleSheet(hudStyle);
-    healthLabel->setStyleSheet(hudStyle);
-    slotLabel->setStyleSheet(hudStyle);
-    nameLabel->setStyleSheet(hudStyle);
-    leaveButton->setStyleSheet("padding: 4px; color: white; background: #8B0000;");
+    UiTheme::applyHudLabel(dayLabel);
+    UiTheme::applyHudLabel(goldLabel);
+    UiTheme::applyHudLabel(energyLabel);
+    UiTheme::applyHudLabel(healthLabel);
+    UiTheme::applyHudLabel(slotLabel);
+    UiTheme::applyHudLabel(nameLabel);
+    UiTheme::applyDangerLabel(leaveButton, true);
 
     auto* hudLayout = new QHBoxLayout();
     hudLayout->setContentsMargins(4, 0, 4, 0);
@@ -157,26 +109,14 @@ InGameScreen::InGameScreen(QWidget* parent):
     mainLayout->setSpacing(0);
     mainLayout->addLayout(hudLayout);
     // Errores (mapa no encontrado, fallo de SDL...): solo se ve cuando hay un mensaje.
-    statusLabel->setStyleSheet("padding: 4px; color: white; background: #8B0000;");
+    UiTheme::applyDangerLabel(statusLabel);
     statusLabel->setWordWrap(true);
     statusLabel->hide();
     mainLayout->addWidget(statusLabel);
     mainLayout->addWidget(gameView, 1);
 
-    // Hotbar (9 slots)
-    auto* hotbarLayout = new QHBoxLayout();
-    hotbarLayout->setContentsMargins(4, 0, 4, 24);
-    hotbarLayout->setSpacing(2);
-    for (int i = 0; i < 9; ++i) {
-        auto* slot = new QLabel(this);
-        slot->setFixedSize(26, 26);
-        slot->setStyleSheet("background: #333; border: 1px solid #555; color: white;");
-        slot->setAlignment(Qt::AlignCenter);
-        slot->setText(QString::number(i + 1));
-        hotbarLayout->addWidget(slot);
-        hotbarSlots.push_back(slot);
-    }
-    mainLayout->addLayout(hotbarLayout);
+    // Hotbar (9 slots): se ubica en resizeEvent para que el GameView con stretch no la tape.
+    hotbar = new HotbarWidget(state_, this);
 
     // Timer de movimiento
     moveTimer = new QTimer(this);
@@ -190,60 +130,79 @@ InGameScreen::InGameScreen(QWidget* parent):
     connect(gameView, &GameView::tileHovered, this, &InGameScreen::onTileHovered);
     connect(gameView, &GameView::tileClicked, this, &InGameScreen::onTileClicked);
     connect(gameView, &GameView::slotScrolled, this, &InGameScreen::onSlotScrolled);
+    connect(hotbar, &HotbarWidget::slotSelected, this, &InGameScreen::selectSlotRequested);
+    connect(hotbar, &HotbarWidget::chestDropRequested, this,
+            [this](uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity) {
+                emit chestRequested(chestId, playerSlot, chestSlot, quantity, 1);
+            });
+    connect(gameView, &GameView::itemDropped, this, [this](uint8_t slot, uint16_t x, uint16_t y) {
+        const ItemDTO* item = state_.itemInSlot(slot);
+        if (item != nullptr && ItemRules::isDecoration(item->itemId)) {
+            emit decorationRequested(slot, x, y);
+        }
+    });
 
-    chatOverlay = new ChatOverlay(this);
-    chestShop = new ChestShopOverlay(this);
-    merchantShop = new MerchantShopOverlay(this);
-    menuOverlay = new MenuOverlay(this);
-    mapOverlay = new MapOverlay(this);
-    communityOverlay = new CommunityOverlay(this);
-    giftCompose = new GiftComposeDialog(this);
-    giftDialog = new GiftDialog(this);
-    endDayOverlay = new EndDayOverlay(this);
-    sleepOverlay = new SleepOverlay(this);
-    connect(sleepOverlay, &SleepOverlay::wakeRequested, this, &InGameScreen::closeTopOverlay);
-    deathOverlay = new DeathOverlay(this);
-    cheatPanel = new CheatPanel(this);
+    overlays = new OverlayController(this, this);
+    connect(overlays->sleep(), &SleepOverlay::wakeRequested, this, &InGameScreen::closeTopOverlay);
 
-    connect(chatOverlay, &ChatOverlay::messageSubmitted, this, &InGameScreen::chatSubmitted);
-    connect(chestShop, &ChestShopOverlay::commandRequested, this, &InGameScreen::chatSubmitted);
-    connect(chestShop, &ChestShopOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
-    connect(chestShop, &ChestShopOverlay::refreshRequested, this, &InGameScreen::openChestShop);
-    connect(merchantShop, &MerchantShopOverlay::commandRequested, this,
+    // Velo que tapa el mapa mientras el jugador está inconsciente. El popup de DeathOverlay es
+    // una ventana separada, así que queda por encima de este widget.
+    deathDim = new QWidget(this);
+    deathDim->setAttribute(Qt::WA_StyledBackground, true);
+    deathDim->setStyleSheet(UiTheme::dimStyle());
+    deathDim->hide();
+
+    connect(overlays->chat(), &ChatOverlay::messageSubmitted, this, &InGameScreen::chatSubmitted);
+    connect(overlays->chestShop(), &ChestShopOverlay::commandRequested, this,
             &InGameScreen::chatSubmitted);
-    connect(merchantShop, &MerchantShopOverlay::closeRequested, this,
+    connect(overlays->chestShop(), &ChestShopOverlay::closeRequested, this,
             &InGameScreen::closeTopOverlay);
-    connect(menuOverlay, &MenuOverlay::convertRequested, this, &InGameScreen::convertRequested);
-    connect(menuOverlay, &MenuOverlay::exitRequested, this, &InGameScreen::exitRequested);
-    connect(menuOverlay, &MenuOverlay::volumesChanged, this, &InGameScreen::volumesChanged);
-    connect(menuOverlay, &MenuOverlay::fullscreenToggled, this, &InGameScreen::fullscreenToggled);
-    connect(communityOverlay, &CommunityOverlay::donateRequested, this,
+    connect(overlays->chestShop(), &ChestShopOverlay::refreshRequested, this,
+            &InGameScreen::openChestShop);
+    connect(overlays->chest(), &ChestOverlay::transferRequested, this,
+            &InGameScreen::chestRequested);
+    connect(overlays->chest(), &ChestOverlay::closeRequested, this, &InGameScreen::closeTopOverlay);
+    connect(overlays->merchantShop(), &MerchantShopOverlay::commandRequested, this,
+            &InGameScreen::chatSubmitted);
+    connect(overlays->merchantShop(), &MerchantShopOverlay::closeRequested, this,
+            &InGameScreen::closeTopOverlay);
+    connect(overlays->menu(), &MenuOverlay::convertRequested, this,
+            &InGameScreen::convertRequested);
+    connect(overlays->menu(), &MenuOverlay::exitRequested, this, &InGameScreen::exitRequested);
+    connect(overlays->menu(), &MenuOverlay::volumesChanged, this, &InGameScreen::volumesChanged);
+    connect(overlays->menu(), &MenuOverlay::fullscreenToggled, this,
+            &InGameScreen::fullscreenToggled);
+    connect(overlays->community(), &CommunityOverlay::donateRequested, this,
             &InGameScreen::donateRequested);
-    connect(communityOverlay, &CommunityOverlay::moneyRequested, this,
+    connect(overlays->community(), &CommunityOverlay::moneyRequested, this,
             &InGameScreen::moneyRequested);
-    connect(giftCompose, &GiftComposeDialog::confirmed, this,
+    connect(overlays->giftCompose(), &GiftComposeDialog::confirmed, this,
             [this](uint16_t recipientId, uint8_t slot, uint8_t quantity) {
                 closeTopOverlay();
                 emit giftRequested(recipientId, slot, quantity);
             });
-    connect(giftCompose, &GiftComposeDialog::cancelled, this, [this]() { closeTopOverlay(); });
-    connect(giftDialog, &GiftDialog::answered, this, [this](uint32_t giftId, bool accept) {
-        closeTopOverlay();
-        emit giftAnswered(giftId, accept);
-    });
-    connect(endDayOverlay, &EndDayOverlay::accepted, this, &InGameScreen::onEndDayAccepted);
-    connect(deathOverlay, &DeathOverlay::respawnRequested, this, &InGameScreen::respawnRequested);
-    connect(cheatPanel, &CheatPanel::cheatRequested, this, &InGameScreen::cheatRequested);
+    connect(overlays->giftCompose(), &GiftComposeDialog::cancelled, this,
+            [this]() { closeTopOverlay(); });
+    connect(overlays->giftDialog(), &GiftDialog::answered, this,
+            [this](uint32_t giftId, bool accept) {
+                closeTopOverlay();
+                emit giftAnswered(giftId, accept);
+            });
+    connect(overlays->endDay(), &EndDayOverlay::accepted, this, &InGameScreen::onEndDayAccepted);
+    connect(overlays->death(), &DeathOverlay::respawnRequested, this,
+            &InGameScreen::respawnRequested);
+    connect(overlays->cheatPanel(), &CheatPanel::cheatRequested, this,
+            &InGameScreen::cheatRequested);
 }
 
 void InGameScreen::resizeEvent(QResizeEvent* event) {
     BaseScreen::resizeEvent(event);
-    if (!openOverlays_.empty()) {
-        QWidget* top = openOverlays_.back();
-        top->move(
-                mapToGlobal(QPoint((width() - top->width()) / 2, (height() - top->height()) / 2)));
-        top->raise();
+    hotbar->reposition();
+    if (deathDim != nullptr && deathDim->isVisible()) {
+        deathDim->setGeometry(rect());
+        deathDim->raise();
     }
+    overlays->repositionTop();
 }
 
 void InGameScreen::setStatus(const QString& text) {
@@ -272,7 +231,7 @@ void InGameScreen::useSelectedTool(Direction direction) {
         emit attackRequested(static_cast<uint8_t>(direction));
         return;
     }
-    const auto tool = toolForItem(item->itemId);
+    const auto tool = ItemRules::toolForItem(item->itemId);
     if (tool.has_value()) {
         emit toolRequested(static_cast<uint8_t>(*tool), static_cast<uint8_t>(direction));
     }
@@ -291,93 +250,91 @@ void InGameScreen::interactAt(uint16_t x, uint16_t y) {
     if (player == nullptr) {
         return;
     }
-    const Direction direction = ClientState::directionTo(*player, x, y);
-    const uint8_t dirByte = static_cast<uint8_t>(direction);
 
-    // Clickear a otro jugador abre el diálogo para elegir cuánto regalar; el servidor
-    // después valida distancia, ítem y capacidad del receptor.
+    InteractionScene scene;
+    scene.x = x;
+    scene.y = y;
+    scene.direction = static_cast<uint8_t>(ClientState::directionTo(*player, x, y));
+    scene.groundItem = state_.groundItemAt(x, y) != nullptr;
+
+    // El regalo necesita el destino; el resolver solo decide que la acción es un regalo.
+    const PlayerDTO* giftTarget = nullptr;
     if (const PlayerDTO* other = state_.playerAt(x, y); other != nullptr) {
-        const ItemDTO* item = state_.itemInSlot(player->selectedSlot);
-        if (item != nullptr) {
-            giftCompose->begin(other->id, QString::fromStdString(other->name), player->selectedSlot,
-                               item->itemId, item->count);
-            openOverlay(giftCompose);
-        }
-        return;
+        scene.otherPlayer = true;
+        giftTarget = other;
     }
 
     // Los animales caminan: se recolecta donde está su sprite, no donde se los colocó.
     if (const EntityDTO* animal = state_.animalAt(x, y); animal != nullptr) {
-        const Direction toAnimal = ClientState::directionTo(
+        scene.animal = true;
+        scene.animalDirection = static_cast<uint8_t>(ClientState::directionTo(
                 *player, static_cast<uint16_t>(PositionScale::toCells(animal->x)),
-                static_cast<uint16_t>(PositionScale::toCells(animal->y)));
-        emit collectRequested(static_cast<uint8_t>(toAnimal));
-        return;
+                static_cast<uint16_t>(PositionScale::toCells(animal->y))));
     }
 
     if (const EntityDTO* entity = state_.entityAt(x, y); entity != nullptr) {
-        switch (static_cast<EntityType>(entity->entityType)) {
-            case EntityType::CROP:
-                emit harvestRequested(dirByte);
-                return;
-            case EntityType::ANIMAL:
-                emit collectRequested(dirByte);
-                return;
-            case EntityType::DUNGEON_CHEST:
-                if (entity->state == 0) {
-                    emit treasureRequested(entity->id);
-                }
-                return;
-            case EntityType::DUNGEON_TRAP:
-                return;
-            case EntityType::CHEST:
-                emit chestRequested(entity->id, player->selectedSlot);
-                return;
-            case EntityType::ENEMY:
-            case EntityType::ROCK:
-            case EntityType::DECORATION:
-            case EntityType::SOIL:
-                return;
-            case EntityType::PROJECTILE:
-                break;
-        }
+        scene.entityType = entity->entityType;
+        scene.entityClosed = entity->state == 0;
+        scene.entityId = entity->id;
     }
 
-    if (const GroundItemDTO* ground = state_.groundItemAt(x, y); ground != nullptr) {
-        // Cualquier ítem del suelo se levanta (leche y huevos, o lo que se tiró con G).
-        emit collectRequested(dirByte);
-        return;
-    }
-
-    if (gameView->bedAt(x, y)) {
-        emit sleepRequested(true);
-        return;
-    }
-
-    if (const auto poi = gameView->npcPoiAt(x, y); poi.has_value()) {
-        if (*poi == static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN)) {
-            openChestShop();
-        } else {
-            openMerchantShop(*poi);
-        }
-        return;
-    }
+    scene.bed = gameView->bedAt(x, y);
+    scene.poi = gameView->npcPoiAt(x, y);
 
     const ItemDTO* item = state_.itemInSlot(player->selectedSlot);
-    if (item == nullptr) {
-        return;
+    scene.selectedSlot = player->selectedSlot;
+    scene.hasSelectedItem = item != nullptr;
+    if (item != nullptr) {
+        scene.crop = ItemRules::cropForSeed(item->itemId);
+        scene.decoration = ItemRules::isDecoration(item->itemId);
     }
-    if (const auto crop = cropForSeed(item->itemId); crop.has_value()) {
-        emit plantRequested(*crop, dirByte);
-    } else if (isDecoration(item->itemId)) {
-        emit decorationRequested(player->selectedSlot, x, y);
+
+    const Interaction action = InteractionResolver::resolve(scene);
+    switch (action.kind) {
+        case Interaction::Kind::None:
+            return;
+        case Interaction::Kind::Collect:
+            emit collectRequested(action.direction);
+            return;
+        case Interaction::Kind::Gift: {
+            // El servidor valida distancia, ítem y capacidad del receptor.
+            const ItemDTO* gift = state_.itemInSlot(action.slot);
+            overlays->giftCompose()->begin(giftTarget->id, QString::fromStdString(giftTarget->name),
+                                           action.slot, gift->itemId, gift->count);
+            openOverlay(overlays->giftCompose());
+            return;
+        }
+        case Interaction::Kind::Harvest:
+            emit harvestRequested(action.direction);
+            return;
+        case Interaction::Kind::Treasure:
+            emit treasureRequested(action.entityId);
+            return;
+        case Interaction::Kind::OpenChest:
+            openChest(action.entityId);
+            return;
+        case Interaction::Kind::Sleep:
+            emit sleepRequested(true);
+            return;
+        case Interaction::Kind::OpenChestShop:
+            openChestShop();
+            return;
+        case Interaction::Kind::OpenMerchantShop:
+            openMerchantShop(action.poi);
+            return;
+        case Interaction::Kind::Plant:
+            emit plantRequested(action.crop, action.direction);
+            return;
+        case Interaction::Kind::PlaceDecoration:
+            emit decorationRequested(action.slot, action.x, action.y);
+            return;
     }
 }
 
 void InGameScreen::onTileHovered(uint16_t x, uint16_t y) { hoveredTile_ = std::make_pair(x, y); }
 
 void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button) {
-    if (chestShop->isVisible() || merchantShop->isVisible()) {
+    if (overlays->chestShop()->isVisible() || overlays->merchantShop()->isVisible()) {
         return;
     }
     if (button == Qt::LeftButton) {
@@ -388,7 +345,7 @@ void InGameScreen::onTileClicked(uint16_t x, uint16_t y, Qt::MouseButton button)
 }
 
 void InGameScreen::onSlotScrolled(int delta) {
-    if (chestShop->isVisible() || merchantShop->isVisible()) {
+    if (overlays->chestShop()->isVisible() || overlays->merchantShop()->isVisible()) {
         return;
     }
     const PlayerDTO* player = state_.ownPlayer();
@@ -399,39 +356,25 @@ void InGameScreen::onSlotScrolled(int delta) {
     emit selectSlotRequested(static_cast<uint8_t>(next));
 }
 
-void InGameScreen::hideAllOverlays() {
-    for (QWidget* open: openOverlays_) {
-        open->hide();
-    }
-    openOverlays_.clear();
-    // Forzar repintado del área que ocupaban: si no, queda la imagen del popup anterior.
-    update();
-}
+void InGameScreen::hideAllOverlays() { overlays->hideAll(); }
 
 void InGameScreen::openOverlay(QWidget* overlay) {
     if (overlay == nullptr) {
         return;
     }
-    hideAllOverlays();
-    const QPoint local = overlay == chatOverlay ? QPoint(8, height() - overlay->height() - 48) :
-                                                  QPoint((width() - overlay->width()) / 2,
-                                                         (height() - overlay->height()) / 2);
-    overlay->move(mapToGlobal(local));
-    overlay->show();
-    overlay->raise();
-    openOverlays_.push_back(overlay);
+    overlays->open(overlay);
     pressedKeys.clear();
     setFocus();
 }
 
 void InGameScreen::closeTopOverlay() {
-    if (openOverlays_.empty()) {
+    if (!overlays->hasOpen()) {
         return;
     }
-    if (sleepOverlay->isVisible()) {
+    if (overlays->sleep()->isVisible()) {
         emit sleepRequested(false);
     }
-    hideAllOverlays();
+    overlays->closeTop();
     setFocus();
 }
 
@@ -440,9 +383,27 @@ void InGameScreen::openChestShop() {
     if (player == nullptr) {
         return;
     }
-    chestShop->begin(player->gold);
-    openOverlay(chestShop);
+    overlays->chestShop()->begin(player->gold);
+    openOverlay(overlays->chestShop());
     emit npcRequested(static_cast<uint8_t>(PointOfInterest::MARKET_ROBIN));
+}
+
+void InGameScreen::openChest(uint16_t chestId) {
+    const auto& chests = state_.current().chests;
+    const auto chestIt =
+            std::find_if(chests.begin(), chests.end(),
+                         [chestId](const ChestDTO& chest) { return chest.chestId == chestId; });
+    if (chestIt == chests.end()) {
+        setStatus("Cofre no disponible");
+        return;
+    }
+
+    std::vector<ItemDTO> playerItems;
+    if (const PlayerDTO* player = state_.ownPlayer(); player != nullptr) {
+        playerItems = player->inventory;
+    }
+    overlays->chest()->begin(chestId, chestIt->items, playerItems);
+    openOverlay(overlays->chest());
 }
 
 void InGameScreen::openMerchantShop(uint8_t poi) {
@@ -461,26 +422,26 @@ void InGameScreen::openMerchantShop(uint8_t poi) {
         emit npcRequested(poi);
         return;
     }
-    merchantShop->begin(name, player->gold);
-    openOverlay(merchantShop);
+    overlays->merchantShop()->begin(name, player->gold);
+    openOverlay(overlays->merchantShop());
     emit npcRequested(poi);
 }
 
 void InGameScreen::showChat(const ChatDTO& chat) {
-    chatOverlay->append(chat);
-    chestShop->handleChat(chat);
-    merchantShop->handleChat(chat);
+    overlays->chat()->append(chat);
+    overlays->chestShop()->handleChat(chat);
+    overlays->merchantShop()->handleChat(chat);
 }
 
 void InGameScreen::showGiftOffer(const GiftOfferDTO& offer) {
-    giftDialog->setOffer(offer);
-    openOverlay(giftDialog);
+    overlays->giftDialog()->setOffer(offer);
+    openOverlay(overlays->giftDialog());
 }
 
 void InGameScreen::showGiftResult(const GiftResultDTO& result) {
     // El resultado llega después de responder: si algún diálogo de regalo quedó abierto,
     // se cierra acá también para que no bloquee el botón de volver.
-    if (giftDialog->isVisible() || giftCompose->isVisible()) {
+    if (overlays->giftDialog()->isVisible() || overlays->giftCompose()->isVisible()) {
         closeTopOverlay();
     }
     GiftToast::show(this, result, toastSequence_++);
@@ -488,25 +449,25 @@ void InGameScreen::showGiftResult(const GiftResultDTO& result) {
 
 void InGameScreen::showEndDayOk() {
     const PlayerDTO* self = state_.ownPlayer();
-    if (self != nullptr && isUnconscious(*self)) {
+    if (self != nullptr && PlayerRules::isUnconscious(*self)) {
         return;  // La pantalla de muerte tiene prioridad sobre el fin de día.
     }
     if (self != nullptr && self->sleeping != 0) {
         return;  // Ya confirmó yéndose a dormir: el día avanza solo.
     }
     endDayNeedsConfirmation_ = true;
-    endDayOverlay->showDayEnd(static_cast<uint16_t>(state_.current().dayNumber + 1));
-    openOverlay(endDayOverlay);
+    overlays->endDay()->showDayEnd(static_cast<uint16_t>(state_.current().dayNumber + 1));
+    openOverlay(overlays->endDay());
 }
 
 void InGameScreen::showDayEnded(uint16_t dayNumber) {
     const PlayerDTO* self = state_.ownPlayer();
-    if (self != nullptr && isUnconscious(*self)) {
+    if (self != nullptr && PlayerRules::isUnconscious(*self)) {
         return;
     }
     endDayNeedsConfirmation_ = false;
-    endDayOverlay->showDayEnd(dayNumber);
-    openOverlay(endDayOverlay);
+    overlays->endDay()->showDayEnd(dayNumber);
+    openOverlay(overlays->endDay());
 }
 
 void InGameScreen::onEndDayAccepted() {
@@ -536,14 +497,7 @@ void InGameScreen::showNotifications(const std::vector<Notification>& notificati
                 text = "Hay huevos listos para recoger";
                 break;
         }
-        auto* toast = new QLabel(text, this);
-        toast->setStyleSheet(
-                "padding: 6px; color: white; background: rgba(40, 90, 40, 220); border: 1px "
-                "solid #8f8;");
-        toast->setFixedWidth(240);
-        toast->move(width() - 260, 40 + (toastSequence_++ % 5) * 34);
-        toast->show();
-        QTimer::singleShot(3500, toast, &QObject::deleteLater);
+        UiToast::showMessage(this, text, toastSequence_++);
     }
 }
 
@@ -552,13 +506,13 @@ void InGameScreen::reset() {
     hoveredTile_.reset();
     lastZone_.reset();
     endDayNeedsConfirmation_ = false;
-    lastHotbarKey_.clear();
+    hotbar->reset();
     lastAppearance_.reset();
     victoryAnnounced_ = false;
-    for (QWidget* overlay: openOverlays_) {
-        overlay->hide();
+    overlays->hideAll();
+    if (deathDim != nullptr) {
+        deathDim->hide();
     }
-    openOverlays_.clear();
     gameView->reset();
     setStatus(QString());
 }
@@ -572,32 +526,52 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         return;
     }
 
-    if (!lastAppearance_.has_value() || !sameAppearance(*lastAppearance_, player->appearance)) {
-        lastAppearance_ = player->appearance;
-        menuOverlay->setAppearance(player->appearance);
+    if (overlays->chest()->isVisible()) {
+        const auto& chests = current.chests;
+        const auto chestIt =
+                std::find_if(chests.begin(), chests.end(),
+                             [id = overlays->chest()->chestId()](const ChestDTO& chest) {
+                                 return chest.chestId == id;
+                             });
+        static const std::vector<ItemDTO> noItems;
+        const std::vector<ItemDTO>& shown = chestIt != chests.end() ? chestIt->items : noItems;
+        overlays->chest()->refresh(shown, player->inventory);
     }
 
-    const bool sleepVisible = sleepOverlay->isVisible();
-    if (player->sleeping != 0 && !current.isDayEnding && !isUnconscious(*player)) {
+    if (!lastAppearance_.has_value() || !sameAppearance(*lastAppearance_, player->appearance)) {
+        lastAppearance_ = player->appearance;
+        overlays->menu()->setAppearance(player->appearance);
+    }
+
+    const bool sleepVisible = overlays->sleep()->isVisible();
+    if (player->sleeping != 0 && !current.isDayEnding && !PlayerRules::isUnconscious(*player)) {
         if (!sleepVisible) {
-            openOverlay(sleepOverlay);
+            openOverlay(overlays->sleep());
         }
         const auto sleepingCount =
                 std::count_if(current.players.begin(), current.players.end(),
                               [](const PlayerDTO& other) { return other.sleeping != 0; });
-        sleepOverlay->setCounts(static_cast<int>(sleepingCount),
-                                static_cast<int>(current.players.size()));
+        overlays->sleep()->setCounts(static_cast<int>(sleepingCount),
+                                     static_cast<int>(current.players.size()));
     } else if (sleepVisible && player->sleeping == 0) {
         hideAllOverlays();
         setFocus();
     }
 
-    const bool unconscious = isUnconscious(*player);
-    const bool deathVisible = !openOverlays_.empty() && openOverlays_.back() == deathOverlay;
-    if (unconscious && !deathVisible) {
-        openOverlay(deathOverlay);
-    } else if (!unconscious && deathVisible) {
+    const bool unconscious = PlayerRules::isUnconscious(*player);
+    const bool deathVisible = overlays->isTop(overlays->death());
+    if (unconscious) {
+        pressedKeys.clear();
+        gameView->setLocalMovement(false, false);
+        deathDim->setGeometry(rect());
+        deathDim->show();
+        deathDim->raise();
+        if (!deathVisible) {
+            openOverlay(overlays->death());
+        }
+    } else if (deathVisible) {
         hideAllOverlays();
+        deathDim->hide();
         setFocus();
     }
 
@@ -607,15 +581,15 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         // reaparecería y volvería a entrar por el marcador de retorno.
         pressedKeys.clear();
         gameView->setLocalMovement(false, false);
-        if (chestShop->isVisible() || merchantShop->isVisible()) {
+        if (overlays->chestShop()->isVisible() || overlays->merchantShop()->isVisible()) {
             closeTopOverlay();
         }
     }
-    chestShop->setGold(player->gold);
-    merchantShop->setGold(player->gold);
-    if (communityOverlay->isVisible()) {
-        communityOverlay->setBundles(current.communityCenter.bundles);
-        communityOverlay->setInventory(player->inventory, player->gold);
+    overlays->chestShop()->setGold(player->gold);
+    overlays->merchantShop()->setGold(player->gold);
+    if (overlays->community()->isVisible()) {
+        overlays->community()->setBundles(current.communityCenter.bundles);
+        overlays->community()->setInventory(player->inventory, player->gold);
     }
     lastZone_ = std::make_pair(player->zone, player->dungeonLevel);
 
@@ -629,46 +603,18 @@ void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
         return;
     }
 
-    QString hotbarKey = QString::number(player->selectedSlot);
-    for (const ItemDTO& item: player->inventory) {
-        hotbarKey += QString("|%1/%2/%3").arg(item.itemId).arg(item.count).arg(item.slot);
-    }
-    if (hotbarKey == lastHotbarKey_) {
-        return;
-    }
-    lastHotbarKey_ = hotbarKey;
-
-    for (int i = 0; i < 9 && i < static_cast<int>(hotbarSlots.size()); ++i) {
-        QLabel* slot = hotbarSlots[i];
-        if (i == player->selectedSlot) {
-            slot->setStyleSheet("background: #555; border: 2px solid #FFD700; color: white;");
-        } else {
-            slot->setStyleSheet("background: #333; border: 1px solid #555; color: white;");
-        }
-
-        const ItemDTO* item = state_.itemInSlot(static_cast<uint8_t>(i));
-        if (item == nullptr) {
-            slot->setPixmap(QPixmap());
-            slot->setText(QString::number(i + 1));
-            slot->setToolTip(QString());
-        } else {
-            const QPixmap icon = hotbarIcon(item->itemId, item->count);
-            slot->setPixmap(icon);
-            slot->setText(QString());
-            slot->setToolTip(QString("Slot %1 — x%2").arg(i + 1).arg(item->count));
-        }
-    }
+    hotbar->render(player->selectedSlot);
 }
 
 void InGameScreen::setOwnPlayerId(std::optional<uint16_t> id) { state_.setOwnPlayerId(id); }
 
 void InGameScreen::setAudioVolumes(int soundVolume, int musicVolume) {
-    menuOverlay->setAudioVolumes(soundVolume, musicVolume);
+    overlays->menu()->setAudioVolumes(soundVolume, musicVolume);
 }
 
 void InGameScreen::setGameInfo(const QString& inviteCode, bool multiplayer, bool owner) {
-    menuOverlay->setGameInfo(inviteCode, multiplayer, owner);
-    deathOverlay->setMultiplayer(multiplayer);
+    overlays->menu()->setGameInfo(inviteCode, multiplayer, owner);
+    overlays->death()->setMultiplayer(multiplayer);
 }
 
 void InGameScreen::onEnter() {
@@ -687,15 +633,18 @@ void InGameScreen::onExit() {
 }
 
 void InGameScreen::keyPressEvent(QKeyEvent* event) {
-    if (event->key() == Qt::Key_Escape && !openOverlays_.empty()) {
+    if (deathDim != nullptr && deathDim->isVisible()) {
+        return;  // inconsciente: solo el popup de reaparecer acepta entrada
+    }
+    if (event->key() == Qt::Key_Escape && overlays->hasOpen()) {
         closeTopOverlay();
         return;
     }
-    if (chestShop->isVisible() || merchantShop->isVisible()) {
+    if (overlays->chestShop()->isVisible() || overlays->merchantShop()->isVisible()) {
         return;
     }
     if (event->isAutoRepeat()) {
-        if (openOverlays_.empty()) {
+        if (!overlays->hasOpen()) {
             if (!pressedKeys.contains(event->key())) {
                 pressedKeys.append(event->key());
             }
@@ -707,35 +656,35 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
     switch (event->key()) {
         case Qt::Key_Escape:
         case Qt::Key_E:
-            openOverlay(menuOverlay);
+            openOverlay(overlays->menu());
             return;
         case Qt::Key_M:
-            mapOverlay->setData(gameView->world(), state_.current());
-            openOverlay(mapOverlay);
+            overlays->map()->setData(gameView->world(), state_.current());
+            openOverlay(overlays->map());
             return;
         case Qt::Key_F: {
             const PlayerDTO* player = state_.ownPlayer();
-            communityOverlay->setBundles(state_.current().communityCenter.bundles);
+            overlays->community()->setBundles(state_.current().communityCenter.bundles);
             if (player != nullptr) {
-                communityOverlay->setInventory(player->inventory, player->gold);
+                overlays->community()->setInventory(player->inventory, player->gold);
             }
-            openOverlay(communityOverlay);
+            openOverlay(overlays->community());
             return;
         }
         case Qt::Key_F1:
-            openOverlay(cheatPanel);
+            openOverlay(overlays->cheatPanel());
             return;
         case Qt::Key_Return:
         case Qt::Key_Enter:
         case Qt::Key_T:
-            openOverlay(chatOverlay);
-            chatOverlay->focusInput();
+            openOverlay(overlays->chat());
+            overlays->chat()->focusInput();
             return;
         default:
             break;
     }
 
-    if (!openOverlays_.empty()) {
+    if (overlays->hasOpen()) {
         return;
     }
     if (!pressedKeys.contains(event->key())) {
@@ -767,6 +716,10 @@ void InGameScreen::keyReleaseEvent(QKeyEvent* event) {
 }
 
 void InGameScreen::sendMovement() {
+    if (deathDim != nullptr && deathDim->isVisible()) {
+        gameView->setLocalMovement(false, false);
+        return;
+    }
     const bool running = pressedKeys.contains(Qt::Key_Shift);
     const std::optional<Direction> direction = activeDirection(pressedKeys);
     gameView->setLocalMovement(direction.has_value(), running);

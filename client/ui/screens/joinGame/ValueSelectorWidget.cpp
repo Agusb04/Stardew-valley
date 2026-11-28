@@ -1,96 +1,68 @@
 #include "ValueSelectorWidget.h"
 
+#include <algorithm>
 #include <numeric>
 #include <vector>
+
+#include "ui/utils/UiTheme.h"
+
+namespace {
+
+CycleControl::Formatter oneBasedFormatter() {
+    return [](int index) { return QString::number(index + 1); };
+}
+
+int normalizedIndex(int value, int count) { return value >= 0 && value < count ? value : 0; }
+
+}  // namespace
+
 ValueSelectorWidget::ValueSelectorWidget(const QString& title, int totalOptions, int initialValue,
                                          QWidget* parent):
-        QWidget(parent) {
+        CycleControl(title, totalOptions, normalizedIndex(initialValue, totalOptions),
+                     oneBasedFormatter(), parent) {
     values.resize(totalOptions > 0 ? totalOptions : 1);
     std::iota(values.begin(), values.end(), 0);
-    currentIndex = (initialValue >= 0 && initialValue < static_cast<int>(values.size())) ?
-                           initialValue :
-                           0;
-    setupUI(title);
+    applyStyle();
+    connectChanges();
 }
 
 ValueSelectorWidget::ValueSelectorWidget(const QString& title, const std::vector<int>& validValues,
                                          int initialIndex, QWidget* parent):
-        QWidget(parent), values(validValues) {
+        CycleControl(title, static_cast<int>(validValues.size()),
+                     normalizedIndex(initialIndex, static_cast<int>(validValues.size())),
+                     oneBasedFormatter(), parent),
+        values(validValues) {
     if (values.empty()) {
         values.push_back(0);
     }
-    currentIndex = (initialIndex >= 0 && initialIndex < static_cast<int>(values.size())) ?
-                           initialIndex :
-                           0;
-    setupUI(title);
+    applyStyle();
+    connectChanges();
 }
 
-void ValueSelectorWidget::setupUI(const QString& title) {
-    QHBoxLayout* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(10);
-
-    titleLabel = new QLabel(title, this);
-    titleLabel->setStyleSheet("color: #4a1c03; font-weight: bold; font-size: 15px;");
-    titleLabel->setFixedWidth(80);
-
-    prevButton = new QPushButton("<", this);
-    nextButton = new QPushButton(">", this);
-
-    QString btnStyle = "QPushButton { background: #b87333; color: white; font-weight: bold; "
-                       "border-radius: 4px; padding: 4px 10px; }"
-                       "QPushButton:hover { background: #d98236; }";
-    prevButton->setStyleSheet(btnStyle);
-    nextButton->setStyleSheet(btnStyle);
-
-    valueLabel = new QLabel(this);
-    valueLabel->setStyleSheet("color: #4a1c03; font-weight: bold; font-size: 16px;");
-
-    layout->addWidget(titleLabel);
-    layout->addWidget(prevButton);
-    layout->addWidget(valueLabel, 0, Qt::AlignCenter);
-    layout->addWidget(nextButton);
-
-    connect(prevButton, &QPushButton::clicked, this, &ValueSelectorWidget::onPrevious);
-    connect(nextButton, &QPushButton::clicked, this, &ValueSelectorWidget::onNext);
-
-    updateDisplay();
+void ValueSelectorWidget::applyStyle() {
+    setArrowStyle(UiTheme::arrowButtonStyle(14, QStringLiteral("white"), "4px 10px"));
+    configureTitle(15, 110);
+    setTitleTooltip(true);
+    configureValue(16, 64, true, true);
+    setSpacing(6);
 }
 
 int ValueSelectorWidget::currentValue() const {
-    if (values.empty())
+    if (values.empty()) {
         return 0;
-    return values[currentIndex];
+    }
+    return values[static_cast<std::size_t>(currentIndex())];
 }
 
-void ValueSelectorWidget::setValue(int val) {
-    for (size_t i = 0; i < values.size(); ++i) {
-        if (values[i] == val) {
-            currentIndex = static_cast<int>(i);
-            updateDisplay();
-            return;
-        }
+void ValueSelectorWidget::setValue(int value) {
+    const auto it = std::find(values.begin(), values.end(), value);
+    if (it != values.end()) {
+        setCurrentIndex(static_cast<int>(it - values.begin()));
     }
 }
 
-void ValueSelectorWidget::onPrevious() {
-    if (values.empty())
-        return;
-    int size = static_cast<int>(values.size());
-    currentIndex = (currentIndex - 1 + size) % size;
-    updateDisplay();
-    emit valueChanged(currentValue());
-}
+void ValueSelectorWidget::onIndexChanged(int) { emit valueChanged(currentValue()); }
 
-void ValueSelectorWidget::onNext() {
-    if (values.empty())
-        return;
-    currentIndex = (currentIndex + 1) % static_cast<int>(values.size());
-    updateDisplay();
-    emit valueChanged(currentValue());
-}
-
-void ValueSelectorWidget::updateDisplay() {
-    // Muestra 1-based index amigable para el usuario
-    valueLabel->setText(QString::number(currentIndex + 1));
+void ValueSelectorWidget::connectChanges() {
+    connect(this, &CycleControl::indexChanged, this, &ValueSelectorWidget::onIndexChanged);
 }

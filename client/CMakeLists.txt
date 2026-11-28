@@ -14,14 +14,27 @@ target_sources(taller_client
     network/ServerMessage.h
     ui/screens/game/InGameScreen.cpp
     ui/screens/game/InGameScreen.h
+    ui/screens/game/DragPayload.h
+    ui/screens/game/HotbarWidget.h
+    ui/screens/game/HotbarWidget.cpp
+    ui/screens/game/ItemRules.h
     ui/screens/game/OreSprite.h
     ui/screens/game/CropSprite.h
     ui/screens/game/HotbarIcon.h
     ui/screens/game/ItemIcon.h
+    ui/screens/game/ItemSpriteCatalog.h
     ui/screens/game/GiftToast.h
     ui/screens/game/DecorationSprite.h
     ui/screens/game/GameView.h
     ui/screens/game/GameView.cpp
+    ui/screens/game/GameWorldQueries.h
+    ui/screens/game/GameWorldQueries.cpp
+    ui/screens/game/GameplayCommandRouter.h
+    ui/screens/game/GameplayCommandRouter.cpp
+    ui/screens/game/RenderContext.h
+    ui/screens/game/RenderContext.cpp
+    ui/screens/game/SceneRenderer.h
+    ui/screens/game/SceneRenderer.cpp
     ui/screens/MainWindow.cpp
     ui/screens/MainWindow.h
     ui/screens/BaseScreen.cpp
@@ -38,7 +51,15 @@ target_sources(taller_client
     ui/screens/resume/ResumeGameScreen.cpp
     ui/screens/lobby/LobbyScreen.h
     ui/screens/lobby/LobbyScreen.cpp
+    ui/screens/lobby/LobbyResponseHandler.h
+    ui/screens/lobby/LobbyResponseHandler.cpp
     ui/utils/SpriteUtils.h
+    ui/utils/ClientSettings.h
+    ui/utils/UiTheme.h
+    ui/utils/UiToast.h
+    ui/utils/UiToast.cpp
+    ui/utils/WoodPanel.h
+    ui/utils/WoodPanel.cpp
     ui/utils/PixelText.h
     ui/utils/PixelText.cpp
     ui/utils/SpriteLineEdit.h
@@ -48,8 +69,12 @@ target_sources(taller_client
     ui/screens/joinGame/CharacterCreationScreen.h
     ui/screens/joinGame/CharacterCreationScreen.cpp
     ui/screens/joinGame/CharacterConfig.h
+    ui/screens/joinGame/StyledControls.h
+    ui/screens/joinGame/StyledControls.cpp
     ui/screens/joinGame/ValueSelectorWidget.h
     ui/screens/joinGame/ValueSelectorWidget.cpp
+    ui/screens/joinGame/CycleControl.h
+    ui/screens/joinGame/CycleControl.cpp
     ui/screens/game/Camera.h
     ui/screens/game/TextureCache.cpp
     ui/screens/game/TextureCache.h
@@ -57,8 +82,33 @@ target_sources(taller_client
     ui/screens/game/PlayerRenderer.h
     ui/screens/game/EntityRenderer.cpp
     ui/screens/game/EntityRenderer.h
-    ui/screens/game/GameOverlays.cpp
     ui/screens/game/GameOverlays.h
+    ui/screens/game/OverlayController.h
+    ui/screens/game/OverlayController.cpp
+    ui/screens/game/OverlayUtils.h
+    ui/screens/game/OverlayUtils.cpp
+    ui/screens/game/ChatOverlay.h
+    ui/screens/game/ChatOverlay.cpp
+    ui/screens/game/ChestShopOverlay.h
+    ui/screens/game/ChestShopOverlay.cpp
+    ui/screens/game/ChestOverlay.h
+    ui/screens/game/ChestOverlay.cpp
+    ui/screens/game/MerchantShopOverlay.h
+    ui/screens/game/MerchantShopOverlay.cpp
+    ui/screens/game/MenuOverlay.h
+    ui/screens/game/MenuOverlay.cpp
+    ui/screens/game/MapOverlay.h
+    ui/screens/game/MapOverlay.cpp
+    ui/screens/game/CommunityOverlay.h
+    ui/screens/game/CommunityOverlay.cpp
+    ui/screens/game/GiftOverlays.h
+    ui/screens/game/GiftOverlays.cpp
+    ui/screens/game/DayCycleOverlays.h
+    ui/screens/game/DayCycleOverlays.cpp
+    ui/screens/game/DeathOverlay.h
+    ui/screens/game/DeathOverlay.cpp
+    ui/screens/game/CheatPanel.h
+    ui/screens/game/CheatPanel.cpp
     ui/screens/game/GamePopup.cpp
     ui/screens/game/GamePopup.h
     ui/screens/game/HudSprite.cpp
@@ -69,6 +119,8 @@ target_sources(taller_client
     character/CharacterRenderer.cpp
     game/ClientState.h
     game/ClientState.cpp
+    game/InteractionResolver.h
+    game/PlayerRules.h
     # Clases Qt del editor que el cliente reutiliza para dibujar el mundo (no van en taller_common:
     # el servidor y los tests no usan Qt).
     ${CMAKE_SOURCE_DIR}/editor/view/Tileset.cpp

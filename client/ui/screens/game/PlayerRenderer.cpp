@@ -16,6 +16,7 @@
 #include "common/constants/model/PlayerState.h"
 #include "common/snapshots/PositionScale.h"
 #include "ui/screens/joinGame/CharacterConfig.h"
+#include "ui/utils/UiTheme.h"
 
 namespace {
 constexpr float FRAME_SECONDS = 0.07F;
@@ -72,7 +73,7 @@ SDL2pp::Texture* PlayerRenderer::nameTexture(const PlayerDTO& player) {
         QImage image(128, 18, QImage::Format_ARGB32);
         image.fill(Qt::transparent);
         QPainter painter(&image);
-        painter.setFont(QFont("Sans", 10, QFont::Bold));
+        painter.setFont(UiTheme::font(10, true));
         const QString name = QString::fromStdString(player.name);
         const QRect rect(0, 0, 128, 18);
         painter.setPen(Qt::black);
@@ -195,9 +196,13 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
     }
 }
 
+void PlayerRenderer::reset() {
+    animations_.clear();
+    actionTimers_.clear();
+}
+
 void PlayerRenderer::shutdown() {
     cache_.clear();
     nameCache_.clear();
-    animations_.clear();
-    actionTimers_.clear();
+    reset();
 }

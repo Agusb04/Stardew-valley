@@ -9,19 +9,6 @@
 
 #include "common/constants/model/CharacterAppearance.h"
 
-// Texto sin antialiasing: se ve "pixeleado" como el resto del HUD, sin depender de TTF externas.
-class PixelLabel: public QLabel {
-public:
-    explicit PixelLabel(QWidget* parent = nullptr): QLabel(parent) {}
-    void setPixelScale(int scale) { pixelScale_ = scale; }
-
-protected:
-    void paintEvent(QPaintEvent* event) override;
-
-private:
-    int pixelScale_ = 2;
-};
-
 // Base común de todos los popups del juego: mismo marco, mismos márgenes, mismos títulos y
 // misma forma de mostrar el personaje. Cambiar el diseño acá lo cambia en todos lados.
 class GamePopup: public QWidget {
@@ -44,8 +31,8 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
     QVBoxLayout* content = nullptr;
-    PixelLabel* titleLabel = nullptr;
-    PixelLabel* messageLabel = nullptr;
+    QLabel* titleLabel = nullptr;
+    QLabel* messageLabel = nullptr;
 
 private:
     QPixmap background;

@@ -6,12 +6,10 @@
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QTimer>
-#include <QVector>
 #include <optional>
 #include <utility>
 #include <vector>
 
-#include "GameOverlays.h"
 #include "GameView.h"
 #include "client/game/ClientState.h"
 #include "common/constants/model/CharacterAppearance.h"
@@ -20,6 +18,10 @@
 #include "common/messages/GiftDTO.h"
 #include "common/snapshots/Snapshot.h"
 #include "ui/screens/BaseScreen.h"
+
+class HotbarWidget;
+class OverlayController;
+
 class InGameScreen: public BaseScreen {
     Q_OBJECT
 
@@ -54,7 +56,8 @@ signals:
     void decorationRequested(uint8_t slot, uint16_t x, uint16_t y);
     void npcRequested(uint8_t poi);
     void treasureRequested(uint16_t chestId);
-    void chestRequested(uint16_t chestId, uint8_t slot);
+    void chestRequested(uint16_t chestId, uint8_t playerSlot, uint8_t chestSlot, uint8_t quantity,
+                        uint8_t action);
     void cheatRequested(uint8_t code, uint8_t bundle, int32_t amount);
     void chatSubmitted(const QString& text);
     void convertRequested(uint8_t maxPlayers);
@@ -92,10 +95,12 @@ private:
     void hideAllOverlays();
     void closeTopOverlay();
     void openChestShop();
+    void openChest(uint16_t chestId);
     void openMerchantShop(uint8_t poi);
 
     QLabel* statusLabel = nullptr;
     GameView* gameView = nullptr;
+    HotbarWidget* hotbar = nullptr;
 
     // HUD
     QLabel* dayLabel = nullptr;
@@ -105,7 +110,6 @@ private:
     QLabel* slotLabel = nullptr;
     QLabel* nameLabel = nullptr;
     QPushButton* leaveButton = nullptr;
-    QVector<QLabel*> hotbarSlots;
 
     // Estado
     ClientState state_;
@@ -118,24 +122,12 @@ private:
     QList<int> pressedKeys;
     QTimer* moveTimer = nullptr;
     int toastSequence_ = 0;
-    QString lastHotbarKey_;
     std::optional<CharacterAppearance> lastAppearance_;
     bool victoryAnnounced_ = false;
 
-    // Overlays
-    ChatOverlay* chatOverlay = nullptr;
-    ChestShopOverlay* chestShop = nullptr;
-    MerchantShopOverlay* merchantShop = nullptr;
-    MenuOverlay* menuOverlay = nullptr;
-    MapOverlay* mapOverlay = nullptr;
-    CommunityOverlay* communityOverlay = nullptr;
-    GiftComposeDialog* giftCompose = nullptr;
-    GiftDialog* giftDialog = nullptr;
-    EndDayOverlay* endDayOverlay = nullptr;
-    SleepOverlay* sleepOverlay = nullptr;
-    DeathOverlay* deathOverlay = nullptr;
-    CheatPanel* cheatPanel = nullptr;
-    std::vector<QWidget*> openOverlays_;
+    // Popups: el controller es el dueño y administra la pila de visibles.
+    OverlayController* overlays = nullptr;
+    QWidget* deathDim = nullptr;
 };
 
 #endif  // IN_GAME_SCREEN_H

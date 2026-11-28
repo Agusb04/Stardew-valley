@@ -25,6 +25,8 @@ public:
                 const std::vector<PlayerDTO>& players, const std::optional<uint16_t>& ownId,
                 uint16_t heldItemId, float frameDelta, bool localMoving, bool localRunning);
 
+    // Descarta animaciones y temporizadores entre partidas; conserva las texturas en caché.
+    void reset();
     void shutdown();
 
 private:

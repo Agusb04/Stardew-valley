@@ -11,39 +11,35 @@ BaseScreen::BaseScreen(QWidget* parent, AudioManager* audioManager):
         QWidget(parent), audioManager(audioManager) {}
 
 SpriteButton* BaseScreen::createBackButton(ScreenType targetScreen) {
-    const QString logicPath = UIPaths::SETTINGS_LOGIC_BUTTONS;
-    QPixmap sheet = SpriteUtils::loadTransparentPixmap(logicPath);
-
-    int colW = sheet.width() / 6;
-    int rowH = sheet.height() / 6;
-    int y = 3 * rowH;
-    int btnW = colW * 2;
-
-    QRect normal(0, y, btnW, rowH);
-    QRect hover(btnW, y, btnW, rowH);
-    QRect pressed(btnW * 2, y, btnW, rowH);
-
-    SpriteButton* backBtn = new SpriteButton(logicPath, normal, hover, pressed, normal, this);
-
-    // Sugerimos un tamaño mínimo/preferido
-    backBtn->setMinimumSize(120, 40);
+    // Botón BACK común a todas las pantallas, del sprite de LobbyButtons.png.
+    const SpriteUtils::ButtonStateRects rects = SpriteUtils::getLobbyButtonRects(5);
+    SpriteButton* backBtn = new SpriteButton(UIPaths::LOBBY_BUTTONS, rects.normal, rects.hover,
+                                             rects.pressed, rects.disabled, this);
+    backBtn->setFixedSize(180, 140);
 
     connect(backBtn, &QPushButton::clicked, this, [this, targetScreen]() {
         playUiClick();
         emit requestScreenChange(targetScreen);
     });
 
+    backButton = backBtn;
     return backBtn;
 }
 
 void BaseScreen::addBackButtonToLayout(QBoxLayout* parentLayout, ScreenType targetScreen) {
-    if (!parentLayout)
-        return;
+    Q_UNUSED(parentLayout);
+    createBackButton(targetScreen);
+    positionBackButton();
+}
 
-    QHBoxLayout* bottomLayout = new QHBoxLayout();
-    bottomLayout->addStretch();
-    bottomLayout->addWidget(createBackButton(targetScreen));
-    parentLayout->addLayout(bottomLayout);
+void BaseScreen::positionBackButton() {
+    if (backButton == nullptr) {
+        return;
+    }
+    backButton->setGeometry(width() - backButton->width() - 20,
+                            height() - backButton->height() - 20, backButton->width(),
+                            backButton->height());
+    backButton->raise();
 }
 
 void BaseScreen::setBackgroundImage(const QString& imagePath) {
@@ -70,6 +66,7 @@ void BaseScreen::paintEvent(QPaintEvent* event) {
 void BaseScreen::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
     update();  // forzar repintado del fondo escalado
+    positionBackButton();
 }
 
 void BaseScreen::playUiClick() {

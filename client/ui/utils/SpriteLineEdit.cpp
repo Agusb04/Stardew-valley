@@ -2,6 +2,8 @@
 
 #include <QPainter>
 
+#include "ui/utils/UiTheme.h"
+
 SpriteLineEdit::SpriteLineEdit(const QPixmap& sheet, const QRect& normal, const QRect& focused,
                                const QRect& disabled, const QRect& error, QWidget* parent):
         QLineEdit(parent),
@@ -25,15 +27,15 @@ SpriteLineEdit::SpriteLineEdit(const QString& imagePath, QWidget* parent):
 
 void SpriteLineEdit::setupDefaultStyle() {
     // Fondo transparente para que Qt no tape el sprite y estilos de texto Pixel Art
-    setStyleSheet("QLineEdit {"
-                  "   background: transparent;"
-                  "   border: none;"
-                  "   color: #4a1c03;"  // Color marrón oscuro pixel art
-                  "   font-weight: bold;"
-                  "   font-size: 18px;"
-                  "   padding-left: 15px;"
-                  "   padding-right: 15px;"
-                  "}");
+    setStyleSheet(QString("QLineEdit {"
+                          "   background: transparent;"
+                          "   border: none;"
+                          "   color: %1;"
+                          "   %2"
+                          "   padding-left: 15px;"
+                          "   padding-right: 15px;"
+                          "}")
+                          .arg(UiTheme::INK, UiTheme::fontDeclaration(16, true)));
 
     // Tamaño ajustado al ancho/alto del sprite original
     setFixedSize(normalRect.width(), normalRect.height());

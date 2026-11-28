@@ -1,6 +1,8 @@
 target_sources(taller_tests
     PRIVATE
     ProtocolTest.cpp
+    domain_logic_test.cpp
+    ground_item_pickup_test.cpp
     client_network_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
