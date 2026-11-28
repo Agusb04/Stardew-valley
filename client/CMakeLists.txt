@@ -23,6 +23,12 @@ target_sources(taller_client
     ui/screens/game/DecorationSprite.h
     ui/screens/game/GameView.h
     ui/screens/game/GameView.cpp
+    ui/screens/game/GameWorldQueries.h
+    ui/screens/game/GameWorldQueries.cpp
+    ui/screens/game/RenderContext.h
+    ui/screens/game/RenderContext.cpp
+    ui/screens/game/SceneRenderer.h
+    ui/screens/game/SceneRenderer.cpp
     ui/screens/MainWindow.cpp
     ui/screens/MainWindow.h
     ui/screens/BaseScreen.cpp
@@ -64,8 +70,31 @@ target_sources(taller_client
     ui/screens/game/PlayerRenderer.h
     ui/screens/game/EntityRenderer.cpp
     ui/screens/game/EntityRenderer.h
-    ui/screens/game/GameOverlays.cpp
     ui/screens/game/GameOverlays.h
+    ui/screens/game/OverlayUtils.h
+    ui/screens/game/OverlayUtils.cpp
+    ui/screens/game/ChatOverlay.h
+    ui/screens/game/ChatOverlay.cpp
+    ui/screens/game/ChestShopOverlay.h
+    ui/screens/game/ChestShopOverlay.cpp
+    ui/screens/game/ChestOverlay.h
+    ui/screens/game/ChestOverlay.cpp
+    ui/screens/game/MerchantShopOverlay.h
+    ui/screens/game/MerchantShopOverlay.cpp
+    ui/screens/game/MenuOverlay.h
+    ui/screens/game/MenuOverlay.cpp
+    ui/screens/game/MapOverlay.h
+    ui/screens/game/MapOverlay.cpp
+    ui/screens/game/CommunityOverlay.h
+    ui/screens/game/CommunityOverlay.cpp
+    ui/screens/game/GiftOverlays.h
+    ui/screens/game/GiftOverlays.cpp
+    ui/screens/game/DayCycleOverlays.h
+    ui/screens/game/DayCycleOverlays.cpp
+    ui/screens/game/DeathOverlay.h
+    ui/screens/game/DeathOverlay.cpp
+    ui/screens/game/CheatPanel.h
+    ui/screens/game/CheatPanel.cpp
     ui/screens/game/GamePopup.cpp
     ui/screens/game/GamePopup.h
     ui/screens/game/HudSprite.cpp
