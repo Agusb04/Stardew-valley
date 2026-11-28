@@ -79,6 +79,7 @@ target_sources(taller_server
     commands/interaction/InteractNpcCommand.cpp
     commands/interaction/MoveDecorationCommand.cpp
     commands/interaction/PickupObjectCommand.cpp
+    commands/interaction/RotateDecorationCommand.cpp
     commands/interaction/DropItemCommand.cpp
     commands/interaction/PlaceDecorationCommand.cpp
     commands/movement/FaceDirectionCommand.cpp
@@ -200,6 +201,7 @@ target_sources(taller_server
     commands/interaction/InteractNpcCommand.h
     commands/interaction/MoveDecorationCommand.h
     commands/interaction/PickupObjectCommand.h
+    commands/interaction/RotateDecorationCommand.h
     commands/interaction/DropItemCommand.h
     commands/interaction/PlaceDecorationCommand.h
     commands/movement/FaceDirectionCommand.h

@@ -2,6 +2,7 @@
 #define PLACED_OBJECT_SERVICE_H
 
 #include <cstdint>
+#include <utility>
 
 #include "common/constants/model/Position.h"
 
@@ -28,6 +29,7 @@ public:
     // Mueve un objeto colocado; la zona se toma de donde esté el jugador.
     bool move(uint16_t playerId, uint16_t objectId, uint8_t objectType, const Position& position);
     // Devuelve el objeto al inventario; un cofre solo si está vacío.
+    bool rotate(uint16_t playerId, uint16_t objectId);
     bool pickup(uint16_t playerId, uint16_t objectId, uint8_t objectType);
 };
 

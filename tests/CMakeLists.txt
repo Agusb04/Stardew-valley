@@ -86,6 +86,7 @@ target_sources(taller_tests
     ../server/commands/interaction/InteractNpcCommand.cpp
     ../server/commands/interaction/MoveDecorationCommand.cpp
     ../server/commands/interaction/PickupObjectCommand.cpp
+    ../server/commands/interaction/RotateDecorationCommand.cpp
     ../server/commands/interaction/DropItemCommand.cpp
     ../server/commands/interaction/PlaceDecorationCommand.cpp
     ../server/commands/movement/FaceDirectionCommand.cpp

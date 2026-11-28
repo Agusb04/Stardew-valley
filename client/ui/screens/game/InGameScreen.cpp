@@ -16,6 +16,7 @@
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/ItemId.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "common/constants/model/RotatableItem.h"
 #include "common/snapshots/PositionScale.h"
 #include "game/InteractionResolver.h"
 #include "game/PlayerRules.h"
@@ -690,6 +691,14 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
         }
     } else if (event->key() == Qt::Key_C) {
         useSelectedTool(currentDirection());
+    } else if (event->key() == Qt::Key_R && hoveredTile_.has_value()) {
+        // Gira el mueble que está bajo el cursor, si se ve distinto al girarlo.
+        const EntityDTO* placed = gameView->decorationAt(hoveredTile_->first, hoveredTile_->second);
+        if (placed != nullptr &&
+            placed->entityType == static_cast<uint8_t>(EntityType::DECORATION) &&
+            isRotatableDecoration(placed->subType)) {
+            emit worldCommand(RotateObjectCmd{placed->id});
+        }
     } else if (event->key() == Qt::Key_X && hoveredTile_.has_value()) {
         interactAt(hoveredTile_->first, hoveredTile_->second);
     }

@@ -349,6 +349,10 @@ void ClientProtocol::sendMoveDecoration(uint16_t objectId, uint8_t objectType, u
     sendU32(x);
     sendU32(y);
 }
+void ClientProtocol::sendRotateObject(uint16_t objectId) {
+    sendByte(static_cast<uint8_t>(GameOperation::ROTATE_OBJECT));
+    sendU16(objectId);
+}
 void ClientProtocol::sendPickupObject(uint16_t objectId, uint8_t objectType) {
     sendByte(static_cast<uint8_t>(GameOperation::PICKUP_OBJECT));
     sendU16(objectId);

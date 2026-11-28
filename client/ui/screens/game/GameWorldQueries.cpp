@@ -50,6 +50,9 @@ const EntityDTO* decorationAt(const ClientState* state, uint16_t x, uint16_t y) 
     if (self == nullptr) {
         return nullptr;
     }
+    // Con varios muebles cerca gana el más próximo a la celda, no el primero de la lista.
+    const EntityDTO* best = nullptr;
+    int32_t bestDistance = 0;
     for (const EntityDTO& entity: state->current().entities) {
         if ((entity.entityType != static_cast<uint8_t>(EntityType::DECORATION) &&
              entity.entityType != static_cast<uint8_t>(EntityType::CHEST)) ||
@@ -58,12 +61,18 @@ const EntityDTO* decorationAt(const ClientState* state, uint16_t x, uint16_t y) 
         }
         const int32_t ex = static_cast<int32_t>(PositionScale::toCells(entity.x));
         const int32_t ey = static_cast<int32_t>(PositionScale::toCells(entity.y));
-        if (std::abs(ex - static_cast<int32_t>(x)) <= 1 &&
-            std::abs(ey - static_cast<int32_t>(y)) <= 1) {
-            return &entity;
+        const int32_t dx = ex - static_cast<int32_t>(x);
+        const int32_t dy = ey - static_cast<int32_t>(y);
+        if (std::abs(dx) > 1 || std::abs(dy) > 1) {
+            continue;
+        }
+        const int32_t distance = dx * dx + dy * dy;
+        if (best == nullptr || distance < bestDistance) {
+            best = &entity;
+            bestDistance = distance;
         }
     }
-    return nullptr;
+    return best;
 }
 
 std::optional<uint8_t> npcPoiAt(const ClientState* state,

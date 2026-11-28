@@ -368,6 +368,10 @@ bool GameWorld::moveDecoration(uint16_t playerId, uint16_t objectId, uint8_t obj
     return placedObjects.move(playerId, objectId, objectType, position);
 }
 
+bool GameWorld::rotateDecoration(uint16_t playerId, uint16_t objectId) {
+    return placedObjects.rotate(playerId, objectId);
+}
+
 bool GameWorld::pickupObject(uint16_t playerId, uint16_t objectId, uint8_t objectType) {
     return placedObjects.pickup(playerId, objectId, objectType);
 }

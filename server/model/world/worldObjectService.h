@@ -16,6 +16,7 @@ struct PlacedDecoration {
     uint16_t itemId;
     Position position;
     MapZone zone{MapZone::FARM};
+    bool flipped{false};  // espejado horizontal; no cambia la base que ocupa
 };
 
 // Dueño de los objetos colocados en el mundo: cofres y decoraciones.
@@ -44,6 +45,7 @@ public:
     bool placeDecoration(uint16_t playerId, uint8_t slot, const Position& position,
                          MapZone zone = MapZone::FARM);
     bool moveDecoration(uint16_t decorationId, const Position& position);
+    bool rotateDecoration(uint16_t decorationId, MapZone zone);
     bool moveChest(uint16_t chestId, const Position& position);
     bool removeChest(uint16_t chestId);
     bool removeDecoration(uint16_t decorationId);

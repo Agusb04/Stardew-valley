@@ -80,6 +80,7 @@ void ServerConnection::moveDecoration(uint16_t objectId, uint8_t objectType, uin
                                       uint32_t y) {
     client.moveDecoration(objectId, objectType, x, y);
 }
+void ServerConnection::rotateObject(uint16_t objectId) { client.rotateObject(objectId); }
 void ServerConnection::pickupObject(uint16_t objectId, uint8_t objectType) {
     client.pickupObject(objectId, objectType);
 }

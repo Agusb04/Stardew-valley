@@ -25,6 +25,7 @@
 #include "interaction/MoveDecorationCommand.h"
 #include "interaction/PickupObjectCommand.h"
 #include "interaction/PlaceDecorationCommand.h"
+#include "interaction/RotateDecorationCommand.h"
 #include "movement/FaceDirectionCommand.h"
 #include "movement/MoveCommand.h"
 
@@ -46,6 +47,7 @@ GameCommandFactory::GameCommandFactory() {
     commands[GameOperation::PLACE_DECORATION] = &GameCommandFactory::createPlaceDecorationCommand;
     commands[GameOperation::MOVE_DECORATION] = &GameCommandFactory::createMoveDecorationCommand;
     commands[GameOperation::PICKUP_OBJECT] = &GameCommandFactory::createPickupObjectCommand;
+    commands[GameOperation::ROTATE_OBJECT] = &GameCommandFactory::createRotateDecorationCommand;
     commands[GameOperation::INTERACT_CHEST] = &GameCommandFactory::createInteractChestCommand;
     commands[GameOperation::USE_TOOL] = &GameCommandFactory::createUseToolCommand;
     commands[GameOperation::PLANT_CROP] = &GameCommandFactory::createPlantCropCommand;
@@ -120,6 +122,11 @@ std::unique_ptr<GameCommand> GameCommandFactory::createMoveDecorationCommand(uin
     const uint32_t x = protocol.receiveU32();
     const uint32_t y = protocol.receiveU32();
     return std::make_unique<MoveDecorationCommand>(clientId, objectId, objectType, x, y);
+}
+
+std::unique_ptr<GameCommand> GameCommandFactory::createRotateDecorationCommand(uint16_t clientId,
+                                                                               Protocol& protocol) {
+    return std::make_unique<RotateDecorationCommand>(clientId, protocol.receiveU16());
 }
 
 std::unique_ptr<GameCommand> GameCommandFactory::createPickupObjectCommand(uint16_t clientId,

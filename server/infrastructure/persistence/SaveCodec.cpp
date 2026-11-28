@@ -465,6 +465,7 @@ toml::table encode(const SaveData& data) {
         put(entry, "x", object.x);
         put(entry, "y", object.y);
         put(entry, "zone", object.zone);
+        put(entry, "flipped", object.flipped);
         return entry;
     });
     putList(root, "session_tokens", data.sessionTokens, [](const SessionTokenSave& token) {
@@ -519,6 +520,8 @@ SaveData decode(const toml::table& table) {
         object.zone = entry.get("zone") != nullptr ?
                               requireInt<uint8_t>(entry, "zone", "objeto colocado") :
                               0;
+        object.flipped =
+                entry.get("flipped") != nullptr && requireBool(entry, "flipped", "objeto colocado");
         data.placedObjects.push_back(std::move(object));
     });
     forEachTable(table, "session_tokens", context, [&](const toml::table& entry) {

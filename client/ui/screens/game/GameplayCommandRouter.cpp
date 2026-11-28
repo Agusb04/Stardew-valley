@@ -70,6 +70,10 @@ void GameplayCommandRouter::wire(ServerConnection* connection) {
                                this->connection->moveDecoration(cmd.objectId, cmd.objectType, cmd.x,
                                                                 cmd.y);
                            },
+                           [this](const RotateObjectCmd& cmd) {
+                               audioManager.playSound(SoundEffect::PLACE_DECORATION);
+                               this->connection->rotateObject(cmd.objectId);
+                           },
                            [this](const PickupObjectCmd& cmd) {
                                this->connection->pickupObject(cmd.objectId, cmd.objectType);
                            },

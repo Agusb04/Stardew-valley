@@ -98,6 +98,18 @@ bool PlacedObjectService::move(uint16_t playerId, uint16_t objectId, uint8_t obj
     return objects.moveDecoration(objectId, center);
 }
 
+bool PlacedObjectService::rotate(uint16_t playerId, uint16_t objectId) {
+    const Player* player = players.getPlayer(playerId);
+    if (player == nullptr || player->getIsUnconscious()) {
+        return false;
+    }
+    const MapZone zone = player->getMapPosition().zone;
+    if (zone != MapZone::FARM && zone != MapZone::CABIN) {
+        return false;
+    }
+    return objects.rotateDecoration(objectId, zone);
+}
+
 bool PlacedObjectService::pickup(uint16_t playerId, uint16_t objectId, uint8_t objectType) {
     Player* player = players.getPlayer(playerId);
     if (player == nullptr || player->getIsUnconscious()) {

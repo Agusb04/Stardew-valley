@@ -40,6 +40,9 @@ struct MoveDecorationCmd {
     uint16_t x{0};
     uint16_t y{0};
 };
+struct RotateObjectCmd {
+    uint16_t objectId{0};
+};
 struct PickupObjectCmd {
     uint16_t objectId{0};
     uint8_t objectType{0};
@@ -62,9 +65,10 @@ struct SleepCmd {
 };
 struct RespawnCmd {};
 
-using WorldCommand = std::variant<MoveCmd, ToolCmd, AttackCmd, HarvestCmd, CollectCmd, PlantCmd,
-                                  PlaceDecorationCmd, MoveDecorationCmd, PickupObjectCmd, NpcCmd,
-                                  TreasureCmd, ChestTransferCmd, SleepCmd, RespawnCmd>;
+using WorldCommand =
+        std::variant<MoveCmd, ToolCmd, AttackCmd, HarvestCmd, CollectCmd, PlantCmd,
+                     PlaceDecorationCmd, MoveDecorationCmd, RotateObjectCmd, PickupObjectCmd,
+                     NpcCmd, TreasureCmd, ChestTransferCmd, SleepCmd, RespawnCmd>;
 
 struct SelectSlotCmd {
     uint8_t slot{0};

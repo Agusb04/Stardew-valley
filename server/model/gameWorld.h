@@ -191,6 +191,8 @@ public:
     // Mueve un mueble colocado; la zona se toma de donde esté el jugador (granja o cabaña).
     bool moveDecoration(uint16_t playerId, uint16_t objectId, uint8_t objectType,
                         const Position& position);
+    // Gira (espeja) un mueble colocado; la zona se toma de donde esté el jugador.
+    bool rotateDecoration(uint16_t playerId, uint16_t objectId);
     // Devuelve el objeto al inventario; un cofre solo si está vacío.
     bool pickupObject(uint16_t playerId, uint16_t objectId, uint8_t objectType);
 

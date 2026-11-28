@@ -169,6 +169,8 @@ struct PlacedObjectSave {
     float y{0.0f};
     // MapZone donde está colocado (0 = granja, que es lo que tienen los guardados viejos).
     uint8_t zone{0};
+    // Mueble espejado (los guardados viejos no lo tienen: sin espejar).
+    bool flipped{false};
 
     bool operator==(const PlacedObjectSave&) const = default;
 };

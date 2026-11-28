@@ -139,19 +139,21 @@ void SnapshotBuilder::appendPlayers(Snapshot& snapshot, std::optional<uint16_t> 
 void SnapshotBuilder::appendFarm(Snapshot& snapshot) const {
     for (const auto& [key, tile]: context.farm.getTiles()) {
         (void)key;
+        // El tile guarda la esquina de su celda; el cliente dibuja y ubica por el centro.
+        const Position tileCenter{tile.getPosition().x + 0.5F, tile.getPosition().y + 0.5F};
         if (tile.getSoilState() == SoilState::TILLED) {
             // Un id estable por celda: la tierra arada no tiene id propio.
             const uint16_t soilId =
                     static_cast<uint16_t>(static_cast<uint32_t>(tile.getPosition().x) * 31U +
                                           static_cast<uint32_t>(tile.getPosition().y) * 1031U);
-            snapshot.entities.push_back(makeEntity(soilId, EntityType::SOIL, tile.getPosition(),
+            snapshot.entities.push_back(makeEntity(soilId, EntityType::SOIL, tileCenter,
                                                    tile.isWatered() ? 1 : 0, 0, MapZone::FARM));
         }
         const Crop* crop = tile.getCrop();
         if (crop == nullptr) {
             continue;
         }
-        snapshot.entities.push_back(makeEntity(crop->getId(), EntityType::CROP, tile.getPosition(),
+        snapshot.entities.push_back(makeEntity(crop->getId(), EntityType::CROP, tileCenter,
                                                static_cast<uint8_t>(crop->getSpecies()),
                                                static_cast<uint8_t>(crop->getState()),
                                                MapZone::FARM));
@@ -223,9 +225,10 @@ void SnapshotBuilder::appendChests(Snapshot& snapshot) const {
 
 void SnapshotBuilder::appendDecorations(Snapshot& snapshot) const {
     for (const PlacedDecoration& decoration: context.decorations) {
-        snapshot.entities.push_back(
-                makeEntity(decoration.id, EntityType::DECORATION, decoration.position,
-                           static_cast<uint16_t>(decoration.itemId), 0, decoration.zone));
+        snapshot.entities.push_back(makeEntity(decoration.id, EntityType::DECORATION,
+                                               decoration.position,
+                                               static_cast<uint16_t>(decoration.itemId),
+                                               decoration.flipped ? 1 : 0, decoration.zone));
     }
 }
 

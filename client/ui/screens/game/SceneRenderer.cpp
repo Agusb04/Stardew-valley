@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "common/map/MapSerializer.h"
@@ -133,9 +134,9 @@ void SceneRenderer::updateCamera(const PlayerDTO* own, const Zone* currentZone,
         return;
     }
     // El DTO trae centi-celdas: la posición es continua y no hace falta interpolar. La cámara sigue
-    // directo al jugador, así que no hay deslizamiento al soltar la tecla. Los sprites se anclan por
-    // los pies en el borde inferior de su celda (SpriteAnchor): la cámara va media celda más abajo
-    // que la posición lógica para que ese borde quede en el centro de la pantalla.
+    // directo al jugador, así que no hay deslizamiento al soltar la tecla. Los sprites se anclan
+    // por los pies en el borde inferior de su celda (SpriteAnchor): la cámara va media celda más
+    // abajo que la posición lógica para que ese borde quede en el centro de la pantalla.
     const float cameraX = PositionScale::toCells(own->x);
     const float cameraY = PositionScale::toCells(own->y);
     if (currentZone != nullptr) {
@@ -147,15 +148,17 @@ void SceneRenderer::updateCamera(const PlayerDTO* own, const Zone* currentZone,
 }
 
 std::vector<SceneRenderer::Drawable> SceneRenderer::collectDrawables(const ClientState& state,
-                                                                    const PlayerDTO* own,
-                                                                    MapZone drawZone,
-                                                                    uint8_t drawLevel) const {
+                                                                     const PlayerDTO* own,
+                                                                     MapZone drawZone,
+                                                                     uint8_t drawLevel) const {
+    // Jugadores, entidades e ítems viajan en centi-celdas y los sprites del mapa están en celdas:
+    // se ordenan todos en celdas, si no el jugador siempre quedaría delante de los árboles.
     std::vector<Drawable> drawables;
     for (const auto& p: state.current().players) {
         if (own != nullptr && (p.zone != own->zone || p.dungeonLevel != own->dungeonLevel)) {
             continue;
         }
-        drawables.push_back({1, static_cast<float>(p.y), DrawableKind::PLAYER, &p});
+        drawables.push_back({1, PositionScale::toCells(p.y), DrawableKind::PLAYER, &p});
     }
     for (const auto& e: state.current().entities) {
         if (own != nullptr && (e.zone != own->zone || e.dungeonLevel != own->dungeonLevel)) {
@@ -166,13 +169,14 @@ std::vector<SceneRenderer::Drawable> SceneRenderer::collectDrawables(const Clien
         const auto type = static_cast<EntityType>(e.entityType);
         const bool floorObject = type == EntityType::DUNGEON_TRAP ||
                                  type == EntityType::DUNGEON_CHEST || type == EntityType::SOIL;
-        drawables.push_back({floorObject ? 0 : 1, static_cast<float>(e.y), DrawableKind::ENTITY, &e});
+        drawables.push_back(
+                {floorObject ? 0 : 1, PositionScale::toCells(e.y), DrawableKind::ENTITY, &e});
     }
     for (const auto& it: state.current().items) {
         if (own != nullptr && (it.zone != own->zone || it.dungeonLevel != own->dungeonLevel)) {
             continue;
         }
-        drawables.push_back({0, static_cast<float>(it.y), DrawableKind::GROUND_ITEM, &it});
+        drawables.push_back({0, PositionScale::toCells(it.y), DrawableKind::GROUND_ITEM, &it});
     }
     // Un árbol se ordena por la fila del tronco: el jugador que pasa por detrás (más arriba) queda
     // tapado por las hojas, y el que pasa por delante se dibuja encima.

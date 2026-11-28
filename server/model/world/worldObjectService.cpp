@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "common/constants/model/ItemType.h"
+#include "common/constants/model/RotatableItem.h"
 #include "server/contracts/persistence/SaveError.h"
 #include "server/model/items/ItemCatalog.h"
 #include "server/model/players/playerService.h"
@@ -90,8 +91,8 @@ bool fitsInZone(const Footprint& area, const Position& position, const Zone& zon
 
 // Verificar todas las celdas que ocupa la base, no sólo la celda del ancla.
 bool coversOnlyWalkableCells(const Footprint& area, const GameMap& map, MapZone zone) {
-    for (int32_t y = static_cast<int32_t>(std::floor(area.top)); static_cast<float>(y) < area.bottom;
-         ++y) {
+    for (int32_t y = static_cast<int32_t>(std::floor(area.top));
+         static_cast<float>(y) < area.bottom; ++y) {
         for (int32_t x = static_cast<int32_t>(std::floor(area.left));
              static_cast<float>(x) < area.right; ++x) {
             if (!map.isPositionWalkable(
@@ -112,8 +113,7 @@ bool overlapsOtherObjects(const Footprint& area, uint16_t itemId, MapZone zone, 
                 return deco.zone == zone && (isChest || deco.id != ignoredId) &&
                        area.overlaps(footprint(deco.itemId, deco.position));
             });
-    return overlapsDecoration ||
-           std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
+    return overlapsDecoration || std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
                return chest.getZone() == zone && (!isChest || chest.getId() != ignoredId) &&
                       area.overlaps(
                               footprint(static_cast<uint16_t>(ItemId::CHEST), chest.getPosition()));
@@ -266,6 +266,19 @@ bool WorldObjectService::moveDecoration(uint16_t decorationId, const Position& p
     return true;
 }
 
+bool WorldObjectService::rotateDecoration(uint16_t decorationId, MapZone zone) {
+    const auto it =
+            std::find_if(decorations.begin(), decorations.end(),
+                         [decorationId, zone](const PlacedDecoration& decoration) {
+                             return decoration.id == decorationId && decoration.zone == zone;
+                         });
+    if (it == decorations.end() || !isRotatableDecoration(it->itemId)) {
+        return false;
+    }
+    it->flipped = !it->flipped;
+    return true;
+}
+
 bool WorldObjectService::moveChest(uint16_t chestId, const Position& position) {
     const auto it = std::find_if(chests.begin(), chests.end(), [chestId](const Chest& chest) {
         return chest.getId() == chestId;
@@ -310,8 +323,12 @@ void WorldObjectService::collectPlacedObjects(std::vector<PlacedObjectSave>& out
                    });
     std::transform(decorations.begin(), decorations.end(), std::back_inserter(out),
                    [](const PlacedDecoration& decoration) -> PlacedObjectSave {
-                       return {decoration.id, decoration.itemId, decoration.position.x,
-                               decoration.position.y, static_cast<uint8_t>(decoration.zone)};
+                       return {decoration.id,
+                               decoration.itemId,
+                               decoration.position.x,
+                               decoration.position.y,
+                               static_cast<uint8_t>(decoration.zone),
+                               decoration.flipped};
                    });
 }
 
@@ -329,9 +346,9 @@ void WorldObjectService::restore(const std::vector<PlacedObjectSave>& objects) {
                                 static_cast<MapZone>(object.zone));
             nextChestId = std::max(nextChestId, static_cast<uint16_t>(object.id + 1u));
         } else {
-            decorations.push_back(PlacedDecoration{object.id, object.itemId,
-                                                   Position{object.x, object.y},
-                                                   static_cast<MapZone>(object.zone)});
+            decorations.push_back(
+                    PlacedDecoration{object.id, object.itemId, Position{object.x, object.y},
+                                     static_cast<MapZone>(object.zone), object.flipped});
             nextDecorationId = std::max(nextDecorationId, static_cast<uint16_t>(object.id + 1u));
         }
     }

@@ -172,6 +172,9 @@ void NetworkClient::moveDecoration(uint16_t objectId, uint8_t objectType, uint32
         protocol.sendMoveDecoration(objectId, objectType, x, y);
     });
 }
+void NetworkClient::rotateObject(uint16_t objectId) {
+    send([objectId](ClientProtocol& protocol) { protocol.sendRotateObject(objectId); });
+}
 void NetworkClient::pickupObject(uint16_t objectId, uint8_t objectType) {
     send([objectId, objectType](ClientProtocol& protocol) {
         protocol.sendPickupObject(objectId, objectType);

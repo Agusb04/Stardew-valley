@@ -1,5 +1,7 @@
 #include "EntityRenderer.h"
 
+#include <SDL2/SDL_render.h>
+
 #include <QColor>
 #include <QImage>
 #include <QPainter>
@@ -23,6 +25,7 @@
 #include "common/constants/model/DungeonHazard.h"
 #include "common/constants/model/EnemyType.h"
 #include "common/constants/model/EntityType.h"
+#include "common/constants/model/ItemId.h"
 #include "common/constants/model/QualityLevel.h"
 #include "common/constants/ui/UIConstants.h"
 #include "common/snapshots/PositionScale.h"
@@ -85,6 +88,7 @@ constexpr uint8_t ENEMY_FACING_LEFT_BIT = 0x20;  // solo del cliente: espeja el 
 constexpr uint8_t ENEMY_FRENZY_BIT = 0x10;  // el servidor lo suma al estado del vampiro en frenesí
 constexpr int ENEMY_FRAME_SLOTS = 20;       // tapa el strip de muerte más largo (17 frames)
 constexpr const char* CHEST_IMAGE = UIPaths::Caverns::CHEST;
+constexpr const char* FENCE_SHEET = "assets/Farm/Environment/Fence's copiar.png";
 
 constexpr int COW_FRAME_SIZE = 32;
 constexpr int CHICKEN_FRAME_SIZE = 16;
@@ -271,6 +275,10 @@ QImage EntityRenderer::entityImage(EntityType type, uint16_t subType, uint8_t st
             return image;
         }
         case EntityType::DECORATION:
+            if (subType == static_cast<uint16_t>(ItemId::FENCE) && state == 1) {
+                // La valla girada es el tramo vertical (un palo) de la hoja de vallas.
+                return loadImage(FENCE_SHEET).copy(0, 16, 16, 16);
+            }
             return loadImage(DecorationSprite::imagePath(subType));
         case EntityType::PROJECTILE:
             // Llama azul: la de la imagen. Verde: la misma imagen con el tono rotado.
@@ -390,8 +398,8 @@ void extendForFlame(const EntityDTO& e, int tilePx, SDL2pp::Rect& dst) {
     }
 }
 
-// Distintivo de calidad: plateado, dorado, violeta o contorno blanco (el nivel base no lleva marca).
-// El mismo QualityLevel que usa el servidor para el precio.
+// Distintivo de calidad: plateado, dorado, violeta o contorno blanco (el nivel base no lleva
+// marca). El mismo QualityLevel que usa el servidor para el precio.
 void drawQualityBadge(SDL2pp::Renderer& renderer, QualityLevel quality, const SDL2pp::Rect& dst,
                       int size) {
     switch (quality) {
@@ -525,8 +533,9 @@ void EntityRenderer::renderEntity(SDL2pp::Renderer& renderer, const Camera& came
     const uint64_t key = (static_cast<uint64_t>(cacheFrame) << 48) |
                          (static_cast<uint64_t>(type) << 40) |
                          (static_cast<uint64_t>(e.subType) << 24) | animation.drawState;
-    SDL2pp::Texture* tex = texture(
-            key, [&]() { return entityImage(type, e.subType, animation.drawState, animation.frame); });
+    SDL2pp::Texture* tex = texture(key, [&]() {
+        return entityImage(type, e.subType, animation.drawState, animation.frame);
+    });
     if (tex == nullptr) {
         return;
     }
@@ -540,7 +549,12 @@ void EntityRenderer::renderEntity(SDL2pp::Renderer& renderer, const Camera& came
     if (type == EntityType::DUNGEON_TRAP) {
         extendForFlame(e, camera.tilePx, dst);
     }
-    renderer.Copy(*tex, SDL2pp::NullOpt, dst);
+    // En los muebles `state` indica si están espejados horizontalmente.
+    // La valla no se espeja: girada cambia de sprite (ver entityImage).
+    const bool flipped = type == EntityType::DECORATION && e.state == 1 &&
+                         e.subType != static_cast<uint16_t>(ItemId::FENCE);
+    renderer.Copy(*tex, SDL2pp::NullOpt, dst, 0.0, SDL2pp::NullOpt,
+                  flipped ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 
     if (animation.chestOpenElapsed >= 0.0F && animation.chestOpenElapsed < COIN_SECONDS) {
         drawChestCoin(renderer, camera, dst, animation.chestOpenElapsed, now);
