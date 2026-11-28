@@ -1,45 +1,70 @@
-# Ejemplo de CMAKE para el TP Final
+# Stardew Valley — TP Final de Taller de Programación
 
-**Importante:** el primer commit de este repositorio tiene el setup
-básico para el TP Final que incluye la instalación de la lib de Google
-Tests, `SDL2` y `SDL2pp` (el wrapper de C++).
+Juego de granja y aventura multijugador inspirado en *Stardew Valley*, hecho en C++20 para la materia
+Taller de Programación. Se cultiva, se cría ganado, se baja a una mazmorra de 10 niveles, se comercia
+con cuatro vendedores y se gana completando los cinco *bundles* del Centro Comunitario.
 
-El resto de los commits son a modo de ejemplo de como se pueden
-agregar mas código fuente al proyecto.
+El proyecto tiene tres programas:
 
-Este ejemplo **no** incluye instalarse otras libs que son dependencias
-tanto de `SDL2` como de `SDL2pp` (pero si estan documentadas en el
-`CMakeFile` para Xubuntu 24.04).
+| Programa | Qué es |
+|---|---|
+| `taller_server` | Servidor de la partida (sin interfaz). |
+| `taller_client` | El juego (Qt + SDL2). |
+| `taller_editor` | Editor de mundos (Qt). |
 
-Este repo **no** incluye tampoco un instalador.
+## Inicio rápido (Ubuntu 24.04 o equivalente)
 
-**Se deben agregar las librerias necesarias y el instalador.**
+```bash
+# 1. Dependencias
+sudo apt-get update
+sudo apt-get install -y build-essential cmake git qtbase5-dev \
+    libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
 
-También el ejemplo usa una estructura de carpetas muy simple:
+# 2. Compilar (la primera vez descarga librerías: hace falta internet)
+make compile-debug
+
+# 3. Servidor (terminal 1)
+cd build && ./taller_server 1234
+
+# 4. Cliente (terminal 2)
+cd build && ./taller_client
+```
+
+En la pantalla de conexión usá `127.0.0.1` y el puerto `1234`.
+
+## Documentación
+
+| Documento | Para qué |
+|---|---|
+| [Manual del usuario](docs/manual_usuario.md) | Compilar, configurar, jugar y usar el editor. |
+| [Documentación técnica](docs/documentacion_tecnica.md) | Arquitectura, diagramas, protocolo y formato de archivos. |
+| [Manual del proyecto](docs/manual_proyecto.md) | Organización del equipo, herramientas y lecciones. |
+| [Guía de mapas y editor](GUIA_MAPAS_Y_EDITOR.md) | El modelo de mundos (`common/map/`) y el editor, archivo por archivo. |
+
+## Estructura
 
 ```
-client/
-server/
-editor/
-common/
+client/   cliente (pantallas Qt, dibujo con SDL2, red)
+server/   servidor (red, lobby, GameLoop, modelo del juego, persistencia)
+editor/   editor de mundos (controlador sin Qt + vista Qt)
+common/   código compartido (protocolo, DTOs, configuración, modelo de mapas)
+config/   game.toml: toda la configuración del juego
+assets/   imágenes y sonidos
+scripts/  build.sh y run-server.sh
+tests/    pruebas con GoogleTest
+docs/     documentación
 ```
 
-Bien se puede mejorar (cambiando el cmakefile) agregando mas
-sub-carpetas.
+## Comandos útiles
 
-Asi tambien **deben** ser cambiados los *targets* del cmake (`taller_client`,
-`taller_server`, ...) por nombres mas acordes al TP que se este
-haciendo.
+| Comando | Qué hace |
+|---|---|
+| `make compile-debug` | Compila servidor, cliente, editor y tests en `build/`. |
+| `make run-tests` | Compila y corre las pruebas. |
+| `./scripts/build.sh` | Compila cliente/editor (`build/`) y servidor/tests (`build-server/`) y corre los tests. |
+| `./scripts/run-server.sh [puerto]` | Levanta el servidor desde `build-server/` (puerto 1234 por defecto). |
+| `make install-hooks` | Activa el hook de pre-commit (formato y análisis estático). |
+| `make clean` | Borra `build/`. |
 
-Tambien, por default solo se compila una version *debug* sin
-optimizar. Si se quiere compilar binarios optimizados
-(lo que cmake llama *release*) se puede, solo hay modificar
-cmake.
-
-Aprender del ejemplo para saber como extenderlo!
-
-**Importante:** este repositorio **no** incluye pre-commits hooks,
-ni scripts adicionales (como correr valgrind).
-
-**Eso esta a cargo de los estudiantes,** tal como fue mostrado
-en los tps individuales, recaps y hands-on.
+Más detalles de dependencias, versiones y configuración en el
+[manual del usuario](docs/manual_usuario.md).

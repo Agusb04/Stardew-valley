@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
 #include <vector>
 
 #include "common/constants/model/ItemType.h"
@@ -80,6 +81,77 @@ bool blocksStep(const Footprint& area, MapZone zone, const MapPosition& from,
                           area.top - PLAYER_RADIUS, area.bottom + PLAYER_RADIUS, enter, leave);
 }
 
+// La base del objeto entra entera en la zona.
+bool fitsInZone(const Footprint& area, const Position& position, const Zone& zone) {
+    return std::isfinite(position.x) && std::isfinite(position.y) && area.left >= 0.0F &&
+           area.top >= 0.0F && area.right <= static_cast<float>(zone.width) &&
+           area.bottom <= static_cast<float>(zone.height);
+}
+
+// Verificar todas las celdas que ocupa la base, no sólo la celda del ancla.
+bool coversOnlyWalkableCells(const Footprint& area, const GameMap& map, MapZone zone) {
+    for (int32_t y = static_cast<int32_t>(std::floor(area.top)); static_cast<float>(y) < area.bottom;
+         ++y) {
+        for (int32_t x = static_cast<int32_t>(std::floor(area.left));
+             static_cast<float>(x) < area.right; ++x) {
+            if (!map.isPositionWalkable(
+                        {{static_cast<float>(x) + 0.5F, static_cast<float>(y) + 0.5F}, zone, 0})) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool overlapsOtherObjects(const Footprint& area, uint16_t itemId, MapZone zone, uint16_t ignoredId,
+                          const std::vector<PlacedDecoration>& decorations,
+                          const std::vector<Chest>& chests) {
+    const bool isChest = itemId == static_cast<uint16_t>(ItemId::CHEST);
+    const bool overlapsDecoration =
+            std::any_of(decorations.begin(), decorations.end(), [&](const PlacedDecoration& deco) {
+                return deco.zone == zone && (isChest || deco.id != ignoredId) &&
+                       area.overlaps(footprint(deco.itemId, deco.position));
+            });
+    return overlapsDecoration ||
+           std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
+               return chest.getZone() == zone && (!isChest || chest.getId() != ignoredId) &&
+                      area.overlaps(
+                              footprint(static_cast<uint16_t>(ItemId::CHEST), chest.getPosition()));
+           });
+}
+
+bool coversAnyPlayer(const Footprint& area, MapZone zone,
+                     const std::unordered_map<uint16_t, Player>& players) {
+    return std::any_of(players.begin(), players.end(), [&](const auto& entry) {
+        const MapPosition& where = entry.second.getMapPosition();
+        return where.zone == zone && area.contains(where.position, PLAYER_RADIUS);
+    });
+}
+
+bool coversAnyBed(const Footprint& area, MapZone zone, const std::vector<MapPosition>& beds) {
+    return std::any_of(beds.begin(), beds.end(), [&](const MapPosition& bed) {
+        return bed.zone == zone && area.contains(bed.position, PLAYER_RADIUS);
+    });
+}
+
+// Reservar el marcador y los puntos de llegada de puertas/escaleras.
+bool coversDoorOrArrival(const Footprint& area, MapZone zone, const Zone& data,
+                         const GameMap& map) {
+    return std::any_of(data.markers.begin(), data.markers.end(), [&](const Marker& marker) {
+        if (!marker.destination.has_value()) {
+            return false;
+        }
+        const auto arrival =
+                map.arrivalPoint(marker.destination->zone, marker.destination->level, zone, 0);
+        const Position door{static_cast<float>(marker.x) + 0.5F,
+                            static_cast<float>(marker.y) + 0.5F};
+        const Position front{static_cast<float>(arrivalX(marker)) + 0.5F,
+                             static_cast<float>(arrivalY(marker)) + 0.5F};
+        return area.contains(door, PLAYER_RADIUS) || area.contains(front, PLAYER_RADIUS) ||
+               (arrival.has_value() && area.contains(arrival->position, PLAYER_RADIUS));
+    });
+}
+
 }  // namespace
 
 WorldObjectService::WorldObjectService(PlayerService& players): players(players) {}
@@ -102,62 +174,14 @@ bool WorldObjectService::canPlaceObject(uint16_t itemId, const Position& positio
     const Footprint area = footprint(itemId, position);
     const GameMap& map = players.getMap();
     const Zone* data = map.getWorld().findZone(zone, 0);
-    if (data == nullptr || !std::isfinite(position.x) || !std::isfinite(position.y) ||
-        area.left < 0.0F || area.top < 0.0F || area.right > static_cast<float>(data->width) ||
-        area.bottom > static_cast<float>(data->height)) {
+    if (data == nullptr || !fitsInZone(area, position, *data)) {
         return false;
     }
-    // Verificar todas las celdas que ocupa la base, no sólo la celda del ancla.
-    for (int32_t y = static_cast<int32_t>(std::floor(area.top));
-         static_cast<float>(y) < area.bottom; ++y) {
-        for (int32_t x = static_cast<int32_t>(std::floor(area.left));
-             static_cast<float>(x) < area.right; ++x) {
-            if (!map.isPositionWalkable(
-                        {{static_cast<float>(x) + 0.5F, static_cast<float>(y) + 0.5F}, zone, 0})) {
-                return false;
-            }
-        }
-    }
-    const bool isChest = itemId == static_cast<uint16_t>(ItemId::CHEST);
-    if (std::any_of(decorations.begin(), decorations.end(),
-                    [&](const PlacedDecoration& deco) {
-                        return deco.zone == zone && (isChest || deco.id != ignoredId) &&
-                               area.overlaps(footprint(deco.itemId, deco.position));
-                    }) ||
-        std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
-            return chest.getZone() == zone && (!isChest || chest.getId() != ignoredId) &&
-                   area.overlaps(
-                           footprint(static_cast<uint16_t>(ItemId::CHEST), chest.getPosition()));
-        })) {
-        return false;
-    }
-    const auto& allPlayers = players.getPlayers();
-    if (std::any_of(allPlayers.begin(), allPlayers.end(), [&](const auto& entry) {
-            const MapPosition& where = entry.second.getMapPosition();
-            return where.zone == zone && area.contains(where.position, PLAYER_RADIUS);
-        })) {
-        return false;
-    }
-    const auto& beds = map.getPlayerBeds();
-    if (std::any_of(beds.begin(), beds.end(), [&](const MapPosition& bed) {
-            return bed.zone == zone && area.contains(bed.position, PLAYER_RADIUS);
-        })) {
-        return false;
-    }
-    // Reservar el marcador y los puntos de llegada de puertas/escaleras.
-    return std::none_of(data->markers.begin(), data->markers.end(), [&](const Marker& marker) {
-        if (!marker.destination.has_value()) {
-            return false;
-        }
-        const auto arrival =
-                map.arrivalPoint(marker.destination->zone, marker.destination->level, zone, 0);
-        const Position door{static_cast<float>(marker.x) + 0.5F,
-                            static_cast<float>(marker.y) + 0.5F};
-        const Position front{static_cast<float>(arrivalX(marker)) + 0.5F,
-                             static_cast<float>(arrivalY(marker)) + 0.5F};
-        return area.contains(door, PLAYER_RADIUS) || area.contains(front, PLAYER_RADIUS) ||
-               (arrival.has_value() && area.contains(arrival->position, PLAYER_RADIUS));
-    });
+    return coversOnlyWalkableCells(area, map, zone) &&
+           !overlapsOtherObjects(area, itemId, zone, ignoredId, decorations, chests) &&
+           !coversAnyPlayer(area, zone, players.getPlayers()) &&
+           !coversAnyBed(area, zone, map.getPlayerBeds()) &&
+           !coversDoorOrArrival(area, zone, *data, map);
 }
 
 uint16_t WorldObjectService::addChest(const Position& position, MapZone zone) {

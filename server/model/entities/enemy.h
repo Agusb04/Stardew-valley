@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "common/config/game_config.h"
 #include "common/constants/model/EnemyType.h"
@@ -51,6 +52,15 @@ public:
     }
     virtual void takeDamage(float damage);
     virtual void onDeath() {}
+
+    // Mecánicas de los vampiros (la pareja y el frenesí). El resto de los enemigos no las tiene y
+    // usa estos valores por defecto, así nadie necesita saber de qué clase concreta es un enemigo.
+    virtual std::optional<uint16_t> getPartnerId() const { return std::nullopt; }
+    virtual bool getIsInFrenzy() const { return false; }
+    // El frenesí dura mientras la pareja siga muerta: si revive, el que quedó vivo se calma.
+    virtual void setPartnerDead(bool) {}
+    // Un jugador herido de gravedad o inconsciente cerca deja sangre.
+    virtual void notifyBloodNearby() {}
 
     // Loot y mecánicas específicas
     virtual uint32_t calculateGoldDrop() const;

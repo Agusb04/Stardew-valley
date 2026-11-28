@@ -10,7 +10,6 @@
 #include "server/model/entities/enemy.h"
 #include "server/model/entities/orc.h"
 #include "server/model/entities/player.h"
-#include "server/model/entities/vampire.h"
 #include "server/model/farming/farm.h"
 #include "server/model/items/groundItemService.h"
 #include "server/model/items/itemFactory.h"
@@ -46,6 +45,23 @@ Enemy* nearestEnemy(const DungeonLevel& level, const Position& origin) {
         }
     }
     return nearest;
+}
+
+// Duración de cada strip de acción del editor (10/13/5 frames a 20 Hz).
+void markToolAnimation(Player& player, Tools tool) {
+    switch (tool) {
+        case Tools::PICKAXE:
+            player.markAction(PlayerState::MINING, 0.50F);
+            break;
+        case Tools::SHOVEL:
+            player.markAction(PlayerState::DIGGING, 0.65F);
+            break;
+        case Tools::WATERING_CAN:
+            player.markAction(PlayerState::WATERING, 0.40F);
+            break;
+        default:
+            break;
+    }
 }
 
 }  // namespace
@@ -97,87 +113,67 @@ bool PlayerActionService::useTool(uint16_t playerId, Tools tool) {
         return false;
     }
 
-    const MapPosition mapPosition = player->getMapPosition();
     const MapPosition target = interactionTarget(*player);
+    markToolAnimation(*player, tool);
 
-    // Duración de cada strip de acción del editor (10/13/5 frames a 20 Hz).
     switch (tool) {
-        case Tools::PICKAXE:
-            player->markAction(PlayerState::MINING, 0.50F);
-            break;
         case Tools::SHOVEL:
-            player->markAction(PlayerState::DIGGING, 0.65F);
-            break;
         case Tools::WATERING_CAN:
-            player->markAction(PlayerState::WATERING, 0.40F);
-            break;
-        default:
-            break;
-    }
-
-    switch (tool) {
-        case Tools::SHOVEL: {
-            if (mapPosition.zone != MapZone::FARM ||
-                !playerService.getMap().isPositionWalkable(target) ||
-                !farm.till(target.position.x, target.position.y)) {
-                return false;
-            }
-            player->consumeEnergy(config.player.action_energy_cost);
-            return true;
-        }
-        case Tools::WATERING_CAN: {
-            if (mapPosition.zone != MapZone::FARM ||
-                !playerService.getMap().isPositionWalkable(target) ||
-                !farm.water(target.position.x, target.position.y)) {
-                return false;
-            }
-            player->consumeEnergy(config.player.action_energy_cost);
-            return true;
-        }
-        case Tools::PICKAXE: {
-            if (mapPosition.zone != MapZone::DUNGEON ||
-                mapPosition.dungeonLevel < DUNGEON_MIN_LEVEL ||
-                mapPosition.dungeonLevel > DUNGEON_MAX_LEVEL) {
-                return false;
-            }
-
-            if (!playerService.getMap().isPositionWalkable(target)) {
-                return false;
-            }
-
-            RockNode* rock =
-                    dungeon.getLevel(mapPosition.dungeonLevel).findUnminedRockAt(target.position);
-            if (rock == nullptr) {
-                return false;
-            }
-
-            const MiningResult result = rock->hit(player->getEffectivenessMultiplier(), rng);
-            player->consumeEnergy(config.player.action_energy_cost);
-
-            if (result.triggeredOrcHorde) {
-                dungeon.getLevel(mapPosition.dungeonLevel).spawnOrcHorde(rock->getPosition());
-            }
-
-            // Un golpe válido cuenta como acción aunque todavía no rompa la roca
-            // o el mineral se destruya. Solo se crea un ítem al obtenerlo.
-            if (!result.success) {
-                return true;
-            }
-
-            const auto stack = ItemFactory::createFromMining(result);
-            if (!stack.has_value()) {
-                return true;
-            }
-
-            if (!player->addItem(*stack)) {
-                groundItems.drop(*stack, MapPosition{rock->getPosition(), mapPosition.zone,
-                                                     mapPosition.dungeonLevel});
-            }
-            return true;
-        }
+            return useFarmTool(*player, tool, target);
+        case Tools::PICKAXE:
+            return usePickaxe(*player, target);
         default:
             return false;
     }
+}
+
+bool PlayerActionService::useFarmTool(Player& player, Tools tool, const MapPosition& target) {
+    if (player.getMapPosition().zone != MapZone::FARM ||
+        !playerService.getMap().isPositionWalkable(target)) {
+        return false;
+    }
+    const bool done = tool == Tools::SHOVEL ? farm.till(target.position.x, target.position.y) :
+                                              farm.water(target.position.x, target.position.y);
+    if (!done) {
+        return false;
+    }
+    player.consumeEnergy(config.player.action_energy_cost);
+    return true;
+}
+
+bool PlayerActionService::usePickaxe(Player& player, const MapPosition& target) {
+    const MapPosition mapPosition = player.getMapPosition();
+    if (mapPosition.zone != MapZone::DUNGEON || mapPosition.dungeonLevel < DUNGEON_MIN_LEVEL ||
+        mapPosition.dungeonLevel > DUNGEON_MAX_LEVEL ||
+        !playerService.getMap().isPositionWalkable(target)) {
+        return false;
+    }
+
+    DungeonLevel& dungeonLevel = dungeon.getLevel(mapPosition.dungeonLevel);
+    RockNode* rock = dungeonLevel.findUnminedRockAt(target.position);
+    if (rock == nullptr) {
+        return false;
+    }
+
+    const MiningResult result = rock->hit(player.getEffectivenessMultiplier(), rng);
+    player.consumeEnergy(config.player.action_energy_cost);
+
+    if (result.triggeredOrcHorde) {
+        dungeonLevel.spawnOrcHorde(rock->getPosition());
+    }
+
+    // Un golpe válido cuenta como acción aunque todavía no rompa la roca
+    // o el mineral se destruya. Solo se crea un ítem al obtenerlo.
+    if (!result.success) {
+        return true;
+    }
+
+    const auto stack = ItemFactory::createFromMining(result);
+    if (stack.has_value() && !player.addItem(*stack)) {
+        groundItems.drop(*stack, MapPosition{rock->getPosition(), mapPosition.zone,
+                                             mapPosition.dungeonLevel});
+    }
+    return true;
 }
 
 bool PlayerActionService::harvestCrop(uint16_t playerId) {
@@ -317,9 +313,9 @@ BundleEvent PlayerActionService::registerEnemyDefeat(const Enemy& enemy, uint8_t
             return communityCenter.registerOrcKill(static_cast<const Orc&>(enemy).getHordeId());
         case EnemyType::VAMPIRE_MALE:
         case EnemyType::VAMPIRE_FEMALE: {
-            const auto& vampire = static_cast<const Vampire&>(enemy);
             return communityCenter.registerVampireKill(dungeonLevel, enemy.getId(),
-                                                       vampire.getPartnerId(), enemy.getType());
+                                                       enemy.getPartnerId().value_or(0),
+                                                       enemy.getType());
         }
         default:
             return BundleEvent{};

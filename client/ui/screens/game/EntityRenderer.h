@@ -59,6 +59,22 @@ private:
 
     void drawChestCoin(SDL2pp::Renderer& renderer, const Camera& camera, const SDL2pp::Rect& chest,
                        float elapsed, float now);
+
+    // Lo que cambia cuadro a cuadro al dibujar una entidad.
+    struct EntityAnimation {
+        int frame{0};
+        uint8_t drawState{0};
+        float chestOpenElapsed{-1.0F};
+    };
+    EntityAnimation animate(const EntityDTO& e, EntityType type, float now);
+    int enemyFrame(const EntityDTO& e, float now);
+    uint8_t enemyDrawState(const EntityDTO& e);
+    void animateAnimal(const EntityDTO& e, float now, EntityAnimation& animation);
+    void animateChest(const EntityDTO& e, float now, EntityAnimation& animation);
+    void renderEntity(SDL2pp::Renderer& renderer, const Camera& camera,
+                      const SDL2pp::Point& viewport, const EntityDTO& e, float now);
+    void renderGroundItem(SDL2pp::Renderer& renderer, const Camera& camera,
+                          const SDL2pp::Point& viewport, const GroundItemDTO& item);
     SDL2pp::Renderer* renderer_ = nullptr;
     TextureCache cache_;
 };

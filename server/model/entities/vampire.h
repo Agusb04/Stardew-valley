@@ -59,7 +59,7 @@ public:
 
     // Un jugador herido de gravedad o inconsciente cerca deja sangre: el vampiro
     // muerto empieza una cuenta regresiva para volver a la vida.
-    void notifyBloodNearby() {
+    void notifyBloodNearby() override {
         if (!isDead || bloodReviveTimer >= 0.0F)
             return;
 
@@ -78,6 +78,13 @@ public:
         }
     }
 
-    uint16_t getPartnerId() const { return partnerId; }
-    bool getIsInFrenzy() const { return isInFrenzy; }
+    std::optional<uint16_t> getPartnerId() const override { return partnerId; }
+    bool getIsInFrenzy() const override { return isInFrenzy; }
+    void setPartnerDead(bool partnerDead) override {
+        if (partnerDead) {
+            enterFrenzy();
+        } else {
+            exitFrenzy();
+        }
+    }
 };

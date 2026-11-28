@@ -16,6 +16,7 @@
 #include <QString>
 #include <QWheelEvent>
 #include <cmath>
+#include <memory>
 
 #include "common/map/SpritePlacement.h"
 #include "common/map/ZoneCatalog.h"
@@ -130,12 +131,13 @@ ZoneView::ZoneView(QWidget* parent): QGraphicsView(parent), scene(new QGraphicsS
     viewport()->setMouseTracking(true);
 }
 
+ZoneView::~ZoneView() = default;
+
 void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Tileset* objectTiles,
                         const SpriteImages* spriteImages) {
+    hideGhost();
     scene->clear();
     collisionItems.clear();
-    ghostImage = nullptr;
-    ghostFootprint = nullptr;
     zoneWidth = zone.width;
     zoneHeight = zone.height;
 
@@ -283,11 +285,13 @@ void ZoneView::showGhost(const QPixmap& image, int widthCells, int heightCells, 
     const qreal bottom = static_cast<qreal>(cellY + 1) * CELL_SIZE;
 
     if (ghostImage == nullptr) {
-        ghostImage = scene->addPixmap(image);
+        ghostImage = std::make_unique<QGraphicsPixmapItem>(image);
         ghostImage->setZValue(Z_GHOST);
         ghostImage->setOpacity(0.65);
-        ghostFootprint = scene->addRect(0, 0, 1, 1);
+        scene->addItem(ghostImage.get());
+        ghostFootprint = std::make_unique<QGraphicsRectItem>(0, 0, 1, 1);
         ghostFootprint->setZValue(Z_GHOST);
+        scene->addItem(ghostFootprint.get());
         ghostWasValid = !valid;
     }
     ghostImage->setPixmap(image);
@@ -316,14 +320,9 @@ void ZoneView::showGhost(const QPixmap& image, int widthCells, int heightCells, 
 }
 
 void ZoneView::hideGhost() {
-    if (ghostImage != nullptr) {
-        scene->removeItem(ghostImage);
-        scene->removeItem(ghostFootprint);
-        delete ghostImage;
-        delete ghostFootprint;
-        ghostImage = nullptr;
-        ghostFootprint = nullptr;
-    }
+    // Al destruirse, un item se saca solo de la escena.
+    ghostImage.reset();
+    ghostFootprint.reset();
 }
 
 void ZoneView::addTileImage(const QPixmap& image, qreal left, qreal top) {

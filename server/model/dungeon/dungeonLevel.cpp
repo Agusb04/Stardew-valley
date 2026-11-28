@@ -4,6 +4,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <random>
 #include <stdexcept>
 #include <utility>
@@ -11,14 +12,6 @@
 
 #include "server/constants/model/TileGrid.h"
 #include "server/model/entities/enemy_factory.h"
-
-namespace {
-
-bool isVampire(EnemyType type) {
-    return type == EnemyType::VAMPIRE_MALE || type == EnemyType::VAMPIRE_FEMALE;
-}
-
-}  // namespace
 
 DungeonLevel::DungeonLevel(uint8_t levelNumber, const GameConfig& config,
                            std::shared_ptr<HordeIdGenerator> hordeIds,
@@ -375,21 +368,16 @@ void DungeonLevel::updateTick(float deltaTime) {
 void DungeonLevel::updateVampireFrenzy() {
     // El frenesí dura mientras la pareja siga muerta: si revive, el que quedó vivo se calma.
     for (const auto& enemy: enemies) {
-        if (!isVampire(enemy->getType()) || enemy->getIsDead()) {
+        const std::optional<uint16_t> partnerId = enemy->getPartnerId();
+        if (!partnerId.has_value() || enemy->getIsDead()) {
             continue;
         }
 
-        auto* vampire = static_cast<Vampire*>(enemy.get());
-        const auto partner = std::find_if(enemies.begin(), enemies.end(), [vampire](const auto& c) {
-            return c->getId() == vampire->getPartnerId();
+        const auto partner = std::find_if(enemies.begin(), enemies.end(), [&](const auto& c) {
+            return c->getId() == *partnerId;
         });
-        if (partner == enemies.end()) {
-            continue;
-        }
-        if ((*partner)->getIsDead()) {
-            vampire->enterFrenzy();
-        } else {
-            vampire->exitFrenzy();
+        if (partner != enemies.end()) {
+            enemy->setPartnerDead((*partner)->getIsDead());
         }
     }
 }
@@ -406,7 +394,7 @@ RockNode* DungeonLevel::findUnminedRockAt(const Position& tilePosition) {
 void DungeonLevel::notifyBloodAt(const Position& position, float radius) {
     const float radiusSquared = radius * radius;
     for (auto& enemy: enemies) {
-        if (!isVampire(enemy->getType()) || !enemy->getIsDead()) {
+        if (!enemy->getIsDead()) {
             continue;
         }
 
@@ -414,7 +402,7 @@ void DungeonLevel::notifyBloodAt(const Position& position, float radius) {
         const float dx = enemyPosition.x - position.x;
         const float dy = enemyPosition.y - position.y;
         if (dx * dx + dy * dy <= radiusSquared) {
-            static_cast<Vampire*>(enemy.get())->notifyBloodNearby();
+            enemy->notifyBloodNearby();
         }
     }
 }

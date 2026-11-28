@@ -281,6 +281,136 @@ void WorldProgressionService::updateTraps(DungeonLevel& dungeonLevel, uint8_t le
     });
 }
 
+Player* WorldProgressionService::findNearestTarget(const Enemy& enemy, uint8_t level,
+                                                   float& distance) {
+    // Busca el jugador consciente y conectado mas cercano en este nivel.
+    Player* nearest = nullptr;
+    distance = 0.0f;
+    players.forEachPlayer([&](uint16_t id, Player& player) {
+        if (!players.isPlayerConnected(id) || player.getIsUnconscious()) {
+            return;
+        }
+        const MapPosition& position = player.getMapPosition();
+        if (position.zone != MapZone::DUNGEON || position.dungeonLevel != level) {
+            return;
+        }
+
+        const float candidate = distanceBetween(enemy.getPosition(), position.position);
+        if (candidate <= ENEMY_DETECTION_RANGE && (nearest == nullptr || candidate < distance)) {
+            nearest = &player;
+            distance = candidate;
+        }
+    });
+    return nearest;
+}
+
+bool WorldProgressionService::canEnemyMoveTo(const Enemy& enemy, const Position& next,
+                                             uint8_t level, DungeonLevel& dungeonLevel) {
+    // Las calaveras vuelan: no les importan ni las paredes ni las rocas, pero no pueden salirse de
+    // los límites del nivel. El resto de los enemigos respeta la colisión.
+    if (isSkull(enemy.getType())) {
+        const Zone* zone = gameMap.getWorld().findZone(MapZone::DUNGEON, level);
+        if (zone == nullptr) {
+            return false;
+        }
+        const TileGrid::Index cell = TileGrid::toIndex(next);
+        return cell.x >= 0 && cell.y >= 0 && cell.x < zone->width && cell.y < zone->height;
+    }
+    const MapPosition from{enemy.getPosition(), MapZone::DUNGEON, level};
+    return gameMap.isPositionWalkable({next, MapZone::DUNGEON, level}) &&
+           gameMap.isStepClear(from, next) && dungeonLevel.findUnminedRockAt(next) == nullptr;
+}
+
+bool WorldProgressionService::tryWanderDirection(Enemy& enemy, Direction direction, uint8_t level,
+                                                 DungeonLevel& dungeonLevel, float deltaTime) {
+    const Position goal = targetInDirection(enemy.getPosition(), direction);
+    const Position next = enemy.stepTowards(goal, deltaTime * 0.5F);
+    if (!canEnemyMoveTo(enemy, next, level, dungeonLevel)) {
+        return false;
+    }
+    enemy.setPosition(next);
+    patrolDirections[enemy.getId()] = direction;
+    return true;
+}
+
+void WorldProgressionService::wander(Enemy& enemy, uint8_t level, DungeonLevel& dungeonLevel,
+                                     float deltaTime) {
+    auto directionIt = patrolDirections.find(enemy.getId());
+    if (directionIt == patrolDirections.end()) {
+        directionIt = patrolDirections.emplace(enemy.getId(), randomDirection(patrolRng)).first;
+    }
+    if (tryWanderDirection(enemy, directionIt->second, level, dungeonLevel, deltaTime)) {
+        return;
+    }
+
+    // Elegir otra dirección caminable en orden aleatorio; si no hay ninguna, descartar la
+    // dirección guardada para volver a elegirla después.
+    std::array<Direction, 4> candidates{Direction::UP, Direction::DOWN, Direction::LEFT,
+                                        Direction::RIGHT};
+    std::shuffle(candidates.begin(), candidates.end(), patrolRng);
+    const bool moved = std::any_of(candidates.begin(), candidates.end(), [&](Direction candidate) {
+        return tryWanderDirection(enemy, candidate, level, dungeonLevel, deltaTime);
+    });
+    if (!moved) {
+        patrolDirections.erase(enemy.getId());
+    }
+}
+
+void WorldProgressionService::patrol(Enemy& enemy, uint8_t level, DungeonLevel& dungeonLevel,
+                                     float deltaTime) {
+    // Se mantiene la patrulla horizontal original siempre que la celda lo permita. Solo si ambos
+    // sentidos están bloqueados (pasillos de una celda de ancho) se busca otra dirección caminable
+    // para no quedarse quieto.
+    const Position patrolNext = enemy.patrolStep(deltaTime);
+    if (canEnemyMoveTo(enemy, patrolNext, level, dungeonLevel)) {
+        enemy.setPosition(patrolNext);
+        return;
+    }
+    enemy.reversePatrol();
+    const Position reversedNext = enemy.patrolStep(deltaTime);
+    if (canEnemyMoveTo(enemy, reversedNext, level, dungeonLevel)) {
+        enemy.setPosition(reversedNext);
+        return;
+    }
+    wander(enemy, level, dungeonLevel, deltaTime);
+}
+
+void WorldProgressionService::moveEnemy(Enemy& enemy, const Player* target, uint8_t level,
+                                        DungeonLevel& dungeonLevel, float deltaTime) {
+    if (target != nullptr) {
+        const Position next = enemy.stepTowards(target->getPosition(), deltaTime);
+        if (canEnemyMoveTo(enemy, next, level, dungeonLevel)) {
+            enemy.setPosition(next);
+            enemy.resetPatrolOrigin();
+            return;
+        }
+    }
+    patrol(enemy, level, dungeonLevel, deltaTime);
+}
+
+void WorldProgressionService::updateEnemy(Enemy& enemy, uint8_t level, DungeonLevel& dungeonLevel,
+                                          float deltaTime) {
+    float nearestDistance = 0.0f;
+    Player* target = findNearestTarget(enemy, level, nearestDistance);
+
+    // Las calaveras conservan su movimiento, pero atacan a distancia.
+    const bool ranged = isSkull(enemy.getType());
+    if (ranged && target != nullptr && enemy.canAttack() &&
+        dungeonLevel.launchSkullProjectile(enemy, target->getPosition(), ENEMY_DETECTION_RANGE)) {
+        enemy.resetAttackCooldown();
+    }
+
+    if (target == nullptr || nearestDistance > ENEMY_ATTACK_RANGE) {
+        moveEnemy(enemy, target, level, dungeonLevel, deltaTime);
+        return;
+    }
+
+    if (!ranged && enemy.canAttack()) {
+        applyEnemyDamage(*target, enemy.getAttackDamage(), level);
+        enemy.resetAttackCooldown();
+    }
+}
+
 void WorldProgressionService::updateEnemyCombat(float deltaTime) {
     for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
         DungeonLevel& dungeonLevel = dungeon.getLevel(level);
@@ -288,121 +418,8 @@ void WorldProgressionService::updateEnemyCombat(float deltaTime) {
         updateTraps(dungeonLevel, level, deltaTime);
 
         for (auto& enemy: dungeonLevel.getEnemies()) {
-            if (enemy->getIsDead()) {
-                continue;
-            }
-
-            // Busca el jugador consciente y conectado mas cercano en este nivel.
-            Player* target = nullptr;
-            float nearestDistance = 0.0f;
-            players.forEachPlayer([&](uint16_t id, Player& player) {
-                if (!players.isPlayerConnected(id) || player.getIsUnconscious()) {
-                    return;
-                }
-                const MapPosition& position = player.getMapPosition();
-                if (position.zone != MapZone::DUNGEON || position.dungeonLevel != level) {
-                    return;
-                }
-
-                const float distance = distanceBetween(enemy->getPosition(), position.position);
-                if (distance <= ENEMY_DETECTION_RANGE &&
-                    (target == nullptr || distance < nearestDistance)) {
-                    target = &player;
-                    nearestDistance = distance;
-                }
-            });
-
-            // Las calaveras conservan su movimiento, pero atacan a distancia.
-            const bool ranged = isSkull(enemy->getType());
-            if (ranged && target != nullptr && enemy->canAttack() &&
-                dungeonLevel.launchSkullProjectile(*enemy, target->getPosition(),
-                                                   ENEMY_DETECTION_RANGE)) {
-                enemy->resetAttackCooldown();
-            }
-
-            // Las calaveras vuelan: no les importan ni las paredes ni las rocas, pero no pueden
-            // salirse de los límites del nivel. El resto de los enemigos respeta la colisión.
-            const MapPosition from{enemy->getPosition(), MapZone::DUNGEON, level};
-            const Zone* zone = gameMap.getWorld().findZone(MapZone::DUNGEON, level);
-            const auto canEnemyMoveTo = [&](const Enemy& candidate, const Position& next) {
-                if (isSkull(candidate.getType())) {
-                    if (zone == nullptr) {
-                        return false;
-                    }
-                    const TileGrid::Index cell = TileGrid::toIndex(next);
-                    return cell.x >= 0 && cell.y >= 0 && cell.x < zone->width &&
-                           cell.y < zone->height;
-                }
-                return gameMap.isPositionWalkable({next, MapZone::DUNGEON, level}) &&
-                       gameMap.isStepClear(from, next) &&
-                       dungeonLevel.findUnminedRockAt(next) == nullptr;
-            };
-
-            if (target == nullptr || nearestDistance > ENEMY_ATTACK_RANGE) {
-                if (target != nullptr) {
-                    const Position next = enemy->stepTowards(target->getPosition(), deltaTime);
-                    if (canEnemyMoveTo(*enemy, next)) {
-                        enemy->setPosition(next);
-                        enemy->resetPatrolOrigin();
-                        continue;
-                    }
-                }
-
-                // Sin objetivo cercano: se mantiene la patrulla horizontal original siempre que
-                // la celda lo permita. Solo si ambos sentidos están bloqueados (pasillos de una
-                // celda de ancho) se busca otra dirección caminable para no quedarse quieto.
-                const Position patrolNext = enemy->patrolStep(deltaTime);
-                if (canEnemyMoveTo(*enemy, patrolNext)) {
-                    enemy->setPosition(patrolNext);
-                    continue;
-                }
-                enemy->reversePatrol();
-                const Position reversedNext = enemy->patrolStep(deltaTime);
-                if (canEnemyMoveTo(*enemy, reversedNext)) {
-                    enemy->setPosition(reversedNext);
-                    continue;
-                }
-
-                auto directionIt = patrolDirections.find(enemy->getId());
-                if (directionIt == patrolDirections.end()) {
-                    directionIt =
-                            patrolDirections.emplace(enemy->getId(), randomDirection(patrolRng))
-                                    .first;
-                }
-                const auto tryDirection = [&](Direction direction) {
-                    const Position target = targetInDirection(enemy->getPosition(), direction);
-                    const Position next = enemy->stepTowards(target, deltaTime * 0.5F);
-                    if (!canEnemyMoveTo(*enemy, next)) {
-                        return false;
-                    }
-                    enemy->setPosition(next);
-                    patrolDirections[enemy->getId()] = direction;
-                    return true;
-                };
-                if (!tryDirection(directionIt->second)) {
-                    // Elegir otra dirección caminable en orden aleatorio; si no hay ninguna,
-                    // descartar la dirección guardada para volver a elegirla después.
-                    std::array<Direction, 4> candidates{Direction::UP, Direction::DOWN,
-                                                        Direction::LEFT, Direction::RIGHT};
-                    std::shuffle(candidates.begin(), candidates.end(), patrolRng);
-                    bool moved = false;
-                    for (const Direction candidate: candidates) {
-                        // cppcheck-suppress useStlAlgorithm
-                        if (tryDirection(candidate)) {
-                            moved = true;
-                            break;
-                        }
-                    }
-                    if (!moved) {
-                        patrolDirections.erase(enemy->getId());
-                    }
-                }
-                continue;
-            }
-
-            if (!ranged && enemy->canAttack()) {
-                applyEnemyDamage(*target, enemy->getAttackDamage(), level);
-                enemy->resetAttackCooldown();
+            if (!enemy->getIsDead()) {
+                updateEnemy(*enemy, level, dungeonLevel, deltaTime);
             }
         }
     }

@@ -313,6 +313,258 @@ void EntityRenderer::drawChestCoin(SDL2pp::Renderer& renderer, const Camera& cam
     coin->SetAlphaMod(255);
 }
 
+namespace {
+
+// Tamaño de dibujo (en píxeles de pantalla) de cada tipo de entidad.
+SDL2pp::Point entitySize(const EntityDTO& e, EntityType type, int tilePx, SDL2pp::Texture& tex) {
+    switch (type) {
+        case EntityType::ROCK:
+            // El mineral ocupa una sola celda: dibujarlo más alto lo mete en la pared de arriba.
+            return {tilePx, tilePx};
+        case EntityType::ANIMAL: {
+            // La vaca ocupa 2x2 celdas (frame de 32 px) y la gallina una sola (frame de 16 px).
+            const bool cow = static_cast<AnimalType>(e.subType) == AnimalType::COW;
+            const int side = tilePx * (cow ? 2 : 1);
+            return {side, side};
+        }
+        case EntityType::CHEST:
+            // El cofre de la granja usa el mismo frame de 16x16 que el de la mazmorra: una celda.
+            return {tilePx, tilePx};
+        case EntityType::DECORATION:
+            // Cada mueble tiene su tamaño real (de 9x9 a 75x60 px): 16 px nativos = 1 celda.
+            return {std::max(4, tex.GetWidth() * tilePx / NATIVE_CELL_PX),
+                    std::max(4, tex.GetHeight() * tilePx / NATIVE_CELL_PX)};
+        case EntityType::ENEMY: {
+            const auto enemyType = static_cast<EnemyType>(e.subType);
+            if (enemyType == EnemyType::SKELETON) {
+                // Frame de 16x32: proporción 1:2, un 25% más grande que una celda de ancho.
+                return {tilePx * 5 / 4, tilePx * 5 / 2};
+            }
+            if (enemyType == EnemyType::SKULL_BLUE_FLAME ||
+                enemyType == EnemyType::SKULL_GREEN_FLAME) {
+                // Frame cuadrado de 16x16: 2x2 celdas, no un sprite de 2x3.
+                return {tilePx * 2, tilePx * 2};
+            }
+            return {tilePx * 2, tilePx * 3};
+        }
+        case EntityType::DUNGEON_CHEST:
+        case EntityType::DUNGEON_TRAP:
+        case EntityType::SOIL:
+            return {tilePx, tilePx};
+        case EntityType::PROJECTILE:
+            // Llama de calavera: antes era media celda y casi no se veía.
+            return {tilePx * 3 / 4, tilePx * 3 / 4};
+        default:
+            return {tilePx, tilePx * 2};
+    }
+}
+
+// El mineral se centra en su celda: con la ancla de los sprites altos quedaría media celda abajo y
+// el click daría una celda distinta de la que tiene la roca.
+bool isCenteredOnCell(EntityType type) {
+    return type == EntityType::ROCK || type == EntityType::PROJECTILE ||
+           type == EntityType::DUNGEON_CHEST || type == EntityType::DUNGEON_TRAP ||
+           type == EntityType::CHEST;
+}
+
+// Un lanzallamas dibuja el fuego en la celda de al lado de la pared: el rectángulo se duplica hacia
+// ese lado.
+void extendForFlame(const EntityDTO& e, int tilePx, SDL2pp::Rect& dst) {
+    switch (static_cast<DungeonTrapType>(e.subType)) {
+        case DungeonTrapType::FLAME_DOWN:
+            dst.y -= tilePx;
+            dst.h *= 2;
+            break;
+        case DungeonTrapType::FLAME_RIGHT:
+            dst.x -= tilePx;
+            dst.w *= 2;
+            break;
+        case DungeonTrapType::FLAME_UP:
+            dst.h *= 2;  // la pared está abajo: el fuego sube desde la celda de al lado
+            break;
+        case DungeonTrapType::FLAME_LEFT:
+            dst.w *= 2;  // la pared está a la derecha
+            break;
+        default:
+            break;
+    }
+}
+
+// Distintivo de calidad: plateado, dorado, violeta o contorno blanco (el nivel base no lleva marca).
+// El mismo QualityLevel que usa el servidor para el precio.
+void drawQualityBadge(SDL2pp::Renderer& renderer, QualityLevel quality, const SDL2pp::Rect& dst,
+                      int size) {
+    switch (quality) {
+        case QualityLevel::GOOD:
+            renderer.SetDrawColor(SDL2pp::Color(200, 200, 205, 255));
+            break;
+        case QualityLevel::EXCELLENT:
+            renderer.SetDrawColor(SDL2pp::Color(235, 190, 60, 255));
+            break;
+        case QualityLevel::INCREDIBLE:
+            renderer.SetDrawColor(SDL2pp::Color(165, 90, 220, 255));
+            break;
+        case QualityLevel::PERFECT:
+            renderer.SetDrawColor(SDL2pp::Color(255, 255, 255, 255));
+            renderer.DrawRect(dst);
+            break;
+        case QualityLevel::BASE:
+        default:
+            return;
+    }
+    const int badge = std::max(5, size / 8);
+    renderer.FillRect(SDL2pp::Rect(dst.x + dst.w - badge - 2, dst.y + 2, badge, badge));
+}
+
+}  // namespace
+
+int EntityRenderer::enemyFrame(const EntityDTO& e, float now) {
+    if ((e.state & ~ENEMY_FRENZY_BIT) != 1) {
+        deathStart_.erase(e.id);
+        return static_cast<int>(now / ENEMY_FRAME_SECONDS) + static_cast<int>(e.id);
+    }
+    // Muerto: se reproduce una vez y se queda en el último frame (no hace un loop).
+    const auto start = deathStart_.find(e.id);
+    if (start == deathStart_.end()) {
+        deathStart_[e.id] = now;
+    }
+    // Se acota al frame final antes de entrar en la key de cache: si el índice siguiera creciendo,
+    // el módulo volvería al frame 0 y la muerte haría un loop.
+    return std::min(static_cast<int>((now - deathStart_[e.id]) / ENEMY_FRAME_SECONDS),
+                    ENEMY_FRAME_SLOTS - 1);
+}
+
+uint8_t EntityRenderer::enemyDrawState(const EntityDTO& e) {
+    // Los sprites miran a la derecha: se espejan cuando el enemigo camina hacia la izquierda. Las
+    // calaveras flotan de frente y no se espejan.
+    const auto enemyType = static_cast<EnemyType>(e.subType);
+    const bool skull =
+            enemyType == EnemyType::SKULL_BLUE_FLAME || enemyType == EnemyType::SKULL_GREEN_FLAME;
+    EnemyFacing& facing = enemyFacing_[e.id];
+    if (e.x != facing.lastX) {
+        facing.facingLeft = e.x < facing.lastX;
+        facing.lastX = e.x;
+    }
+    if (facing.facingLeft && !skull) {
+        return static_cast<uint8_t>(e.state | ENEMY_FACING_LEFT_BIT);
+    }
+    return e.state;
+}
+
+void EntityRenderer::animateAnimal(const EntityDTO& e, float now, EntityAnimation& animation) {
+    // El servidor mueve a los animales: se dibujan donde están, mirando hacia donde caminan y
+    // quietos (primer cuadro) cuando no se mueven. El bit 1 del estado de dibujo es "mirando a la
+    // derecha".
+    AnimalMotion& motion = animalMotion_[e.id];
+    if (e.x != motion.lastX || e.y != motion.lastY) {
+        if (e.x != motion.lastX) {
+            motion.facingRight = e.x > motion.lastX;
+        }
+        motion.lastX = e.x;
+        motion.lastY = e.y;
+        motion.lastMoved = now;
+    }
+    if (motion.facingRight) {
+        animation.drawState = static_cast<uint8_t>(animation.drawState | ANIMAL_FACING_RIGHT);
+    }
+    const bool walking = now - motion.lastMoved < ANIMAL_STILL_SECONDS;
+    animation.frame = walking ? static_cast<int>(now / ANIMAL_FRAME_SECONDS) : 0;
+}
+
+void EntityRenderer::animateChest(const EntityDTO& e, float now, EntityAnimation& animation) {
+    // El cofre se abre en una animación (solo si se lo vio cerrarse a abrirse: uno que ya estaba
+    // abierto al llegar se muestra abierto del todo) y suelta una moneda que gira.
+    ChestOpening& opening = chestOpenings_[e.id];
+    if (e.state == 0) {
+        opening.seenClosed = true;
+        opening.openedAt = NOT_OPENED;
+        return;
+    }
+    if (opening.seenClosed && opening.openedAt == NOT_OPENED) {
+        opening.openedAt = now;
+    }
+    animation.chestOpenElapsed = opening.openedAt == NOT_OPENED ? -1.0F : now - opening.openedAt;
+    animation.frame = animation.chestOpenElapsed < 0.0F ?
+                              CHEST_OPEN_FRAMES - 1 :
+                              std::min(static_cast<int>(animation.chestOpenElapsed /
+                                                        CHEST_OPEN_FRAME_SECONDS),
+                                       CHEST_OPEN_FRAMES - 1);
+}
+
+EntityRenderer::EntityAnimation EntityRenderer::animate(const EntityDTO& e, EntityType type,
+                                                        float now) {
+    EntityAnimation animation;
+    animation.drawState = e.state;
+    switch (type) {
+        case EntityType::ENEMY:
+            animation.frame = enemyFrame(e, now);
+            animation.drawState = enemyDrawState(e);
+            break;
+        case EntityType::ANIMAL:
+            animateAnimal(e, now, animation);
+            break;
+        case EntityType::DUNGEON_CHEST:
+            animateChest(e, now, animation);
+            break;
+        default:
+            break;
+    }
+    return animation;
+}
+
+void EntityRenderer::renderEntity(SDL2pp::Renderer& renderer, const Camera& camera,
+                                  const SDL2pp::Point& viewport, const EntityDTO& e, float now) {
+    const EntityType type = static_cast<EntityType>(e.entityType);
+    if (type == EntityType::ROCK && e.state == 255) {
+        return;  // ya se minó: el servidor manda 255 hasta que se re-genera el nivel
+    }
+
+    const EntityAnimation animation = animate(e, type, now);
+    const int cacheFrame = animation.frame % ENEMY_FRAME_SLOTS;
+    // subType ocupa 16 bits: va en 24-39, type en 40-47 y cacheFrame desde el bit 48.
+    const uint64_t key = (static_cast<uint64_t>(cacheFrame) << 48) |
+                         (static_cast<uint64_t>(type) << 40) |
+                         (static_cast<uint64_t>(e.subType) << 24) | animation.drawState;
+    SDL2pp::Texture* tex = texture(
+            key, [&]() { return entityImage(type, e.subType, animation.drawState, animation.frame); });
+    if (tex == nullptr) {
+        return;
+    }
+
+    const int screenX = camera.toScreenX(PositionScale::toCells(e.x), viewport.x);
+    const int screenY = camera.toScreenY(PositionScale::toCells(e.y), viewport.y);
+    const SDL2pp::Point size = entitySize(e, type, camera.tilePx, *tex);
+    const int dstY = isCenteredOnCell(type) ? screenY - size.y / 2 :
+                                              SpriteAnchor::feetY(screenY, camera.tilePx) - size.y;
+    SDL2pp::Rect dst(screenX - size.x / 2, dstY, size.x, size.y);
+    if (type == EntityType::DUNGEON_TRAP) {
+        extendForFlame(e, camera.tilePx, dst);
+    }
+    renderer.Copy(*tex, SDL2pp::NullOpt, dst);
+
+    if (animation.chestOpenElapsed >= 0.0F && animation.chestOpenElapsed < COIN_SECONDS) {
+        drawChestCoin(renderer, camera, dst, animation.chestOpenElapsed, now);
+    }
+}
+
+void EntityRenderer::renderGroundItem(SDL2pp::Renderer& renderer, const Camera& camera,
+                                      const SDL2pp::Point& viewport, const GroundItemDTO& item) {
+    const uint64_t key =
+            0xA0000000ULL | (static_cast<uint64_t>(item.item.itemId) << 8) | item.item.quality;
+    SDL2pp::Texture* tex = texture(key, [&]() { return groundImage(item); });
+    if (tex == nullptr) {
+        return;
+    }
+    const int screenX = camera.toScreenX(PositionScale::toCells(item.x), viewport.x);
+    const int screenY = camera.toScreenY(PositionScale::toCells(item.y), viewport.y);
+    // Un ítem tirado se ve más chico que una celda; si no, tapa al jugador y al terreno.
+    const int size = std::max(8, camera.tilePx * 11 / 20);
+    const SDL2pp::Rect dst(screenX - size / 2, SpriteAnchor::feetY(screenY, camera.tilePx) - size,
+                           size, size);
+    renderer.Copy(*tex, SDL2pp::NullOpt, dst);
+    drawQualityBadge(renderer, static_cast<QualityLevel>(item.item.quality), dst, size);
+}
+
 void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
                             const SDL2pp::Point& viewport, const std::vector<EntityDTO>& entities,
                             const std::vector<GroundItemDTO>& items) {
@@ -320,206 +572,10 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             std::chrono::duration<float>(std::chrono::steady_clock::now().time_since_epoch())
                     .count();
     for (const auto& e: entities) {
-        const EntityType type = static_cast<EntityType>(e.entityType);
-        if (type == EntityType::ROCK && e.state == 255) {
-            continue;  // ya se minó: el servidor manda 255 hasta que se re-genera el nivel
-        }
-        int frame = 0;
-        if (type == EntityType::ENEMY) {
-            if ((e.state & ~ENEMY_FRENZY_BIT) == 1) {
-                // Muerto: se reproduce una vez y se queda en el último frame (no hace un loop).
-                const auto start = deathStart_.find(e.id);
-                if (start == deathStart_.end()) {
-                    deathStart_[e.id] = now;
-                }
-                // Se acota al frame final antes de entrar en la key de cache: si el índice
-                // siguiera creciendo, el módulo volvería al frame 0 y la muerte haría un loop.
-                frame = std::min(static_cast<int>((now - deathStart_[e.id]) / ENEMY_FRAME_SECONDS),
-                                 ENEMY_FRAME_SLOTS - 1);
-            } else {
-                deathStart_.erase(e.id);
-                frame = static_cast<int>(now / ENEMY_FRAME_SECONDS) + static_cast<int>(e.id);
-            }
-        }
-        // El servidor mueve a los animales: se dibujan donde están, mirando hacia donde caminan y
-        // quietos (primer cuadro) cuando no se mueven. El bit 1 del estado de dibujo es "mirando a
-        // la derecha".
-        uint8_t drawState = e.state;
-        if (type == EntityType::ENEMY) {
-            // Los sprites miran a la derecha: se espejan cuando el enemigo camina hacia la
-            // izquierda. Las calaveras flotan de frente y no se espejan.
-            const auto enemyType = static_cast<EnemyType>(e.subType);
-            const bool skull = enemyType == EnemyType::SKULL_BLUE_FLAME ||
-                               enemyType == EnemyType::SKULL_GREEN_FLAME;
-            EnemyFacing& facing = enemyFacing_[e.id];
-            if (e.x != facing.lastX) {
-                facing.facingLeft = e.x < facing.lastX;
-                facing.lastX = e.x;
-            }
-            if (facing.facingLeft && !skull) {
-                drawState = static_cast<uint8_t>(drawState | ENEMY_FACING_LEFT_BIT);
-            }
-        }
-        if (type == EntityType::ANIMAL) {
-            AnimalMotion& motion = animalMotion_[e.id];
-            if (e.x != motion.lastX || e.y != motion.lastY) {
-                if (e.x != motion.lastX) {
-                    motion.facingRight = e.x > motion.lastX;
-                }
-                motion.lastX = e.x;
-                motion.lastY = e.y;
-                motion.lastMoved = now;
-            }
-            if (motion.facingRight) {
-                drawState = static_cast<uint8_t>(drawState | ANIMAL_FACING_RIGHT);
-            }
-            const bool walking = now - motion.lastMoved < ANIMAL_STILL_SECONDS;
-            frame = walking ? static_cast<int>(now / ANIMAL_FRAME_SECONDS) : 0;
-        }
-        // El cofre se abre en una animación (solo si se lo vio cerrarse a abrirse: uno que ya
-        // estaba abierto al llegar se muestra abierto del todo) y suelta una moneda que gira.
-        float chestOpenElapsed = -1.0F;
-        if (type == EntityType::DUNGEON_CHEST) {
-            ChestOpening& opening = chestOpenings_[e.id];
-            if (e.state == 0) {
-                opening.seenClosed = true;
-                opening.openedAt = NOT_OPENED;
-            } else if (opening.seenClosed && opening.openedAt == NOT_OPENED) {
-                opening.openedAt = now;
-            }
-            if (e.state != 0) {
-                chestOpenElapsed = opening.openedAt == NOT_OPENED ? -1.0F : now - opening.openedAt;
-                frame = chestOpenElapsed < 0.0F ?
-                                CHEST_OPEN_FRAMES - 1 :
-                                std::min(static_cast<int>(chestOpenElapsed /
-                                                          CHEST_OPEN_FRAME_SECONDS),
-                                         CHEST_OPEN_FRAMES - 1);
-            }
-        }
-        const int cacheFrame = frame % ENEMY_FRAME_SLOTS;
-        // subType ocupa 16 bits: va en 24-39, type en 40-47 y cacheFrame desde el bit 48.
-        const uint64_t key = (static_cast<uint64_t>(cacheFrame) << 48) |
-                             (static_cast<uint64_t>(type) << 40) |
-                             (static_cast<uint64_t>(e.subType) << 24) | drawState;
-        SDL2pp::Texture* tex =
-                texture(key, [&]() { return entityImage(type, e.subType, drawState, frame); });
-        if (tex == nullptr) {
-            continue;
-        }
-
-        const int screenX = camera.toScreenX(PositionScale::toCells(e.x), viewport.x);
-        const int screenY = camera.toScreenY(PositionScale::toCells(e.y), viewport.y);
-
-        int drawW = camera.tilePx;
-        int drawH = camera.tilePx * 2;
-        if (type == EntityType::ROCK) {
-            // El mineral ocupa una sola celda: dibujarlo más alto lo mete en la pared de arriba.
-            drawW = camera.tilePx;
-            drawH = camera.tilePx;
-        } else if (type == EntityType::ANIMAL) {
-            // La vaca ocupa 2x2 celdas (frame de 32 px) y la gallina una sola (frame de 16 px).
-            const bool cow = static_cast<AnimalType>(e.subType) == AnimalType::COW;
-            drawW = camera.tilePx * (cow ? 2 : 1);
-            drawH = drawW;
-        } else if (type == EntityType::CHEST) {
-            // El cofre de la granja usa el mismo frame de 16x16 que el de la mazmorra: una celda.
-            drawW = camera.tilePx;
-            drawH = camera.tilePx;
-        } else if (type == EntityType::DECORATION) {
-            // Cada mueble tiene su tamaño real (de 9x9 a 75x60 px): 16 px nativos = 1 celda.
-            drawW = std::max(4, tex->GetWidth() * camera.tilePx / NATIVE_CELL_PX);
-            drawH = std::max(4, tex->GetHeight() * camera.tilePx / NATIVE_CELL_PX);
-        } else if (type == EntityType::ENEMY) {
-            drawW = camera.tilePx * 2;
-            drawH = camera.tilePx * 3;
-            const auto enemyType = static_cast<EnemyType>(e.subType);
-            if (enemyType == EnemyType::SKELETON) {
-                // Frame de 16x32: proporción 1:2, un 25% más grande que una celda de ancho.
-                drawW = camera.tilePx * 5 / 4;
-                drawH = camera.tilePx * 5 / 2;
-            } else if (enemyType == EnemyType::SKULL_BLUE_FLAME ||
-                       enemyType == EnemyType::SKULL_GREEN_FLAME) {
-                // Frame cuadrado de 16x16: 2x2 celdas, no un sprite de 2x3.
-                drawW = camera.tilePx * 2;
-                drawH = camera.tilePx * 2;
-            }
-        } else if (type == EntityType::DUNGEON_CHEST || type == EntityType::DUNGEON_TRAP ||
-                   type == EntityType::SOIL) {
-            drawW = camera.tilePx;
-            drawH = camera.tilePx;
-        } else if (type == EntityType::PROJECTILE) {
-            // Llama de calavera: antes era media celda y casi no se veía.
-            drawW = camera.tilePx * 3 / 4;
-            drawH = camera.tilePx * 3 / 4;
-        }
-
-        // El mineral se centra en su celda: con la ancla de los sprites altos quedaría media
-        // celda abajo y el click daría una celda distinta de la que tiene la roca.
-        const bool centered = type == EntityType::ROCK || type == EntityType::PROJECTILE ||
-                              type == EntityType::DUNGEON_CHEST ||
-                              type == EntityType::DUNGEON_TRAP || type == EntityType::CHEST;
-        int dstX = screenX - drawW / 2;
-        int dstY = centered ? screenY - drawH / 2 :
-                              SpriteAnchor::feetY(screenY, camera.tilePx) - drawH;
-        if (type == EntityType::DUNGEON_TRAP) {
-            const auto trapType = static_cast<DungeonTrapType>(e.subType);
-            if (trapType == DungeonTrapType::FLAME_DOWN) {
-                dstY -= camera.tilePx;
-                drawH *= 2;
-            } else if (trapType == DungeonTrapType::FLAME_RIGHT) {
-                dstX -= camera.tilePx;
-                drawW *= 2;
-            } else if (trapType == DungeonTrapType::FLAME_UP) {
-                drawH *= 2;  // la pared está abajo: el fuego sube desde la celda de al lado
-            } else if (trapType == DungeonTrapType::FLAME_LEFT) {
-                drawW *= 2;  // la pared está a la derecha
-            }
-        }
-        SDL2pp::Rect dst(dstX, dstY, drawW, drawH);
-        renderer.Copy(*tex, SDL2pp::NullOpt, dst);
-
-        if (chestOpenElapsed >= 0.0F && chestOpenElapsed < COIN_SECONDS) {
-            drawChestCoin(renderer, camera, dst, chestOpenElapsed, now);
-        }
+        renderEntity(renderer, camera, viewport, e, now);
     }
-
     for (const auto& item: items) {
-        const uint64_t key =
-                0xA0000000ULL | (static_cast<uint64_t>(item.item.itemId) << 8) | item.item.quality;
-        SDL2pp::Texture* tex = texture(key, [&]() { return groundImage(item); });
-        if (tex == nullptr) {
-            continue;
-        }
-        const int screenX = camera.toScreenX(PositionScale::toCells(item.x), viewport.x);
-        const int screenY = camera.toScreenY(PositionScale::toCells(item.y), viewport.y);
-        // Un ítem tirado se ve más chico que una celda; si no, tapa al jugador y al terreno.
-        const int size = std::max(8, camera.tilePx * 11 / 20);
-        const SDL2pp::Rect dst(screenX - size / 2,
-                               SpriteAnchor::feetY(screenY, camera.tilePx) - size, size, size);
-        renderer.Copy(*tex, SDL2pp::NullOpt, dst);
-
-        // Distintivo de calidad: plateado, dorado, violeta o contorno blanco (el nivel base no
-        // lleva marca). El mismo QualityLevel que usa el servidor para el precio.
-        switch (static_cast<QualityLevel>(item.item.quality)) {
-            case QualityLevel::GOOD:
-                renderer.SetDrawColor(SDL2pp::Color(200, 200, 205, 255));
-                break;
-            case QualityLevel::EXCELLENT:
-                renderer.SetDrawColor(SDL2pp::Color(235, 190, 60, 255));
-                break;
-            case QualityLevel::INCREDIBLE:
-                renderer.SetDrawColor(SDL2pp::Color(165, 90, 220, 255));
-                break;
-            case QualityLevel::PERFECT:
-                renderer.SetDrawColor(SDL2pp::Color(255, 255, 255, 255));
-                renderer.DrawRect(dst);
-                break;
-            case QualityLevel::BASE:
-            default:
-                continue;
-        }
-        const int badge = std::max(5, size / 8);
-        renderer.FillRect(SDL2pp::Rect(dst.x + dst.w - badge - 2, dst.y + 2, badge, badge));
+        renderGroundItem(renderer, camera, viewport, item);
     }
 }
 

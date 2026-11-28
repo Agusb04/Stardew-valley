@@ -37,7 +37,8 @@ const SpriteCategory SPRITE_CATEGORIES[] = {
         SpriteCategory::BUILDINGS,  SpriteCategory::DOORS,          SpriteCategory::STAIRS,
         SpriteCategory::BEDS,       SpriteCategory::TREES,          SpriteCategory::BUSHES,
         SpriteCategory::DECORATION, SpriteCategory::SIGNS,          SpriteCategory::FENCES,
-        SpriteCategory::NPCS,       SpriteCategory::DUNGEON_OBJECTS};
+        SpriteCategory::NPCS,       SpriteCategory::DUNGEON_OBJECTS,
+        SpriteCategory::TRAPS};
 }  // namespace
 
 TilePalette::TilePalette(const Tileset* tileset, QWidget* parent):

@@ -8,7 +8,6 @@
 #include "common/constants/model/MapZone.h"
 #include "common/constants/model/PlayerState.h"
 #include "common/snapshots/PositionScale.h"
-#include "server/model/entities/vampire.h"
 #include "server/model/items/itemFactory.h"
 
 namespace {
@@ -16,11 +15,7 @@ namespace {
 // Bit que se suma al estado del enemigo cuando un vampiro está en frenesí (el cliente lo tiñe).
 constexpr uint8_t ENEMY_FRENZY_STATE_BIT = 0x10;
 
-bool isFrenzied(const Enemy& enemy) {
-    const bool vampire = enemy.getType() == EnemyType::VAMPIRE_MALE ||
-                         enemy.getType() == EnemyType::VAMPIRE_FEMALE;
-    return vampire && !enemy.getIsDead() && static_cast<const Vampire&>(enemy).getIsInFrenzy();
-}
+bool isFrenzied(const Enemy& enemy) { return !enemy.getIsDead() && enemy.getIsInFrenzy(); }
 
 uint16_t toU16(float value) {
     if (value < 0.0f || value > 65536.0f) {
@@ -58,6 +53,44 @@ PlayerState playerStateOf(const Player& player) {
     return PlayerState::NORMAL;
 }
 
+ItemDTO makeItemDTO(const ItemStack& stack, uint8_t slot = 0) {
+    ItemDTO item{stack.item.id, stack.quantity, static_cast<uint8_t>(stack.item.quality)};
+    item.slot = slot;
+    return item;
+}
+
+void appendGroundItem(Snapshot& snapshot, const ItemStack& stack, const MapPosition& where) {
+    GroundItemDTO dto;
+    dto.item = makeItemDTO(stack);
+    dto.x = toPosition(where.position.x);
+    dto.y = toPosition(where.position.y);
+    dto.zone = static_cast<uint8_t>(where.zone);
+    dto.dungeonLevel = where.dungeonLevel;
+    snapshot.items.push_back(std::move(dto));
+}
+
+PlayerDTO makePlayerDTO(uint16_t id, const Player& player) {
+    PlayerDTO dto;
+    dto.id = id;
+    dto.name = player.getName();
+    dto.x = toPosition(player.getPosition().x);
+    dto.y = toPosition(player.getPosition().y);
+    dto.direction = static_cast<uint8_t>(player.getFacingDirection());
+    dto.state = player.hasAction() ? static_cast<uint8_t>(player.getActionState()) :
+                                     static_cast<uint8_t>(playerStateOf(player));
+    dto.hp = toU16(player.getHealth());
+    dto.maxHp = toU16(player.getMaxHealth());
+    dto.energy = toU16(player.getEnergy());
+    dto.maxEnergy = toU16(player.getMaxEnergy());
+    dto.gold = player.getGoldenCoins();
+    dto.selectedSlot = player.getSelectedSlot();
+    dto.appearance = player.getAppearance();
+    dto.zone = static_cast<uint8_t>(player.getMapPosition().zone);
+    dto.dungeonLevel = player.getMapPosition().dungeonLevel;
+    dto.sleeping = player.isReadyForNextDay() ? 1 : 0;
+    return dto;
+}
+
 }  // namespace
 
 SnapshotBuilder::SnapshotBuilder(SnapshotContext context): context(std::move(context)) {}
@@ -73,57 +106,37 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
     snapshot.isGameWon = context.isGameWon;
     snapshot.communityCenter = context.communityCenter.toDTO();
 
+    appendPlayers(snapshot, viewerId, includeDisconnected);
+    appendFarm(snapshot);
+    appendDungeon(snapshot);
+    appendChests(snapshot);
+    appendDecorations(snapshot);
+    appendGroundItems(snapshot);
+    return snapshot;
+}
+
+void SnapshotBuilder::appendPlayers(Snapshot& snapshot, std::optional<uint16_t> viewerId,
+                                    bool includeDisconnected) const {
     snapshot.players.reserve(context.players.size());
     for (const auto& [id, player]: context.players) {
         if (!includeDisconnected && context.connectedPlayers.count(id) == 0) {
             continue;
         }
 
-        PlayerDTO dto;
-        dto.id = id;
-        dto.name = player.getName();
-        dto.x = toPosition(player.getPosition().x);
-        dto.y = toPosition(player.getPosition().y);
-        dto.direction = static_cast<uint8_t>(player.getFacingDirection());
-        dto.state = player.hasAction() ? static_cast<uint8_t>(player.getActionState()) :
-                                         static_cast<uint8_t>(playerStateOf(player));
-        dto.hp = toU16(player.getHealth());
-        dto.maxHp = toU16(player.getMaxHealth());
-        dto.energy = toU16(player.getEnergy());
-        dto.maxEnergy = toU16(player.getMaxEnergy());
-        dto.gold = player.getGoldenCoins();
-        dto.selectedSlot = player.getSelectedSlot();
-        dto.appearance = player.getAppearance();
-        dto.zone = static_cast<uint8_t>(player.getMapPosition().zone);
-        dto.dungeonLevel = player.getMapPosition().dungeonLevel;
-        dto.sleeping = player.isReadyForNextDay() ? 1 : 0;
-
+        PlayerDTO dto = makePlayerDTO(id, player);
         if (!viewerId.has_value() || *viewerId == id) {
             for (uint8_t slot = 0; slot < INVENTORY_CAPACITY; slot++) {
                 const auto stack = player.getInventorySlot(slot);
-                if (!stack.has_value()) {
-                    continue;
+                if (stack.has_value()) {
+                    dto.inventory.push_back(makeItemDTO(*stack, slot));
                 }
-                ItemDTO item{stack->item.id, stack->quantity,
-                             static_cast<uint8_t>(stack->item.quality)};
-                item.slot = slot;
-                dto.inventory.push_back(item);
             }
         }
-
         snapshot.players.push_back(std::move(dto));
     }
+}
 
-    const auto appendGroundItem = [&snapshot](const ItemStack& stack, const MapPosition& where) {
-        GroundItemDTO dto;
-        dto.item = ItemDTO{stack.item.id, stack.quantity, static_cast<uint8_t>(stack.item.quality)};
-        dto.x = toPosition(where.position.x);
-        dto.y = toPosition(where.position.y);
-        dto.zone = static_cast<uint8_t>(where.zone);
-        dto.dungeonLevel = where.dungeonLevel;
-        snapshot.items.push_back(std::move(dto));
-    };
-
+void SnapshotBuilder::appendFarm(Snapshot& snapshot) const {
     for (const auto& [key, tile]: context.farm.getTiles()) {
         (void)key;
         if (tile.getSoilState() == SoilState::TILLED) {
@@ -150,7 +163,9 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
                                                static_cast<uint8_t>(animal.getType()),
                                                animal.isProductReady() ? 1 : 0, MapZone::FARM));
     }
+}
 
+void SnapshotBuilder::appendDungeon(Snapshot& snapshot) const {
     for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
         const DungeonLevel& dungeonLevel = context.dungeon.getLevel(level);
         for (const RockNode& rock: dungeonLevel.getRocks()) {
@@ -187,7 +202,9 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
                                static_cast<uint8_t>(projectile.type), 0, MapZone::DUNGEON, level));
         }
     }
+}
 
+void SnapshotBuilder::appendChests(Snapshot& snapshot) const {
     for (const Chest& chest: context.chests) {
         snapshot.entities.push_back(makeEntity(chest.getId(), EntityType::CHEST,
                                                chest.getPosition(), 0, 0, chest.getZone()));
@@ -196,31 +213,30 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
         chestDTO.chestId = chest.getId();
         for (uint8_t slot = 0; slot < chest.getCapacity(); ++slot) {
             const auto stack = chest.getSlot(slot);
-            if (!stack.has_value()) {
-                continue;
+            if (stack.has_value()) {
+                chestDTO.items.push_back(makeItemDTO(*stack, slot));
             }
-            ItemDTO item{stack->item.id, stack->quantity,
-                         static_cast<uint8_t>(stack->item.quality)};
-            item.slot = slot;
-            chestDTO.items.push_back(item);
         }
-        snapshot.chests.push_back(chestDTO);
+        snapshot.chests.push_back(std::move(chestDTO));
     }
+}
+
+void SnapshotBuilder::appendDecorations(Snapshot& snapshot) const {
     for (const PlacedDecoration& decoration: context.decorations) {
         snapshot.entities.push_back(
                 makeEntity(decoration.id, EntityType::DECORATION, decoration.position,
                            static_cast<uint16_t>(decoration.itemId), 0, decoration.zone));
     }
+}
 
+void SnapshotBuilder::appendGroundItems(Snapshot& snapshot) const {
     for (const GroundItem& ground: context.groundItems) {
-        appendGroundItem(ground.stack, ground.position);
+        appendGroundItem(snapshot, ground.stack, ground.position);
     }
     for (const AnimalProduct& product: context.farm.getDroppedProducts()) {
         const auto stack = ItemFactory::createFromAnimal(product);
         if (stack.has_value()) {
-            appendGroundItem(*stack, MapPosition{product.position, MapZone::FARM, 0});
+            appendGroundItem(snapshot, *stack, MapPosition{product.position, MapZone::FARM, 0});
         }
     }
-
-    return snapshot;
 }

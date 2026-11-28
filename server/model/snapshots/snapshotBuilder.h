@@ -43,4 +43,12 @@ public:
 
 private:
     SnapshotContext context;
+
+    void appendPlayers(Snapshot& snapshot, std::optional<uint16_t> viewerId,
+                       bool includeDisconnected) const;
+    void appendFarm(Snapshot& snapshot) const;
+    void appendDungeon(Snapshot& snapshot) const;
+    void appendChests(Snapshot& snapshot) const;
+    void appendDecorations(Snapshot& snapshot) const;
+    void appendGroundItems(Snapshot& snapshot) const;
 };

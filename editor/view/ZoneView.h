@@ -3,6 +3,7 @@
 #include <QGraphicsView>
 #include <QPixmap>
 #include <QString>
+#include <memory>
 #include <vector>
 
 #include "common/map/MapData.h"
@@ -27,6 +28,7 @@ class ZoneView: public QGraphicsView {
 
 public:
     explicit ZoneView(QWidget* parent = nullptr);
+    ~ZoneView() override;
 
     void showGhost(const QPixmap& image, int widthCells, int heightCells, int cellX, int cellY,
                    bool valid);
@@ -65,8 +67,8 @@ private:
 
     bool addNpcSprite(const Marker& marker, const SpriteImages* images);
 
-    QGraphicsPixmapItem* ghostImage = nullptr;
-    QGraphicsRectItem* ghostFootprint = nullptr;
+    std::unique_ptr<QGraphicsPixmapItem> ghostImage;
+    std::unique_ptr<QGraphicsRectItem> ghostFootprint;
     bool ghostWasValid = true;
 
     QGraphicsScene* scene;

@@ -201,9 +201,8 @@ void MainWindow::showMap(WorldMap map, const QString& path) {
     currentPath = path;
 
     while (tabs->count() > 0) {
-        QWidget* old = tabs->widget(0);
+        const std::unique_ptr<QWidget> old(tabs->widget(0));
         tabs->removeTab(0);
-        delete old;
     }
     zoneTabs.clear();
 

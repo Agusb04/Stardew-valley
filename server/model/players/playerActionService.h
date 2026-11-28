@@ -14,6 +14,8 @@ class Dungeon;
 class Enemy;
 class Farm;
 class GroundItemService;
+class Player;
+struct MapPosition;
 class PlayerService;
 
 class PlayerActionService {
@@ -43,4 +45,6 @@ private:
     std::mt19937& rng;
 
     BundleEvent registerEnemyDefeat(const Enemy& enemy, uint8_t dungeonLevel);
+    bool useFarmTool(Player& player, Tools tool, const MapPosition& target);
+    bool usePickaxe(Player& player, const MapPosition& target);
 };

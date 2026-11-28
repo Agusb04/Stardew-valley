@@ -8,10 +8,12 @@
 #include "common/constants/model/Direction.h"
 
 struct BundleEvent;
+struct Position;
 struct MapPosition;
 class CommunityCenterService;
 class Dungeon;
 class DungeonLevel;
+class Enemy;
 class Player;
 class Farm;
 class GameMap;
@@ -51,6 +53,16 @@ private:
     std::mt19937 patrolRng{std::random_device{}()};
 
     void applyEnemyDamage(Player& target, float damage, uint8_t level);
+    void updateEnemy(Enemy& enemy, uint8_t level, DungeonLevel& dungeonLevel, float deltaTime);
+    Player* findNearestTarget(const Enemy& enemy, uint8_t level, float& distance);
+    bool canEnemyMoveTo(const Enemy& enemy, const Position& next, uint8_t level,
+                        DungeonLevel& dungeonLevel);
+    void moveEnemy(Enemy& enemy, const Player* target, uint8_t level, DungeonLevel& dungeonLevel,
+                   float deltaTime);
+    void patrol(Enemy& enemy, uint8_t level, DungeonLevel& dungeonLevel, float deltaTime);
+    void wander(Enemy& enemy, uint8_t level, DungeonLevel& dungeonLevel, float deltaTime);
+    bool tryWanderDirection(Enemy& enemy, Direction direction, uint8_t level,
+                            DungeonLevel& dungeonLevel, float deltaTime);
     void updateTraps(DungeonLevel& dungeonLevel, uint8_t level, float deltaTime);
     void advanceProjectiles(DungeonLevel& dungeonLevel, uint8_t level, float deltaTime);
     bool levelHasSkull(uint8_t dungeonLevel) const;

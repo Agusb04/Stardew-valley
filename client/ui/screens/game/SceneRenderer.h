@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Camera.h"
 #include "EntityRenderer.h"
@@ -49,6 +50,32 @@ public:
     std::shared_ptr<const WorldMap> world() const { return world_; }
 
 private:
+    enum class DrawableKind : uint8_t { PLAYER, ENTITY, GROUND_ITEM, SPRITE };
+    struct Drawable {
+        int layer;  // 0 = suelo (trampas, cofres, items), 1 = actores
+        float y;
+        DrawableKind kind;
+        const void* ptr;
+    };
+
+    void updateZoneFade(const PlayerDTO* own);
+    void updateCamera(const PlayerDTO* own, const Zone* currentZone, const SDL2pp::Point& viewport);
+    std::vector<Drawable> collectDrawables(const ClientState& state, const PlayerDTO* own,
+                                           MapZone drawZone, uint8_t drawLevel) const;
+    void drawHoveredTile(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
+                         const std::pair<uint16_t, uint16_t>& hoveredTile);
+    void drawDrawables(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
+                       const ClientState& state, const PlayerDTO* own,
+                       const std::vector<Drawable>& drawables, bool localMoving, bool localRunning,
+                       float frameDelta);
+    void drawAlerts(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
+                    const ClientState& state, const PlayerDTO& own, SDL2pp::Texture& alertTexture);
+    void drawNightOverlay(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
+                          const ClientState& state);
+    void drawHud(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
+                 const ClientState& state, const PlayerDTO& own);
+    void drawZoneFade(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport, float frameDelta);
+
     Camera camera_;
     MapRenderer mapRenderer_;
     PlayerRenderer playerRenderer_;
