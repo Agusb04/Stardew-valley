@@ -98,6 +98,11 @@ SettingsScreen::SettingsScreen(AudioManager& audioManager, QWidget* parent):
 void SettingsScreen::onEnter() {
     findChild<QSlider*>("musicVolumeSlider")->setValue(audioManager.getMusicVolume());
     findChild<QSlider*>("soundVolumeSlider")->setValue(audioManager.getSoundVolume());
+
+    // El estado puede haber cambiado desde el menú in-game: sincronizar sin volver a emitir.
+    const bool wasBlocked = fullscreenCheck->blockSignals(true);
+    fullscreenCheck->setChecked(window()->isFullScreen());
+    fullscreenCheck->blockSignals(wasBlocked);
 }
 
 void SettingsScreen::onFullscreenToggled(bool checked) {

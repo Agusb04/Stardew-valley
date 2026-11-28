@@ -364,9 +364,16 @@ void MainWindow::onGameWon() {
 }
 
 void MainWindow::onFullscreenToggled(bool fullscreen) {
+    // Se persiste acá también: el toggle del menú in-game pasa por este mismo slot.
+    ClientSettings::setFullscreen(fullscreen);
     if (fullscreen) {
-        setWindowState(Qt::WindowFullScreen);
+        showFullScreen();
     } else {
-        setWindowState(Qt::WindowMaximized);
+        // Quitar el flag antes de maximizar: setWindowState(WindowMaximized) dejaba la ventana
+        // con la geometría de fullscreen y los hijos se repintaban mal al volver.
+        setWindowState(windowState() & ~Qt::WindowFullScreen);
+        showMaximized();
     }
+    raise();
+    activateWindow();
 }

@@ -22,6 +22,7 @@ inline constexpr const char* BORDER = "#8b5a2b";
 inline constexpr const char* GOLD = "#C8922A";
 inline constexpr const char* PARCHMENT = "#ffe9c8";
 inline constexpr const char* LIGHT = "#fff2d0";
+inline constexpr const char* FIELD = "#FFF8E7";
 inline constexpr const char* ERROR = "#a11";
 inline constexpr const char* FONT_FAMILY = "DejaVu Serif";
 inline constexpr const char* COPPER = "#b87333";
@@ -80,9 +81,9 @@ inline void applyField(QWidget* widget) {
     if (widget == nullptr) {
         return;
     }
-    widget->setStyleSheet(QString("background: #FFF8E7; color: %1; border: 2px solid %2; "
-                                  "border-radius: 6px; padding: 4px; %3")
-                                  .arg(INK, BORDER, fontDeclaration(14)));
+    widget->setStyleSheet(QString("background: %1; color: %2; border: 2px solid %3; "
+                                  "border-radius: 6px; padding: 4px; %4")
+                                  .arg(FIELD, INK, BORDER, fontDeclaration(14)));
 }
 
 inline void applySlider(QSlider* slider) {
@@ -150,6 +151,13 @@ inline void applyHotbarSlot(QLabel* label, bool selected) {
 
 inline QString slotStyle() {
     return QString("border: 1px solid %1; background: rgba(0, 0, 0, 30);").arg(BORDER);
+}
+
+// Encabezados de tabla: mismo fondo claro que los campos, letra marrón y altura generosa.
+inline QString tableHeaderStyle() {
+    return QString("QHeaderView::section { background: %1; color: %2; "
+                   "border: 1px solid %3; padding: 8px; %4 }")
+            .arg(FIELD, TITLE, BORDER, fontDeclaration(16, true));
 }
 
 inline QString dimStyle() { return QString("background: rgb(0, 0, 0);"); }

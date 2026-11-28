@@ -21,8 +21,13 @@ MerchantShopOverlay::MerchantShopOverlay(QWidget* parent): GamePopup(parent) {
     table = new QTableWidget(0, 3, this);
     UiTheme::applyField(table);
     table->setHorizontalHeaderLabels({"Producto", "Compra", "Venta"});
+    table->horizontalHeader()->setFixedHeight(44);
+    table->horizontalHeader()->setStyleSheet(UiTheme::tableHeaderStyle());
+    table->horizontalHeader()->setMinimumSectionSize(110);
     table->horizontalHeader()->setStretchLastSection(false);
     table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     table->verticalHeader()->setVisible(false);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
