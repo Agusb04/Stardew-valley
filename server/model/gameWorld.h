@@ -40,6 +40,7 @@
 #include "server/model/social/giftService.h"
 #include "server/model/social/socialService.h"
 #include "server/model/world/cheatService.h"
+#include "server/model/world/placedObjectService.h"
 #include "server/model/world/worldClock.h"
 #include "server/model/world/worldObjectService.h"
 #include "server/model/world/worldPersistenceService.h"
@@ -70,6 +71,7 @@ private:
 
     GroundItemService groundItems;
     WorldObjectService worldObjects;
+    PlacedObjectService placedObjects;
     NotificationBus notifications;
     ChatService chat;
     CommunityCenterService communityCenterService;

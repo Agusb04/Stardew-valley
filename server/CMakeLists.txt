@@ -47,6 +47,7 @@ target_sources(taller_server
     model/social/socialService.cpp
     model/world/cheatService.cpp
     model/world/worldClock.cpp
+    model/world/placedObjectService.cpp
     model/world/worldObjectService.cpp
     model/world/worldPersistenceService.cpp
     model/world/worldProgressionService.cpp
@@ -157,6 +158,7 @@ target_sources(taller_server
     model/social/socialService.h
     model/world/cheatService.h
     model/world/worldClock.h
+    model/world/placedObjectService.h
     model/world/worldObjectService.h
     model/world/worldPersistenceService.h
     model/world/worldProgressionService.h
