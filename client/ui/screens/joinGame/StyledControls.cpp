@@ -12,78 +12,39 @@
 #include "ui/utils/UiTheme.h"
 
 namespace {
-const QString ARROW_STYLE = QString("QPushButton { background: #b87333; color: #fff2c0; %1 "
-                                    "border-radius: 4px; padding: 2px 8px; }"
-                                    "QPushButton:hover { background: #d98236; }")
-                                    .arg(UiTheme::fontDeclaration(16, true));
+
+CycleControl::Formatter textFormatter(const QStringList& options) {
+    return [options](int index) {
+        return index >= 0 && index < options.size() ? options[index] : QString();
+    };
 }
+
+}  // namespace
 
 StyledCycle::StyledCycle(const QString& label, const QStringList& options, int index,
                          QWidget* parent):
-        QWidget(parent), options_(options) {
-    index_ = qBound(0, index, qMax(0, options_.size() - 1));
-    auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(8);
-
-    auto* title = new QLabel(label, this);
-    title->setFixedWidth(110);
-    UiTheme::applyLabel(title, 14, true);
-    layout->addWidget(title);
-
-    auto* previousButton = new QPushButton("‹", this);
-    auto* nextButton = new QPushButton("›", this);
-    previousButton->setStyleSheet(ARROW_STYLE);
-    nextButton->setStyleSheet(ARROW_STYLE);
-
-    valueLabel = new QLabel(this);
-    valueLabel->setMinimumWidth(90);
-    valueLabel->setAlignment(Qt::AlignCenter);
-    UiTheme::applyLabel(valueLabel, 14, true);
-
-    layout->addWidget(previousButton);
-    layout->addWidget(valueLabel);
-    layout->addWidget(nextButton);
-
-    connect(previousButton, &QPushButton::clicked, this, &StyledCycle::previous);
-    connect(nextButton, &QPushButton::clicked, this, &StyledCycle::next);
-    updateLabel();
+        CycleControl(label, options.size(), index, textFormatter(options), parent),
+        options_(options) {
+    setArrowStyle(UiTheme::arrowButtonStyle(16, QString::fromLatin1(UiTheme::CREAM), "2px 8px"));
+    configureTitle(14, 110);
+    configureValue(14, 90, false, false);
+    centerValueText();
+    setSpacing(8);
+    connect(this, &CycleControl::indexChanged, this, &StyledCycle::onIndexChanged);
 }
 
 void StyledCycle::setOptions(const QStringList& options, int index) {
     options_ = options;
-    index_ = qBound(0, index, qMax(0, options_.size() - 1));
-    updateLabel();
-}
-
-void StyledCycle::setCurrentIndex(int index) {
-    index_ = qBound(0, index, qMax(0, options_.size() - 1));
-    updateLabel();
+    setFormatter(textFormatter(options));
+    setCount(options.size(), index);
 }
 
 QString StyledCycle::currentText() const {
-    return index_ >= 0 && index_ < options_.size() ? options_[index_] : QString();
+    return currentIndex() >= 0 && currentIndex() < options_.size() ? options_[currentIndex()] :
+                                                                     QString();
 }
 
-void StyledCycle::updateLabel() { valueLabel->setText(currentText()); }
-
-void StyledCycle::previous() {
-    if (options_.isEmpty()) {
-        return;
-    }
-    index_ = (index_ - 1 + options_.size()) % options_.size();
-    updateLabel();
-    emit valueChanged(index_);
-}
-
-void StyledCycle::next() {
-    if (options_.isEmpty()) {
-        return;
-    }
-    index_ = (index_ + 1) % options_.size();
-    updateLabel();
-    emit valueChanged(index_);
-}
+void StyledCycle::onIndexChanged(int index) { emit valueChanged(index); }
 
 StyledCheckBox::StyledCheckBox(const QString& label, QWidget* parent):
         QWidget(parent), label_(label) {

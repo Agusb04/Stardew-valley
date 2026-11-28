@@ -15,6 +15,9 @@ target_sources(taller_client
     ui/screens/game/InGameScreen.cpp
     ui/screens/game/InGameScreen.h
     ui/screens/game/DragPayload.h
+    ui/screens/game/HotbarWidget.h
+    ui/screens/game/HotbarWidget.cpp
+    ui/screens/game/ItemRules.h
     ui/screens/game/OreSprite.h
     ui/screens/game/CropSprite.h
     ui/screens/game/HotbarIcon.h
@@ -48,6 +51,8 @@ target_sources(taller_client
     ui/utils/SpriteUtils.h
     ui/utils/ClientSettings.h
     ui/utils/UiTheme.h
+    ui/utils/UiToast.h
+    ui/utils/UiToast.cpp
     ui/utils/WoodPanel.h
     ui/utils/WoodPanel.cpp
     ui/utils/PixelText.h
@@ -63,6 +68,8 @@ target_sources(taller_client
     ui/screens/joinGame/StyledControls.cpp
     ui/screens/joinGame/ValueSelectorWidget.h
     ui/screens/joinGame/ValueSelectorWidget.cpp
+    ui/screens/joinGame/CycleControl.h
+    ui/screens/joinGame/CycleControl.cpp
     ui/screens/game/Camera.h
     ui/screens/game/TextureCache.cpp
     ui/screens/game/TextureCache.h

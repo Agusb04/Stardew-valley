@@ -5,11 +5,10 @@
 #include <QStringList>
 #include <QWidget>
 
-class QLabel;
-class QPushButton;
+#include "CycleControl.h"
 
 // Selector circular ‹ valor › con la misma estética que los selectores de apariencia.
-class StyledCycle: public QWidget {
+class StyledCycle: public CycleControl {
     Q_OBJECT
 
 public:
@@ -17,23 +16,16 @@ public:
                 QWidget* parent = nullptr);
 
     void setOptions(const QStringList& options, int index = 0);
-    void setCurrentIndex(int index);
-    int currentIndex() const { return index_; }
     QString currentText() const;
 
 signals:
     void valueChanged(int index);
 
 private slots:
-    void previous();
-    void next();
+    void onIndexChanged(int index);
 
 private:
-    void updateLabel();
-
     QStringList options_;
-    int index_ = 0;
-    QLabel* valueLabel = nullptr;
 };
 
 // Checkbox_custom: casilla redondeada naranja/pergamino con tilde y etiqueta a la derecha.
