@@ -10,7 +10,6 @@
 #include <utility>
 #include <vector>
 
-#include "GiftToast.h"
 #include "HotbarWidget.h"
 #include "ItemRules.h"
 #include "OverlayController.h"
@@ -21,7 +20,6 @@
 #include "game/InteractionResolver.h"
 #include "game/PlayerRules.h"
 #include "ui/utils/UiTheme.h"
-#include "ui/utils/UiToast.h"
 
 namespace {
 
@@ -150,7 +148,7 @@ InGameScreen::InGameScreen(QWidget* parent):
         }
     });
 
-    overlays = new OverlayController(this, this);
+    overlays = new OverlayController(this, state_, this);
     connect(overlays->sleep(), &SleepOverlay::wakeRequested, this, &InGameScreen::closeTopOverlay);
 
     // Velo que tapa el mapa mientras el jugador está inconsciente. El popup de DeathOverlay es
@@ -423,13 +421,10 @@ void InGameScreen::openMerchantShop(uint8_t poi) {
     emit npcRequested(poi);
 }
 
-void InGameScreen::showChat(const ChatDTO& chat) {
-    overlays->chat()->append(chat);
-    overlays->merchantShop()->handleChat(chat);
-}
+void InGameScreen::showChat(const ChatDTO& chat) { overlays->presentChat(chat); }
 
 void InGameScreen::showGiftOffer(const GiftOfferDTO& offer) {
-    overlays->giftDialog()->setOffer(offer);
+    overlays->presentGiftOffer(offer);
     openOverlay(overlays->giftDialog());
 }
 
@@ -439,7 +434,7 @@ void InGameScreen::showGiftResult(const GiftResultDTO& result) {
     if (overlays->giftDialog()->isVisible() || overlays->giftCompose()->isVisible()) {
         closeTopOverlay();
     }
-    GiftToast::show(this, result, toastSequence_++);
+    overlays->presentGiftResult(result);
 }
 
 void InGameScreen::showEndDayOk() {
@@ -451,7 +446,7 @@ void InGameScreen::showEndDayOk() {
         return;  // Ya confirmó yéndose a dormir: el día avanza solo.
     }
     endDayNeedsConfirmation_ = true;
-    overlays->endDay()->showDayEnd(static_cast<uint16_t>(state_.current().dayNumber + 1));
+    overlays->showEndDay(static_cast<uint16_t>(state_.current().dayNumber + 1));
     openOverlay(overlays->endDay());
 }
 
@@ -461,7 +456,7 @@ void InGameScreen::showDayEnded(uint16_t dayNumber) {
         return;
     }
     endDayNeedsConfirmation_ = false;
-    overlays->endDay()->showDayEnd(dayNumber);
+    overlays->showEndDay(dayNumber);
     openOverlay(overlays->endDay());
 }
 
@@ -475,25 +470,7 @@ void InGameScreen::onEndDayAccepted() {
 }
 
 void InGameScreen::showNotifications(const std::vector<Notification>& notifications) {
-    state_.applyNotifications(notifications);
-    if (!isVisible()) {
-        return;
-    }
-    for (const Notification& notification: notifications) {
-        QString text;
-        switch (notification.type) {
-            case NotificationType::WATER_NEEDED:
-                text = "Un cultivo necesita agua";
-                break;
-            case NotificationType::MILK_READY:
-                text = "Una vaca está lista para ordeñar";
-                break;
-            case NotificationType::EGGS_READY:
-                text = "Hay huevos listos para recoger";
-                break;
-        }
-        UiToast::showMessage(this, text, toastSequence_++);
-    }
+    overlays->showNotifications(notifications);
 }
 
 void InGameScreen::reset() {

@@ -122,7 +122,6 @@ private:
     // Orden de pulsación: gana la dirección apretada más recientemente, no un orden fijo.
     QList<int> pressedKeys;
     QTimer* moveTimer = nullptr;
-    int toastSequence_ = 0;
     std::optional<CharacterAppearance> lastAppearance_;
     bool victoryAnnounced_ = false;
 
