@@ -4,6 +4,7 @@ target_sources(taller_tests
     domain_logic_test.cpp
     ground_item_pickup_test.cpp
     client_network_test.cpp
+    protocol_roundtrip_test.cpp
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
     ../server/lobby/commands/LobbyCommandFactory.cpp

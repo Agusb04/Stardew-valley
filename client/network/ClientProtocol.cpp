@@ -6,10 +6,11 @@
 
 #include "common/GameOperation.h"
 #include "common/protocolo/ServerOperation.h"
+#include "common/snapshots/PositionScale.h"
 namespace {
 
 Position toPosition(uint16_t x, uint16_t y) {
-    return Position{static_cast<float>(x), static_cast<float>(y)};
+    return Position{PositionScale::toCells(x), PositionScale::toCells(y)};
 }
 
 }  // namespace
