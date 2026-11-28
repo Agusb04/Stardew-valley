@@ -434,9 +434,9 @@ void EntityRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
             drawH = camera.tilePx * 3;
             const auto enemyType = static_cast<EnemyType>(e.subType);
             if (enemyType == EnemyType::SKELETON) {
-                // Frame de 16x32: se dibuja con esa proporción, del alto de un personaje.
-                drawW = camera.tilePx;
-                drawH = camera.tilePx * 2;
+                // Frame de 16x32: proporción 1:2, un 25% más grande que una celda de ancho.
+                drawW = camera.tilePx * 5 / 4;
+                drawH = camera.tilePx * 5 / 2;
             } else if (enemyType == EnemyType::SKULL_BLUE_FLAME ||
                        enemyType == EnemyType::SKULL_GREEN_FLAME) {
                 // Frame cuadrado de 16x16: 2x2 celdas, no un sprite de 2x3.
