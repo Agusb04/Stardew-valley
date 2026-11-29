@@ -49,7 +49,7 @@ inline std::optional<uint8_t> cropForSeed(uint16_t itemId) {
 // Cofres, muebles y animales se colocan; herramientas, cama, semillas y mineral no.
 inline bool isDecoration(uint16_t itemId) {
     return (itemId >= static_cast<uint16_t>(ItemId::CHEST) &&
-            itemId <= static_cast<uint16_t>(ItemId::FENCE)) ||
+            itemId <= static_cast<uint16_t>(ItemId::FURNITURE_LAST)) ||
            itemId == static_cast<uint16_t>(ItemId::COW) ||
            itemId == static_cast<uint16_t>(ItemId::CHICKEN);
 }

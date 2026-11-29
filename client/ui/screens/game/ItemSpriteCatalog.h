@@ -67,6 +67,9 @@ inline QImage nativeImage(uint16_t itemId) {
         itemId <= static_cast<uint16_t>(ItemId::FENCE)) {
         return QImage(DecorationSprite::imagePath(itemId));
     }
+    if (isFurniture(itemId)) {
+        return DecorationSprite::furnitureImage(itemId, false);
+    }
     return QImage();
 }
 

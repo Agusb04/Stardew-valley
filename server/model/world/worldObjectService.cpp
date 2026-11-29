@@ -7,6 +7,7 @@
 
 #include "common/constants/model/ItemType.h"
 #include "common/constants/model/RotatableItem.h"
+#include "common/map/FurnitureCatalog.h"
 #include "common/map/ZoneCatalog.h"
 #include "server/contracts/persistence/SaveError.h"
 #include "server/model/items/ItemCatalog.h"
@@ -32,10 +33,11 @@ struct Footprint {
     }
 };
 
-Footprint footprint(uint16_t itemId, const Position& position) {
+Footprint footprint(uint16_t itemId, const Position& position, bool flipped = false) {
     // 16 px por celda. La estatua tiene 64 px opacos de ancho y el pozo 20.
     // Los muebles altos sólo bloquean su base, para poder caminar por detrás.
     float halfWidth = 0.5F;
+    float depth = 1.0F;
     switch (static_cast<ItemId>(itemId)) {
         case ItemId::STATUE:
             halfWidth = 2.0F;
@@ -46,7 +48,14 @@ Footprint footprint(uint16_t itemId, const Position& position) {
         default:
             break;
     }
-    return {position.x - halfWidth, position.x + halfWidth, position.y - 0.5F, position.y + 0.5F};
+    if (const FurnitureDef* furniture = findFurniture(itemId)) {
+        // Los muebles de Robin ocupan el ancho de su sprite; girados 90 grados la base cambia.
+        const FurnitureBase base = furnitureBase(*furniture, flipped);
+        halfWidth = static_cast<float>(base.width) / 2.0F;
+        depth = static_cast<float>(base.depth);
+    }
+    return {position.x - halfWidth, position.x + halfWidth, position.y + 0.5F - depth,
+            position.y + 0.5F};
 }
 
 // Intersección de un segmento con el rectángulo expandido por el radio del jugador.
@@ -112,7 +121,7 @@ bool overlapsOtherObjects(const Footprint& area, uint16_t itemId, MapZone zone, 
     const bool overlapsDecoration =
             std::any_of(decorations.begin(), decorations.end(), [&](const PlacedDecoration& deco) {
                 return deco.zone == zone && (isChest || deco.id != ignoredId) &&
-                       area.overlaps(footprint(deco.itemId, deco.position));
+                       area.overlaps(footprint(deco.itemId, deco.position, deco.flipped));
             });
     return overlapsDecoration || std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
                return chest.getZone() == zone && (!isChest || chest.getId() != ignoredId) &&
@@ -160,8 +169,8 @@ WorldObjectService::WorldObjectService(PlayerService& players): players(players)
 bool WorldObjectService::blocksMovement(const MapPosition& from, const MapPosition& to) const {
     return std::any_of(decorations.begin(), decorations.end(),
                        [&](const PlacedDecoration& deco) {
-                           return blocksStep(footprint(deco.itemId, deco.position), deco.zone, from,
-                                             to);
+                           return blocksStep(footprint(deco.itemId, deco.position, deco.flipped),
+                                             deco.zone, from, to);
                        }) ||
            std::any_of(chests.begin(), chests.end(), [&](const Chest& chest) {
                return blocksStep(
@@ -171,8 +180,8 @@ bool WorldObjectService::blocksMovement(const MapPosition& from, const MapPositi
 }
 
 bool WorldObjectService::canPlaceObject(uint16_t itemId, const Position& position, MapZone zone,
-                                        uint16_t ignoredId) const {
-    const Footprint area = footprint(itemId, position);
+                                        uint16_t ignoredId, bool flipped) const {
+    const Footprint area = footprint(itemId, position, flipped);
     const GameMap& map = players.getMap();
     const Zone* data = map.getWorld().findZone(zone, 0);
     if (data == nullptr || !fitsInZone(area, position, *data)) {
@@ -276,7 +285,13 @@ bool WorldObjectService::rotateDecoration(uint16_t decorationId, MapZone zone) {
     if (it == decorations.end() || !isRotatableDecoration(it->itemId)) {
         return false;
     }
-    it->flipped = !it->flipped;
+    const bool flipped = !it->flipped;
+    // Un mueble girado ocupa otra base: si ahora no entra, no se gira.
+    if (findFurniture(it->itemId) != nullptr &&
+        !canPlaceObject(it->itemId, it->position, zone, it->id, flipped)) {
+        return false;
+    }
+    it->flipped = flipped;
     return true;
 }
 

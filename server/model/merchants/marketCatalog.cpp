@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "common/constants/model/ItemId.h"
+#include "common/map/FurnitureCatalog.h"
 #include "server/model/merchants/tradeOffer.h"
 
 namespace {
@@ -19,23 +21,33 @@ TradeOffer offer(std::string productKey, ItemId itemId, bool availableForPurchas
 }
 
 const std::vector<TradeOffer>& robinPool() {
-    static const std::vector<TradeOffer> pool{
-            offer("cofre", ItemId::CHEST, true, false),
-            offer("silla", ItemId::CHAIR, true, false),
-            offer("cajon", ItemId::CRATE, true, false),
-            offer("barril", ItemId::BARREL, true, false),
-            offer("pozo", ItemId::WELL, true, false),
-            offer("cuadro", ItemId::PAINTING, true, false),
-            offer("estatua", ItemId::STATUE, true, false),
-            offer("caja", ItemId::BOX, true, false),
-            offer("barril_espadas", ItemId::SWORD_BARREL, true, false),
-            offer("barril_agua", ItemId::WATER_BARREL, true, false),
-            offer("flores", ItemId::FLOWERS, true, false),
-            offer("flores_altas", ItemId::TALL_FLOWERS, true, false),
-            offer("cuadro_grande", ItemId::LARGE_PAINTING, true, false),
-            offer("viga", ItemId::BEAM, true, false),
-            offer("valla", ItemId::FENCE, true, false),
-    };
+    static const std::vector<TradeOffer> pool = [] {
+        std::vector<TradeOffer> offers{
+                offer("cofre", ItemId::CHEST, true, false),
+                offer("silla", ItemId::CHAIR, true, false),
+                offer("cajon", ItemId::CRATE, true, false),
+                offer("barril", ItemId::BARREL, true, false),
+                offer("pozo", ItemId::WELL, true, false),
+                offer("cuadro", ItemId::PAINTING, true, false),
+                offer("estatua", ItemId::STATUE, true, false),
+                offer("caja", ItemId::BOX, true, false),
+                offer("barril_espadas", ItemId::SWORD_BARREL, true, false),
+                offer("barril_agua", ItemId::WATER_BARREL, true, false),
+                offer("flores", ItemId::FLOWERS, true, false),
+                offer("flores_altas", ItemId::TALL_FLOWERS, true, false),
+                offer("cuadro_grande", ItemId::LARGE_PAINTING, true, false),
+                offer("viga", ItemId::BEAM, true, false),
+                offer("valla", ItemId::FENCE, true, false),
+        };
+        // Todos los muebles de common/map/FurnitureCatalog también salen en la tienda.
+        const std::vector<FurnitureDef>& furniture = furnitureCatalog();
+        std::transform(furniture.begin(), furniture.end(), std::back_inserter(offers),
+                       [](const FurnitureDef& item) {
+                           return offer(item.productKey, static_cast<ItemId>(item.itemId), true,
+                                        false);
+                       });
+        return offers;
+    }();
     return pool;
 }
 

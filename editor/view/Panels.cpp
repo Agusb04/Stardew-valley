@@ -34,11 +34,11 @@ constexpr int PALETTE_MIN_WIDTH = 780;
 constexpr int SECTIONS_WIDTH = 190;
 
 const SpriteCategory SPRITE_CATEGORIES[] = {
-        SpriteCategory::BUILDINGS,  SpriteCategory::DOORS,          SpriteCategory::STAIRS,
-        SpriteCategory::BEDS,       SpriteCategory::TREES,          SpriteCategory::BUSHES,
-        SpriteCategory::DECORATION, SpriteCategory::SIGNS,          SpriteCategory::FENCES,
-        SpriteCategory::NPCS,       SpriteCategory::DUNGEON_OBJECTS,
-        SpriteCategory::TRAPS};
+        SpriteCategory::BUILDINGS,  SpriteCategory::DOORS,           SpriteCategory::STAIRS,
+        SpriteCategory::BEDS,       SpriteCategory::TREES,           SpriteCategory::BUSHES,
+        SpriteCategory::DECORATION, SpriteCategory::SIGNS,           SpriteCategory::FENCES,
+        SpriteCategory::NPCS,       SpriteCategory::DUNGEON_OBJECTS, SpriteCategory::TRAPS,
+        SpriteCategory::FURNITURE};
 }  // namespace
 
 TilePalette::TilePalette(const Tileset* tileset, QWidget* parent):

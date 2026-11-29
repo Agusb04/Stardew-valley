@@ -1,10 +1,15 @@
 #ifndef DECORATION_SPRITE_H
 #define DECORATION_SPRITE_H
 
+#include <QImage>
+#include <QString>
+#include <QTransform>
 #include <cstdint>
 
 #include "common/constants/model/ItemId.h"
 #include "common/constants/ui/UIConstants.h"
+#include "common/map/FurnitureCatalog.h"
+#include "common/map/SpriteCatalog.h"
 
 namespace DecorationSprite {
 
@@ -45,6 +50,24 @@ inline const char* imagePath(uint16_t itemId) {
         default:
             return UIPaths::Decorations::CHEST;
     }
+}
+
+// Los muebles de Robin salen de las hojas de sprites del catálogo del editor. Girado, el mueble se
+// dibuja rotado 90 grados (solo los que se ven distinto al espejarlos).
+inline QImage furnitureImage(uint16_t itemId, bool rotated) {
+    const FurnitureDef* furniture = findFurniture(itemId);
+    const SpriteDefinition* sprite =
+            furniture != nullptr ? findSprite(furniture->spriteId) : nullptr;
+    if (sprite == nullptr) {
+        return QImage();
+    }
+    const QImage sheet(QString("assets/") + QString::fromStdString(sprite->sheet));
+    QImage image =
+            sheet.copy(sprite->sourceX, sprite->sourceY, sprite->sourceWidth, sprite->sourceHeight);
+    if (rotated && furniture->rotatable) {
+        image = image.transformed(QTransform().rotate(90));
+    }
+    return image;
 }
 
 }  // namespace DecorationSprite

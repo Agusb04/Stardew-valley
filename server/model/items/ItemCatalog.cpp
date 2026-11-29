@@ -1,5 +1,7 @@
 #include "ItemCatalog.h"
 
+#include "common/map/FurnitureCatalog.h"
+
 ItemCatalog::ItemCatalog() {
     // id's
     //  1-10: Herramientas y objetos iniciales protegidos
@@ -61,6 +63,12 @@ ItemCatalog::ItemCatalog() {
                                        ItemType::DECORATION, "large_painting", true};
     catalog[ItemId::BEAM] = {ItemId::BEAM, "Viga", ItemType::DECORATION, "beam", true};
     catalog[ItemId::FENCE] = {ItemId::FENCE, "Valla", ItemType::DECORATION, "fence", true};
+
+    // Muebles de Robin (los define common/map/FurnitureCatalog).
+    for (const FurnitureDef& furniture: furnitureCatalog()) {
+        const ItemId id = static_cast<ItemId>(furniture.itemId);
+        catalog[id] = {id, furniture.name, ItemType::DECORATION, furniture.key, true};
+    }
 }
 
 const ItemCatalog& ItemCatalog::getInstance() {

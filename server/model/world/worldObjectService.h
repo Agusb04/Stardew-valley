@@ -16,7 +16,7 @@ struct PlacedDecoration {
     uint16_t itemId;
     Position position;
     MapZone zone{MapZone::FARM};
-    bool flipped{false};  // espejado horizontal; no cambia la base que ocupa
+    bool flipped{false};  // girado (silla espejada, valla vertical, mueble a 90 grados)
 };
 
 // Dueño de los objetos colocados en el mundo: cofres y decoraciones.
@@ -38,7 +38,7 @@ public:
     // Colisión del suelo de los muebles (no de la parte alta del sprite).
     bool blocksMovement(const MapPosition& from, const MapPosition& to) const;
     bool canPlaceObject(uint16_t itemId, const Position& position, MapZone zone,
-                        uint16_t ignoredId = 0) const;
+                        uint16_t ignoredId = 0, bool flipped = false) const;
 
     bool interactWithChest(uint16_t playerId, uint16_t chestId, uint8_t playerSlot,
                            uint8_t chestSlot, uint8_t quantity, bool deposit);
