@@ -8,10 +8,10 @@
 
 #include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
-#include "ui/screens/buttons/SpriteButton.h"
-#include "ui/utils/ParchmentPanel.h"
-#include "ui/utils/SpriteUtils.h"
-#include "ui/utils/UiTheme.h"
+#include "ui/widgets/ParchmentPanel.h"
+#include "ui/widgets/SpriteButton.h"
+#include "ui/widgets/SpriteUtils.h"
+#include "ui/widgets/UiTheme.h"
 
 VictoryScreen::VictoryScreen(AudioManager& audioManager, QWidget* parent):
         BaseScreen(parent, &audioManager) {

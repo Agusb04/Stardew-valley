@@ -10,10 +10,10 @@
 #include <optional>
 
 #include "client/audio/AudioManager.h"
-#include "client/network/ServerConnection.h"
+#include "client/ui/controllers/ServerConnection.h"
+#include "render/character/CharacterConfig.h"
 #include "ui/screens/BaseScreen.h"
-#include "ui/screens/joinGame/CharacterConfig.h"
-#include "ui/screens/joinGame/CharacterCreationScreen.h"
+#include "ui/screens/createGame/CharacterCreationScreen.h"
 
 class AudioManager;
 class ConnectScreen;

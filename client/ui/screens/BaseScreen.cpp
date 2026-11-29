@@ -4,8 +4,8 @@
 
 #include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
-#include "ui/screens/buttons/SpriteButton.h"
-#include "ui/utils/SpriteUtils.h"
+#include "ui/widgets/SpriteButton.h"
+#include "ui/widgets/SpriteUtils.h"
 
 BaseScreen::BaseScreen(QWidget* parent, AudioManager* audioManager):
         QWidget(parent), audioManager(audioManager) {}

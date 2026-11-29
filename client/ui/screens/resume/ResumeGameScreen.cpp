@@ -9,12 +9,12 @@
 #include <vector>
 
 #include "common/constants/ui/UIConstants.h"
-#include "ui/screens/buttons/SpriteButton.h"
-#include "ui/screens/game/GamePopup.h"
-#include "ui/screens/lobby/LobbyPopup.h"
-#include "ui/utils/SpriteUtils.h"
-#include "ui/utils/UiTheme.h"
-#include "ui/utils/WoodPanel.h"
+#include "ui/game/overlays/GamePopup.h"
+#include "ui/widgets/LobbyPopup.h"
+#include "ui/widgets/SpriteButton.h"
+#include "ui/widgets/SpriteUtils.h"
+#include "ui/widgets/UiTheme.h"
+#include "ui/widgets/WoodPanel.h"
 
 ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
     setBackgroundImage(UIPaths::SETTINGS_BG);

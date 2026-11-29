@@ -8,12 +8,12 @@
 #include <memory>
 
 #include "client/audio/AudioManager.h"
-#include "client/network/ServerConnection.h"
+#include "client/ui/controllers/ServerConnection.h"
 #include "common/config/config_loader.h"
+#include "settings/AudioPreferences.h"
+#include "settings/ClientSettings.h"
 #include "ui/screens/MainWindow.h"
-#include "ui/utils/AudioPreferences.h"
-#include "ui/utils/ClientSettings.h"
-#include "ui/utils/UiTheme.h"
+#include "ui/widgets/UiTheme.h"
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);

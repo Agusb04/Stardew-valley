@@ -14,9 +14,9 @@
 
 #include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
-#include "ui/screens/buttons/SpriteButton.h"
-#include "ui/screens/lobby/LobbyPopup.h"
-#include "ui/utils/SpriteUtils.h"
+#include "ui/widgets/LobbyPopup.h"
+#include "ui/widgets/SpriteButton.h"
+#include "ui/widgets/SpriteUtils.h"
 
 MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
         BaseScreen(parent, &audioManager) {

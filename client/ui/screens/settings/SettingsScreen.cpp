@@ -8,11 +8,11 @@
 
 #include "client/audio/AudioManager.h"
 #include "common/constants/ui/UIConstants.h"
-#include "ui/screens/joinGame/StyledControls.h"
-#include "ui/utils/AudioPreferences.h"
-#include "ui/utils/ClientSettings.h"
-#include "ui/utils/UiTheme.h"
-#include "ui/utils/WoodPanel.h"
+#include "settings/AudioPreferences.h"
+#include "settings/ClientSettings.h"
+#include "ui/widgets/StyledControls.h"
+#include "ui/widgets/UiTheme.h"
+#include "ui/widgets/WoodPanel.h"
 
 namespace {
 QLabel* createVolumeLabel(const QString& text, QWidget* parent) {

@@ -10,9 +10,6 @@
 #include <utility>
 #include <vector>
 
-#include "HotbarWidget.h"
-#include "ItemRules.h"
-#include "OverlayController.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/ItemId.h"
 #include "common/constants/model/NotificationType.h"
@@ -20,8 +17,11 @@
 #include "common/constants/model/RotatableItem.h"
 #include "common/snapshots/PositionScale.h"
 #include "game/InteractionResolver.h"
+#include "game/ItemRules.h"
 #include "game/PlayerRules.h"
-#include "ui/utils/UiTheme.h"
+#include "ui/controllers/OverlayController.h"
+#include "ui/game/HotbarWidget.h"
+#include "ui/widgets/UiTheme.h"
 
 namespace {
 

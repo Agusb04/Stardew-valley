@@ -9,9 +9,9 @@
 #include "client/audio/AudioManager.h"
 #include "common/constants/lobby/ProtocolLimits.h"
 #include "common/constants/ui/UIConstants.h"
-#include "ui/screens/buttons/SpriteButton.h"
-#include "ui/utils/SpriteLineEdit.h"
-#include "ui/utils/SpriteUtils.h"
+#include "ui/widgets/SpriteButton.h"
+#include "ui/widgets/SpriteLineEdit.h"
+#include "ui/widgets/SpriteUtils.h"
 
 namespace LobbyScreenConstants {
 constexpr int MAX_LENGTH_NAME = ProtocolLimits::MAX_PLAYER_NAME_LENGTH;

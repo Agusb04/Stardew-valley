@@ -7,12 +7,12 @@
 #include <QVBoxLayout>
 
 #include "common/constants/ui/UIConstants.h"
-#include "ui/screens/buttons/SpriteButton.h"
-#include "ui/screens/lobby/LobbyPopup.h"
-#include "ui/utils/SpriteLineEdit.h"
-#include "ui/utils/SpriteUtils.h"
-#include "ui/utils/UiTheme.h"
-#include "ui/utils/WoodPanel.h"
+#include "ui/widgets/LobbyPopup.h"
+#include "ui/widgets/SpriteButton.h"
+#include "ui/widgets/SpriteLineEdit.h"
+#include "ui/widgets/SpriteUtils.h"
+#include "ui/widgets/UiTheme.h"
+#include "ui/widgets/WoodPanel.h"
 
 namespace {
 QLabel* createCaption(const QString& text, QWidget* parent) {

@@ -10,7 +10,6 @@
 #include <utility>
 #include <vector>
 
-#include "GameView.h"
 #include "client/game/ClientState.h"
 #include "client/game/GameIntents.h"
 #include "common/constants/model/CharacterAppearance.h"
@@ -18,6 +17,7 @@
 #include "common/messages/ChatDTO.h"
 #include "common/messages/GiftDTO.h"
 #include "common/snapshots/Snapshot.h"
+#include "ui/game/GameView.h"
 #include "ui/screens/BaseScreen.h"
 
 class HotbarWidget;
@@ -50,7 +50,6 @@ signals:
     void inventoryCommand(const InventoryCommand& command);
     void socialCommand(const SocialCommand& command);
 
-    // Ciclo de vida: las consume MainWindow, no el router de comandos.
     void exitRequested();
     void fullscreenToggled(bool enabled);
     void leaveRequested();

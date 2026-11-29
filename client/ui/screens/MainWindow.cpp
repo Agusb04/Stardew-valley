@@ -15,18 +15,18 @@
 #include "client/audio/AudioManager.h"
 #include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/model/MapZone.h"
+#include "settings/ClientSettings.h"
+#include "ui/controllers/GameplayCommandRouter.h"
+#include "ui/controllers/LobbyResponseHandler.h"
 #include "ui/screens/connect/ConnectScreen.h"
-#include "ui/screens/game/GameplayCommandRouter.h"
+#include "ui/screens/createGame/CharacterCreationScreen.h"
 #include "ui/screens/game/InGameScreen.h"
-#include "ui/screens/joinGame/CharacterCreationScreen.h"
-#include "ui/screens/lobby/LobbyPopup.h"
-#include "ui/screens/lobby/LobbyResponseHandler.h"
 #include "ui/screens/lobby/LobbyScreen.h"
 #include "ui/screens/menu/MainMenuScreen.h"
 #include "ui/screens/resume/ResumeGameScreen.h"
 #include "ui/screens/settings/SettingsScreen.h"
 #include "ui/screens/victory/VictoryScreen.h"
-#include "ui/utils/ClientSettings.h"
+#include "ui/widgets/LobbyPopup.h"
 
 namespace MainWindowConstants {
 CharacterAppearance toAppearance(const CharacterConfig& config) {
