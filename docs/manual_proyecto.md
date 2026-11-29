@@ -23,8 +23,8 @@ herramientas se usaron y qué se aprendió.
 El equipo son **cuatro integrantes**. El historial tiene **281 commits** entre el 13 de octubre y el
 28 de noviembre de 2026 (la tabla agrupa las distintas identidades de git de cada persona).
 
-| Integrante | Áreas donde más trabajó (según git) |
-|---|---|---|
+| Integrante | Áreas donde más trabajó |
+|---|---|
 | **Agustín Beltrame** | Red del servidor (protocolo base, `ClientConnection`, `Lobby`, ciclo del `GameLoop`), chat y regalos, Centro Comunitario y condición de victoria, trucos (*cheats*), refactors de arquitectura del servidor (servicios de `GameWorld`, persistencia, mensajes salientes), y en el cliente cofres, decoraciones, animaciones y ordenamiento de dibujo. |
 | **Franco Martin Alonso** | Configuración del repositorio (`.clang-format`, *hooks*), modelo del juego (`Player`, entidades, cultivos, minería, mazmorra), interacción con NPC, dibujo del mapa en el cliente y, al final, **el modelo de mapas (`common/map/`) y el editor**. |
 | **Tomás Van de Velde** | Firmas del `Lobby` y de los comandos, `CommandFactory`, `Snapshot` y `ServerProtocol`, comandos del lobby, **pantallas del cliente** (nueva partida, personalización del personaje, lobby, retomar partida), `ClientState`, pruebas de protocolo, conexión del editor al menú. |
@@ -36,15 +36,15 @@ El equipo son **cuatro integrantes**. El historial tiene **281 commits** entre e
 
 Semanas calendario (lunes a domingo) y cantidad de commits de cada una:
 
-| Semana | Fechas | Commits | Qué se hizo (según el historial) |
-|---|---|---|---|
-| 1 | 12–18 oct | 37 | Repositorio inicial, `clang-format`, *pre-commit hook*, `Player`, esqueleto de `Lobby` y de los comandos, `CommandFactory`, `GameWorld` base. |
-| 2 | 19–25 oct | 28 | Cultivos, minería, animales y mazmorra; `Snapshot` y `ServerProtocol`; comandos del lobby; configuración tipada ; protocolo base completo. |
-| 3 | 26 oct–1 nov | 24 | El `GameLoop` ejecuta comandos sobre su `GameWorld`; arreglos de CMake para compilar todo junto; tipos de ítems. |
-| 4 | 2–8 nov | 32 | Chat y regalos; comercio con NPC; estado de partida y reconexión; reloj y granja en segundos; `MapPosition` en el jugador; fachada segura de acceso al jugador; pantalla de nueva partida con personalización. |
-| 5 | 9–15 nov | 34 | Centro Comunitario y victoria; primera versión de la persistencia (un archivo por partida); servicios del modelo (`SocialService`, reloj, notificaciones); conexión cliente–servidor y primera interfaz de punta a punta. |
-| 6 | 16–22 nov | 41 | Trucos del enunciado; audio inicial; `ClientState`; carga del mapa en el cliente; refactors de ubicación de constantes y de servicios; **mapas y editor**. |
-| 7 | 23–28 nov | 85 | Pulido: sensación de movimiento (posiciones en centi-celdas), animaciones, orden de dibujo, cofres de 30 casilleros, regalos, proyectiles de calaveras, popups del lobby, controlador de overlays, refactors de audio, de configuración y del editor, y esta documentación. |
+| Semana | Fechas | Qué se hizo (según el historial) |
+|---|---|---|
+| 1 | 12–18 oct | Repositorio inicial, `clang-format`, *pre-commit hook*, `Player`, esqueleto de `Lobby` y de los comandos, `CommandFactory`, `GameWorld` base. |
+| 2 | 19–25 oct | Cultivos, minería, animales y mazmorra; `Snapshot` y `ServerProtocol`; comandos del lobby; configuración tipada ; protocolo base completo. |
+| 3 | 26 oct–1 nov | El `GameLoop` ejecuta comandos sobre su `GameWorld`; arreglos de CMake para compilar todo junto; tipos de ítems. |
+| 4 | 2–8 nov |Chat y regalos; comercio con NPC; estado de partida y reconexión; reloj y granja en segundos; `MapPosition` en el jugador; fachada segura de acceso al jugador; pantalla de nueva partida con personalización. |
+| 5 | 9–15 nov | Centro Comunitario y victoria; primera versión de la persistencia (un archivo por partida); servicios del modelo (`SocialService`, reloj, notificaciones); conexión cliente–servidor y primera interfaz de punta a punta. |
+| 6 | 16–22 nov | Trucos del enunciado; audio inicial; `ClientState`; carga del mapa en el cliente; refactors de ubicación de constantes y de servicios; **mapas y editor**. |
+| 7 | 23–28 nov | Pulido: sensación de movimiento (posiciones en centi-celdas), animaciones, orden de dibujo, cofres de 30 casilleros, regalos, proyectiles de calaveras, popups del lobby, controlador de overlays, refactors de audio, de configuración y del editor, y esta documentación. |
 
 ## 3. Plan inicial vs. lo que pasó
 
