@@ -58,6 +58,7 @@ void Player::updateStates() {
         currentEnergy = std::max(0.0f, currentEnergy);
         currentHealth = std::max(0.0f, currentHealth);
         isUnconscious = true;
+        unconsciousBedPending = true;
     }
 }
 
@@ -146,6 +147,7 @@ void Player::restoreEnergy(float amount) {
 
 void Player::startNewDay(bool sleptInBed) {
     isUnconscious = false;
+    unconsciousBedPending = false;
     readyForNextDay = false;
 
     // Regla de Enunciado: Si durmió a tiempo recupera 100%, si no (o cayó inconsciente) recupera
@@ -164,6 +166,7 @@ void Player::revive(float healthRatio, float energyRatio) {
         return;
     }
     isUnconscious = false;
+    unconsciousBedPending = false;
     currentHealth = std::clamp(maxHealth * std::clamp(healthRatio, 0.0F, 1.0F), 1.0F, maxHealth);
     currentEnergy = std::clamp(maxEnergy * std::clamp(energyRatio, 0.0F, 1.0F), 1.0F, maxEnergy);
 }

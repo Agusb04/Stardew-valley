@@ -30,6 +30,10 @@ PlayerService::PlayerService(const GameConfig& config, GameMap& gameMap):
 
 MapPosition PlayerService::bedOf(const Player& player) const {
     const std::vector<MapPosition>& beds = gameMap.getPlayerBeds();
+    if (player.getBedIndex() == Player::NO_BED) {
+        // Desconectado: no tiene cama asignada. Se usa la del POI sólo como posición segura.
+        return gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
+    }
     return beds[player.getBedIndex() % beds.size()];
 }
 
@@ -37,7 +41,8 @@ uint8_t PlayerService::firstFreeBed() const {
     const std::size_t bedCount = gameMap.getPlayerBeds().size();
     for (std::size_t bed = 0; bed < bedCount; ++bed) {
         const bool taken = std::any_of(players.begin(), players.end(), [bed](const auto& entry) {
-            return entry.second.getBedIndex() == bed;
+            return entry.second.getBedIndex() != Player::NO_BED &&
+                   entry.second.getBedIndex() == bed;
         });
         if (!taken) {
             return static_cast<uint8_t>(bed);
@@ -109,13 +114,21 @@ void PlayerService::removePlayer(uint16_t id) {
     gameMap.removePlayer(id);
 }
 
-void PlayerService::disconnectPlayer(uint16_t id) { connectedPlayers.erase(id); }
+void PlayerService::disconnectPlayer(uint16_t id) {
+    connectedPlayers.erase(id);
+    const auto it = players.find(id);
+    if (it != players.end()) {
+        it->second.setBedIndex(Player::NO_BED);  // la cama vuelve al pool para otro jugador
+    }
+}
 
 bool PlayerService::reconnectPlayer(uint16_t oldId, uint16_t newId) {
     if (oldId == newId) {
-        if (players.find(oldId) == players.end()) {
+        auto it = players.find(oldId);
+        if (it == players.end()) {
             return false;
         }
+        it->second.setBedIndex(firstFreeBed());  // al volver se le asigna una cama libre
         connectedPlayers.insert(oldId);
         return true;
     }
@@ -134,6 +147,7 @@ bool PlayerService::reconnectPlayer(uint16_t oldId, uint16_t newId) {
     node.key() = newId;
     players.insert(std::move(node));
 
+    players.at(newId).setBedIndex(firstFreeBed());
     connectedPlayers.erase(oldId);
     connectedPlayers.insert(newId);
     moveBudgetSeconds.erase(oldId);

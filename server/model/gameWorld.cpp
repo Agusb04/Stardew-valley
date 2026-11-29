@@ -116,7 +116,7 @@ bool GameWorld::respawnPlayer(uint16_t playerId) {
     if (mode == GameMode::MULTIPLAYER) {
         return false;
     }
-    const MapPosition bed = gameMap.getPoiPosition(PointOfInterest::PLAYER_BED);
+    const MapPosition bed = playerService.bedOf(*player);
     player->revive(0.5F, 0.5F);
     player->setMapPosition(bed);
     gameMap.updatePlayerPosition(playerId, bed);
@@ -411,8 +411,20 @@ void GameWorld::updateTick(float deltaTime) {
     dungeon.updateTick(deltaTime);
     progression.updateEnemyCombat(deltaTime);
 
+    // Al caer inconsciente el jugador se mueve a SU cama asignada, una sola vez.
+    std::vector<uint16_t> ids;
     for (const auto& [id, player]: playerService.getPlayers()) {
-        gameMap.updatePlayerPosition(id, player.getMapPosition());
+        ids.push_back(id);
+    }
+    for (uint16_t id: ids) {
+        playerService.withPlayer(id, [this, id](Player& player) {
+            // Multijugador: cae donde está y espera al cambio de día (o a que todos duerman).
+            const bool pending = player.takeUnconsciousBedPending();
+            if (pending && mode == GameMode::SINGLE_PLAYER) {
+                player.setMapPosition(playerService.bedOf(player));
+            }
+            gameMap.updatePlayerPosition(id, player.getMapPosition());
+        });
     }
 
     // Verificar si se alcanzo el limite configurado del dia o si todos estan listos.

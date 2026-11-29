@@ -42,7 +42,8 @@ private:
 
     CharacterAppearance appearance;
     uint8_t selectedSlot{0};
-    uint8_t bedIndex{0};  // cuál de las camas de la cabaña es la suya
+    uint8_t bedIndex{0};                // cuál de las camas de la cabaña es la suya
+    bool unconsciousBedPending{false};  // hay que mandarlo a su cama tras caer inconsciente
 
     // Estado del ciclo diario
     bool isUnconscious{false};
@@ -76,8 +77,14 @@ public:
     void consumeEnergy(float amount);
     void takeDamage(float amount);
     void heal(float amount);
+    static constexpr uint8_t NO_BED = 255;
     uint8_t getBedIndex() const { return bedIndex; }
     void setBedIndex(uint8_t index) { bedIndex = index; }
+    bool takeUnconsciousBedPending() {
+        const bool pending = unconsciousBedPending;
+        unconsciousBedPending = false;
+        return pending;
+    }
     // Recuperación pasiva de vida con el paso del tiempo.
     void regenerateHealth(float deltaTime);
     void restoreEnergy(float amount);
