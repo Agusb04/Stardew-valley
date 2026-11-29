@@ -28,7 +28,7 @@ bool isTownZone(MapZone zone) {
 MusicTrack AmbientMusicSelector::select(MapZone zone, const CharacterAppearance& appearance) {
     const bool indio = CharacterPresets::isIndioSolari(appearance);
     if (zone == MapZone::DUNGEON) {
-        return MusicTrack::DUNGEON;
+        return indio ? MusicTrack::DUNGEON_INDIO : MusicTrack::DUNGEON;
     }
     if (isTownZone(zone)) {
         return indio ? MusicTrack::TOWN_INDIO : MusicTrack::TOWN;

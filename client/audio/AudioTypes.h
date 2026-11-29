@@ -1,7 +1,16 @@
 #ifndef CLIENT_AUDIO_AUDIOTYPES_H
 #define CLIENT_AUDIO_AUDIOTYPES_H
 
-enum class MusicTrack { STARTUP, TOWN, DUNGEON, GENERAL, TOWN_INDIO, GENERAL_INDIO, STARTUP_INDIO };
+enum class MusicTrack {
+    STARTUP,
+    TOWN,
+    DUNGEON,
+    GENERAL,
+    TOWN_INDIO,
+    GENERAL_INDIO,
+    STARTUP_INDIO,
+    DUNGEON_INDIO
+};
 
 enum class SoundEffect {
     UI_CLICK,

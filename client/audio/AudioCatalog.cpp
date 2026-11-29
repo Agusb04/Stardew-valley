@@ -23,6 +23,11 @@ std::string musicPath(MusicTrack track) {
                           "assets/Audio/Music/town.wav"};
             break;
         case MusicTrack::DUNGEON:
+            candidates = {"assets/Audio/Music/dungeon_general.mp3",
+                          "assets/Audio/Music/dungeon_general.ogg",
+                          "assets/Audio/Music/dungeon_general.wav"};
+            break;
+        case MusicTrack::DUNGEON_INDIO:
             candidates = {"assets/Audio/Music/dungeon.ogg", "assets/Audio/Music/dungeon.mp3",
                           "assets/Audio/Music/dungeon.wav"};
             break;

@@ -120,7 +120,6 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
                     renderer.FillRect(dst);
                 }
             }
-
         }
     }
 
@@ -186,7 +185,6 @@ void MapRenderer::shutdown() {
     tileCache_.clear();
     spriteCache_.clear();
     groundTiles_.reset();
-    objectTiles_.reset();
     spriteImages_.reset();
     world_.reset();
     renderer_ = nullptr;

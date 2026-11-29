@@ -15,7 +15,7 @@ TEST(AmbientMusicSelectorTest, SelectsFarmCabinAndDungeonTracks) {
         EXPECT_EQ(AmbientMusicSelector::select(zone, indio), MusicTrack::GENERAL_INDIO);
     }
     EXPECT_EQ(AmbientMusicSelector::select(MapZone::DUNGEON, regular), MusicTrack::DUNGEON);
-    EXPECT_EQ(AmbientMusicSelector::select(MapZone::DUNGEON, indio), MusicTrack::DUNGEON);
+    EXPECT_EQ(AmbientMusicSelector::select(MapZone::DUNGEON, indio), MusicTrack::DUNGEON_INDIO);
 }
 
 TEST(AmbientMusicSelectorTest, SelectsTownTracksForEveryTownZone) {
