@@ -104,6 +104,7 @@ private:
     QTimer* moveTimer = nullptr;
     std::optional<CharacterAppearance> lastAppearance_;
     bool victoryAnnounced_ = false;
+    bool cheatsEnabled_ = true;
 
     // Popups: el controller es el dueño y administra la pila de visibles.
     OverlayController* overlays = nullptr;

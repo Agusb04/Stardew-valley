@@ -206,7 +206,8 @@ void MainWindow::onChangeScreenRequested(ScreenType nextScreen) {
 void MainWindow::onExitAppRequested() { close(); }
 
 void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
-                                    const QString& mapId, const QString& gameName) {
+                                    const QString& mapId, const QString& gameName,
+                                    bool cheatsEnabled) {
     if (inGame)
         return;
     pendingPlayerName = config.name;
@@ -222,7 +223,7 @@ void MainWindow::onCharacterCreated(const CharacterConfig& config, int maxPlayer
                 gameName.isEmpty() ? QString("Partida de %1").arg(config.name) : gameName;
         this->connection->createGame(effectiveName.toStdString(), config.name.toStdString(),
                                      static_cast<uint8_t>(multiplayer ? maxPlayers : 1), appearance,
-                                     mapId.toStdString());
+                                     mapId.toStdString(), cheatsEnabled);
     }
     joiningGame = false;
 }

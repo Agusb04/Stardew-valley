@@ -29,7 +29,7 @@ void ClientProtocol::sendQuitGame() { sendByte(static_cast<uint8_t>(LobbyOperati
 
 void ClientProtocol::sendCreateGame(const std::string& gameName, const std::string& playerName,
                                     uint8_t maxPlayers, const CharacterAppearance& appearance,
-                                    const std::string& mapId) {
+                                    const std::string& mapId, bool cheatsEnabled) {
     sendByte(static_cast<uint8_t>(LobbyOperation::CREATE_GAME));
     sendString(gameName);
     sendString(playerName);
@@ -42,6 +42,7 @@ void ClientProtocol::sendCreateGame(const std::string& gameName, const std::stri
     sendByte(appearance.hatIndex);
     sendByte(appearance.accessoryIndex);
     sendString(mapId);
+    sendByte(cheatsEnabled ? 1 : 0);
 }
 
 void ClientProtocol::sendJoinGame(const std::string& inviteCode, const std::string& playerName,
@@ -185,6 +186,7 @@ LobbyResponseMsg ClientProtocol::receiveLobbyResponse() {
                 info.day = receiveU16();
                 info.completed = receiveByte() != 0;
                 info.elapsedSeconds = receiveU32();
+                info.cheatsEnabled = receiveByte() != 0;
                 msg.savedGames.push_back(std::move(info));
             }
             break;
@@ -203,6 +205,7 @@ Snapshot ClientProtocol::receiveSnapshot() {
     snapshot.minute = receiveByte();
     snapshot.isDayEnding = receiveByte() != 0;
     snapshot.isGameWon = receiveByte() != 0;
+    snapshot.cheatsEnabled = receiveByte() != 0;
     snapshot.mapId = receiveLengthPrefixedString();
 
     const uint8_t bundleCount = receiveByte();

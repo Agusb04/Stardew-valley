@@ -46,7 +46,7 @@ private slots:
     void onChangeScreenRequested(ScreenType nextScreen);
     void onExitAppRequested();
     void onCharacterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
-                            const QString& mapId, const QString& gameName);
+                            const QString& mapId, const QString& gameName, bool cheatsEnabled);
     void onJoinRequested(const QString& inviteCode, const QString& playerName);
     void onResumeRequested(const QString& inviteCode, const QString& playerName, bool multiplayer);
     void onLobbyResponse(const LobbyResponseMsg& response);

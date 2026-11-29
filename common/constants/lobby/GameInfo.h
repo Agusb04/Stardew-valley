@@ -12,6 +12,7 @@ struct GameInfo {
     uint8_t maxPlayers{0};
     uint8_t currentPlayers{0};
     std::string mapId{"default"};
+    bool cheatsEnabled{true};
 };
 
 // Partida guardada en disco, con los datos que pide el enunciado para "Retomar partida".
@@ -25,5 +26,6 @@ struct SavedGameInfo {
     uint16_t day{1};
     bool completed{false};
     uint32_t elapsedSeconds{0};
+    bool cheatsEnabled{true};
 };
 #endif

@@ -21,6 +21,7 @@ SaveData WorldPersistenceService::capture(const GameWorld& world) {
                                            world.config.game.max_players, 255)) :
                                    world.gameInfo.maxPlayers;
     save.game.mapId = world.gameInfo.mapId;
+    save.game.cheatsEnabled = world.gameInfo.cheatsEnabled;
     save.clock = ClockSave{world.clock.getCurrentDay(), world.clock.getDayTimeSeconds()};
 
     for (const auto& [id, player]: world.playerService.getPlayers()) {
@@ -93,6 +94,7 @@ void WorldPersistenceService::restore(GameWorld& world, const SaveData& save) {
     world.gameInfo.maxPlayers =
             std::clamp<uint8_t>(save.game.maxPlayers, 1, std::max<uint8_t>(serverLimit, 1));
     world.gameInfo.mapId = save.game.mapId;
+    world.gameInfo.cheatsEnabled = save.game.cheatsEnabled;
     world.mode = static_cast<GameMode>(save.game.mode);
     // Una partida cuyo centro comunitario está completo ya terminó: no se reactiva al cargarla.
     world.state = world.communityCenterService.getCommunityCenter().allCompleted() ?

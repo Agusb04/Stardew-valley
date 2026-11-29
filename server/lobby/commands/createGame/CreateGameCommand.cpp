@@ -2,7 +2,8 @@
 
 
 LobbyCommandResponse CreateGameCommand::execute(Lobby& lobby) {
-    auto result = lobby.createGame(clientId, playerName, gameName, maxPlayers, appearance, mapId);
+    auto result = lobby.createGame(clientId, playerName, gameName, maxPlayers, appearance, mapId,
+                                   cheatsEnabled);
     if (result.code != GameResultCode::OK) {
         const char* text = result.code == GameResultCode::INVALID_MAP ?
                                    LobbyTexts::INVALID_MAP :

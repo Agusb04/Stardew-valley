@@ -28,8 +28,8 @@ enum class GameOperation : uint8_t {
     CHAT_PRIVATE = 0x32,
     GIVE_GIFT = 0x33,
     RESPOND_GIFT = 0x34,
-    BUY_ANIMAL = 0x35,
-    SELL_ANIMAL = 0x36,
+    // 0x35 y 0x36 quedaron libres: el comercio de animales no tiene opcode propio, se hace
+    // escribiendo /comprar o /vender en el chat con Marnie (ver NpcInteractionService).
 
     // Centro comunitario
     DONATE_BUNDLE_ITEM = 0x40,

@@ -29,7 +29,7 @@ public:
     void quitGame();
     void createGame(const std::string& gameName, const std::string& playerName, uint8_t maxPlayers,
                     const CharacterAppearance& appearance = {},
-                    const std::string& mapId = "default");
+                    const std::string& mapId = "default", bool cheatsEnabled = true);
     void joinGame(const std::string& inviteCode, const std::string& playerName,
                   const std::string& sessionToken = {}, const CharacterAppearance& appearance = {});
 

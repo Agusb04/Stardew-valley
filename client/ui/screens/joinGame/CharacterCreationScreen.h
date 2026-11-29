@@ -38,7 +38,7 @@ signals:
 
     // maxPlayers es lo que pide el jugador; el servidor lo acota a su propio límite.
     void characterCreated(const CharacterConfig& config, int maxPlayers, bool multiplayer,
-                          const QString& mapId, const QString& gameName);
+                          const QString& mapId, const QString& gameName, bool cheatsEnabled);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -48,6 +48,7 @@ private slots:
 
 private:
     StyledCheckBox* multiplayerCheck = nullptr;
+    StyledCheckBox* cheatsCheck = nullptr;
     StyledCycle* mapSelector = nullptr;
     bool joinMode = false;
     bool indioPreview = false;

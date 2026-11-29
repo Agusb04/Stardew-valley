@@ -507,6 +507,7 @@ void InGameScreen::reset() {
     hotbar->reset();
     lastAppearance_.reset();
     victoryAnnounced_ = false;
+    cheatsEnabled_ = true;
     overlays->hideAll();
     if (deathDim != nullptr) {
         deathDim->hide();
@@ -517,6 +518,7 @@ void InGameScreen::reset() {
 
 void InGameScreen::updateSnapshot(const Snapshot& snapshot) {
     state_.apply(snapshot);
+    cheatsEnabled_ = snapshot.cheatsEnabled;
 
     const Snapshot& current = state_.current();
     const PlayerDTO* player = state_.ownPlayer();
@@ -669,7 +671,9 @@ void InGameScreen::keyPressEvent(QKeyEvent* event) {
             return;
         }
         case Qt::Key_F1:
-            openOverlay(overlays->cheatPanel());
+            if (cheatsEnabled_) {
+                openOverlay(overlays->cheatPanel());
+            }
             return;
         case Qt::Key_Return:
         case Qt::Key_Enter:

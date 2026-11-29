@@ -463,6 +463,7 @@ Snapshot GameWorld::makeSnapshot(std::optional<uint16_t> viewerId, bool includeD
                             .mapId = gameInfo.mapId,
                             .isDayEnding = state == GameState::DAY_ENDING,
                             .isGameWon = state == GameState::FINISHED,
+                            .cheatsEnabled = gameInfo.cheatsEnabled,
                             .communityCenter = communityCenterService.getCommunityCenter(),
                             .players = playerService.getPlayers(),
                             .connectedPlayers = playerService.getConnectedPlayers(),

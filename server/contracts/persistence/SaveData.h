@@ -181,6 +181,7 @@ struct GameMetaSave {
     uint8_t mode{0};
     uint8_t maxPlayers{0};
     std::string mapId{"default"};
+    bool cheatsEnabled{true};
 
     bool operator==(const GameMetaSave&) const = default;
 };

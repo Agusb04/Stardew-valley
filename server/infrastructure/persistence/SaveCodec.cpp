@@ -440,6 +440,7 @@ toml::table encode(const SaveData& data) {
     put(game, "mode", data.game.mode);
     put(game, "max_players", data.game.maxPlayers);
     put(game, "map_id", data.game.mapId);
+    put(game, "cheats_enabled", data.game.cheatsEnabled);
     root.insert_or_assign("game", std::move(game));
 
     toml::table clock;
@@ -492,6 +493,9 @@ SaveData decode(const toml::table& table) {
     data.game.mode = requireInt<uint8_t>(game, "mode", "partida");
     data.game.maxPlayers = requireInt<uint8_t>(game, "max_players", "partida");
     data.game.mapId = requireString(game, "map_id", "partida");
+    // Los guardados anteriores no tenían el flag: seguían permitiendo cheats.
+    data.game.cheatsEnabled =
+            game.contains("cheats_enabled") ? requireBool(game, "cheats_enabled", "partida") : true;
 
     const toml::table& clock = requireTable(table, "clock", context);
     data.clock.day = requireInt<uint32_t>(clock, "day", "reloj");

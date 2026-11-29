@@ -137,6 +137,8 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
                                       CreateGameScreenConstants::DEFAULT_PLAYERS - 1, this);
     multiplayerCheck = new StyledCheckBox("Partida multijugador", this);
     multiplayerCheck->setChecked(false);
+    cheatsCheck = new StyledCheckBox("Cheats habilitados", this);
+    cheatsCheck->setChecked(true);       // comportamiento actual: los cheats siguen disponibles
     maxPlayersInput->setEnabled(false);  // deshabilitado si no es multiplayer
     connect(maxPlayersInput, &StyledCycle::valueChanged, this, [this](int) { playUiClick(); });
 
@@ -196,6 +198,7 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
     addSection("PARTIDA");
     leftColumn->addWidget(gameNameInput, 0, Qt::AlignLeft);
     leftColumn->addWidget(multiplayerCheck, 0, Qt::AlignLeft);
+    leftColumn->addWidget(cheatsCheck, 0, Qt::AlignLeft);
     leftColumn->addWidget(maxPlayersInput, 0, Qt::AlignLeft);
     leftColumn->addWidget(mapSelector, 0, Qt::AlignLeft);
     leftColumn->addStretch();
@@ -290,6 +293,7 @@ void CharacterCreationScreen::onEnter() {
         nameInput->setReadOnly(true);
         gameNameInput->clear();
         gameNameInput->setVisible(false);  // el nombre lo eligió quien creó la partida
+        cheatsCheck->setVisible(false);
         multiplayerCheck->setVisible(false);
         maxPlayersInput->setVisible(false);
         mapSelector->setVisible(false);
@@ -298,6 +302,8 @@ void CharacterCreationScreen::onEnter() {
         nameInput->setReadOnly(false);
         gameNameInput->clear();
         gameNameInput->setVisible(true);
+        cheatsCheck->setVisible(true);
+        cheatsCheck->setChecked(true);
         multiplayerCheck->setVisible(true);
         maxPlayersInput->setVisible(true);
         mapSelector->setVisible(true);
@@ -398,5 +404,5 @@ void CharacterCreationScreen::confirm() {
 
     emit characterCreated(config, maxPlayersInput->currentText().toInt(),
                           multiplayerCheck->isChecked(), mapSelector->currentText(),
-                          gameNameInput->text().trimmed());
+                          gameNameInput->text().trimmed(), cheatsCheck->isChecked());
 }

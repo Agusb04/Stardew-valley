@@ -22,6 +22,7 @@ public:
     std::string mapId;
     bool isDayEnding{false};
     bool isGameWon{false};
+    bool cheatsEnabled{true};
     CommunityCenterDTO communityCenter;
 
     std::vector<PlayerDTO> players;

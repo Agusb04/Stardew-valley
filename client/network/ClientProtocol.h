@@ -27,7 +27,7 @@ public:
     void sendListSavedGames();
     void sendCreateGame(const std::string& gameName, const std::string& playerName,
                         uint8_t maxPlayers, const CharacterAppearance& appearance = {},
-                        const std::string& mapId = "default");
+                        const std::string& mapId = "default", bool cheatsEnabled = true);
     // sessionToken vacío para un jugador nuevo; el token recibido antes para reconectarse.
     void sendConvertToMultiplayer(uint8_t maxPlayers);
     void sendQuitGame();

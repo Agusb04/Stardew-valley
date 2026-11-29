@@ -15,17 +15,19 @@ protected:
     uint8_t maxPlayers;
     CharacterAppearance appearance;
     std::string mapId;
+    bool cheatsEnabled;
 
 public:
     CreateGameCommand(uint16_t clientId, const std::string& gameName, const std::string& playerName,
                       uint8_t maxPlayers, const CharacterAppearance& appearance = {},
-                      const std::string& mapId = "default"):
+                      const std::string& mapId = "default", bool cheatsEnabled = true):
             clientId(clientId),
             gameName(gameName),
             playerName(playerName),
             maxPlayers(maxPlayers),
             appearance(appearance),
-            mapId(mapId) {}
+            mapId(mapId),
+            cheatsEnabled(cheatsEnabled) {}
 
     LobbyCommandResponse execute(Lobby& lobby) override;
 };

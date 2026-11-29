@@ -124,8 +124,9 @@ std::unique_ptr<LobbyCommand> LobbyCommandFactory::createCreateGameCommand(uint1
     uint8_t maxPlayers = protocol.receiveByte();
     const CharacterAppearance appearance = receiveAppearance(protocol);
     const std::string mapId = receiveBounded(protocol, ProtocolLimits::MAX_MAP_ID_LENGTH);
+    const bool cheatsEnabled = protocol.receiveByte() != 0;
     return std::make_unique<CreateGameCommand>(clientId, gameName, playerName, maxPlayers,
-                                               appearance, mapId);
+                                               appearance, mapId, cheatsEnabled);
 }
 
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createListGamesCommand(uint16_t clientId,

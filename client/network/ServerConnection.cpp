@@ -26,8 +26,8 @@ void ServerConnection::quitGame() { client.quitGame(); }
 
 void ServerConnection::createGame(const std::string& gameName, const std::string& playerName,
                                   uint8_t maxPlayers, const CharacterAppearance& appearance,
-                                  const std::string& mapId) {
-    client.createGame(gameName, playerName, maxPlayers, appearance, mapId);
+                                  const std::string& mapId, bool cheatsEnabled) {
+    client.createGame(gameName, playerName, maxPlayers, appearance, mapId, cheatsEnabled);
 }
 
 void ServerConnection::joinGame(const std::string& inviteCode, const std::string& playerName,

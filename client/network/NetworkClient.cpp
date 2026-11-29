@@ -125,9 +125,9 @@ void NetworkClient::quitGame() {
 
 void NetworkClient::createGame(const std::string& gameName, const std::string& playerName,
                                uint8_t maxPlayers, const CharacterAppearance& appearance,
-                               const std::string& mapId) {
+                               const std::string& mapId, bool cheatsEnabled) {
     send([=](ClientProtocol& protocol) {
-        protocol.sendCreateGame(gameName, playerName, maxPlayers, appearance, mapId);
+        protocol.sendCreateGame(gameName, playerName, maxPlayers, appearance, mapId, cheatsEnabled);
     });
 }
 

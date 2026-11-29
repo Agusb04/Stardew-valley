@@ -24,6 +24,7 @@ struct SnapshotContext {
     std::string_view mapId;
     bool isDayEnding{false};
     bool isGameWon{false};
+    bool cheatsEnabled{true};
     const CommunityCenter& communityCenter;
     const std::unordered_map<uint16_t, Player>& players;
     const std::unordered_set<uint16_t>& connectedPlayers;

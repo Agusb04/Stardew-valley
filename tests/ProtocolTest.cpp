@@ -1,56 +1,41 @@
-#ifndef PROTOCOL_TEST_H
-#define PROTOCOL_TEST_H
 #include <cstdint>
 #include <stdexcept>
 #include <string>
-#include <utility>
 
-#include "common/networking/socket.h"
-#include "common/protocolo/protocol.h"
 #include "gtest/gtest.h"
+#include "tests/support/WirePair.h"
 
+// Primitivas del protocolo base (byte, u16, u32 y string con prefijo).
 TEST(ProtocolTest, RoundTrip) {
-    Socket listener("34567");
-    Socket client("127.0.0.1", "34567");
-    Socket server = listener.accept();
+    auto pair = test_support::WirePair::make();
 
-    Protocol sender(std::move(client));
-    Protocol receiver(std::move(server));
+    pair.server.sendByte(0xAB);
+    EXPECT_EQ(pair.client.receiveByte(), 0xAB);
 
-    sender.sendByte(0xAB);
-    EXPECT_EQ(receiver.receiveByte(), 0xAB);
+    pair.server.sendU16(0x1234);
+    EXPECT_EQ(pair.client.receiveU16(), 0x1234);
 
-    sender.sendU16(0x1234);
-    EXPECT_EQ(receiver.receiveU16(), 0x1234);
+    pair.server.sendU32(0x12345678);
+    EXPECT_EQ(pair.client.receiveU32(), 0x12345678);
 
-    sender.sendU32(0x12345678);
-    EXPECT_EQ(receiver.receiveU32(), 0x12345678);
+    pair.server.sendString("Prueba");
+    EXPECT_EQ(pair.client.receiveU16(), 6);
+    EXPECT_EQ(pair.client.receiveString(6), "Prueba");
 
-    sender.sendString("Prueba");
-    EXPECT_EQ(receiver.receiveU16(), 6);
-    EXPECT_EQ(receiver.receiveString(6), "Prueba");
-
-    sender.sendString("");
-    EXPECT_EQ(receiver.receiveU16(), 0);
-    EXPECT_EQ(receiver.receiveString(0), "");
+    pair.server.sendString("");
+    EXPECT_EQ(pair.client.receiveU16(), 0);
+    EXPECT_EQ(pair.client.receiveString(0), "");
 }
 
 TEST(ProtocolTest, SendStringRejectsStringsThatDoNotFitTheU16Length) {
-    Socket listener("34574");
-    Socket client("127.0.0.1", "34574");
-    Socket server = listener.accept();
-
-    Protocol sender(std::move(client));
-    Protocol receiver(std::move(server));
+    auto pair = test_support::WirePair::make();
 
     const std::string tooLong(static_cast<std::size_t>(UINT16_MAX) + 1, 'x');
-    EXPECT_THROW(sender.sendString(tooLong), std::length_error);
+    EXPECT_THROW(pair.server.sendString(tooLong), std::length_error);
 
     // No se envió nada del string rechazado: el stream sigue sincronizado.
     const std::string maxSized(UINT16_MAX, 'y');
-    sender.sendString(maxSized);
-    EXPECT_EQ(receiver.receiveU16(), UINT16_MAX);
-    EXPECT_EQ(receiver.receiveString(UINT16_MAX), maxSized);
+    pair.server.sendString(maxSized);
+    EXPECT_EQ(pair.client.receiveU16(), UINT16_MAX);
+    EXPECT_EQ(pair.client.receiveString(UINT16_MAX), maxSized);
 }
-
-#endif

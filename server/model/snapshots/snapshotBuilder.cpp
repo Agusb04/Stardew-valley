@@ -105,6 +105,7 @@ Snapshot SnapshotBuilder::build(std::optional<uint16_t> viewerId, bool includeDi
     snapshot.mapId = context.mapId;
     snapshot.isDayEnding = context.isDayEnding;
     snapshot.isGameWon = context.isGameWon;
+    snapshot.cheatsEnabled = context.cheatsEnabled;
     snapshot.communityCenter = context.communityCenter.toDTO();
 
     appendPlayers(snapshot, viewerId, includeDisconnected);

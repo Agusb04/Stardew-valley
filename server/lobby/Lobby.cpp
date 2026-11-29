@@ -224,8 +224,8 @@ bool Lobby::leaveGame(uint16_t clientId) {
 
 CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerName,
                                    const std::string& gameName, uint8_t maxPlayers,
-                                   const CharacterAppearance& appearance,
-                                   const std::string& mapId) {
+                                   const CharacterAppearance& appearance, const std::string& mapId,
+                                   bool cheatsEnabled) {
     // El mundo se pide antes de tomar el lock: la primera vez hay que leer y validar el archivo.
     std::shared_ptr<const WorldMap> world;
     try {
@@ -259,6 +259,7 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     info.ownerName = playerName;
     info.maxPlayers = clampedMaxPlayers;
     info.mapId = mapCatalog.resolveId(mapId);
+    info.cheatsEnabled = cheatsEnabled;
 
     auto newGameLoop = std::make_shared<GameLoop>(config, info, world);
     if (!newGameLoop->addPlayer(playerId, playerName, nullptr, appearance)) {
@@ -397,6 +398,7 @@ std::vector<SavedGameInfo> Lobby::getSavedGames() const {
         info.inviteCode = saved.inviteCode;
         info.gameName = saved.game.gameName;
         info.playerName = saved.game.ownerName;
+        info.cheatsEnabled = saved.game.cheatsEnabled;
         info.isMultiplayer = saved.game.mode == static_cast<uint8_t>(GameMode::MULTIPLAYER);
         info.maxPlayers = saved.game.maxPlayers;
         info.day = saved.clock.day;

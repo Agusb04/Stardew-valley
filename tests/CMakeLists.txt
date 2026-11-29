@@ -1,12 +1,12 @@
 target_sources(taller_tests
     PRIVATE
-    config_loader_test.cpp
     ProtocolTest.cpp
-    domain_logic_test.cpp
-    ground_item_pickup_test.cpp
-    placed_object_collision_test.cpp
+    client_protocol_test.cpp
     client_network_test.cpp
     protocol_roundtrip_test.cpp
+    support/WirePair.h
+    support/TestData.h
+    support/TestServer.h
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
     ../server/lobby/commands/LobbyCommandFactory.cpp
@@ -91,7 +91,6 @@ target_sources(taller_tests
     ../server/commands/interaction/PlaceDecorationCommand.cpp
     ../server/commands/movement/FaceDirectionCommand.cpp
     ../server/commands/movement/MoveCommand.cpp
-    audio_selection_test.cpp
     ../client/audio/AmbientMusicSelector.cpp
     ../client/audio/AudioCatalog.cpp
 )

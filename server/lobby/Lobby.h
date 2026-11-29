@@ -78,7 +78,7 @@ public:
     CreateGameResult createGame(uint16_t playerId, const std::string& playerName,
                                 const std::string& gameName, uint8_t maxPlayers,
                                 const CharacterAppearance& appearance = {},
-                                const std::string& mapId = "default");
+                                const std::string& mapId = "default", bool cheatsEnabled = true);
 
     // Se une a la partida identificada por su código de invitación (no distingue mayúsculas).
     // Para reconectarse a un jugador desconectado hay que presentar su sessionToken.

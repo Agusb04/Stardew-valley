@@ -38,6 +38,7 @@ void ServerProtocol::sendSavedGameList(const std::vector<SavedGameInfo>& games) 
         sendU16(game.day);
         sendByte(game.completed ? 1 : 0);
         sendU32(game.elapsedSeconds);
+        sendByte(game.cheatsEnabled ? 1 : 0);
     }
 }
 
@@ -75,6 +76,7 @@ void ServerProtocol::sendSnapshot(const Snapshot& snapshot) {
     sendByte(snapshot.minute);
     sendByte(snapshot.isDayEnding ? 1 : 0);
     sendByte(snapshot.isGameWon ? 1 : 0);
+    sendByte(snapshot.cheatsEnabled ? 1 : 0);
     sendString(snapshot.mapId);
 
     sendByte(static_cast<uint8_t>(snapshot.communityCenter.bundles.size()));
