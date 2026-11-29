@@ -105,6 +105,8 @@ void OverlayController::showNotifications(const std::vector<Notification>& notif
             case NotificationType::EGGS_READY:
                 text = "Hay huevos listos para recoger";
                 break;
+            case NotificationType::BLOOD:
+                break;  // se dibuja en el suelo, no va en un toast
         }
         UiToast::showMessage(host_, text, toastSequence_++);
     }

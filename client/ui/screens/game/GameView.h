@@ -44,6 +44,7 @@ public:
     std::optional<uint8_t> npcPoiAt(uint16_t x, uint16_t y) const;
     bool bedAt(uint16_t x, uint16_t y) const;
     const EntityDTO* decorationAt(uint16_t x, uint16_t y) const;
+    void addBlood(float x, float y, uint8_t zone, uint8_t level);
     std::shared_ptr<const WorldMap> world() const;
 
     // Olvida la partida anterior (snapshots, mapa y jugador propio).

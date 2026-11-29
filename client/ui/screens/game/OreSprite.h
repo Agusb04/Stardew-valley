@@ -16,7 +16,7 @@ namespace OreSprite {
 // en el PNG) y cuatro filas también de 32 px. Los crops de 29 px que se usaban antes
 // cortaban el borde derecho de los montones y mezclaban la columna vecina con la pepa.
 constexpr int FRAME_SIZE = 32;
-constexpr int STAGES = 4;
+constexpr int STAGES = ROCK_VISUAL_STAGES;
 constexpr int NUGGET_X = 4;   // dentro de la cuarta columna (96 + 4 = 100)
 constexpr int NUGGET_Y = 17;  // dentro de cada fila de 32 px
 constexpr int NUGGET_SIZE = 10;

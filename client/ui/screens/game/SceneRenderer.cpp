@@ -83,6 +83,7 @@ void SceneRenderer::reset() {
     world_.reset();
     zoneFade_ = 0.0F;
     hasLastZone_ = false;
+    blood_.clear();
     // Cada partida empieza con animaciones limpias, pero sin recargar las texturas.
     entityRenderer_.reset();
     playerRenderer_.reset();
@@ -194,6 +195,30 @@ std::vector<SceneRenderer::Drawable> SceneRenderer::collectDrawables(const Clien
         return a.y < b.y;
     });
     return drawables;
+}
+
+void SceneRenderer::addBlood(float x, float y, uint8_t zone, uint8_t level) {
+    blood_.push_back({x, y, zone, level, 6.0F});
+}
+
+void SceneRenderer::drawBlood(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
+                              MapZone zone, uint8_t level, float frameDelta) {
+    const uint8_t zoneByte = static_cast<uint8_t>(zone);
+    for (auto it = blood_.begin(); it != blood_.end();) {
+        it->remaining -= frameDelta;
+        if (it->remaining <= 0.0F || it->zone != zoneByte || it->level != level) {
+            it = blood_.erase(it);
+            continue;
+        }
+        const int sx = camera_.toScreenX(it->x, viewport.x);
+        const int sy = camera_.toScreenY(it->y, viewport.y) + MapRenderer::CELL_PX / 2;
+        const int cell = MapRenderer::CELL_PX;
+        renderer.SetDrawColor(SDL2pp::Color(96, 12, 12, 255));
+        renderer.FillRect(SDL2pp::Rect(sx - cell / 3, sy - cell / 8, cell * 2 / 3, cell / 4));
+        renderer.SetDrawColor(SDL2pp::Color(135, 22, 22, 255));
+        renderer.FillRect(SDL2pp::Rect(sx - cell / 6, sy - cell / 12, cell / 3, cell / 6));
+        ++it;
+    }
 }
 
 void SceneRenderer::drawHoveredTile(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
@@ -332,6 +357,7 @@ RenderOutcome SceneRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Po
         const std::vector<Drawable> drawables = collectDrawables(state, own, drawZone, drawLevel);
 
         mapRenderer_.render(renderer, viewport, camera_.x, camera_.y, drawZone, drawLevel);
+        drawBlood(renderer, viewport, drawZone, drawLevel, frameDelta);
         if (hoveredTile.has_value()) {
             drawHoveredTile(renderer, viewport, *hoveredTile);
         }

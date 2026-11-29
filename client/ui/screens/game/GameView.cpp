@@ -173,6 +173,10 @@ const EntityDTO* GameView::decorationAt(uint16_t x, uint16_t y) const {
     return GameWorldQueries::decorationAt(state_, x, y);
 }
 
+void GameView::addBlood(float x, float y, uint8_t zone, uint8_t level) {
+    scene_->addBlood(x, y, zone, level);
+}
+
 std::optional<uint8_t> GameView::npcPoiAt(uint16_t x, uint16_t y) const {
     return GameWorldQueries::npcPoiAt(state_, scene_->world(), x, y);
 }

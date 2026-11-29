@@ -15,6 +15,7 @@
 #include "OverlayController.h"
 #include "common/constants/model/Direction.h"
 #include "common/constants/model/ItemId.h"
+#include "common/constants/model/NotificationType.h"
 #include "common/constants/model/PointOfInterest.h"
 #include "common/constants/model/RotatableItem.h"
 #include "common/snapshots/PositionScale.h"
@@ -486,7 +487,16 @@ void InGameScreen::onEndDayAccepted() {
 }
 
 void InGameScreen::showNotifications(const std::vector<Notification>& notifications) {
-    overlays->showNotifications(notifications);
+    std::vector<Notification> toasts;
+    for (const Notification& notification: notifications) {
+        if (notification.type == NotificationType::BLOOD) {
+            gameView->addBlood(notification.position.x, notification.position.y,
+                               static_cast<uint8_t>(notification.zone), notification.dungeonLevel);
+        } else {
+            toasts.push_back(notification);
+        }
+    }
+    overlays->showNotifications(toasts);
 }
 
 void InGameScreen::reset() {

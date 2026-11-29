@@ -62,7 +62,7 @@ GameWorld::GameWorld(const GameConfig& config, GameMode mode, GameInfo gameInfo,
                       communityCenterService.getCommunityCenter(), rng),
         clock(config.game.day_duration_seconds()),
         progression(clock, playerService, gameMap, farm, dungeon, npcInteractions,
-                    communityCenterService) {
+                    communityCenterService, notifications) {
     playerService.setMovementBlocker([this](const MapPosition& from, const MapPosition& to) {
         return worldObjects.blocksMovement(from, to);
     });

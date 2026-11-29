@@ -6,6 +6,7 @@
 #include "common/constants/model/DungeonLimits.h"
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/MapZone.h"
+#include "common/constants/model/MineralType.h"
 #include "common/constants/model/PlayerState.h"
 #include "common/snapshots/PositionScale.h"
 #include "server/model/items/itemFactory.h"
@@ -171,13 +172,11 @@ void SnapshotBuilder::appendDungeon(Snapshot& snapshot) const {
     for (uint8_t level = DUNGEON_MIN_LEVEL; level <= DUNGEON_MAX_LEVEL; ++level) {
         const DungeonLevel& dungeonLevel = context.dungeon.getLevel(level);
         for (const RockNode& rock: dungeonLevel.getRocks()) {
-            snapshot.entities.push_back(makeEntity(
-                    rock.getId(), EntityType::ROCK, rock.getPosition(),
-                    static_cast<uint8_t>(rock.getMineralType()),
-                    rock.getIsMined() ?
-                            255 :
-                            static_cast<uint8_t>(std::min(3.0F, rock.getDamageProgress() * 4.0F)),
-                    MapZone::DUNGEON, level));
+            snapshot.entities.push_back(
+                    makeEntity(rock.getId(), EntityType::ROCK, rock.getPosition(),
+                               static_cast<uint8_t>(rock.getMineralType()),
+                               rock.getIsMined() ? 255 : rock.getVisualStage(ROCK_VISUAL_STAGES),
+                               MapZone::DUNGEON, level));
         }
         for (const auto& enemy: dungeonLevel.getEnemies()) {
             snapshot.entities.push_back(makeEntity(

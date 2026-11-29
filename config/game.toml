@@ -172,7 +172,7 @@ minimum_dungeon_level = 1
 
 [materials.lapis]
 spawn_weight = 30
-required_hits = 4
+required_hits = 5
 break_probability = 0.15
 orc_horde_probability = 0.0
 minimum_dungeon_level = 1

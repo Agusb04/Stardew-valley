@@ -18,6 +18,7 @@ class Player;
 class Farm;
 class GameMap;
 class NpcInteractionService;
+class NotificationBus;
 class PlayerService;
 class WorldClock;
 
@@ -30,7 +31,8 @@ public:
 
     WorldProgressionService(WorldClock& clock, PlayerService& players, GameMap& gameMap, Farm& farm,
                             Dungeon& dungeon, NpcInteractionService& npcInteractions,
-                            CommunityCenterService& communityCenterService);
+                            CommunityCenterService& communityCenterService,
+                            NotificationBus& notifications);
 
     bool checkAllPlayersReady(bool unconsciousCountsAsReady) const;
     // Acuesta o levanta al jugador. Solo se puede acostar consciente y cerca de su cama.
@@ -47,6 +49,7 @@ private:
     Dungeon& dungeon;
     NpcInteractionService& npcInteractions;
     CommunityCenterService& communityCenterService;
+    NotificationBus& notifications;
 
     // Dirección de patrulla persistida por enemigo y generador para elegir nuevas direcciones.
     std::unordered_map<uint16_t, Direction> patrolDirections;

@@ -5,7 +5,10 @@
 #include <cmath>
 
 #include "common/constants/model/DungeonLimits.h"
+#include "common/constants/model/MapZone.h"
+#include "common/constants/model/NotificationType.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "common/notifications/Notification.h"
 #include "server/constants/model/TileGrid.h"
 #include "server/model/community/communityCenterService.h"
 #include "server/model/dungeon/dungeon.h"
@@ -13,6 +16,7 @@
 #include "server/model/farming/farm.h"
 #include "server/model/map/gameMap.h"
 #include "server/model/merchants/npcInteractionService.h"
+#include "server/model/notifications/notificationBus.h"
 #include "server/model/players/playerService.h"
 #include "server/model/world/worldClock.h"
 
@@ -21,7 +25,9 @@ namespace {
 constexpr float BED_INTERACTION_RADIUS = 5.0f;
 constexpr float ENEMY_ATTACK_RANGE = 1.5f;
 constexpr float ENEMY_DETECTION_RANGE = 6.0f;
-constexpr float SKULL_PROJECTILE_SPEED = 5.0F;  // celdas por segundo
+constexpr float SKULL_PROJECTILE_SPEED = 5.0F;  // celdas por segundo (llama azul)
+// Enunciado: la llama verde hace el doble de daño pero viaja a la mitad de velocidad.
+constexpr float GREEN_FLAME_SPEED_FACTOR = 0.5F;
 constexpr float SKULL_PROJECTILE_HIT_RADIUS = 0.35F;
 constexpr float SKULL_PROJECTILE_MAX_STEP = 0.125F;
 constexpr float VAMPIRE_BLOOD_RADIUS = 5.0f;
@@ -62,14 +68,16 @@ float distanceBetween(const Position& a, const Position& b) {
 WorldProgressionService::WorldProgressionService(WorldClock& clock, PlayerService& players,
                                                  GameMap& gameMap, Farm& farm, Dungeon& dungeon,
                                                  NpcInteractionService& npcInteractions,
-                                                 CommunityCenterService& communityCenterService):
+                                                 CommunityCenterService& communityCenterService,
+                                                 NotificationBus& notifications):
         clock(clock),
         players(players),
         gameMap(gameMap),
         farm(farm),
         dungeon(dungeon),
         npcInteractions(npcInteractions),
-        communityCenterService(communityCenterService) {}
+        communityCenterService(communityCenterService),
+        notifications(notifications) {}
 
 bool WorldProgressionService::checkAllPlayersReady(bool unconsciousCountsAsReady) const {
     bool hasConnectedPlayer = false;
@@ -201,6 +209,8 @@ void WorldProgressionService::applyEnemyDamage(Player& target, float damage, uin
         if (target.getIsUnconscious() ||
             target.getHealth() <= target.getMaxHealth() * GRAVE_INJURY_HEALTH_RATIO) {
             dungeon.getLevel(level).notifyBloodAt(target.getPosition(), VAMPIRE_BLOOD_RADIUS);
+            notifications.push(Notification{NotificationType::BLOOD, target.getPosition(), 1,
+                                            MapZone::DUNGEON, level});
         }
     }
 }
@@ -235,7 +245,10 @@ void WorldProgressionService::advanceProjectiles(DungeonLevel& dungeonLevel, uin
         if (hitsPlayer()) {
             return true;
         }
-        float travel = std::min(SKULL_PROJECTILE_SPEED * deltaTime, projectile.remainingDistance);
+        const float speed =
+                SKULL_PROJECTILE_SPEED *
+                (projectile.type == EnemyType::SKULL_GREEN_FLAME ? GREEN_FLAME_SPEED_FACTOR : 1.0F);
+        float travel = std::min(speed * deltaTime, projectile.remainingDistance);
         // Subpasos para detectar paredes y jugadores incluso con un tick largo.
         while (travel > 0.0F) {
             const float step = std::min(travel, SKULL_PROJECTILE_MAX_STEP);
