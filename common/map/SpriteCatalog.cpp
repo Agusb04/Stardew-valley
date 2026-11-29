@@ -227,6 +227,8 @@ void addDecorations(std::vector<SpriteDefinition>& sprites) {
     sprites.push_back(asDoor(makeSprite("interior_door", "Puerta de interior", C::DOORS,
                                         "Farm/Environment/Interior.png", 144, 19, 16, 23),
                              MarkerType::DOOR));
+    sprites.back().onWall = true;
+    sprites.back().blockedRows = 1;
     sprites.push_back(
             makeSprite("house_door_step", "Casa: escalón", C::DECORATION, house, 112, 41, 16, 9));
     sprites.push_back(

@@ -57,7 +57,7 @@ MapPosition centerOf(const Zone& zone, const Marker& marker) {
 
 // La celda de enfrente del marcador (donde aparece quien llega por ahí o se para a usarlo).
 MapPosition frontOf(const Zone& zone, const Marker& marker) {
-    return {cellCenter(arrivalX(marker), arrivalY(marker)), zone.type, 0};
+    return {cellCenter(arrivalX(marker), arrivalY(zone.type, marker)), zone.type, 0};
 }
 
 }  // namespace
@@ -240,7 +240,7 @@ std::optional<MapPosition> GameMap::arrivalPoint(MapZone fromZone, uint8_t fromL
         // celda más abajo y, si da a la pared, los costados; si ninguna sirve, se mantiene la
         // celda de enfrente de siempre.
         const Position candidates[] = {
-                {arrival.position.x, arrival.position.y + 1.0F},
+                {arrival.position.x, arrival.position.y + static_cast<float>(arrivalStep(toZone))},
                 {arrival.position.x - 1.0F, arrival.position.y},
                 {arrival.position.x + 1.0F, arrival.position.y},
         };

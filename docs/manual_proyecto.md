@@ -88,9 +88,9 @@ Las que se pueden ver en el repositorio:
 ## 6. Qué debería darse en Taller
 
 
-> - **Qt y programación de interfaces**: el cliente y el editor dependen mucho de Qt, que no se enseña practicamente nada en la materia.
-> - **Diseño de protocolos** y manejo de versiones/compatibilidad.
-> - **Cómo armar un instalador o paquete** el manual del usuario lo pide y es un problema real de distribución.
+**Qt y programación de interfaces**: el cliente y el editor dependen mucho de Qt, que no se enseña practicamente nada en la materia.
+**Cómo armar un instalador o paquete**
+
 
 
 ## 7. Puntos más problemáticos

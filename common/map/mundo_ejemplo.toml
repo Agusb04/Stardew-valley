@@ -139,23 +139,23 @@ collision = [
     0,
     0,
     0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1,
+    0,
+    1,
+    0,
     1,
     0,
     0,
     0,
     0,
-    1,
-    0,
-    1,
-    1,
-    0,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0,
-    1,
     0,
     0,
     0,
@@ -398,7 +398,7 @@ width = 16
     destination = { level = 0, zone = 'FARM' }
     type = 'DOOR'
     x = 8
-    y = 9
+    y = 11
 
     [[cabin.markers]]
     type = 'BED'
@@ -425,7 +425,7 @@ width = 16
     sprite = 'interior_door'
     width = 1
     x = 8
-    y = 8
+    y = 10
 
     [[cabin.sprites]]
     height = 3
@@ -4569,23 +4569,23 @@ collision = [
     0,
     0,
     0,
-    1,
-    1,
     0,
     1,
-    0,
-    0,
-    0,
-    1,
-    1,
-    0,
     0,
     1,
     0,
     0,
     0,
+    1,
+    1,
+    0,
     0,
     1,
+    0,
+    0,
+    0,
+    0,
+    0,
     1,
     0,
     0,
@@ -4828,7 +4828,7 @@ width = 16
     destination = { level = 0, zone = 'CLINT_LAND' }
     type = 'DOOR'
     x = 8
-    y = 9
+    y = 11
 
     [[clintShop.markers]]
     npc = 'CLINT'
@@ -4841,7 +4841,7 @@ width = 16
     sprite = 'interior_door'
     width = 1
     x = 8
-    y = 8
+    y = 10
 
     [[clintShop.sprites]]
     height = 2
@@ -6303,26 +6303,6 @@ collision = [
     0,
     0,
     0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
     0,
     0,
     0,
@@ -6342,6 +6322,26 @@ collision = [
     0,
     0,
     1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
     0,
     0,
     0,
@@ -7891,14 +7891,14 @@ width = 38
     destination = { level = 0, zone = 'COMMUNITY_CENTER_LAND' }
     type = 'DOOR'
     x = 19
-    y = 35
+    y = 37
 
     [[communityCenter.sprites]]
     height = 2
     sprite = 'interior_door'
     width = 1
     x = 19
-    y = 34
+    y = 36
 
     [[communityCenter.sprites]]
     height = 1
@@ -29202,6 +29202,16 @@ collision = [
     0,
     0,
     0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
     1,
     0,
     0,
@@ -29209,16 +29219,6 @@ collision = [
     0,
     0,
     0,
-    1,
-    1,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
     1,
     1,
     0,
@@ -29461,7 +29461,7 @@ width = 16
     destination = { level = 0, zone = 'MARNIE_LAND' }
     type = 'DOOR'
     x = 8
-    y = 9
+    y = 11
 
     [[marnieShop.markers]]
     npc = 'MARNIE'
@@ -29474,7 +29474,7 @@ width = 16
     sprite = 'interior_door'
     width = 1
     x = 8
-    y = 8
+    y = 10
 
     [[marnieShop.sprites]]
     height = 2
@@ -33653,23 +33653,23 @@ collision = [
     1,
     0,
     0,
-    1,
-    0,
-    1,
-    0,
-    0,
     0,
     0,
     1,
-    1,
+    0,
     0,
     0,
     0,
     1,
     1,
     0,
+    0,
+    0,
     1,
     1,
+    0,
+    1,
+    0,
     0,
     0,
     0,
@@ -33912,7 +33912,7 @@ width = 16
     destination = { level = 0, zone = 'PIERRE_LAND' }
     type = 'DOOR'
     x = 8
-    y = 9
+    y = 11
 
     [[pierreShop.markers]]
     npc = 'PIERRE'
@@ -33925,7 +33925,7 @@ width = 16
     sprite = 'interior_door'
     width = 1
     x = 8
-    y = 8
+    y = 10
 
     [[pierreShop.sprites]]
     height = 2
@@ -38125,23 +38125,23 @@ collision = [
     0,
     0,
     0,
-    1,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    1,
-    1,
-    0,
     0,
     0,
     0,
     0,
     1,
     0,
+    0,
     1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
     1,
     0,
     0,
@@ -38384,7 +38384,7 @@ width = 16
     destination = { level = 0, zone = 'ROBIN_LAND' }
     type = 'DOOR'
     x = 8
-    y = 9
+    y = 11
 
     [[robinShop.markers]]
     npc = 'ROBIN'
@@ -38397,7 +38397,7 @@ width = 16
     sprite = 'interior_door'
     width = 1
     x = 8
-    y = 8
+    y = 10
 
     [[robinShop.sprites]]
     height = 2

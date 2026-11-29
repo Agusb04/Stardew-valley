@@ -27,6 +27,11 @@ const std::vector<ZoneInfo>& zoneCatalog();
 
 const ZoneInfo* findZoneInfo(MapZone type);
 
+// Hacia dónde da la puerta de una zona: en el exterior se sale hacia abajo (+1, frente a la
+// fachada); en un interior la puerta está en la pared de abajo y se sale hacia arriba (-1).
+int32_t arrivalStep(MapZone zone);
+int32_t arrivalY(MapZone zone, const Marker& marker);
+
 std::string mapZoneName(MapZone type);
 std::optional<MapZone> mapZoneFromName(const std::string& name);
 

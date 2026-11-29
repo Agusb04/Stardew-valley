@@ -62,6 +62,17 @@ const ZoneInfo* findZoneInfo(MapZone type) {
     return found == catalog.end() ? nullptr : &*found;
 }
 
+int32_t arrivalStep(MapZone zone) {
+    const ZoneInfo* info = findZoneInfo(zone);
+    return info != nullptr && info->kind == ZoneKind::INTERIOR ? -1 : 1;
+}
+
+int32_t arrivalY(MapZone zone, const Marker& marker) {
+    // Solo las puertas y escaleras cambian de lado; las camas y demás siguen mirando hacia abajo.
+    const bool isPortal = marker.type == MarkerType::DOOR || marker.type == MarkerType::STAIRS;
+    return marker.y + (isPortal ? arrivalStep(zone) : 1);
+}
+
 std::string mapZoneName(MapZone type) {
     if (const ZoneInfo* info = findZoneInfo(type)) {
         return info->enumName;

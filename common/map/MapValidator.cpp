@@ -80,8 +80,8 @@ void checkLayers(const Zone& zone, const std::string& label, Errors& errors) {
     }
     const auto expected =
             static_cast<std::size_t>(zone.width) * static_cast<std::size_t>(zone.height);
-    const std::pair<const char*, const Layer*> layers[] = {
-            {"ground", &zone.ground}, {"collision", &zone.collision}};
+    const std::pair<const char*, const Layer*> layers[] = {{"ground", &zone.ground},
+                                                           {"collision", &zone.collision}};
     for (const auto& [name, layer]: layers) {
         if (layer->cells.size() != expected) {
             errors.push_back("La capa '" + std::string(name) + "' de la zona '" + label +
@@ -190,10 +190,11 @@ void checkLink(const WorldMap& map, const Zone& from, uint8_t fromLevel,
         }
         comesBack = true;
 
-        if (!isWalkableCell(*target, arrivalX(back), arrivalY(back))) {
+        if (!isWalkableCell(*target, arrivalX(back), arrivalY(target->type, back))) {
             errors.push_back(context + " llega a '" + targetLabel + "' y la celda de llegada (" +
                              std::to_string(arrivalX(back)) + ", " +
-                             std::to_string(arrivalY(back)) + ") no existe o está bloqueada");
+                             std::to_string(arrivalY(target->type, back)) +
+                             ") no existe o está bloqueada");
         }
     }
     if (!comesBack) {
