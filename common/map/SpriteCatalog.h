@@ -23,7 +23,8 @@ enum class SpriteCategory : uint8_t {
     FENCES,
     NPCS,
     DUNGEON_OBJECTS,
-    TRAPS
+    TRAPS,
+    FURNITURE
 };
 
 std::string spriteCategoryName(SpriteCategory category);

@@ -92,7 +92,8 @@ bool PlacedObjectService::move(uint16_t playerId, uint16_t objectId, uint8_t obj
                                  [objectId, zone](const PlacedDecoration& decoration) {
                                      return decoration.id == objectId && decoration.zone == zone;
                                  });
-    if (it == decorations.end() || !objects.canPlaceObject(it->itemId, center, zone, objectId)) {
+    if (it == decorations.end() ||
+        !objects.canPlaceObject(it->itemId, center, zone, objectId, it->flipped)) {
         return false;
     }
     return objects.moveDecoration(objectId, center);

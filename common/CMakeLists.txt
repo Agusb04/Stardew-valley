@@ -16,6 +16,7 @@ target_sources(taller_common
     config/loaders/economy_loader.h
     config/loaders/runtime_loader.cpp
     config/loaders/runtime_loader.h
+    map/FurnitureCatalog.cpp
     map/MapSerializer.cpp
     map/MapValidator.cpp
     map/SpriteCatalog.cpp

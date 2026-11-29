@@ -45,6 +45,10 @@ enum class ItemId : uint16_t {
     LARGE_PAINTING = 513,
     BEAM = 514,
     FENCE = 515,
+
+    // 516-543: muebles de la tienda de Robin. Los define common/map/FurnitureCatalog.
+    FURNITURE_FIRST = 516,
+    FURNITURE_LAST = 543,
 };
 
 #endif

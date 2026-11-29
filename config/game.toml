@@ -287,6 +287,90 @@ buy = 20
 [prices.fence]
 buy = 15
 
+[prices.bookcase_light]
+buy = 120
+
+[prices.bookcase_dark]
+buy = 120
+
+[prices.dresser_light]
+buy = 90
+
+[prices.dresser_dark]
+buy = 90
+
+[prices.grandfather_clock_1]
+buy = 150
+
+[prices.grandfather_clock_2]
+buy = 150
+
+[prices.nightstand_light]
+buy = 40
+
+[prices.nightstand_dark]
+buy = 40
+
+[prices.armchair_red]
+buy = 110
+
+[prices.big_plant]
+buy = 45
+
+[prices.desk_light]
+buy = 95
+
+[prices.desk_dark]
+buy = 95
+
+[prices.sofa_red]
+buy = 160
+
+[prices.armchair_blue]
+buy = 110
+
+[prices.armchair_black]
+buy = 110
+
+[prices.table_orange]
+buy = 100
+
+[prices.table_blue]
+buy = 100
+
+[prices.table_wood]
+buy = 130
+
+[prices.fireplace_brick]
+buy = 250
+
+[prices.fireplace_stone]
+buy = 250
+
+[prices.golden_sofa]
+buy = 300
+
+[prices.cushion_chair]
+buy = 45
+
+[prices.wood_chair]
+buy = 35
+
+[prices.potted_plant_1]
+buy = 30
+
+[prices.potted_plant_2]
+buy = 25
+
+[prices.small_bookcase_1]
+buy = 70
+
+[prices.small_bookcase_2]
+buy = 70
+
+[prices.red_stool]
+buy = 20
+
 # Centro comunitario: lo que pide cada bundle. `item` es el nombre del producto, `quantity` cuántas
 # unidades hacen falta y `min_quality` la calidad mínima aceptada (base, good, excellent,
 # incredible o perfect).

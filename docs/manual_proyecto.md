@@ -68,7 +68,7 @@ Las que se pueden ver en el repositorio:
 | Categoría | Herramienta |
 |---|---|
 | Lenguaje y compilación | C++20, **CMake** (con `FetchContent` para SDL2, SDL2pp, toml++ y GoogleTest), `make` |
-| Interfaz y gráficos | **Qt** (5 o 6) para las pantallas y el editor; **SDL2**, SDL2_image, SDL2_mixer y SDL2_ttf (con el envoltorio **libSDL2pp**) para dibujar y el audio |
+| Interfaz y gráficos | **Qt** 6 para las pantallas y el editor; **SDL2**, SDL2_image, SDL2_mixer y SDL2_ttf (con el envoltorio **libSDL2pp**) para dibujar y el audio |
 | Datos | **toml++** (configuración, mundos y partidas guardadas) |
 | Pruebas | **GoogleTest** (`taller_tests`) |
 | Formato y análisis estático | **clang-format**, **cppcheck**, **cpplint** |
@@ -77,7 +77,7 @@ Las que se pueden ver en el repositorio:
 | Diagramas | Mermaid (dentro de los `.md`) |
 |IDEs utilizadas |VS Code |
 |depuradores y herramientas de memoria|valgrid|
-|Asistentes de IA|Claude y ChatGPT para recorte y creacion de sprites ademas de usarlo como auditor del repositorio |
+|Asistentes de IA|Claude y ChatGPT para recorte y creacion de sprites ademas de usarlo como auditor del repositorio y en la creacion de mapas |
 
 ## 5. Documentación que usamos para aprender
 

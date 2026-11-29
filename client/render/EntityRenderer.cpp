@@ -275,6 +275,9 @@ QImage EntityRenderer::entityImage(EntityType type, uint16_t subType, uint8_t st
             return image;
         }
         case EntityType::DECORATION:
+            if (isFurniture(subType)) {
+                return DecorationSprite::furnitureImage(subType, state == 1);
+            }
             if (subType == static_cast<uint16_t>(ItemId::FENCE) && state == 1) {
                 // La valla girada es el tramo vertical (un palo) de la hoja de vallas.
                 return loadImage(FENCE_SHEET).copy(0, 16, 16, 16);
@@ -550,9 +553,11 @@ void EntityRenderer::renderEntity(SDL2pp::Renderer& renderer, const Camera& came
         extendForFlame(e, camera.tilePx, dst);
     }
     // En los muebles `state` indica si están espejados horizontalmente.
-    // La valla no se espeja: girada cambia de sprite (ver entityImage).
+    // La valla no se espeja: girada cambia de sprite (ver entityImage). Los muebles de Robin
+    // tampoco: girados se dibujan rotados 90 grados.
     const bool flipped = type == EntityType::DECORATION && e.state == 1 &&
-                         e.subType != static_cast<uint16_t>(ItemId::FENCE);
+                         e.subType != static_cast<uint16_t>(ItemId::FENCE) &&
+                         !isFurniture(e.subType);
     renderer.Copy(*tex, SDL2pp::NullOpt, dst, 0.0, SDL2pp::NullOpt,
                   flipped ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 

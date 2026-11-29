@@ -1,6 +1,7 @@
 #include "common/map/SpriteCatalog.h"
 
 #include <algorithm>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -371,12 +372,126 @@ void addDungeonAndEntities(std::vector<SpriteDefinition>& sprites) {
     sprites.push_back(spikes);
 }
 
+// Sprites que salen de las hojas de la carpeta assets/ y todavía no estaban en el catálogo: muebles
+// de interior, objetos de cueva (antorchas, estandartes, frascos, cofres).
+struct ExtraSprite {
+    const char* id;
+    const char* name;
+    SpriteCategory category;
+    const char* sheet;
+    int x;
+    int y;
+    int width;
+    int height;
+};
+
+void addExtraSprites(std::vector<SpriteDefinition>& sprites) {
+    static const ExtraSprite EXTRA[] = {
+            {"furn_bookcase_light", "Biblioteca clara", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 16, 288, 32, 48},
+            {"furn_bookcase_dark", "Biblioteca oscura", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 48, 288, 32, 48},
+            {"furn_dresser_light", "Cómoda clara", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 80, 306, 32, 30},
+            {"furn_dresser_dark", "Cómoda oscura", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 112, 306, 32, 30},
+            {"furn_clock_1", "Reloj de pie (1)", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 82, 272, 13, 32},
+            {"furn_clock_2", "Reloj de pie (2)", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 98, 272, 13, 32},
+            {"furn_nightstand_light", "Mesa de luz clara", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 112, 281, 16, 23},
+            {"furn_nightstand_dark", "Mesa de luz oscura", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 128, 281, 16, 23},
+            {"furn_armchair_red", "Sillón rojo", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 160, 277, 32, 42},
+            {"furn_plant_big", "Planta grande", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 176, 161, 16, 31},
+            {"furn_desk_light", "Escritorio claro", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 81, 344, 32, 22},
+            {"furn_desk_dark", "Escritorio oscuro", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 113, 344, 32, 22},
+            {"furn_sofa_red", "Sofá rojo", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 193, 243, 47, 29},
+            {"furn_armchair_blue", "Sillón azul", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 192, 358, 32, 41},
+            {"furn_armchair_black", "Sillón negro", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 224, 358, 32, 41},
+            {"furn_table_orange", "Mesa con mantel naranja", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 145, 200, 46, 40},
+            {"furn_table_blue", "Mesa con mantel azul", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 193, 200, 46, 40},
+            {"furn_table_wood", "Mesa de madera grande", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 385, 235, 48, 38},
+            {"furn_fireplace_brick", "Chimenea de ladrillo", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 416, 320, 32, 79},
+            {"furn_fireplace_stone", "Chimenea de piedra", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 448, 320, 32, 79},
+            {"furn_golden_sofa", "Sofá dorado", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 259, 375, 42, 40},
+            {"furn_chair_cushion", "Silla con almohadón", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 129, 178, 15, 29},
+            {"furn_chair_wood", "Silla de madera", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 176, 376, 15, 22},
+            {"furn_plant_pot_1", "Planta en maceta (1)", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 354, 240, 15, 30},
+            {"furn_plant_pot_2", "Planta en maceta (2)", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 368, 248, 15, 23},
+            {"furn_bookcase_small_1", "Biblioteca chica (1)", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 289, 260, 28, 28},
+            {"furn_bookcase_small_2", "Biblioteca chica (2)", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 321, 260, 28, 28},
+            {"furn_stool_red", "Banquito rojo", SpriteCategory::FURNITURE,
+             "Market/World/StradewValley/Tilesets_Town_Interiors.png", 353, 432, 14, 16},
+            {"cave_torch", "Antorcha de cueva", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/torch/torch_1.png", 0, 0, 16, 16},
+            {"cave_torch_side", "Antorcha lateral", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/torch/side_torch_1.png", 0, 0, 16, 16},
+            {"cave_candlestick_a", "Candelabro encendido (A)", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/torch/candlestick_1_1.png", 0, 0, 16, 16},
+            {"cave_candlestick_b", "Candelabro encendido (B)", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/torch/candlestick_2_1.png", 0, 0, 16, 16},
+            {"cave_banner", "Estandarte de escudo", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/flag/flag_1.png", 0, 0, 16, 16},
+            {"cave_flask_red", "Frasco rojo", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/flasks/flasks_1_1.png", 0, 0, 16, 16},
+            {"cave_flask_blue", "Frasco azul", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/flasks/flasks_2_1.png", 0, 0, 16, 16},
+            {"cave_flask_cyan", "Frasco celeste", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/flasks/flasks_3_1.png", 0, 0, 16, 16},
+            {"cave_flask_pink", "Frasco rosa", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/flasks/flasks_4_1.png", 0, 0, 16, 16},
+            {"cave_key_gold", "Llave dorada (grande)", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/keys/keys_1_1.png", 0, 0, 16, 16},
+            {"cave_chest", "Cofre de acero", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/chest/chest_1.png", 0, 0, 16, 16},
+            {"cave_chest_open", "Cofre de acero abierto", SpriteCategory::DUNGEON_OBJECTS,
+             "Caverns/items and trap_animation/chest/chest_open_1.png", 0, 0, 16, 16},
+            {"deco_barrel_swords", "Barril con espadas", SpriteCategory::DECORATION,
+             "Misc/spr_deco_barrel_swords.png", 0, 0, 13, 20},
+            {"deco_flowers_1", "Flores de casa (1)", SpriteCategory::DECORATION,
+             "Misc/spr_deco_flowers_house_01.png", 0, 0, 8, 18},
+            {"deco_flowers_2", "Flores de casa (2)", SpriteCategory::DECORATION,
+             "Misc/spr_deco_flowers_house_02.png", 0, 0, 12, 19},
+            {"deco_picture_1", "Cuadro chico", SpriteCategory::DECORATION,
+             "Misc/spr_deco_picture_01.png", 0, 0, 9, 9},
+            {"deco_picture_2", "Cuadro mediano", SpriteCategory::DECORATION,
+             "Misc/spr_deco_picture_02.png", 0, 0, 11, 11},
+    };
+    std::transform(std::begin(EXTRA), std::end(EXTRA), std::back_inserter(sprites),
+                   [](const ExtraSprite& extra) {
+                       return makeSprite(extra.id, extra.name, extra.category, extra.sheet, extra.x,
+                                         extra.y, extra.width, extra.height);
+                   });
+}
+
 std::vector<SpriteDefinition> buildCatalog() {
     using C = SpriteCategory;
     std::vector<SpriteDefinition> sprites;
     addBuildingsAndNature(sprites);
     addDecorations(sprites);
     addDungeonAndEntities(sprites);
+    addExtraSprites(sprites);
     // Los árboles solo bloquean el tronco: la fila de abajo de la huella.
     for (SpriteDefinition& sprite: sprites) {
         if (sprite.category == C::TREES) {
@@ -414,6 +529,8 @@ std::string spriteCategoryName(SpriteCategory category) {
             return "Objetos de mazmorra";
         case SpriteCategory::TRAPS:
             return "Trampas";
+        case SpriteCategory::FURNITURE:
+            return "Muebles";
     }
     return "?";
 }
