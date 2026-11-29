@@ -7,6 +7,7 @@
 
 #include "common/constants/model/ItemType.h"
 #include "common/constants/model/RotatableItem.h"
+#include "common/map/ZoneCatalog.h"
 #include "server/contracts/persistence/SaveError.h"
 #include "server/model/items/ItemCatalog.h"
 #include "server/model/players/playerService.h"
@@ -146,7 +147,7 @@ bool coversDoorOrArrival(const Footprint& area, MapZone zone, const Zone& data,
         const Position door{static_cast<float>(marker.x) + 0.5F,
                             static_cast<float>(marker.y) + 0.5F};
         const Position front{static_cast<float>(arrivalX(marker)) + 0.5F,
-                             static_cast<float>(arrivalY(marker)) + 0.5F};
+                             static_cast<float>(arrivalY(zone, marker)) + 0.5F};
         return area.contains(door, PLAYER_RADIUS) || area.contains(front, PLAYER_RADIUS) ||
                (arrival.has_value() && area.contains(arrival->position, PLAYER_RADIUS));
     });

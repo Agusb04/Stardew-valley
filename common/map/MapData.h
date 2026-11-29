@@ -27,7 +27,6 @@ struct Marker {
 };
 
 inline int32_t arrivalX(const Marker& marker) { return marker.x; }
-inline int32_t arrivalY(const Marker& marker) { return marker.y + 1; }
 
 struct PlacedSprite {
     std::string sprite;

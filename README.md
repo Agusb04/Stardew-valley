@@ -39,7 +39,7 @@ En la pantalla de conexión usá `127.0.0.1` y el puerto `1234`.
 | [Manual del usuario](docs/manual_usuario.md) | Compilar, configurar, jugar y usar el editor. |
 | [Documentación técnica](docs/documentacion_tecnica.md) | Arquitectura, diagramas, protocolo y formato de archivos. |
 | [Manual del proyecto](docs/manual_proyecto.md) | Organización del equipo, herramientas y lecciones. |
-| [Guía de mapas y editor](GUIA_MAPAS_Y_EDITOR.md) | El modelo de mundos (`common/map/`) y el editor, archivo por archivo. |
+
 
 ## Estructura
 

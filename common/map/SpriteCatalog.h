@@ -52,6 +52,10 @@ struct SpriteDefinition {
     // árbol solo bloquea el tronco (la fila de abajo): se puede caminar por detrás de las hojas.
     int blockedRows = 0;
 
+    // Puerta de interior: la fila de abajo va sobre la pared (que ya bloquea) y la de arriba se
+    // dibuja sobre el piso, que sigue libre. Se sale caminando hacia abajo, contra la pared.
+    bool onWall = false;
+
     // Para los lanzallamas: hacia dónde tiran fuego. Un lanzallamas ocupa UNA celda y solo se puede
     // colocar sobre una celda bloqueada (una pared): el fuego sale hacia la celda de al lado en esa
     // dirección, que tiene que ser piso. No bloquea nada por sí mismo: la pared ya lo hace.

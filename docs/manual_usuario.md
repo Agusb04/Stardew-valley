@@ -4,8 +4,7 @@ Este manual explica cómo **compilar, configurar y jugar** al juego, y cómo cre
 el editor. Está pensado para alguien que **no** es experto en C++: alcanza con copiar y pegar los
 comandos en una terminal.
 
-> Las imágenes marcadas como `![...](img/...)` son capturas de pantalla. La lista de las que hay que
-> tomar está en [`img/LEEME.md`](img/LEEME.md).
+
 
 ## Índice
 
@@ -135,7 +134,7 @@ Junto a ellos CMake copia automáticamente lo que los programas necesitan para c
 
 > Si Qt no está instalado, CMake **no falla**: avisa con una advertencia y compila solo el servidor
 > y los tests. Si ves el aviso *"Qt no encontrado: se deshabilitan el cliente y el editor"* y querías
-> jugar, instalá `qtbase5-dev` y volvé a ejecutar `make compile-debug`.
+> jugar, instalá `qtbase6-dev` y volvé a ejecutar `make compile-debug`.
 
 ### 3.3. Compilar con el script (cliente/editor por un lado, servidor por otro)
 

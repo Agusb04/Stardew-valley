@@ -5,6 +5,8 @@
 #include <utility>
 #include <vector>
 
+#include "common/map/ZoneCatalog.h"
+
 namespace {
 bool covers(const PlacedSprite& sprite, int32_t x, int32_t y) {
     return x >= sprite.x && x < sprite.x + sprite.width && y >= sprite.y &&
@@ -125,6 +127,15 @@ std::optional<std::string> placementProblem(const Zone& zone, const SpriteDefini
     for (int32_t y = top; y < top + height; ++y) {
         for (int32_t x = left; x < left + width; ++x) {
             const bool blocked = zone.collision.cells.at(zone.index(x, y)) != 0;
+            if (sprite.onWall) {
+                // La fila de abajo tiene que ser pared; el resto, piso libre.
+                const bool bottomRow = y == top + height - 1;
+                if (blocked != bottomRow) {
+                    return bottomRow ? "La puerta de interior va sobre la pared de abajo" :
+                                       "Pisa una celda bloqueada";
+                }
+                continue;
+            }
             const bool blockedByItself = ignore.has_value() && covers(zone.sprites[*ignore], x, y);
             if (blocked && !blockedByItself) {
                 return "Pisa una celda bloqueada";
@@ -134,7 +145,7 @@ std::optional<std::string> placementProblem(const Zone& zone, const SpriteDefini
 
     if (sprite.hasDoor()) {
         const int32_t frontX = left + sprite.doorCellX;
-        const int32_t frontY = top + sprite.doorCellY + 1;
+        const int32_t frontY = top + sprite.doorCellY + arrivalStep(zone.type);
         if (!isInside(zone, frontX, frontY)) {
             return "No queda lugar para la puerta: la celda de enfrente se sale de la zona";
         }
