@@ -11,7 +11,6 @@
 
 namespace {
 
-constexpr const char* OBJECT_TILESET_FILE = "Farm/Environment/objects_01_16x16.png";
 constexpr int TILE_SCALE = MapRenderer::CELL_PX / Tileset::TILE_SIZE;
 
 }  // namespace
@@ -19,21 +18,17 @@ constexpr int TILE_SCALE = MapRenderer::CELL_PX / Tileset::TILE_SIZE;
 bool MapRenderer::load(SDL2pp::Renderer& renderer, const QString& assetsDir) {
     renderer_ = &renderer;
     groundTiles_ = std::make_unique<TileAtlas>(assetsDir);
-    objectTiles_ = std::make_unique<Tileset>(assetsDir + "/" + OBJECT_TILESET_FILE);
     spriteImages_ = std::make_unique<SpriteImages>(assetsDir);
     return groundTiles_->isLoaded();
 }
 
 void MapRenderer::setWorld(std::shared_ptr<const WorldMap> world) { world_ = std::move(world); }
 
-SDL2pp::Texture* MapRenderer::tileTexture(Layer layer, uint16_t tile) {
-    const uint64_t key = (static_cast<uint64_t>(layer) << 32) | tile;
-    return tileCache_.get(key, [&]() -> std::unique_ptr<SDL2pp::Texture> {
+SDL2pp::Texture* MapRenderer::tileTexture(uint16_t tile) {
+    return tileCache_.get(tile, [&]() -> std::unique_ptr<SDL2pp::Texture> {
         QPixmap pixmap;
-        if (layer == GROUND && groundTiles_) {
+        if (groundTiles_) {
             pixmap = groundTiles_->tile(tile);
-        } else if (layer == OBJECT && objectTiles_ && objectTiles_->isLoaded()) {
-            pixmap = objectTiles_->tile(tile);
         }
         return textureFromImage(*renderer_, pixmap.toImage());
     });
@@ -118,7 +113,7 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
 
             const uint16_t ground = current->ground.cells[index];
             if (ground != 0) {
-                if (SDL2pp::Texture* texture = tileTexture(GROUND, ground)) {
+                if (SDL2pp::Texture* texture = tileTexture(ground)) {
                     renderer.Copy(*texture, SDL2pp::NullOpt, dst);
                 } else {
                     renderer.SetDrawColor(SDL2pp::Color(96, 160, 72, 255));
@@ -126,16 +121,6 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
                 }
             }
 
-            const uint16_t object = current->objects.cells[index];
-            if (object != 0) {
-                if (SDL2pp::Texture* texture = tileTexture(OBJECT, object)) {
-                    renderer.Copy(*texture, SDL2pp::NullOpt, dst);
-                } else {
-                    renderer.SetDrawColor(SDL2pp::Color(60, 40, 20, 255));
-                    renderer.FillRect(SDL2pp::Rect(dst.x + CELL_PX / 4, dst.y + CELL_PX / 4,
-                                                   CELL_PX / 2, CELL_PX / 2));
-                }
-            }
         }
     }
 

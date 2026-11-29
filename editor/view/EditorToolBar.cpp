@@ -50,11 +50,6 @@ EditorToolBar::EditorToolBar(const PalettePanel& palette, Hooks hooks, QWidget* 
                   always(std::make_shared<PaintHandler>(LayerId::COLLISION, 0)));
 
     addSeparator();
-    addToolButton(QStringLiteral("Sacar marcador"),
-                  QStringLiteral("Saca un marcador suelto (los que no vienen de un sprite)"), false,
-                  always(std::make_shared<RemoveMarkerHandler>()));
-
-    addSeparator();
     placeSpriteAction = addToolButton(
             QStringLiteral("Colocar sprite"),
             QStringLiteral("Coloca el sprite elegido en la paleta. El fantasma se pone rojo si no "

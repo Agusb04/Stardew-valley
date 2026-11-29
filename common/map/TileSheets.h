@@ -3,8 +3,6 @@
 #include <string>
 #include <vector>
 
-inline constexpr int TILE_SHEET_TILE_PIXELS = 16;
-
 struct TileSheet {
     std::string id;
     std::string name;

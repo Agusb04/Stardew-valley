@@ -35,8 +35,6 @@ struct SpriteMarkerCell {
 std::vector<SpriteMarkerCell> spriteMarkerCells(const SpriteDefinition& sprite,
                                                 const SpriteFootprint& footprint);
 
-bool markerHasSprite(const Zone& zone, const Marker& marker);
-
 bool spritesOverlap(const PlacedSprite& a, const PlacedSprite& b);
 
 std::optional<std::size_t> spriteIndexAt(const Zone& zone, int32_t x, int32_t y);

@@ -544,10 +544,10 @@ El editor (`taller_editor`) y el modelo de mundo (`common/map/`) están explicad
 archivo** en [`GUIA_MAPAS_Y_EDITOR.md`](../GUIA_MAPAS_Y_EDITOR.md). Acá va el resumen.
 
 - **Modelo (`common/map/`, sin Qt ni SDL):** `WorldMap` = 13 zonas + una lista de 10 niveles de
-  mazmorra + el `layout` (posición de cada zona exterior en el mapa mundi). Cada `Zone` tiene **tres
-  capas** (`ground`, `objects`, `collision`), **marcadores** (`DOOR`, `STAIRS`, `BED`, `NPC`, `CABIN`)
+  mazmorra + el `layout` (posición de cada zona exterior en el mapa mundi). Cada `Zone` tiene **dos
+  capas** (`ground`, `collision`), **marcadores** (`DOOR`, `STAIRS`, `BED`, `NPC`, `CABIN`)
   y **sprites** (objetos grandes que se colocan por celdas).
-- **Serialización:** `MapSerializer::load/save` (TOML, `format = 2`, falla con mensajes claros si el
+- **Serialización:** `MapSerializer::load/save` (TOML, `format = 3`, falla con mensajes claros si el
   archivo es inválido).
 - **Validación:** `MapValidator::validate` devuelve la lista completa de problemas (10 niveles, 4
   comerciantes, una cama por jugador, puertas de ida y vuelta, bordes coincidentes…). **El mismo
@@ -785,7 +785,7 @@ Es el archivo que escribe el editor y leen el servidor y el cliente. Resumen (el
 con un ejemplo comentado, está en `GUIA_MAPAS_Y_EDITOR.md`, sección 3):
 
 ```toml
-format = 2
+format = 3
 name = 'Valle de Pelican'
 
 [farm]                                    # una tabla por zona
@@ -794,7 +794,6 @@ height = 62
 name = 'Granja'
 collision = [ 1, 1, 1, ... ]              # width*height números: 0 libre, 1 bloqueado
 ground    = [ 0, 0, 5, ... ]              # número de tile de suelo por celda
-objects   = [ 0, 0, 0, ... ]
 
     [[farm.markers]]                      # puntos con significado para el juego
     type = 'DOOR'                         # DOOR | STAIRS | BED | NPC | CABIN
@@ -819,7 +818,7 @@ y = 0
 - Cada capa es una **lista plana en orden de filas**: la celda `(x, y)` está en `y * width + x`.
 - Las claves de cada tabla salen en **orden alfabético** (así guarda `toml++`).
 - Un sprite guarda solo su `id` y su huella; el dibujo sale del `SpriteCatalog`.
-- Una versión de `format` distinta de `2` se rechaza (no hay migración).
+- Una versión de `format` distinta de `3` se rechaza (no hay migración).
 
 ### 7.3. Partidas guardadas: `saves/<CODIGO>.toml`
 

@@ -18,7 +18,6 @@ class QLabel;
 class QTabWidget;
 class SpriteImages;
 class TileAtlas;
-class Tileset;
 class WorldMapView;
 class ZoneView;
 
@@ -83,7 +82,6 @@ private:
     QString currentPath;
 
     std::unique_ptr<TileAtlas> groundAtlas;
-    std::unique_ptr<Tileset> objectTileset;
     std::unique_ptr<SpriteImages> spriteImages;
 
     std::optional<std::size_t> movingIndex;

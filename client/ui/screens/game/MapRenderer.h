@@ -43,15 +43,13 @@ public:
 private:
     static bool isSortedSprite(const PlacedSprite& sprite);
 
-    enum Layer : uint64_t { GROUND = 0, OBJECT = 1 };
 
-    SDL2pp::Texture* tileTexture(Layer layer, uint16_t tile);
+    SDL2pp::Texture* tileTexture(uint16_t tile);
     SDL2pp::Texture* spriteTexture(const std::string& spriteId);
 
     SDL2pp::Renderer* renderer_ = nullptr;
     std::shared_ptr<const WorldMap> world_;
     std::unique_ptr<TileAtlas> groundTiles_;
-    std::unique_ptr<Tileset> objectTiles_;
     std::unique_ptr<SpriteImages> spriteImages_;
     TextureCache tileCache_;
     // Un sprite que no se pudo cargar queda con nullptr para no reintentar cada cuadro.

@@ -34,13 +34,11 @@
 #include "editor/view/Panels.h"
 #include "editor/view/SpriteImages.h"
 #include "editor/view/TileAtlas.h"
-#include "editor/view/Tileset.h"
 #include "editor/view/WorldMapView.h"
 #include "editor/view/ZoneView.h"
 
 namespace {
 
-const char* const OBJECT_TILESET_FILE = "Farm/Environment/objects_01_16x16.png";
 
 bool sameZone(const ZoneId& a, const ZoneId& b) { return a.zone == b.zone && a.level == b.level; }
 
@@ -78,7 +76,7 @@ MainWindow::MainWindow(): tabs(new QTabWidget(this)), cellLabel(new QLabel(this)
     addDockWidget(Qt::BottomDockWidgetArea, problems);
 
     statusBar()->addPermanentWidget(cellLabel);
-    if (!groundAtlas->isLoaded() || !objectTileset->isLoaded()) {
+    if (!groundAtlas->isLoaded()) {
         statusBar()->showMessage(
                 QStringLiteral("No se encontraron las imágenes de los tiles (carpeta assets): "
                                "se dibujan colores de prueba"));
@@ -138,7 +136,6 @@ void MainWindow::loadAssets() {
     const QString assets = findAssetsDir();
     groundAtlas = std::make_unique<TileAtlas>(assets);
     spriteImages = std::make_unique<SpriteImages>(assets);
-    objectTileset = std::make_unique<Tileset>(assets + "/" + OBJECT_TILESET_FILE);
 
     try {
         maxPlayers = ConfigLoader::load(QCoreApplication::applicationDirPath().toStdString() +
@@ -328,7 +325,7 @@ void MainWindow::redrawZone(const ZoneId& id) {
     const Zone* zone = editor->map().findZone(id.zone, id.level);
     for (const ZoneTab& tab: zoneTabs) {
         if (zone != nullptr && sameZone(tab.id, id)) {
-            tab.view->showZone(*zone, groundAtlas.get(), objectTileset.get(), spriteImages.get());
+            tab.view->showZone(*zone, groundAtlas.get(), spriteImages.get());
         }
     }
 }

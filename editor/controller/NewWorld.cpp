@@ -23,7 +23,6 @@ Zone makeEmptyZone(const std::string& name, MapZone type, int32_t width, int32_t
 
     const auto cells = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
     zone.ground.cells.assign(cells, 0);
-    zone.objects.cells.assign(cells, 0);
     zone.collision.cells.assign(cells, 0);
 
     for (int32_t x = 0; x < width; ++x) {

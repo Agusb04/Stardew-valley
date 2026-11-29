@@ -6,7 +6,7 @@
 
 class MapSerializer {
 public:
-    static constexpr int FORMAT_VERSION = 2;
+    static constexpr int FORMAT_VERSION = 3;
 
     static WorldMap load(const std::filesystem::path& path);
     static void save(const WorldMap& map, const std::filesystem::path& path);

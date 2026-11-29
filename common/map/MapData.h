@@ -47,7 +47,6 @@ struct Zone {
     int32_t width;
     int32_t height;
     Layer ground;
-    Layer objects;
     Layer collision;
     std::vector<Marker> markers;
 

@@ -81,7 +81,7 @@ void checkLayers(const Zone& zone, const std::string& label, Errors& errors) {
     const auto expected =
             static_cast<std::size_t>(zone.width) * static_cast<std::size_t>(zone.height);
     const std::pair<const char*, const Layer*> layers[] = {
-            {"ground", &zone.ground}, {"objects", &zone.objects}, {"collision", &zone.collision}};
+            {"ground", &zone.ground}, {"collision", &zone.collision}};
     for (const auto& [name, layer]: layers) {
         if (layer->cells.size() != expected) {
             errors.push_back("La capa '" + std::string(name) + "' de la zona '" + label +

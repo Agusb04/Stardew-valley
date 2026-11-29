@@ -79,25 +79,6 @@ std::vector<SpriteMarkerCell> spriteMarkerCells(const SpriteDefinition& sprite,
     return cells;
 }
 
-bool markerHasSprite(const Zone& zone, const Marker& marker) {
-    for (const PlacedSprite& placed: zone.sprites) {
-        const SpriteDefinition* sprite = findSprite(placed.sprite);
-        if (sprite == nullptr) {
-            continue;
-        }
-        const SpriteFootprint footprint{placed.x, placed.y, placed.width, placed.height};
-        const std::vector<SpriteMarkerCell> cells = spriteMarkerCells(*sprite, footprint);
-        const bool creates =
-                std::any_of(cells.begin(), cells.end(), [&marker](const SpriteMarkerCell& cell) {
-                    return cell.type == marker.type && cell.x == marker.x && cell.y == marker.y;
-                });
-        if (creates) {
-            return true;
-        }
-    }
-    return false;
-}
-
 bool spritesOverlap(const PlacedSprite& a, const PlacedSprite& b) {
     return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height &&
            b.y < a.y + a.height;

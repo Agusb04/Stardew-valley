@@ -2,13 +2,10 @@
 
 #include <QBrush>
 #include <QColor>
-#include <QFont>
 #include <QGraphicsColorizeEffect>
-#include <QGraphicsEllipseItem>
 #include <QGraphicsPixmapItem>
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
-#include <QGraphicsSimpleTextItem>
 #include <QMouseEvent>
 #include <QPen>
 #include <QPoint>
@@ -34,90 +31,13 @@ QString zoneTabTitle(const ZoneInfo& info) {
 namespace {
 constexpr qreal Z_COLLISION = 1;
 constexpr qreal Z_SPRITE = 2;
-constexpr qreal Z_MARKER = 4;
 constexpr qreal Z_GHOST = 10;
 
 constexpr int CELL_SIZE = 24;
 
+// Color de reemplazo cuando no se encuentran las imágenes de los tiles.
 QColor groundColor(uint16_t tile) {
-    switch (tile) {
-        case 0:
-            return QColor(40, 40, 40);
-        case 1:
-            return QColor(96, 160, 72);
-        case 2:
-            return QColor(176, 128, 80);
-        case 3:
-            return QColor(130, 130, 140);
-        default:
-            return QColor::fromHsv((tile * 47) % 360, 120, 200);
-    }
-}
-
-QString zoneName(MapZone zone, uint8_t level) {
-    return QString::fromStdString(zoneLabel(zone, level));
-}
-
-QString npcName(NpcType npc) {
-    switch (npc) {
-        case NpcType::MARNIE:
-            return QStringLiteral("Marnie");
-        case NpcType::CLINT:
-            return QStringLiteral("Clint");
-        case NpcType::PIERRE:
-            return QStringLiteral("Pierre");
-        case NpcType::ROBIN:
-            return QStringLiteral("Robin");
-    }
-    return QStringLiteral("?");
-}
-
-struct MarkerLook {
-    QString letter;
-    QColor color;
-};
-
-MarkerLook markerLook(MarkerType type) {
-    switch (type) {
-        case MarkerType::CABIN:
-            return {QStringLiteral("H"), QColor(200, 90, 60)};
-        case MarkerType::BED:
-            return {QStringLiteral("C"), QColor(90, 120, 220)};
-        case MarkerType::NPC:
-            return {QStringLiteral("N"), QColor(230, 190, 40)};
-        case MarkerType::DOOR:
-            return {QStringLiteral("P"), QColor(150, 80, 200)};
-        case MarkerType::STAIRS:
-            return {QStringLiteral("E"), QColor(40, 170, 170)};
-    }
-    return {QStringLiteral("?"), Qt::white};
-}
-
-QString markerDescription(const Marker& marker) {
-    QString text;
-    switch (marker.type) {
-        case MarkerType::CABIN:
-            text = QStringLiteral("Cabaña");
-            break;
-        case MarkerType::BED:
-            text = QStringLiteral("Cama");
-            break;
-        case MarkerType::NPC:
-            text = marker.npc.has_value() ? QStringLiteral("Comerciante: ") + npcName(*marker.npc) :
-                                            QStringLiteral("Comerciante (sin nombre)");
-            break;
-        case MarkerType::DOOR:
-            text = QStringLiteral("Puerta");
-            break;
-        case MarkerType::STAIRS:
-            text = QStringLiteral("Escalera");
-            break;
-    }
-    if (marker.destination.has_value()) {
-        text += QStringLiteral(" hacia ") +
-                zoneName(marker.destination->zone, marker.destination->level);
-    }
-    return text + QStringLiteral(" (celda %1, %2)").arg(marker.x).arg(marker.y);
+    return tile == 0 ? QColor(40, 40, 40) : QColor::fromHsv((tile * 47) % 360, 120, 200);
 }
 }  // namespace
 
@@ -133,7 +53,7 @@ ZoneView::ZoneView(QWidget* parent): QGraphicsView(parent), scene(new QGraphicsS
 
 ZoneView::~ZoneView() = default;
 
-void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Tileset* objectTiles,
+void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles,
                         const SpriteImages* spriteImages) {
     hideGhost();
     scene->clear();
@@ -155,18 +75,6 @@ void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Ti
                 addTileImage(groundTiles->tile(groundTile), left, top);
             }
 
-            const uint16_t objectTile = zone.objects.cells[index];
-            if (objectTile != 0) {
-                if (objectTiles != nullptr && objectTiles->isLoaded()) {
-                    addTileImage(objectTiles->tile(objectTile), left, top);
-                } else {
-                    const int margin = CELL_SIZE / 4;
-                    scene->addEllipse(left + margin, top + margin, CELL_SIZE - 2 * margin,
-                                      CELL_SIZE - 2 * margin, QPen(Qt::NoPen),
-                                      QBrush(QColor(60, 40, 20)));
-                }
-            }
-
             if (zone.collision.cells[index] != 0) {
                 QGraphicsRectItem* veil =
                         scene->addRect(left, top, CELL_SIZE, CELL_SIZE, QPen(Qt::NoPen),
@@ -180,33 +88,6 @@ void ZoneView::showZone(const Zone& zone, const TileAtlas* groundTiles, const Ti
 
     for (const PlacedSprite& sprite: zone.sprites) {
         addSprite(sprite, spriteImages);
-    }
-
-    for (const Marker& marker: zone.markers) {
-        if (markerHasSprite(zone, marker)) {
-            continue;
-        }
-        if (marker.type == MarkerType::NPC && addNpcSprite(marker, spriteImages)) {
-            continue;
-        }
-        const MarkerLook look = markerLook(marker.type);
-        const qreal left = static_cast<qreal>(marker.x) * CELL_SIZE;
-        const qreal top = static_cast<qreal>(marker.y) * CELL_SIZE;
-
-        QGraphicsRectItem* box = scene->addRect(left + 2, top + 2, CELL_SIZE - 4, CELL_SIZE - 4,
-                                                QPen(Qt::black), QBrush(look.color));
-        box->setToolTip(markerDescription(marker));
-        box->setZValue(Z_MARKER);
-
-        QGraphicsSimpleTextItem* letter = scene->addSimpleText(look.letter);
-        QFont font = letter->font();
-        font.setBold(true);
-        letter->setFont(font);
-        letter->setBrush(QBrush(Qt::white));
-        letter->setPos(left + (CELL_SIZE - letter->boundingRect().width()) / 2,
-                       top + (CELL_SIZE - letter->boundingRect().height()) / 2);
-        letter->setToolTip(markerDescription(marker));
-        letter->setZValue(Z_MARKER);
     }
 
     setSceneRect(scene->itemsBoundingRect());
@@ -250,32 +131,6 @@ void ZoneView::addSprite(const PlacedSprite& sprite, const SpriteImages* images)
                              .arg(QString::fromStdString(definition->name))
                              .arg(sprite.x)
                              .arg(sprite.y));
-}
-
-bool ZoneView::addNpcSprite(const Marker& marker, const SpriteImages* images) {
-    if (!marker.npc.has_value() || images == nullptr) {
-        return false;
-    }
-
-    const SpriteDefinition* definition =
-            findSprite("npc_" + npcName(*marker.npc).toLower().toStdString());
-    if (definition == nullptr) {
-        return false;
-    }
-    const QPixmap image = images->pixmap(*definition);
-    if (image.isNull()) {
-        return false;
-    }
-
-    const qreal scale = static_cast<qreal>(CELL_SIZE) / SPRITE_CELL_PIXELS;
-    QGraphicsPixmapItem* item = scene->addPixmap(image);
-    item->setScale(scale);
-    item->setPos(static_cast<qreal>(marker.x) * CELL_SIZE,
-                 static_cast<qreal>(marker.y + 1) * CELL_SIZE -
-                         static_cast<qreal>(image.height()) * scale);
-    item->setZValue(Z_MARKER);
-    item->setToolTip(markerDescription(marker));
-    return true;
 }
 
 void ZoneView::showGhost(const QPixmap& image, int widthCells, int heightCells, int cellX,

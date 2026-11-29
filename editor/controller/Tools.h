@@ -42,12 +42,6 @@ private:
     uint16_t value;
 };
 
-class RemoveMarkerHandler: public ToolHandler {
-public:
-    std::unique_ptr<Command> use(const WorldMap& map, const ZoneId& zone, int32_t x,
-                                 int32_t y) const override;
-};
-
 class PlaceSpriteHandler: public ToolHandler {
 public:
     explicit PlaceSpriteHandler(std::string spriteId,

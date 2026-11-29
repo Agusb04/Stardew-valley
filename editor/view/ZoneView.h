@@ -16,7 +16,6 @@ class QGraphicsRectItem;
 class SpriteImages;
 struct ZoneInfo;
 class TileAtlas;
-class Tileset;
 class QMouseEvent;
 class QPoint;
 class QWheelEvent;
@@ -37,8 +36,7 @@ public:
 
     void setCollisionVisible(bool visible);
 
-    void showZone(const Zone& zone, const TileAtlas* groundTiles, const Tileset* objectTiles,
-                  const SpriteImages* spriteImages);
+    void showZone(const Zone& zone, const TileAtlas* groundTiles, const SpriteImages* spriteImages);
 
 signals:
 
@@ -64,8 +62,6 @@ private:
     void addTileImage(const QPixmap& image, qreal left, qreal top);
 
     bool cellAt(const QPoint& windowPosition, int& x, int& y) const;
-
-    bool addNpcSprite(const Marker& marker, const SpriteImages* images);
 
     std::unique_ptr<QGraphicsPixmapItem> ghostImage;
     std::unique_ptr<QGraphicsRectItem> ghostFootprint;

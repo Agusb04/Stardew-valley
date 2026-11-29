@@ -217,7 +217,6 @@ Zone readZone(const toml::table& table, MapZone type, const std::string& label) 
     const std::size_t cellCount =
             static_cast<std::size_t>(zone.width) * static_cast<std::size_t>(zone.height);
     zone.ground = readLayer(table, "ground", label, cellCount);
-    zone.objects = readLayer(table, "objects", label, cellCount);
     zone.collision = readLayer(table, "collision", label, cellCount);
 
     const toml::node* markersNode = table.get("markers");
@@ -304,7 +303,6 @@ toml::table zoneToTable(const Zone& zone) {
     table.insert_or_assign("width", static_cast<std::int64_t>(zone.width));
     table.insert_or_assign("height", static_cast<std::int64_t>(zone.height));
     table.insert_or_assign("ground", layerToArray(zone.ground));
-    table.insert_or_assign("objects", layerToArray(zone.objects));
     table.insert_or_assign("collision", layerToArray(zone.collision));
 
     toml::array markers;

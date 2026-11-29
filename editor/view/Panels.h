@@ -28,7 +28,6 @@ class TilePalette: public QWidget {
 public:
     explicit TilePalette(const Tileset* tileset, QWidget* parent = nullptr);
 
-    int selectedTile() const { return selected; }
     void setSelectedTile(int index);
     void setOfferedFilter(std::function<bool(int)> offered);
 

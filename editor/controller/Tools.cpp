@@ -150,19 +150,6 @@ std::unique_ptr<Command> FillHandler::use(const WorldMap& map, const ZoneId& zon
     return std::make_unique<CellCommand>(zoneId, layer, std::move(changes));
 }
 
-std::unique_ptr<Command> RemoveMarkerHandler::use(const WorldMap& map, const ZoneId& zoneId,
-                                                  int32_t x, int32_t y) const {
-    const Zone* zone = map.findZone(zoneId.zone, zoneId.level);
-    if (zone == nullptr) {
-        return nullptr;
-    }
-    const std::optional<std::size_t> index = findMarkerAt(*zone, x, y);
-    if (!index.has_value()) {
-        return nullptr;
-    }
-    return std::make_unique<RemoveMarkerCommand>(zoneId, *index, zone->markers[*index]);
-}
-
 std::unique_ptr<Command> PlaceSpriteHandler::use(const WorldMap& map, const ZoneId& zoneId,
                                                  int32_t x, int32_t y) const {
     const Zone* zone = map.findZone(zoneId.zone, zoneId.level);

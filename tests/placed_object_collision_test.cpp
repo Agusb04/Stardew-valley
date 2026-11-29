@@ -30,7 +30,6 @@ Zone makeZone(MapZone type, std::vector<Marker> markers) {
     zone.width = 20;
     zone.height = 20;
     zone.ground.cells.resize(400);
-    zone.objects.cells.resize(400);
     zone.collision.cells.resize(400);
     zone.collision.cells[zone.index(3, 3)] = 1;
     zone.markers = std::move(markers);
