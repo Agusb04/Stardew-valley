@@ -59,7 +59,7 @@ void HotbarWidget::render(uint8_t selectedSlot) {
             slot->setText(QString::number(i + 1));
             slot->setToolTip(QString());
         } else {
-            slot->setPixmap(ItemRules::hotbarIcon(item->itemId, item->count));
+            slot->setPixmap(ItemRules::hotbarIcon(item->itemId, item->count, item->quality));
             slot->setText(QString());
             slot->setToolTip(QString("Slot %1 — x%2").arg(i + 1).arg(item->count));
         }
@@ -140,7 +140,7 @@ bool HotbarWidget::eventFilter(QObject* watched, QEvent* event) {
     auto* mime = new QMimeData();
     mime->setData(DragPayload::playerSlotMime(), QByteArray::number(index));
     drag->setMimeData(mime);
-    drag->setPixmap(ItemRules::hotbarIcon(item->itemId, item->count));
+    drag->setPixmap(ItemRules::hotbarIcon(item->itemId, item->count, item->quality));
     drag->exec(Qt::CopyAction);
     return true;
 }

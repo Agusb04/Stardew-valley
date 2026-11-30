@@ -1,5 +1,6 @@
 #ifndef CLIENT_STATE_H
 #define CLIENT_STATE_H
+#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -13,6 +14,7 @@ private:
     std::optional<uint16_t> ownPlayerId_;
     bool hasSnapshot_ = false;
     std::vector<Notification> alerts_;
+    std::chrono::steady_clock::time_point alertsExpiry_{};
 
 public:
     ClientState() = default;
@@ -22,6 +24,8 @@ public:
     void applyNotifications(const std::vector<Notification>& notifications);
     void reset();
     const Snapshot& current() const;
+    // Los avisos caducan solos: el servidor solo envía lotes no vacíos, entonces sin expiración
+    // el último lote quedaría dibujado para siempre.
     const std::vector<Notification>& alerts() const;
     const PlayerDTO* ownPlayer() const;
     const EntityDTO* entityAt(uint16_t x, uint16_t y) const;

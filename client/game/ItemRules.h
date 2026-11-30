@@ -55,8 +55,8 @@ inline bool isDecoration(uint16_t itemId) {
 }
 
 // El inventario ya apila por material en el servidor; acá lo hacemos visible.
-inline QPixmap hotbarIcon(uint16_t itemId, uint8_t count) {
-    return HotbarIcon::withCount(ItemIcon::get(itemId), count);
+inline QPixmap hotbarIcon(uint16_t itemId, uint8_t count, uint8_t quality = 0) {
+    return HotbarIcon::withCount(ItemIcon::get(itemId), count, quality);
 }
 
 }  // namespace ItemRules

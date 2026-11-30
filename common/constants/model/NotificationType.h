@@ -7,7 +7,8 @@ enum class NotificationType : uint8_t {
     WATER_NEEDED,
     MILK_READY,
     EGGS_READY,
-    BLOOD,  // sangre en el suelo: revive a los vampiros muertos cercanos
+    CROPS_READY,  // el cultivo pasó a READY_TO_HARVEST
+    BLOOD,        // sangre en el suelo: revive a los vampiros muertos cercanos
 };
 
 #endif  // NOTIFICATION_TYPE_H
