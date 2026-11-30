@@ -467,6 +467,12 @@ toml::table encode(const SaveData& data) {
         put(entry, "y", object.y);
         put(entry, "zone", object.zone);
         put(entry, "flipped", object.flipped);
+        // Solo los cofres llevan inventario; los guardados viejos no tienen la clave.
+        putList(entry, "chest_items", object.items, [](const InventorySlotSave& slot) {
+            toml::table itemEntry = encodeItem(slot.item);
+            put(itemEntry, "slot", slot.slot);
+            return itemEntry;
+        });
         return entry;
     });
     putList(root, "session_tokens", data.sessionTokens, [](const SessionTokenSave& token) {
@@ -526,6 +532,13 @@ SaveData decode(const toml::table& table) {
                               0;
         object.flipped =
                 entry.get("flipped") != nullptr && requireBool(entry, "flipped", "objeto colocado");
+        // Los guardados viejos (y las decoraciones) no tienen la clave: inventario vacío.
+        forEachTable(entry, "chest_items", "objeto colocado", [&](const toml::table& itemEntry) {
+            InventorySlotSave slot;
+            slot.slot = requireInt<uint8_t>(itemEntry, "slot", "ítem de cofre");
+            slot.item = decodeItem(itemEntry, "ítem de cofre");
+            object.items.push_back(std::move(slot));
+        });
         data.placedObjects.push_back(std::move(object));
     });
     forEachTable(table, "session_tokens", context, [&](const toml::table& entry) {

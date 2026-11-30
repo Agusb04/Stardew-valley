@@ -62,13 +62,8 @@ const CommunityCenter& CommunityCenterService::getCommunityCenter() const {
 }
 
 bool CommunityCenterService::isNearCommunityCenter(const Player& player) const {
-    const MapPosition position = player.getMapPosition();
-    if (position.zone != MapZone::COMMUNITY_CENTER) {
-        return false;
-    }
-    return GameMap::isInInteractionRange(
-            position, gameMap.getPoiPosition(PointOfInterest::COMMUNITY_CENTER_ENTRANCE),
-            COMMUNITY_CENTER_INTERACTION_RADIUS);
+    // Estar dentro del centro comunitario alcanza para donar; no se exige proximidad a la puerta.
+    return player.getMapPosition().zone == MapZone::COMMUNITY_CENTER;
 }
 
 void CommunityCenterService::notifyPlayer(uint16_t playerId, const std::string& message) {

@@ -350,10 +350,10 @@ Adentro:
 - cuidado con las **trampas** (lanzallamas y pinchos);
 - abrí los **cofres del tesoro** para ganar oro.
 
-Si tu vida o tu energía llegan a cero **caés inconsciente**. En una partida **individual** aparece un
-cartel para **reaparecer** en la cama de tu cabaña con la mitad de la vida y la energía. En
-**multijugador** no se reaparece a voluntad: al cambiar el día se revive a todos los caídos, también
-con la mitad.
+Si tu vida o tu energía llegan a cero **caés inconsciente**. Al caer inconsciente **el día termina
+automáticamente** y, al empezar el día siguiente, reaparecés en la cama de tu cabaña con la mitad de la
+vida y la energía. En **multijugador** se revive a todos los caídos al cambiar el día, también con la
+mitad.
 
 ### Los comerciantes
 

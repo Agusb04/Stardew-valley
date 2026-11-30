@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "common/constants/model/ItemType.h"
@@ -11,6 +12,7 @@
 #include "common/map/ZoneCatalog.h"
 #include "server/contracts/persistence/SaveError.h"
 #include "server/model/items/ItemCatalog.h"
+#include "server/model/persistence/ItemConversion.h"
 #include "server/model/players/playerService.h"
 
 namespace {
@@ -333,9 +335,23 @@ void WorldObjectService::collectPlacedObjects(std::vector<PlacedObjectSave>& out
     out.reserve(out.size() + chests.size() + decorations.size());
     std::transform(chests.begin(), chests.end(), std::back_inserter(out),
                    [](const Chest& chest) -> PlacedObjectSave {
-                       return {chest.getId(), static_cast<uint16_t>(ItemId::CHEST),
-                               chest.getPosition().x, chest.getPosition().y,
-                               static_cast<uint8_t>(chest.getZone())};
+                       PlacedObjectSave object{chest.getId(),
+                                               static_cast<uint16_t>(ItemId::CHEST),
+                                               chest.getPosition().x,
+                                               chest.getPosition().y,
+                                               static_cast<uint8_t>(chest.getZone()),
+                                               false,
+                                               {}};
+                       for (uint8_t slot = 0; slot < chest.getCapacity(); ++slot) {
+                           const auto item = chest.getSlot(slot);
+                           if (item.has_value()) {
+                               InventorySlotSave saved{};
+                               saved.slot = slot;
+                               saved.item = ItemConversion::toSave(*item);
+                               object.items.push_back(std::move(saved));
+                           }
+                       }
+                       return object;
                    });
     std::transform(decorations.begin(), decorations.end(), std::back_inserter(out),
                    [](const PlacedDecoration& decoration) -> PlacedObjectSave {
@@ -344,7 +360,8 @@ void WorldObjectService::collectPlacedObjects(std::vector<PlacedObjectSave>& out
                                decoration.position.x,
                                decoration.position.y,
                                static_cast<uint8_t>(decoration.zone),
-                               decoration.flipped};
+                               decoration.flipped,
+                               {}};
                    });
 }
 
@@ -360,6 +377,15 @@ void WorldObjectService::restore(const std::vector<PlacedObjectSave>& objects) {
         if (object.itemId == static_cast<uint16_t>(ItemId::CHEST)) {
             chests.emplace_back(object.id, Position{object.x, object.y},
                                 static_cast<MapZone>(object.zone));
+            Chest& restoredChest = chests.back();
+            for (const InventorySlotSave& slot: object.items) {
+                if (slot.slot >= restoredChest.getCapacity()) {
+                    throw SaveError("Guardado inválido: slot de cofre fuera de rango");
+                }
+                if (!restoredChest.setSlot(slot.slot, ItemConversion::fromSave(slot.item))) {
+                    throw SaveError("Guardado inválido: no se pudo restaurar el cofre");
+                }
+            }
             nextChestId = std::max(nextChestId, static_cast<uint16_t>(object.id + 1u));
         } else {
             decorations.push_back(

@@ -23,14 +23,21 @@
 #include "common/constants/model/CheatCode.h"
 #include "common/constants/model/CropSpecies.h"
 #include "common/constants/model/Direction.h"
+#include "common/constants/model/ItemType.h"
 #include "common/constants/model/PointOfInterest.h"
+#include "common/constants/model/QualityLevel.h"
 #include "common/constants/model/Tools.h"
 #include "common/networking/socket.h"
 #include "gtest/gtest.h"
 #include "server/commands/GameCommandFactory.h"
+#include "server/gameState.h"
+#include "server/infrastructure/persistence/SaveCodec.h"
 #include "server/infrastructure/persistence/SaveStore.h"
 #include "server/lobby/Lobby.h"
 #include "server/lobby/commands/LobbyCommandFactory.h"
+#include "server/model/entities/item.h"
+#include "server/model/entities/player.h"
+#include "server/model/gameWorld.h"
 #include "server/model/map/worldMapCatalog.h"
 #include "server/network/ClientConnection.h"
 #include "server/network/NetworkLimits.h"
@@ -40,7 +47,6 @@
 #include "tests/support/TestServer.h"
 #include "tests/support/WirePair.h"
 #include "tests/test_config.h"
-
 namespace {
 
 constexpr const char* LOCALHOST = "127.0.0.1";
@@ -416,4 +422,77 @@ TEST(NetworkClientTest, ConvertedSinglePlayerCanBeJoinedAgainAfterQuit) {
     acceptor.join();
     lobby.stopAll();
     std::filesystem::remove_all(saveDir);
+}
+
+TEST(GameWorldSaveTest, ChestContentsSurviveCaptureAndRestore) {
+    const GameConfig config = makeTestConfig();
+    WorldMapCatalog catalog(config.maps, config.game.max_players);
+    const std::shared_ptr<const WorldMap> worldMap = catalog.get("");
+    GameInfo info;
+    info.id = 1;
+    info.gameName = "cofre";
+    info.ownerName = "alice";
+    info.maxPlayers = 4;
+
+    GameWorld world(config, GameMode::SINGLE_PLAYER, info, worldMap);
+    ASSERT_TRUE(world.addPlayer(1, "alice"));
+
+    ItemStack stack{};
+    stack.item = Item{42, "prueba", ItemType::CROP, false, QualityLevel::BASE};
+    stack.quantity = 3;
+    ASSERT_TRUE(world.withPlayer(1, [&](Player& player) { return player.addItem(stack); }));
+    uint8_t itemSlot = 255;
+    world.withPlayer(1, [&](const Player& player) {
+        for (uint8_t i = 0; i < 9; ++i) {
+            const auto s = player.getInventorySlot(i);
+            if (s.has_value() && s->item.id == 42) {
+                itemSlot = i;
+                break;
+            }
+        }
+    });
+    ASSERT_NE(itemSlot, 255);
+
+    const uint16_t chestId = world.addChest(Position{3.0f, 3.0f});
+    ASSERT_TRUE(world.interactWithChest(1, chestId, itemSlot, 0, 3, true));
+    ASSERT_FALSE(world.getChests().empty());
+    const auto before = world.getChests()[0].getSlot(0);
+    ASSERT_TRUE(before.has_value());
+    EXPECT_EQ(before->quantity, 3);
+
+    const SaveData save = world.captureState();
+    const toml::table table = SaveCodec::encode(save);
+    const SaveData decoded = SaveCodec::decode(table);
+
+    GameWorld restored(config, GameMode::SINGLE_PLAYER, info, worldMap);
+    restored.restoreState(decoded);
+
+    ASSERT_EQ(restored.getChests().size(), 1);
+    const auto after = restored.getChests()[0].getSlot(0);
+    ASSERT_TRUE(after.has_value());
+    EXPECT_EQ(after->item.id, 42);
+    EXPECT_EQ(after->quantity, 3);
+}
+
+TEST(GameWorldTest, SinglePlayerUnconsciousnessEndsTheDayAutomatically) {
+    const GameConfig config = makeTestConfig();
+    WorldMapCatalog catalog(config.maps, config.game.max_players);
+    const std::shared_ptr<const WorldMap> worldMap = catalog.get("");
+    GameInfo info;
+    info.id = 1;
+    info.gameName = "desmayo";
+    info.ownerName = "solo";
+    info.maxPlayers = 1;
+
+    GameWorld world(config, GameMode::SINGLE_PLAYER, info, worldMap);
+    ASSERT_TRUE(world.addPlayer(1, "solo"));
+
+    world.withPlayer(1, [](Player& player) { player.consumeEnergy(100000.0f); });
+    ASSERT_TRUE(world.getPlayer(1)->getIsUnconscious());
+
+    world.updateTick(0.01f);
+    EXPECT_EQ(world.getState(), GameState::DAY_ENDING);
+
+    world.updateTick(0.01f);
+    EXPECT_EQ(world.getCurrentDay(), 2);
 }

@@ -171,6 +171,8 @@ struct PlacedObjectSave {
     uint8_t zone{0};
     // Mueble espejado (los guardados viejos no lo tienen: sin espejar).
     bool flipped{false};
+    // Contenido del cofre (vacío para decoraciones y cofres viejos sin este campo).
+    std::vector<InventorySlotSave> items;
 
     bool operator==(const PlacedObjectSave&) const = default;
 };

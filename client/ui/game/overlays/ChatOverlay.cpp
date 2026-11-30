@@ -33,8 +33,6 @@ ChatOverlay::ChatOverlay(QWidget* parent): GamePopup(parent) {
 
     setFixedSize(520, 320);
 
-    // Los cuatro botones usan los iconos reales dibujados en chat_box.png, escalados desde el
-    // sprite original. No hay textos inventados: solo el recorte de cada icono.
     const auto makeButton = [this](int x, const QRect& crop, const QString& tooltip) {
         auto* button = new QToolButton(this);
         button->setIcon(OverlayUtils::chatButtonIcon(crop));

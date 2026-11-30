@@ -73,7 +73,7 @@ ConnectScreen::ConnectScreen(QWidget* parent): BaseScreen(parent) {
     panelLayout->addStretch();
     group->addWidget(panel, 0, Qt::AlignCenter);
 
-    // Sprites reales LOAD y EXIT, sin reescalar.
+    // Sprites LOAD y EXIT
     const SpriteUtils::ButtonStateRects loadRects = SpriteUtils::getLobbyButtonRects(1);
     const SpriteUtils::ButtonStateRects exitRects = SpriteUtils::getLobbyButtonRects(3);
     auto* connectButton =
@@ -81,7 +81,7 @@ ConnectScreen::ConnectScreen(QWidget* parent): BaseScreen(parent) {
                              loadRects.pressed, loadRects.disabled, this);
     auto* exitButton = new SpriteButton(UIPaths::LOBBY_BUTTONS, exitRects.normal, exitRects.hover,
                                         exitRects.pressed, exitRects.disabled, this);
-    // Escala uniforme: cada botón conserva la proporción de su propio rect en el spritesheet.
+    // Escala uniforme: cada botón conserva la proporción
     constexpr double BUTTON_SCALE = 0.55;
     connectButton->setFixedSize(static_cast<int>(loadRects.normal.width() * BUTTON_SCALE),
                                 static_cast<int>(loadRects.normal.height() * BUTTON_SCALE));

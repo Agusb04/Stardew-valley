@@ -68,9 +68,6 @@ void LobbyScreen::onEnter() {
     nameInput->setFocus(Qt::OtherFocusReason);
 }
 
-void LobbyScreen::setGames(const std::vector<GameInfo>&) {
-    // La lista de partidas activas se quitó de esta pantalla: el ingreso es por código.
-}
 
 void LobbyScreen::joinGame() {
     playUiClick();

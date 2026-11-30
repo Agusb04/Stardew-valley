@@ -20,21 +20,18 @@
 
 MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
         BaseScreen(parent, &audioManager) {
-    // 1. Fondo de la pantalla
     setBackgroundImage(UIPaths::PANORAMA_BG);
 
-    // 2. Configuración de Layout Principal
+    // Configuración de Layout Principal
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(20, 40, 20, 30);
     mainLayout->setSpacing(15);
 
-    // 3. Logo con escalado proporcional
     QLabel* logo = new QLabel(this);
     QPixmap logoPixmap(UIPaths::LOGO);
     logo->setPixmap(logoPixmap.scaled(440, 160, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     logo->setAlignment(Qt::AlignCenter);
 
-    // 4. Spritesheets cargadas centralizadamente con transparencia
     QPixmap settingsSheet = SpriteUtils::loadTransparentPixmap(UIPaths::SETTINGS_BUTTON);
 
     SpriteUtils::ButtonStateRects newGameRects = SpriteUtils::getLobbyButtonRects(0);  // NEW
@@ -45,7 +42,7 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
 
     SpriteUtils::ButtonStateRects settingsRects = SpriteUtils::getGrid2x2Rects(settingsSheet);
 
-    // 5. Instanciar SpriteButtons
+    // Instanciar SpriteButtons
     newGameButton =
             new SpriteButton(UIPaths::LOBBY_BUTTONS, newGameRects.normal, newGameRects.hover,
                              newGameRects.pressed, newGameRects.disabled, this);
@@ -62,7 +59,7 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
             new SpriteButton(UIPaths::SETTINGS_BUTTON, settingsRects.normal, settingsRects.hover,
                              settingsRects.pressed, settingsRects.disabled, this);
 
-    // Los botones del LobbyButtons.png traen el texto dentro del sprite: mantienen su
+    // Los botones del LobbyButtons.png mantienen su
     // proporción para no deformar las letras.
     auto configureBtn = [&](SpriteButton* btn) { btn->setFixedSize(220, 152); };
 
@@ -75,14 +72,11 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
     settingsButton->setFixedSize(90, 90);
     settingsButton->setToolTip("Configuración");
 
-    // 6. Armado de la Interfaz
     mainLayout->addStretch(1);
     mainLayout->addWidget(logo, 0, Qt::AlignCenter);
     mainLayout->addStretch(1);
 
     auto* buttonsRow = new QHBoxLayout();
-    // Los sprites tienen margen transparente a los lados: un spacing negativo compensa ese
-    // margen y deja los botones visualmente juntos sin achicarlos ni recortarlos.
     buttonsRow->setSpacing(-12);
     buttonsRow->addWidget(newGameButton, 0, Qt::AlignCenter);
     buttonsRow->addWidget(resumeButton, 0, Qt::AlignCenter);
@@ -94,9 +88,8 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
     mainLayout->addStretch(2);
 
     // El botón de Settings se ubica en resizeEvent como overlay abajo a la derecha, para que
-    // nunca quede fuera de pantalla por el stretch del layout.
+    // nunca quede fuera de pantalla
 
-    // 7. Conexiones de Eventos
     connect(newGameButton, &QPushButton::clicked, this, &MainMenuScreen::newGame);
     connect(lobbyButton, &QPushButton::clicked, this, &MainMenuScreen::showLobby);
     connect(editorButton, &QPushButton::clicked, this, &MainMenuScreen::openEditor);
