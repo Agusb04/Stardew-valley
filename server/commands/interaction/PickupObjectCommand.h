@@ -5,7 +5,6 @@
 
 #include "../GameCommand.h"
 
-// Devuelve un mueble o un cofre vacío al inventario del jugador.
 class PickupObjectCommand: public GameCommand {
     uint16_t objectId;
     uint8_t objectType;

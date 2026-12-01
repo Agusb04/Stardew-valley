@@ -7,8 +7,7 @@
 
 #include "server/contracts/persistence/SaveData.h"
 
-// Puerto de persistencia del servidor. La aplicación depende de esta interfaz; la implementación
-// concreta que escribe en disco vive en `server/infrastructure/persistence/`.
+
 class ISaveStore {
 public:
     virtual ~ISaveStore() = default;

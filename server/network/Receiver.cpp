@@ -38,7 +38,6 @@ void Receiver::run() {
                     }
                 }
                 if (response.success && lobbyOperation == LobbyOperation::QUIT_GAME) {
-                    // Ya no pertenece a la partida: sus comandos de juego dejan de enrutarse.
                     activeGameLoop.reset();
                 }
                 outgoingQueue->push(std::make_unique<LobbyResponseMessage>(lobbyOperation,
@@ -66,9 +65,9 @@ void Receiver::run() {
                           << " (not in a game?)." << std::endl;
             }
         } catch (const ClosedQueue&) {
-            break;  // cierre ordenado: la partida o la conexión se están deteniendo
+            break;  
         } catch (const ConnectionClosedError&) {
-            break;  // el cliente se desconectó
+            break; 
         } catch (const std::exception& e) {
             std::cerr << "Error receiving command: " << e.what() << std::endl;
             break;

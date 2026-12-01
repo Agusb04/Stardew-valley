@@ -8,7 +8,6 @@
 
 namespace TileGrid {
 
-// Una unidad de posición del mundo representa un tile lógico.
 constexpr float TILE_SIZE = 1.0f;
 
 struct Index {

@@ -9,7 +9,7 @@
 struct JoinGameResult {
     GameResultCode code;
     uint16_t gameId{0};
-    std::string sessionToken;  // prueba de identidad para reconectarse más tarde
+    std::string sessionToken;  
 };
 
 #endif

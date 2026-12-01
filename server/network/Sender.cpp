@@ -12,7 +12,7 @@ Sender::Sender(ServerProtocol& protocol, std::shared_ptr<OutgoingQueue> outgoing
 
 void Sender::sendMessage() {
     std::unique_ptr<OutGoingMessage> message =
-            outgoingQueue->pop();  // bloquea; ClosedQueue al cerrar
+            outgoingQueue->pop();  
     message->send(protocol);
 }
 
@@ -21,9 +21,9 @@ void Sender::run() {
         try {
             sendMessage();
         } catch (const ClosedQueue&) {
-            break;  // cierre ordenado
+            break;  
         } catch (const ConnectionClosedError&) {
-            break;  // el cliente se desconectó
+            break; 
         } catch (const std::exception& e) {
             std::cerr << "Error sending message: " << e.what() << std::endl;
             break;

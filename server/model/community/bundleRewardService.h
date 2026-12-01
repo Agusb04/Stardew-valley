@@ -9,8 +9,6 @@ class GroundItemService;
 class PlayerService;
 struct ItemStack;
 
-// Entrega las recompensas de los bundles completados. No decide cuándo se
-// entregan (eso lo hace CommunityCenterService) ni maneja el reward del mercado.
 class BundleRewardService {
 private:
     const GameConfig& config;

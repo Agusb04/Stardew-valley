@@ -27,7 +27,6 @@ constexpr float MAX_TICK_DELTA_SECONDS = 0.25f;
 constexpr std::size_t MAX_COMMANDS_PER_TICK = 256;
 constexpr std::size_t SESSION_TOKEN_BYTES = 16;
 
-// Token aleatorio no adivinable (hex) para identificar a un jugador al reconectarse.
 std::string generateSessionToken() {
     static constexpr char HEX[] = "0123456789abcdef";
     std::random_device entropy;
@@ -146,7 +145,6 @@ GameResultCode GameLoop::joinPlayer(uint16_t playerId, const std::string& player
         if (capacity != 0 && gameWorld.getConnectedPlayerCount() >= capacity) {
             return GameResultCode::GAME_FULL;
         }
-        // Reconectar por nombre solo no alcanza: hay que probar que somos ese jugador.
         const auto tokenIt = sessionTokens.find(playerName);
         if (tokenIt == sessionTokens.end() || sessionToken.empty() ||
             tokenIt->second != sessionToken) {
@@ -211,7 +209,6 @@ bool GameLoop::onPlayerDisconnected(uint16_t clientId) {
 }
 
 void GameLoop::disconnectAndStopIfEmpty(uint16_t clientId) {
-    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
     if (!onPlayerDisconnected(clientId)) {
         return;
     }
@@ -286,8 +283,10 @@ void GameLoop::stop() {
 }
 
 void GameLoop::stopAndJoin() {
-    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
-    requestStop();
+    {
+        std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
+        requestStop();
+    }
     join();
 }
 
@@ -320,7 +319,6 @@ void GameLoop::run() {
 }
 
 bool GameLoop::writeSaveLocked(const std::unique_lock<std::mutex>& lock) const {
-    // En Release NDEBUG compila el assert out, así que el parámetro se marca como usado.
     assert(lock.owns_lock() && "writeSaveLocked requiere loopMtx tomado");
     (void)lock;
     if (saveStore == nullptr) {
@@ -346,8 +344,6 @@ void GameLoop::enablePersistence(ISaveStore* store, std::string inviteCode) {
         gameWorld.setDayEndSaveCallback(nullptr);
         return;
     }
-    // El guardado se marca acá y se ejecuta en updateTick con el lock ya tomado, en vez de
-    // reentrar desde el callback con un lock implícito.
     gameWorld.setDayEndSaveCallback([this](const Snapshot&) { saveRequested_ = true; });
 }
 

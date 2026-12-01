@@ -22,10 +22,7 @@
 #include "server/model/map/worldMapCatalog.h"
 #include "server/network/NetworkLimits.h"
 
-// Límites de recursos del lobby. Los valores por defecto salen de NetworkLimits; los tests los
-// reducen para ejercitarlos.
 struct LobbyLimits {
-    // Tope de partidas simultáneas (incluye las que esperan reconexión).
     std::size_t maxGames{NetworkLimits::MAX_GAMES};
 };
 
@@ -42,11 +39,9 @@ private:
     bool autoStartGameLoops;
     LobbyLimits limits;
     ISaveStore* store;           // nullptr = sin persistencia; no es dueño
-    WorldMapCatalog mapCatalog;  // mundos jugables, compartidos entre partidas
+    WorldMapCatalog mapCatalog;  
 
 public:
-    // Con un `store`, las partidas se guardan al cerrar el día y con saveAll(), y un JOIN_GAME con
-    // el código de una partida guardada (que no está en memoria) la carga desde el disco.
     explicit Lobby(const GameConfig& config, bool autoStartGameLoops = false,
                    LobbyLimits limits = LobbyLimits{}, ISaveStore* store = nullptr);
     ~Lobby();
@@ -62,13 +57,8 @@ private:
     bool leaveGame(uint16_t clientId);
     void unloadIfEmpty(const std::shared_ptr<GameLoop>& game);
     std::string generateInviteCode();
-    // Devuelve un ID libre o std::nullopt si se alcanzó el tope de partidas. No repite IDs vivos
-    // aunque nextId dé la vuelta. Debe llamarse con lobbyMtx tomado.
     std::optional<uint16_t> allocateGameId();
     static std::string normalizeInviteCode(std::string code);
-    // Carga la partida guardada con ese código y la registra. OK si la cargó; INVALID_INVITE_CODE
-    // si no hay guardado; GAME_NOT_FOUND si el archivo es ilegible (no se modifica);
-    // GAME_CREATION_FAILED si se alcanzó el tope de partidas. Debe llamarse con lobbyMtx tomado.
     GameResultCode loadSavedGame(const std::string& inviteCode);
 
 public:
@@ -77,24 +67,18 @@ public:
                                 const CharacterAppearance& appearance = {},
                                 const std::string& mapId = "default", bool cheatsEnabled = true);
 
-    // Se une a la partida identificada por su código de invitación (no distingue mayúsculas).
-    // Para reconectarse a un jugador desconectado hay que presentar su sessionToken.
     JoinGameResult joinGame(const std::string& inviteCode, uint16_t playerId,
                             const std::string& playerName, const std::string& sessionToken = {},
                             const CharacterAppearance& appearance = {});
 
-    // El dueño de la partida la pasa a modo multijugador.
     GameResultCode convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers);
 
-    // El jugador abandona su partida (conserva su estado: puede volver con su token de sesión) y
-    // queda libre para crear o unirse a otra.
     GameResultCode quitGame(uint16_t clientId);
 
     std::vector<SavedGameInfo> getSavedGames() const;
 
     std::shared_ptr<GameLoop> getGameLoop(uint16_t gameId);
 
-    // Guarda todas las partidas en memoria (al apagar el servidor). No hace nada sin store.
     void saveAll();
 
     void stopAll();

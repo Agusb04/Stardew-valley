@@ -42,7 +42,6 @@ void GameLoopOutbound::sendDayEndMessages() {
             try {
                 it->second->try_push(makeMessage());
             } catch (const ClosedQueue&) {
-                // Ignora si la cola saliente esta cerrada.
             }
         }
     };
@@ -66,7 +65,6 @@ void GameLoopOutbound::sendSnapshots() {
                     it->second->try_push(std::make_unique<SnapshotMessage>(
                             world_.makeSnapshot(playerId, false)));
                 } catch (const ClosedQueue&) {
-                    // Ignora si la cola saliente esta cerrada
                 }
             }
         }
@@ -86,8 +84,6 @@ void GameLoopOutbound::sendNotifications() {
             continue;
         }
 
-        // Cada jugador solo recibe lo que ocurre en su zona y nivel (un jugador en la mazmorra no
-        // necesita saber que hay que regar la granja).
         world_.withPlayer(playerId, [&](const Player& player) {
             const MapPosition& where = player.getMapPosition();
             std::vector<Notification> relevant;
@@ -105,7 +101,6 @@ void GameLoopOutbound::sendNotifications() {
                 try {
                     it->second->try_push(std::make_unique<NotificationMessage>(relevant));
                 } catch (const ClosedQueue&) {
-                    // Ignora si la cola saliente esta cerrada
                 }
             }
         });
@@ -124,7 +119,6 @@ void GameLoopOutbound::sendChatMessages() {
         try {
             it->second->try_push(std::make_unique<ChatMessage>(chat));
         } catch (const ClosedQueue&) {
-            // Ignora si la cola saliente esta cerrada.
         }
     };
 
@@ -156,7 +150,6 @@ void GameLoopOutbound::sendGiftMessages() {
         try {
             it->second->try_push(std::move(message));
         } catch (const ClosedQueue&) {
-            // Ignora si la cola saliente esta cerrada.
         }
     };
 

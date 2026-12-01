@@ -22,7 +22,7 @@ Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops, LobbyLimits limi
         limits(limits),
         store(store),
         mapCatalog(config.maps, config.game.max_players) {
-    // Los IDs son de 16 bits y 0 no es válido: nunca puede haber más de 65535 partidas vivas.
+   
     this->limits.maxGames =
             std::min<std::size_t>(this->limits.maxGames, std::numeric_limits<uint16_t>::max() - 1);
 }
@@ -37,8 +37,7 @@ std::string Lobby::normalizeInviteCode(std::string code) {
 
 // Debe llamarse con lobbyMtx tomado.
 std::string Lobby::generateInviteCode() {
-    // Entropía del sistema en cada código: un mt19937 sembrado una vez permitiría predecir los
-    // códigos siguientes a partir de los ya vistos.
+   
     std::random_device entropy;
     std::uniform_int_distribution<std::size_t> pick(0, InviteCodeFormat::ALPHABET.size() - 1);
     std::string code;
@@ -47,8 +46,7 @@ std::string Lobby::generateInviteCode() {
         for (std::size_t i = 0; i < InviteCodeFormat::LENGTH; ++i) {
             code.push_back(InviteCodeFormat::ALPHABET[pick(entropy)]);
         }
-        // Tampoco se reutiliza el código de una partida guardada que no está cargada: su primer
-        // guardado pisaría el archivo viejo.
+
     } while (gamesByInviteCode.count(code) != 0 || (store != nullptr && store->exists(code)));
     return code;
 }
@@ -57,7 +55,6 @@ std::optional<uint16_t> Lobby::allocateGameId() {
     if (games.size() >= limits.maxGames) {
         return std::nullopt;
     }
-    // maxGames < 65535, así que siempre hay un ID libre y el bucle termina.
     for (;;) {
         const uint16_t candidate = nextId;
         nextId = (nextId == std::numeric_limits<uint16_t>::max()) ? 1 : nextId + 1;
@@ -71,7 +68,6 @@ void Lobby::saveAll() {
     if (store == nullptr) {
         return;
     }
-    // Se copian los punteros bajo el lock y se guarda afuera: guardar toca el disco.
     std::vector<std::shared_ptr<GameLoop>> toSave;
     {
         std::lock_guard<std::mutex> lock(lobbyMtx);
@@ -83,7 +79,7 @@ void Lobby::saveAll() {
         }
     }
     for (const auto& loop: toSave) {
-        loop->saveNow();  // si falla, ya lo logueó: se sigue con las demás
+        loop->saveNow(); 
     }
 }
 
@@ -109,7 +105,6 @@ GameResultCode Lobby::loadSavedGame(const std::string& inviteCode) {
         return GameResultCode::GAME_CREATION_FAILED;
     }
 
-    // La partida se vuelve a jugar en el mundo con el que se creó (el guardado recuerda su mapId).
     std::shared_ptr<const WorldMap> world;
     try {
         world = mapCatalog.get(saved->game.mapId);
@@ -157,16 +152,11 @@ void Lobby::stopAll() {
 
 void Lobby::disconnectPlayer(uint16_t clientId) { leaveGame(clientId); }
 
-// Con persistencia, una partida sin jugadores conectados se guarda y sale de memoria (se vuelve a
-// cargar con JOIN_GAME). Así no ocupa un lugar del tope ni un hilo. Si no se pudo guardar se
-// conserva: descargarla perdería el progreso.
 void Lobby::unloadIfEmpty(const std::shared_ptr<GameLoop>& game) {
     if (store == nullptr || game->hasConnectedPlayers() || !game->saveNow()) {
         return;
     }
     std::lock_guard<std::mutex> lock(lobbyMtx);
-    // Se vuelve a mirar con el lock: alguien pudo reconectarse mientras se guardaba (joinGame
-    // trabaja bajo este mismo lock).
     if (game->hasConnectedPlayers()) {
         return;
     }
@@ -209,7 +199,6 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
                                    const std::string& gameName, uint8_t maxPlayers,
                                    const CharacterAppearance& appearance, const std::string& mapId,
                                    bool cheatsEnabled) {
-    // El mundo se pide antes de tomar el lock: la primera vez hay que leer y validar el archivo.
     std::shared_ptr<const WorldMap> world;
     try {
         world = mapCatalog.get(mapId);
@@ -230,7 +219,6 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     }
     const uint16_t id = *allocatedId;
 
-    // El cliente no decide el tamaño de la partida más allá del límite del servidor.
     const auto serverLimit = static_cast<uint8_t>(
             std::min<uint16_t>(config.game.max_players, std::numeric_limits<uint8_t>::max()));
     const uint8_t clampedMaxPlayers =
@@ -257,8 +245,6 @@ CreateGameResult Lobby::createGame(uint16_t playerId, const std::string& playerN
     const std::string inviteCode = generateInviteCode();
     if (store != nullptr) {
         newGameLoop->enablePersistence(store, inviteCode);
-        // Se guarda ya para que la partida aparezca en "Retomar" sin esperar a que termine un día
-        // o se vacíe.
         newGameLoop->saveNow();
     }
     games.emplace(id, newGameLoop);
@@ -280,7 +266,6 @@ JoinGameResult Lobby::joinGame(const std::string& inviteCode, uint16_t playerId,
     const std::string code = normalizeInviteCode(inviteCode);
     auto codeIt = gamesByInviteCode.find(code);
     if (codeIt == gamesByInviteCode.end()) {
-        // No está en memoria: puede ser una partida guardada en disco.
         const GameResultCode loaded = loadSavedGame(code);
         if (loaded != GameResultCode::OK) {
             return JoinGameResult{loaded, 0, {}};

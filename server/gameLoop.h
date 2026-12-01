@@ -38,21 +38,19 @@ private:
     std::atomic<bool> saveRequested_{false};
     GameWorld gameWorld;
     Queue<std::unique_ptr<GameCommand>> commandQueue;
-    std::unordered_map<std::string, std::string> sessionTokens;  // nombre -> token
+    std::unordered_map<std::string, std::string> sessionTokens;  
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
     GameState lastDayEndState{GameState::ACTIVE};
     GameLoopOutbound outbound;
     ISaveStore* saveStore{nullptr};  // no es dueño; vive más que la partida (lo posee main)
     std::string saveInviteCode;
 
-    // Guarda la partida. El lock se pasa explícitamente para que el invariante sea verificable.
     bool writeSaveLocked(const std::unique_lock<std::mutex>& lock) const;
 
     void startLocked();
     void requestStop();
 
 public:
-    // `world` es el mundo que se juega en esta partida (compartido y de solo lectura).
     GameLoop(const GameConfig& config, const GameInfo& info, std::shared_ptr<const WorldMap> world);
     ~GameLoop() override;
 
@@ -64,7 +62,6 @@ public:
     void addSender(uint16_t clientId, std::shared_ptr<OutgoingQueue> sender);
     void removeSender(uint16_t clientId);
 
-    // Devuelve false si la cola de comandos está llena (el comando se descarta).
     bool pushCommand(std::unique_ptr<GameCommand> command);
     bool processPendingCommands();
 
@@ -79,28 +76,23 @@ public:
     bool addPlayer(uint16_t playerId, const std::string& playerName,
                    std::shared_ptr<OutgoingQueue> sender = nullptr,
                    const CharacterAppearance& appearance = {});
-    // Un jugador nuevo recibe un token de sesión (ver getSessionToken). Para reconectarse a un
-    // jugador desconectado hay que presentar ese token.
+
     GameResultCode joinPlayer(uint16_t playerId, const std::string& playerName,
                               const std::string& sessionToken = {},
                               std::shared_ptr<OutgoingQueue> sender = nullptr,
                               const CharacterAppearance& appearance = {});
     std::string getSessionToken(const std::string& playerName) const;
-    // Devuelve true si la partida quedó sin jugadores conectados.
     bool onPlayerDisconnected(uint16_t clientId);
     void disconnectAndStopIfEmpty(uint16_t clientId);
-    // Pasa la partida a modo multijugador. Solo el dueño (el creador) puede hacerlo.
     GameResultCode convertToMultiplayer(uint16_t clientId, uint8_t maxPlayers);
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);
 
-    // Persistencia. Con un store configurado, la partida se guarda sola al cerrar cada día; el
-    // código de invitación nombra el archivo.
+    
     void enablePersistence(ISaveStore* store, std::string inviteCode);
-    // Guarda ahora (al apagar el servidor). false si no hay persistencia o falló el guardado.
+    
     bool saveNow();
-    // Restaura el estado y los tokens de sesión desde un guardado. Lanza SaveError si es inválido;
-    // en ese caso la partida queda a medias y hay que descartarla.
+    
     void restoreFromSave(const SaveData& save);
 
     GameInfo toGameInfo() const;

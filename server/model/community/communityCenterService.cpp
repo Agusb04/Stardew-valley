@@ -62,7 +62,6 @@ const CommunityCenter& CommunityCenterService::getCommunityCenter() const {
 }
 
 bool CommunityCenterService::isNearCommunityCenter(const Player& player) const {
-    // Estar dentro del centro comunitario alcanza para donar; no se exige proximidad a la puerta.
     return player.getMapPosition().zone == MapZone::COMMUNITY_CENTER;
 }
 

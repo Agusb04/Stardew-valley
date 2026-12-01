@@ -15,8 +15,6 @@
 
 class GameWorld;
 
-// Todo lo que el GameLoop envía a los clientes. Antes vivía dentro de GameLoop y accedía
-// a sus campos directamente; acá recibe esas dependencias por referencia.
 class GameLoopOutbound {
 private:
     GameWorld& world_;

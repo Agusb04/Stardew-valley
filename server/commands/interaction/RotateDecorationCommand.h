@@ -5,7 +5,7 @@
 
 #include "../GameCommand.h"
 
-// Gira (espeja) un mueble ya colocado. El servidor toma la zona del jugador, no la del cliente.
+
 class RotateDecorationCommand: public GameCommand {
     uint16_t objectId;
 

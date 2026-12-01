@@ -5,7 +5,7 @@
 
 #include "../GameCommand.h"
 
-// Tira al suelo, delante del jugador, parte o todo lo que hay en un slot del inventario.
+
 class DropItemCommand: public GameCommand {
     uint8_t slot;
     uint8_t quantity;

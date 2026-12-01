@@ -307,8 +307,6 @@ BundleEvent CommunityCenter::forceCompleteBundle(BundleId id) {
     const bool wasCompleted = state.completed;
 
     if (!wasCompleted) {
-        // El cheat marca el bundle directamente: no falsifica eventos de combate ni
-        // donaciones. Los refresh* respetan un bundle ya completo.
         state.progress = state.required;
         state.completed = true;
     }
@@ -387,7 +385,6 @@ CommunityCenterSave CommunityCenter::toSave() const {
 }
 
 void CommunityCenter::restore(const CommunityCenterSave& save) {
-    // Se valida y arma todo aparte; recién al final se reemplaza el estado.
     auto restoredBundles = bundles;
     std::set<uint8_t> seen;
     for (const BundleSave& bundleSave: save.bundles) {

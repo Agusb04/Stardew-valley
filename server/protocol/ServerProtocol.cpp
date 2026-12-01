@@ -49,7 +49,7 @@ void ServerProtocol::sendGameJoined(uint16_t gameId, const std::string& sessionT
 void ServerProtocol::sendOk() { sendByte(static_cast<uint8_t>(GameResultCode::OK)); }
 void ServerProtocol::sendError(GameResultCode code) { sendByte(static_cast<uint8_t>(code)); }
 
-// METODOS SNAPSHOT
+
 void ServerProtocol::sendSnapshot(const Snapshot& snapshot) {
     sendByte(static_cast<uint8_t>(ServerOperation::GAME_STATE_SNAP));
     sendU32(snapshot.tickId);

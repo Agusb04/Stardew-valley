@@ -5,7 +5,7 @@
 
 #include "../GameCommand.h"
 
-// Mueve un mueble ya colocado. El servidor toma la zona del jugador, no la del cliente.
+
 class MoveDecorationCommand: public GameCommand {
     uint16_t objectId;
     uint8_t objectType;

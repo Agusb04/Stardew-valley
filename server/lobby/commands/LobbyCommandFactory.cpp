@@ -62,9 +62,6 @@ bool isValidUtf8(const std::string& text) {
     return true;
 }
 
-// Lee un string con prefijo de largo. Si el largo declarado supera `maxLength` o el contenido tiene
-// caracteres de control o no es UTF-8 válido, lanza: el Receiver lo trata como violación de
-// protocolo y cierra la conexión. El largo se valida antes de reservar memoria para el string.
 std::string receiveBounded(Protocol& protocol, std::size_t maxLength) {
     const uint16_t length = protocol.receiveU16();
     if (length > maxLength) {

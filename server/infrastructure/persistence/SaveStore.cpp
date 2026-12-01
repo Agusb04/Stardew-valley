@@ -123,7 +123,6 @@ std::vector<SaveData> SaveStore::list() const {
                 saves.push_back(*savedData);
             }
         } catch (const SaveError&) {
-            // Partidas guardadas con una versión de formato anterior: se omiten del listado.
             ++skipped;
         }
     }

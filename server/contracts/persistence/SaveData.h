@@ -6,9 +6,7 @@
 #include <string>
 #include <vector>
 
-// Estado de una partida tal como se guarda en disco. Son structs planas (solo números, strings y
-// vectores): no dependen del modelo, así el formato queda separado de las clases del servidor.
-// Los enums viajan como su valor numérico.
+
 
 inline constexpr uint32_t SAVE_FORMAT_VERSION = 2;
 
@@ -115,7 +113,6 @@ struct BundleSave {
     uint8_t id{0};
     bool completed{false};
     uint32_t progress{0};
-    // Cantidad donada por requisito, en el orden de `requirements` del bundle.
     std::vector<uint8_t> donated;
 
     bool operator==(const BundleSave&) const = default;
@@ -161,17 +158,14 @@ struct GroundItemSave {
     bool operator==(const GroundItemSave&) const = default;
 };
 
-// Cofres y decoraciones: itemId == CHEST identifica al cofre.
+
 struct PlacedObjectSave {
     uint16_t id{0};
     uint16_t itemId{0};
     float x{0.0f};
     float y{0.0f};
-    // MapZone donde está colocado (0 = granja, que es lo que tienen los guardados viejos).
     uint8_t zone{0};
-    // Mueble espejado (los guardados viejos no lo tienen: sin espejar).
     bool flipped{false};
-    // Contenido del cofre (vacío para decoraciones y cofres viejos sin este campo).
     std::vector<InventorySlotSave> items;
 
     bool operator==(const PlacedObjectSave&) const = default;

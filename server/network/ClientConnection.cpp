@@ -26,7 +26,6 @@ void ClientConnection::start() {
 }
 
 void ClientConnection::stop() {
-    // Idempotente: Queue::close() tira excepción si se cierra dos veces.
     if (stopped.exchange(true)) {
         return;
     }
@@ -35,11 +34,10 @@ void ClientConnection::stop() {
 
     lobby.disconnectPlayer(clientId);
 
-    outgoingQueue->close();  // despierta al Sender bloqueado en pop()
+    outgoingQueue->close();  
     try {
-        protocol.shutdown();  // despierta al Receiver bloqueado en recv()
+        protocol.shutdown(); 
     } catch (const std::exception&) {
-        // El peer ya cerró el socket (ENOTCONN): no hay nada que despertar.
     }
 }
 

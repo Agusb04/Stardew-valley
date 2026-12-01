@@ -25,7 +25,6 @@ void AcceptorThread::run() {
             reap_dead_connections();
         }
     } catch (const std::exception& e) {
-        // Cierre normal: stop() cerró el socket aceptador.
         if (should_keep_running()) {
             std::cerr << "Acceptor error: " << e.what() << std::endl;
         }
@@ -35,22 +34,17 @@ void AcceptorThread::run() {
 
 void AcceptorThread::stop() {
     Thread::stop();
-    // shutdown() puede fallar (por ejemplo si el socket ya estaba cerrado); el close() se intenta
-    // igual para no filtrar el descriptor.
     try {
         acceptor_socket.shutdown(SHUT_RDWR);
     } catch (const std::exception&) {
-        // ya estaba cerrado
     }
     try {
         acceptor_socket.close();
     } catch (const std::exception&) {
-        // ya estaba cerrado
     }
 }
 
 void AcceptorThread::reap_dead_connections() {
-    // El destructor de ClientConnection hace stop() + join().
     connections.remove_if([](const std::unique_ptr<ClientConnection>& connection) {
         return !connection->is_alive();
     });
