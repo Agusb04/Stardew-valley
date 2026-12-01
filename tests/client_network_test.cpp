@@ -307,6 +307,18 @@ TEST(NotificationZoneTest, PlayersOnlyReceiveNotificationsFromTheirZoneAndLevel)
     EXPECT_EQ(minerGot[0].type, NotificationType::MILK_READY);
     EXPECT_EQ(minerGot[0].zone, MapZone::DUNGEON);
     EXPECT_EQ(minerGot[0].dungeonLevel, 3);
+
+    // Al volver a la granja recibe el aviso de agua que se perdió, una sola vez.
+    gameLoop.withGameWorld([&](GameWorld& w) {
+        w.changePlayerZone(MINER_ID, MapPosition{Position{3.0f, 10.0f}, MapZone::FARM, 0});
+    });
+    gameLoop.sendNotifications();
+    const auto minerBack = drainNotifications(*minerQueue);
+    ASSERT_EQ(minerBack.size(), 1u);
+    EXPECT_EQ(minerBack[0].type, NotificationType::WATER_NEEDED);
+
+    gameLoop.sendNotifications();
+    EXPECT_TRUE(drainNotifications(*minerQueue).empty());
 }
 
 

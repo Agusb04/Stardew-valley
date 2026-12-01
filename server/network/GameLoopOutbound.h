@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/notifications/Notification.h"
 #include "common/snapshots/Snapshot.h"
 #include "server/gameState.h"
 #include "server/network/SenderMessages/OutGoingMessages.h"
@@ -21,6 +22,9 @@ private:
     std::mutex& mtx_;
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>>& senders_;
     GameState& lastDayEndState_;
+    // Avisos de la granja que un jugador todavía no vio porque estaba fuera de ella.
+    // Se entregan una sola vez, cuando ese jugador entra a la granja.
+    std::unordered_map<uint16_t, std::vector<Notification>> pendingFarmAlerts_;
 
 public:
     GameLoopOutbound(GameWorld& world, std::mutex& mtx,

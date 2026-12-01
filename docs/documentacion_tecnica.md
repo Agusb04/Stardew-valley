@@ -546,7 +546,7 @@ archivo** en [`GUIA_MAPAS_Y_EDITOR.md`](../GUIA_MAPAS_Y_EDITOR.md). Acá va el r
   mazmorra + el `layout` (posición de cada zona exterior en el mapa mundi). Cada `Zone` tiene **dos
   capas** (`ground`, `collision`), **marcadores** (`DOOR`, `STAIRS`, `BED`, `NPC`, `CABIN`)
   y **sprites** (objetos grandes que se colocan por celdas).
-- **Serialización:** `MapSerializer::load/save` (TOML, `format = 3`, falla con mensajes claros si el
+- **Serialización:** `MapSerializer::load/save` (TOML, falla con mensajes claros si el
   archivo es inválido).
 - **Validación:** `MapValidator::validate` devuelve la lista completa de problemas (10 niveles, 4
   comerciantes, una cama por jugador, puertas de ida y vuelta, bordes coincidentes…). **El mismo
@@ -784,7 +784,6 @@ Es el archivo que escribe el editor y leen el servidor y el cliente. Resumen (el
 con un ejemplo comentado, está en `GUIA_MAPAS_Y_EDITOR.md`, sección 3):
 
 ```toml
-format = 3
 name = 'Valle de Pelican'
 
 [farm]                                    # una tabla por zona

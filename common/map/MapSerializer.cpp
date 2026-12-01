@@ -326,12 +326,6 @@ WorldMap MapSerializer::load(const std::filesystem::path& path) {
     try {
         const toml::table root = toml::parse_file(path.string());
 
-        const toml::value<std::int64_t>* format = root["format"].as_integer();
-        if (format == nullptr || format->get() != MapSerializer::FORMAT_VERSION) {
-            throw std::runtime_error("Formato de mundo no soportado: se esperaba format = " +
-                                     std::to_string(MapSerializer::FORMAT_VERSION));
-        }
-
         WorldMap map;
         map.name = requireString(root, "name", "el mapa");
 
@@ -387,7 +381,6 @@ WorldMap MapSerializer::load(const std::filesystem::path& path) {
 
 void MapSerializer::save(const WorldMap& map, const std::filesystem::path& path) {
     toml::table root;
-    root.insert_or_assign("format", static_cast<std::int64_t>(MapSerializer::FORMAT_VERSION));
     root.insert_or_assign("name", map.name);
     for (const Zone& zone: map.zones) {
         const ZoneInfo* info = findZoneInfo(zone.type);
