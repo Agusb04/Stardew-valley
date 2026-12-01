@@ -243,10 +243,10 @@ cd build
 Debería imprimir:
 
 ```
-Server running on port 1234. Enter q (or press Ctrl+C) to quit.
+Server running on port 1234. Enter q to quit.
 ```
 
-Para apagarlo escribí `q` y Enter, o apretá `Ctrl+C`. **Al apagarse guarda todas las partidas.**
+Para apagarlo escribí `q` y Enter. **Al apagarse guarda todas las partidas.** `Ctrl+C` corta el servidor sin guardar.
 
 Atajo con el script (usa `build-server/` y el puerto 1234 si no indicás otro):
 

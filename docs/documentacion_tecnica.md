@@ -87,7 +87,7 @@ Ideas de diseño que atraviesan todo el proyecto:
 │   ├── config/           lectura y validación de game.toml
 │   └── map/              modelo, serializador y validador de mundos
 ├── server/
-│   ├── main.cpp          arranque, señales, apagado ordenado
+│   ├── main.cpp          arranque y apagado ordenado con `q`
 │   ├── network/          AcceptorThread, ClientConnection, Receiver, Sender
 │   ├── protocol/         ServerProtocol (escribe snapshots y respuestas)
 │   ├── lobby/            Lobby y comandos del lobby
@@ -119,8 +119,7 @@ Por cada partida y por cada cliente conectado hay hilos propios. Todos heredan d
 
 | Hilo | Clase | Cuántos | Qué hace |
 |---|---|---|---|
-| Principal | `main` | 1 | Arranca todo y espera `SIGINT`/`SIGTERM` (o `q` por stdin) con `sigwait`; después apaga y guarda. |
-| Stdin | `StdinQuitWatcher` | 1 | Lee la entrada estándar buscando la línea `q` y se manda un `SIGTERM`. |
+| Principal | `main` | 1 | Arranca todo, espera `q` por stdin y después apaga y guarda. |
 | Aceptador | `AcceptorThread` | 1 | `accept()` de conexiones nuevas y limpieza de las que murieron. |
 | Receptor | `Receiver` | 1 por cliente | Lee operaciones del socket; ejecuta comandos del lobby o encola comandos de juego. |
 | Emisor | `Sender` | 1 por cliente | Saca mensajes de su cola saliente y los escribe en el socket. |
@@ -218,8 +217,8 @@ classDiagram
   Resuelve los mundos con **`WorldMapCatalog`** (lee, valida y **cachea** cada `WorldMap` como
   `shared_ptr<const>`, así varias partidas comparten el mismo objeto de solo lectura).
 - **`GameLoop`** (`server/gameLoop.h`): el hilo de una partida. Todo acceso al `GameWorld` desde otros
-  hilos pasa por `loopMtx` (`withGameWorld`, `withPlayer`, …). Genera los *session tokens* de
-  reconexión (16 bytes aleatorios en hexadecimal).
+  hilos pasa por `loopMtx` (`withGameWorld`). Las operaciones sobre jugadores usan `withPlayer` en
+  `GameWorld`. Genera los *session tokens* de reconexión (16 bytes aleatorios en hexadecimal).
 - **`GameWorld`** (`server/model/gameWorld.h`): **fachada** del modelo del juego. No tiene reglas
   propias: reparte el trabajo en servicios.
 
@@ -402,9 +401,9 @@ puede tener letras, números, `-` y `_` (para que un cliente no pueda leer archi
 
 ### 3.6. Apagado ordenado
 
-`main` bloquea `SIGINT`/`SIGTERM` antes de crear hilos y los espera con `sigwait`. Al recibir la
-señal: detiene el aceptador y sus conexiones, **guarda todas las partidas** (`Lobby::saveAll`) y recién
-después detiene los `GameLoop` (`Lobby::stopAll`), para no perder el progreso del día en curso.
+Al escribir `q` por stdin, `main` detiene el aceptador y sus conexiones, **guarda todas las partidas**
+(`Lobby::saveAll`) y recién después detiene los `GameLoop` (`Lobby::stopAll`), para no perder el
+progreso del día en curso. `SIGINT`/`SIGTERM` no se manejan: cortan el proceso sin guardar.
 
 ---
 
@@ -845,7 +844,7 @@ y = 0
 
 | Recurso | Quién lo toca | Cómo se protege |
 |---|---|---|
-| `GameWorld` | `GameLoop` (tick) y los hilos que lo consultan | `loopMtx` en `GameLoop`; todo acceso externo por `withGameWorld`/`withPlayer`. |
+| `GameWorld` | `GameLoop` (tick) y los hilos que lo consultan | `loopMtx` en `GameLoop`; todo acceso externo por `withGameWorld`. |
 | `commandQueue` | muchos `Receiver` (productores), un `GameLoop` (consumidor) | `Queue<T>` (interna, thread-safe, con tope). |
 | `OutgoingQueue` de cada cliente | el `GameLoop` y el `Receiver` (productores), el `Sender` (consumidor) | `Queue<T>` thread-safe; el `GameLoop` usa `try_push`. |
 | Tabla de partidas | varios `Receiver` | `lobbyMtx` en `Lobby`. |
