@@ -63,6 +63,7 @@ docs/     documentación
 | `make run-tests` | Compila y corre las pruebas. |
 | `./scripts/build.sh` | Compila cliente/editor (`build/`) y servidor/tests (`build-server/`) y corre los tests. |
 | `./scripts/run-server.sh [puerto]` | Levanta el servidor desde `build-server/` (puerto 1234 por defecto). |
+| `./scripts/instalador.sh` | Instala las dependencias y todo lo necesario| 
 | `make install-hooks` | Activa el hook de pre-commit (formato y análisis estático). |
 | `make clean` | Borra `build/`. |
 
