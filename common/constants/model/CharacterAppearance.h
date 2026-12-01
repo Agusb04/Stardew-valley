@@ -14,8 +14,7 @@ struct CharacterAppearance {
 };
 
 namespace CharacterPresets {
-// Sprite indices of the commemorative preset: light base skin, bald, black shirt,
-// red pants, no hat and dark glasses. Appearance already travels in snapshots and saves.
+
 inline constexpr CharacterAppearance INDIO_SOLARI{0, 0, 0, 85, 15, 0, 16};
 
 constexpr bool isIndioSolari(const CharacterAppearance& appearance) {
