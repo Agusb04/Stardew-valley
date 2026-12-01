@@ -60,7 +60,6 @@ bool SaveStore::save(const SaveData& data) noexcept {
             }
         }
 
-        // rename() reemplaza el destino de forma atómica: nunca queda un archivo a medias.
         std::filesystem::rename(tempPath, finalPath);
         return true;
     } catch (const std::exception& error) {

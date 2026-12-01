@@ -74,10 +74,10 @@ void NetworkClient::shutdownConnection() {
     }
     sender->stop();
     receiver->stop();
-    outgoing.close();  // despierta al emisor bloqueado en pop()
+    outgoing.close();
     incoming.close();
     try {
-        protocol.shutdown();  // despierta al receptor bloqueado en recv()
+        protocol.shutdown();
     } catch (const std::exception&) {
         // El servidor ya cerró el socket: no hay nada que despertar.
     }
@@ -85,14 +85,13 @@ void NetworkClient::shutdownConnection() {
 
 void NetworkClient::notifyConnectionLost(const std::string& reason) {
     if (stopped.load()) {
-        return;  // cierre pedido por nosotros, no es una pérdida de conexión
+        return;
     }
     try {
         incoming.try_push(ServerMessage{ConnectionClosedMsg{reason}});
     } catch (const ClosedQueue&) {
         return;
     }
-    // Libera al otro hilo si sigue bloqueado.
     try {
         protocol.shutdown();
     } catch (const std::exception&) {
@@ -103,9 +102,7 @@ void NetworkClient::notifyConnectionLost(const std::string& reason) {
 void NetworkClient::send(Request request) {
     try {
         outgoing.push(std::move(request));
-    } catch (const ClosedQueue&) {
-        // conexión cerrada: el pedido se descarta
-    }
+    } catch (const ClosedQueue&) {}
 }
 
 void NetworkClient::listSavedGames() {

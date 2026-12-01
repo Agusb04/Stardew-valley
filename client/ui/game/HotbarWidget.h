@@ -13,8 +13,7 @@ class ClientState;
 class QEvent;
 class QLabel;
 
-// Barra de 9 ranuras sobre el panel de madera. Dueño de su selección, del drag&drop y de
-// ubicarse en el borde inferior de la pantalla: la vista de juego solo le pasa el snapshot.
+// Barra de 9 ranuras sobre el panel de madera.
 class HotbarWidget: public WoodPanel {
     Q_OBJECT
 

@@ -16,7 +16,6 @@
 #include "common/thread.h"
 
 // Conexión del cliente con el servidor: un hilo emisor y un hilo receptor.
-// No depende de Qt: la UI consulta los mensajes con tryPopMessage().
 class NetworkClient {
 public:
     using Request = std::function<void(ClientProtocol&)>;
@@ -52,10 +51,8 @@ public:
     void joinGame(const std::string& inviteCode, const std::string& playerName,
                   const std::string& sessionToken = {}, const CharacterAppearance& appearance = {});
 
-    // Encola un pedido arbitrario (lo ejecuta el hilo emisor).
     void send(Request request);
 
-    // No bloqueante. Devuelve std::nullopt si no hay mensajes pendientes.
     std::optional<ServerMessage> tryPopMessage();
 
     // Pedidos de juego

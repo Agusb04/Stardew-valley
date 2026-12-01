@@ -9,7 +9,6 @@
 #include "common/constants/model/CharacterAppearance.h"
 #include "common/networking/socket.h"
 #include "common/protocolo/protocol.h"
-// Lado cliente del protocolo: contraparte de ServerProtocol y de LobbyCommandFactory.
 class ClientProtocol: public Protocol {
 private:
     LobbyResponseMsg receiveLobbyResponse();
@@ -27,7 +26,6 @@ public:
     void sendCreateGame(const std::string& gameName, const std::string& playerName,
                         uint8_t maxPlayers, const CharacterAppearance& appearance = {},
                         const std::string& mapId = "default", bool cheatsEnabled = true);
-    // sessionToken vacío para un jugador nuevo; el token recibido antes para reconectarse.
     void sendConvertToMultiplayer(uint8_t maxPlayers);
     void sendQuitGame();
     void sendJoinGame(const std::string& inviteCode, const std::string& playerName,
@@ -65,7 +63,6 @@ public:
 
 
     // Bloquea hasta recibir un mensaje completo del servidor.
-    // Lanza std::runtime_error si la conexión se cierra o la operación es desconocida.
     ServerMessage receiveMessage();
 };
 
