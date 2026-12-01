@@ -113,7 +113,6 @@ public:
     // Devuelve false si la partida esta llena (game.max_players) o el id ya existe.
     bool addPlayer(uint16_t id, const std::string& name,
                    const CharacterAppearance& appearance = {});
-    void removePlayer(uint16_t id);
     void disconnectPlayer(uint16_t id);
     bool reconnectPlayer(uint16_t oldId, uint16_t newId);
     bool hasPlayer(uint16_t id) const { return playerService.hasPlayer(id); }

@@ -104,20 +104,11 @@ public:
     void restoreFromSave(const SaveData& save);
 
     GameInfo toGameInfo() const;
-    uint8_t getConnectedPlayerCount() const;
-    uint8_t getMaxPlayers() const;
     GameState getState() const;
-    GameMode getMode() const;
-    bool isPlayerConnected(uint16_t id) const;
     bool hasConnectedPlayers() const;
     uint32_t getCurrentDay() const;
-    std::optional<Player> getPlayerCopy(uint16_t id) const;
-    bool withPlayer(uint16_t id, const std::function<void(Player&)>& fn);
-    void finish();
-    std::optional<Snapshot> getLastSnapshot() const;
 
     void withGameWorld(const std::function<void(GameWorld&)>& fn);
-    void withConstGameWorld(const std::function<void(const GameWorld&)>& fn) const;
 
     void start() override;
     void startIfNeeded();

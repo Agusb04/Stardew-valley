@@ -130,11 +130,6 @@ bool GameWorld::addPlayer(uint16_t id, const std::string& name,
     return playerService.addPlayer(id, name, appearance, maxPlayers);
 }
 
-void GameWorld::removePlayer(uint16_t id) {
-    playerService.removePlayer(id);
-    social.closeNpcChat(id);
-}
-
 void GameWorld::disconnectPlayer(uint16_t id) {
     playerService.disconnectPlayer(id);
     social.closeNpcChat(id);

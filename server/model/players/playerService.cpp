@@ -106,14 +106,6 @@ bool PlayerService::restorePlayer(uint16_t id, const PlayerSave& save) {
     return true;
 }
 
-void PlayerService::removePlayer(uint16_t id) {
-    players.erase(id);
-    moveBudgetSeconds.erase(id);
-    portalCooldownSeconds.erase(id);
-    connectedPlayers.erase(id);
-    gameMap.removePlayer(id);
-}
-
 void PlayerService::disconnectPlayer(uint16_t id) {
     connectedPlayers.erase(id);
     const auto it = players.find(id);

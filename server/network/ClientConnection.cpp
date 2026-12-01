@@ -11,15 +11,14 @@ constexpr unsigned int OUTGOING_QUEUE_CAPACITY = 256;
 
 ClientConnection::ClientConnection(Socket&& socket, const GameCommandFactory& game_factory,
                                    const LobbyCommandFactory& lobby_command_factory, Lobby& lobby,
-                                   uint16_t client_id, std::function<void(uint16_t)> on_disconnect):
+                                   uint16_t client_id):
         protocol(std::move(socket)),
         outgoingQueue(std::make_shared<OutgoingQueue>(OUTGOING_QUEUE_CAPACITY)),
         lobby(lobby),
         receiver(protocol, outgoingQueue, game_factory, lobby_command_factory, lobby, client_id,
                  [this]() { stop(); }),
         sender(protocol, outgoingQueue, [this]() { stop(); }),
-        clientId(client_id),
-        onDisconnect(std::move(on_disconnect)) {}
+        clientId(client_id) {}
 
 void ClientConnection::start() {
     receiver.start();
@@ -41,10 +40,6 @@ void ClientConnection::stop() {
         protocol.shutdown();  // despierta al Receiver bloqueado en recv()
     } catch (const std::exception&) {
         // El peer ya cerró el socket (ENOTCONN): no hay nada que despertar.
-    }
-
-    if (onDisconnect) {
-        onDisconnect(clientId);
     }
 }
 

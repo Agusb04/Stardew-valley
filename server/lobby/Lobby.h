@@ -3,7 +3,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -42,9 +41,8 @@ private:
     const GameConfig& config;
     bool autoStartGameLoops;
     LobbyLimits limits;
-    ISaveStore* store;                              // nullptr = sin persistencia; no es dueño
-    WorldMapCatalog mapCatalog;                     // mundos jugables, compartidos entre partidas
-    std::function<std::string()> inviteCodeSource;  // vacío = aleatorio (solo tests lo cambian)
+    ISaveStore* store;           // nullptr = sin persistencia; no es dueño
+    WorldMapCatalog mapCatalog;  // mundos jugables, compartidos entre partidas
 
 public:
     // Con un `store`, las partidas se guardan al cerrar el día y con saveAll(), y un JOIN_GAME con
@@ -58,7 +56,6 @@ public:
     Lobby(Lobby&&) = delete;
     Lobby& operator=(Lobby&&) = delete;
 
-    void removePlayer(uint16_t clientId);
     void disconnectPlayer(uint16_t clientId);
 
 private:
@@ -97,10 +94,6 @@ public:
     std::vector<SavedGameInfo> getSavedGames() const;
 
     std::shared_ptr<GameLoop> getGameLoop(uint16_t gameId);
-    std::shared_ptr<GameLoop> getGameForPlayer(uint16_t clientId);
-
-    // Solo para tests: reemplaza el sorteo aleatorio de códigos de invitación.
-    void setInviteCodeSource(std::function<std::string()> source);
 
     // Guarda todas las partidas en memoria (al apagar el servidor). No hace nada sin store.
     void saveAll();

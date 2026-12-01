@@ -229,29 +229,9 @@ GameInfo GameLoop::toGameInfo() const {
     return gameWorld.toGameInfo();
 }
 
-uint8_t GameLoop::getConnectedPlayerCount() const {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    return static_cast<uint8_t>(gameWorld.getConnectedPlayerCount());
-}
-
-uint8_t GameLoop::getMaxPlayers() const {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    return gameWorld.getGameInfo().maxPlayers;
-}
-
 GameState GameLoop::getState() const {
     std::lock_guard<std::mutex> lock(loopMtx);
     return gameWorld.getState();
-}
-
-GameMode GameLoop::getMode() const {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    return gameWorld.getMode();
-}
-
-bool GameLoop::isPlayerConnected(uint16_t id) const {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    return gameWorld.isPlayerConnected(id);
 }
 
 bool GameLoop::hasConnectedPlayers() const {
@@ -264,34 +244,7 @@ uint32_t GameLoop::getCurrentDay() const {
     return gameWorld.getCurrentDay();
 }
 
-std::optional<Player> GameLoop::getPlayerCopy(uint16_t id) const {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    std::optional<Player> copy;
-    gameWorld.withPlayer(id, [&copy](const Player& player) { copy = player; });
-    return copy;
-}
-
-bool GameLoop::withPlayer(uint16_t id, const std::function<void(Player&)>& fn) {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    return gameWorld.withPlayer(id, [&fn](Player& player) { fn(player); });
-}
-
-void GameLoop::finish() {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    gameWorld.finish();
-}
-
-std::optional<Snapshot> GameLoop::getLastSnapshot() const {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    return gameWorld.getLastSnapshot();
-}
-
 void GameLoop::withGameWorld(const std::function<void(GameWorld&)>& fn) {
-    std::lock_guard<std::mutex> lock(loopMtx);
-    fn(gameWorld);
-}
-
-void GameLoop::withConstGameWorld(const std::function<void(const GameWorld&)>& fn) const {
     std::lock_guard<std::mutex> lock(loopMtx);
     fn(gameWorld);
 }

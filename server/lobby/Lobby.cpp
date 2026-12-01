@@ -43,13 +43,6 @@ std::string Lobby::generateInviteCode() {
     std::uniform_int_distribution<std::size_t> pick(0, InviteCodeFormat::ALPHABET.size() - 1);
     std::string code;
     do {
-        // `inviteCodeSource` es un seam de tests y cppcheck no ve sus asignaciones desde otros
-        // translation units. La condición es intencional.
-        // cppcheck-suppress knownConditionTrueFalse
-        if (inviteCodeSource) {
-            code = inviteCodeSource();
-            continue;
-        }
         code.clear();
         for (std::size_t i = 0; i < InviteCodeFormat::LENGTH; ++i) {
             code.push_back(InviteCodeFormat::ALPHABET[pick(entropy)]);
@@ -72,11 +65,6 @@ std::optional<uint16_t> Lobby::allocateGameId() {
             return candidate;
         }
     }
-}
-
-void Lobby::setInviteCodeSource(std::function<std::string()> source) {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-    inviteCodeSource = std::move(source);
 }
 
 void Lobby::saveAll() {
@@ -165,11 +153,6 @@ void Lobby::stopAll() {
     for (const auto& loop: gamesToStop) {
         loop->stopAndJoin();
     }
-}
-
-void Lobby::removePlayer(uint16_t clientId) {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-    playerGames.erase(clientId);
 }
 
 void Lobby::disconnectPlayer(uint16_t clientId) { leaveGame(clientId); }
@@ -431,20 +414,4 @@ std::shared_ptr<GameLoop> Lobby::getGameLoop(uint16_t gameId) {
         return nullptr;
     }
     return it->second;
-}
-
-std::shared_ptr<GameLoop> Lobby::getGameForPlayer(uint16_t clientId) {
-    std::lock_guard<std::mutex> lock(lobbyMtx);
-
-    auto it = playerGames.find(clientId);
-    if (it == playerGames.end()) {
-        return nullptr;
-    }
-
-    auto gameIt = games.find(it->second);
-    if (gameIt == games.end()) {
-        return nullptr;
-    }
-
-    return gameIt->second;
 }

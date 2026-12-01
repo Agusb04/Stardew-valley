@@ -28,7 +28,6 @@ public:
     // (o en una posición que el mapa no permite) reaparece en la cama de la cabaña. Devuelve false
     // si el id ya existe. Lanza SaveError si el guardado es inválido.
     bool restorePlayer(uint16_t id, const PlayerSave& save);
-    void removePlayer(uint16_t id);
     void disconnectPlayer(uint16_t id);
     bool reconnectPlayer(uint16_t oldId, uint16_t newId);
 

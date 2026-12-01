@@ -3,7 +3,6 @@
 
 #include <atomic>
 #include <cstdint>
-#include <functional>
 #include <memory>
 
 #include "Receiver.h"
@@ -25,12 +24,11 @@ private:
     Sender sender;
     std::atomic<bool> stopped{false};
     uint16_t clientId;
-    std::function<void(uint16_t)> onDisconnect;
 
 public:
     ClientConnection(Socket&& socket, const GameCommandFactory& game_factory,
                      const LobbyCommandFactory& lobby_command_factory, Lobby& lobby,
-                     uint16_t client_id, std::function<void(uint16_t)> on_disconnect = {});
+                     uint16_t client_id);
 
     ClientConnection(const ClientConnection&) = delete;
     ClientConnection& operator=(const ClientConnection&) = delete;
