@@ -77,6 +77,11 @@ void Receiver::run() {
             break;
         }
     }
+    try {
+        lobby.disconnectPlayer(clientId);
+    } catch (const std::exception& e) {
+        std::cerr << "Error disconnecting client " << clientId << ": " << e.what() << std::endl;
+    }
 
     if (onFinished) {
         onFinished();
