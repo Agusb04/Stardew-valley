@@ -224,11 +224,12 @@ void SceneRenderer::drawDrawables(SDL2pp::Renderer& renderer, const SDL2pp::Poin
         switch (d.kind) {
             case DrawableKind::PLAYER: {
                 const auto* player = static_cast<const PlayerDTO*>(d.ptr);
-                uint16_t playerHeldItemId = player->heldItemId;
+                uint16_t playerHeldItemId = 0;
                 if (own != nullptr && player->id == own->id) {
-                    // El jugador local usa su inventario, que responde sin esperar al servidor.
                     const ItemDTO* held = state.itemInSlot(player->selectedSlot);
-                    playerHeldItemId = held != nullptr ? held->itemId : 0;
+                    if (held != nullptr) {
+                        playerHeldItemId = held->itemId;
+                    }
                 }
                 playerRenderer_.render(
                         renderer, camera_, viewport, {*player},

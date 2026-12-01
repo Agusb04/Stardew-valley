@@ -118,7 +118,6 @@ void ServerProtocol::sendPlayerDTO(const PlayerDTO& player) {
     sendU16(player.maxEnergy);
     sendU32(player.gold);
     sendByte(player.selectedSlot);
-    sendU16(player.heldItemId);
     sendByte(static_cast<uint8_t>(player.inventory.size()));
     for (const auto& item: player.inventory) {
         sendItemDTO(item);

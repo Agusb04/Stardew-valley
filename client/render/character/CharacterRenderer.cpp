@@ -112,17 +112,13 @@ QPixmap CharacterRenderer::loadTransparentPixmap(const QString& path) {
 }
 
 QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction direction, int frame,
-                                   uint16_t heldItemId, int actionFrame, uint8_t actionState,
-                                   bool withMargin) const {
-    const int marginX = withMargin ? MARGIN_X : 0;
-    const int marginTop = withMargin ? MARGIN_TOP : 0;
-    const int marginBottom = withMargin ? MARGIN_BOTTOM : 0;
-    QPixmap result(FRAME_WIDTH + 2 * marginX, FRAME_HEIGHT + marginTop + marginBottom);
+                                   uint16_t heldItemId, int actionFrame,
+                                   uint8_t actionState) const {
+    QPixmap result(FRAME_WIDTH, FRAME_HEIGHT);
     result.fill(Qt::transparent);
 
     QPainter painter(&result);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
-    painter.translate(marginX, marginTop);
 
     drawBody(painter, direction, frame);
     drawPants(painter, config, direction, frame);

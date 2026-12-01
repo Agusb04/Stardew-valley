@@ -14,14 +14,10 @@ public:
 
     QPixmap compose(const CharacterConfig& config, Direction direction = Direction::DOWN,
                     int frame = 0, uint16_t heldItemId = 0, int actionFrame = -1,
-                    uint8_t actionState = 0, bool withMargin = false) const;
+                    uint8_t actionState = 0) const;
 
     static constexpr int FRAME_WIDTH = 16;
     static constexpr int FRAME_HEIGHT = 32;
-    // Espacio extra alrededor del personaje para que las herramientas en animación no se corten.
-    static constexpr int MARGIN_X = 16;
-    static constexpr int MARGIN_TOP = 10;
-    static constexpr int MARGIN_BOTTOM = 8;
 
 
 private:
