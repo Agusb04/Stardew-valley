@@ -55,8 +55,7 @@ T requireInt(const toml::table& table, const char* key, const std::string& conte
     return static_cast<T>(value);
 }
 
-// Tope de magnitud de cualquier número guardado: lejos de lo que el juego usa, pero lo bastante
-// chico como para que convertir una posición a índice de tile (int32) nunca desborde.
+// Tope de magnitud de cualquier número guardado
 constexpr double MAX_ABS_FLOAT = 1.0e9;
 
 float requireFloat(const toml::table& table, const char* key, const std::string& context) {

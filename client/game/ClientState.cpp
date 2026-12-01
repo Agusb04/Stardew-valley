@@ -60,7 +60,6 @@ const EntityDTO* ClientState::entityAt(uint16_t x, uint16_t y) const {
                static_cast<uint16_t>(PositionScale::toCells(entity.x)) == x &&
                static_cast<uint16_t>(PositionScale::toCells(entity.y)) == y;
     };
-    // Si un enemigo pasa por encima del cofre, el click derecho sigue pudiendo abrirlo.
     const auto treasure = std::find_if(
             snapshot_.entities.begin(), snapshot_.entities.end(),
             [&matchesTile](const EntityDTO& entity) {
@@ -79,7 +78,6 @@ const EntityDTO* ClientState::animalAt(uint16_t x, uint16_t y) const {
     if (self == nullptr) {
         return nullptr;
     }
-    // El sprite se centra en la posición del animal y apoya los pies media celda más abajo.
     constexpr float MIN_OVERLAP = 0.3F;
     const auto overlap = [](float from, float to, float cell) {
         return std::min(to, cell + 1.0F) - std::max(from, cell);
@@ -112,7 +110,6 @@ const PlayerDTO* ClientState::playerAt(uint16_t x, uint16_t y) const {
                     player.dungeonLevel != self->dungeonLevel) {
                     return false;
                 }
-                // El sprite del jugador ocupa 2x3 celdas y apoya los pies en su posición.
                 const int px = static_cast<int>(PositionScale::toCells(player.x));
                 const int py = static_cast<int>(PositionScale::toCells(player.y));
                 const int dx = std::abs(px - static_cast<int>(x));

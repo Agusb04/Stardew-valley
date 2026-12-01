@@ -44,7 +44,6 @@ inline std::optional<uint8_t> cropForSeed(uint16_t itemId) {
     }
 }
 
-// Cofres, muebles y animales se colocan; herramientas, cama, semillas y mineral no.
 inline bool isDecoration(uint16_t itemId) {
     return (itemId >= static_cast<uint16_t>(ItemId::CHEST) &&
             itemId <= static_cast<uint16_t>(ItemId::FURNITURE_LAST)) ||
@@ -52,7 +51,6 @@ inline bool isDecoration(uint16_t itemId) {
            itemId == static_cast<uint16_t>(ItemId::CHICKEN);
 }
 
-// El inventario ya apila por material en el servidor; acá lo hacemos visible.
 inline QPixmap hotbarIcon(uint16_t itemId, uint8_t count, uint8_t quality = 0) {
     return HotbarIcon::withCount(ItemIcon::get(itemId), count, quality);
 }

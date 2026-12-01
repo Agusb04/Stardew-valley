@@ -25,8 +25,7 @@ class WorldMap;
 class RenderContext;
 class SceneRenderer;
 
-// Fachada Qt: ciclo de vida del widget, eventos de entrada y señales. El render y las consultas
-// del mundo viven en collaborators con una única responsabilidad.
+// Fachada Qt: ciclo de vida del widget, eventos de entrada y señales.
 class GameView: public QWidget {
     Q_OBJECT
 
@@ -39,14 +38,12 @@ public:
     void bindState(const ClientState& state);
     void setLocalMovement(bool moving, bool running);
 
-    // Devuelve el PointOfInterest de un marcador NPC en la celda, si hay uno.
     std::optional<uint8_t> npcPoiAt(uint16_t x, uint16_t y) const;
     bool bedAt(uint16_t x, uint16_t y) const;
     const EntityDTO* decorationAt(uint16_t x, uint16_t y) const;
     void addBlood(float x, float y, uint8_t zone, uint8_t level);
     std::shared_ptr<const WorldMap> world() const;
 
-    // Olvida la partida anterior (snapshots, mapa y jugador propio).
     void reset();
 signals:
     void errorOccurred(const QString& message);

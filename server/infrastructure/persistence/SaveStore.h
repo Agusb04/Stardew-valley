@@ -10,8 +10,7 @@
 #include "server/contracts/persistence/SaveData.h"
 #include "server/infrastructure/persistence/SaveCodec.h"
 
-// Guarda y carga partidas en disco: un archivo `<CODIGO>.toml` por partida dentro de `directory`,
-// donde CODIGO es su código de invitación.
+// Guarda y carga partidas en disco
 class SaveStore: public ISaveStore {
 private:
     std::filesystem::path dir;
@@ -25,10 +24,10 @@ public:
 
     bool save(const SaveData& data) noexcept override;
 
-  
+
     std::optional<SaveData> load(const std::string& inviteCode) const override;
 
-    
+
     std::vector<SaveData> list() const override;
 
     bool exists(const std::string& inviteCode) const override;
