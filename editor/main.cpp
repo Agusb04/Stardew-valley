@@ -1,3 +1,16 @@
-#include "common/foo.h"
+#include <QApplication>
+#include <QString>
 
-int main() { return foo(4); }
+#include "editor/view/MainWindow.h"
+
+int main(int argc, char* argv[]) {
+    QApplication app(argc, argv);
+
+    MainWindow window;
+
+    if (argc > 1) {
+        window.openMap(QString::fromLocal8Bit(argv[1]));
+    }
+    window.show();
+    return app.exec();
+}

@@ -1,0 +1,433 @@
+# Configuración general del juego.
+# Estos valores se leen al iniciar el programa. Los cambios in-game se aplicarán
+# más adelante desde el GameLoop/cliente según corresponda.
+
+[game]
+# Valores permitidos: "slow", "medium", "fast".
+# La duración real de cada opción se define abajo, en segundos.
+day_speed = "medium"
+
+# Valor de balance inicial del grupo.
+max_players = 4
+
+[game.day_duration]
+# Duración real de un día completo de juego, en segundos.
+# medium = 14 minutos
+slow = 1200
+medium = 840
+fast = 480
+
+[player]
+initial_health = 100.0
+initial_energy = 100.0
+
+# Valor de balance inicial.
+weapon_damage = 12.0
+
+# Velocidad base de movimiento en celdas por segundo: una unidad de posición es una celda del
+# mapa (se reduce a la mitad con energía <= 10%).
+movement_speed = 7.5
+
+# Multiplicador de velocidad al correr (Shift). Se aplica junto con la penalización por energía baja.
+run_speed_multiplier = 1.15
+
+# Vida que se recupera por segundo con el tiempo (0 = sin recuperación pasiva).
+health_regen_per_second = 0.5
+# Segundos sin recibir daño antes de que empiece la recuperación.
+health_regen_delay_seconds = 5.0
+
+# Energía que consume cada acción exitosa (usar herramienta o atacar).
+action_energy_cost = 1.5
+
+# Energía que cuesta empezar a hablar con un comerciante.
+merchant_energy_cost = 0.5
+
+# Oro inicial aleatorio entre estos dos valores (enunciado: entre 0 y 100).
+initial_gold_min = 0
+initial_gold_max = 100
+
+[audio]
+# Porcentajes de 0 a 100. También podrán modificarse desde settings in-game.
+sound_volume = 100
+music_volume = 100
+
+[persistence]
+# Carpeta donde el servidor guarda las partidas (un archivo <CODIGO>.toml por partida).
+# Se guarda al cerrar cada día y al apagar el servidor. Relativa al directorio de ejecución.
+save_dir = "saves"
+
+[maps]
+# Carpeta con los mundos (<mapId>.toml) hechos con el editor. Relativa al directorio de ejecución.
+dir = "maps"
+# Mundo que se usa cuando el cliente no pide uno ("default" o vacío).
+default_map = "mundo_ejemplo"
+
+[enemies.skeleton]
+health = 40.0
+damage = 8.0
+speed = 5.0
+gold_min = 5
+gold_max = 25
+spawn_probability = 0.60
+minimum_dungeon_level = 1
+
+[enemies.orc]
+health = 70.0
+damage = 6.0
+speed = 4.0
+gold_min = 5
+gold_max = 25
+spawn_probability = 0.50
+minimum_dungeon_level = 2
+
+[enemies.vampire_male]
+health = 120.0
+damage = 9.0
+speed = 6.5
+gold_min = 5
+gold_max = 25
+spawn_probability = 0.30
+minimum_dungeon_level = 6
+
+[enemies.vampire_female]
+health = 100.0
+damage = 6.0
+speed = 8.0
+gold_min = 5
+gold_max = 25
+spawn_probability = 0.30
+minimum_dungeon_level = 6
+
+[enemies.skull_blue_flame]
+health = 1.0
+damage = 8.0
+speed = 6.5
+gold_min = 5
+gold_max = 25
+spawn_probability = 0.20
+minimum_dungeon_level = 1
+
+[enemies.skull_green_flame]
+health = 1.0
+damage = 16.0
+speed = 3.25
+gold_min = 5
+gold_max = 25
+spawn_probability = 0.20
+minimum_dungeon_level = 1
+
+[animals.cow]
+max_per_farm = 5
+production_interval_days = 2
+product_quantity = 1
+drops_on_ground = false
+
+[animals.chicken]
+max_per_farm = 10
+production_interval_days = 1
+product_quantity = 1
+drops_on_ground = true
+
+[crops.strawberry]
+required_water_per_day = 2
+min_water_per_day = 2
+growth_days = 4
+regrowth_days = 2
+
+[crops.green_onion]
+required_water_per_day = 3
+min_water_per_day = 3
+growth_days = 2
+
+[crops.potato]
+required_water_per_day = 2
+min_water_per_day = 1
+growth_days = 3
+
+[crops.pumpkin]
+required_water_per_day = 1
+min_water_per_day = 1
+growth_days = 7
+
+# Calidad de las cosechas. El puntaje arranca en 100; cada hora de espera (sin regar o sin
+# cosechar) resta puntos, y el factor de suerte suma. El puntaje final define el nivel.
+[quality]
+water_penalty_per_hour = 1.5
+harvest_penalty_per_hour = 2.0
+good_min_score = 50.0
+excellent_min_score = 65.0
+incredible_min_score = 80.0
+perfect_min_score = 95.0
+# Bonus máximo de "suerte": cada cosecha suma un valor al azar entre 0 y este número
+max_luck_bonus = 10.0
+
+# Parámetros compartidos de minería. Carbón y lapis tardan 4 golpes para que se
+# vean las cuatro etapas del sprite antes de romperse.
+[materials.coal]
+spawn_weight = 45
+required_hits = 4
+break_probability = 0.0
+orc_horde_probability = 0.0
+minimum_dungeon_level = 1
+
+[materials.lapis]
+spawn_weight = 30
+required_hits = 5
+break_probability = 0.15
+orc_horde_probability = 0.0
+minimum_dungeon_level = 1
+
+[materials.silver]
+spawn_weight = 15
+required_hits = 6
+break_probability = 0.0
+orc_horde_probability = 0.10
+minimum_dungeon_level = 1
+
+[materials.gold]
+spawn_weight = 10
+required_hits = 9
+break_probability = 0.0
+orc_horde_probability = 0.0
+minimum_dungeon_level = 5
+
+# Precios conocidos actualmente. Cada producto puede definir compra, venta o ambos.
+[prices.coal]
+sell = 10
+
+[prices.lapis]
+sell = 40
+
+[prices.silver]
+sell = 50
+
+[prices.gold]
+sell = 80
+
+[prices.strawberry]
+sell = 25
+
+[prices.green_onion]
+sell = 12
+
+[prices.potato]
+sell = 18
+
+[prices.pumpkin]
+sell = 50
+
+[prices.cow]
+buy = 80
+sell = 80
+
+[prices.chicken]
+buy = 20
+sell = 20
+
+[prices.milk]
+sell = 30
+
+[prices.egg]
+sell = 3
+
+[prices.strawberry_seed]
+buy = 10
+
+[prices.green_onion_seed]
+buy = 5
+
+[prices.potato_seed]
+buy = 8
+
+[prices.pumpkin_seed]
+buy = 20
+
+[prices.chest]
+buy = 100
+
+[prices.chair]
+buy = 30
+
+[prices.crate]
+buy = 40
+
+[prices.barrel]
+buy = 45
+
+[prices.well]
+buy = 120
+
+[prices.painting]
+buy = 55
+
+[prices.statue]
+buy = 150
+
+[prices.box]
+buy = 35
+
+[prices.sword_barrel]
+buy = 70
+
+[prices.water_barrel]
+buy = 50
+
+[prices.flowers]
+buy = 25
+
+[prices.tall_flowers]
+buy = 30
+
+[prices.large_painting]
+buy = 80
+
+[prices.beam]
+buy = 20
+
+[prices.fence]
+buy = 15
+
+[prices.bookcase_light]
+buy = 120
+
+[prices.bookcase_dark]
+buy = 120
+
+[prices.dresser_light]
+buy = 90
+
+[prices.dresser_dark]
+buy = 90
+
+[prices.grandfather_clock_1]
+buy = 150
+
+[prices.grandfather_clock_2]
+buy = 150
+
+[prices.nightstand_light]
+buy = 40
+
+[prices.nightstand_dark]
+buy = 40
+
+[prices.armchair_red]
+buy = 110
+
+[prices.big_plant]
+buy = 45
+
+[prices.desk_light]
+buy = 95
+
+[prices.desk_dark]
+buy = 95
+
+[prices.sofa_red]
+buy = 160
+
+[prices.armchair_blue]
+buy = 110
+
+[prices.armchair_black]
+buy = 110
+
+[prices.table_orange]
+buy = 100
+
+[prices.table_blue]
+buy = 100
+
+[prices.table_wood]
+buy = 130
+
+[prices.fireplace_brick]
+buy = 250
+
+[prices.fireplace_stone]
+buy = 250
+
+[prices.golden_sofa]
+buy = 300
+
+[prices.cushion_chair]
+buy = 45
+
+[prices.wood_chair]
+buy = 35
+
+[prices.potted_plant_1]
+buy = 30
+
+[prices.potted_plant_2]
+buy = 25
+
+[prices.small_bookcase_1]
+buy = 70
+
+[prices.small_bookcase_2]
+buy = 70
+
+[prices.red_stool]
+buy = 20
+
+# Centro comunitario: lo que pide cada bundle. `item` es el nombre del producto, `quantity` cuántas
+# unidades hacen falta y `min_quality` la calidad mínima aceptada (base, good, excellent,
+# incredible o perfect).
+[community]
+# Oro total que hay que donar para completar el bundle de dinero.
+money_required = 10000
+# Bundle de combate: niveles consecutivos de mazmorra con un esqueleto eliminado.
+skeleton_streak = 3
+# Bundle de combate: orcos de una misma horda que hay que eliminar.
+orc_horde_kills = 4
+
+[[community.crops]]
+item = "strawberry"
+quantity = 3
+min_quality = "incredible"
+
+[[community.crops]]
+item = "green_onion"
+quantity = 3
+min_quality = "incredible"
+
+[[community.crops]]
+item = "potato"
+quantity = 3
+min_quality = "incredible"
+
+[[community.crops]]
+item = "pumpkin"
+quantity = 3
+min_quality = "incredible"
+
+[[community.metals]]
+item = "coal"
+quantity = 10
+min_quality = "base"
+
+[[community.metals]]
+item = "lapis"
+quantity = 7
+min_quality = "base"
+
+[[community.metals]]
+item = "silver"
+quantity = 5
+min_quality = "base"
+
+[[community.metals]]
+item = "gold"
+quantity = 3
+min_quality = "base"
+
+[[community.animal_products]]
+item = "milk"
+quantity = 5
+min_quality = "base"
+
+[[community.animal_products]]
+item = "egg"
+quantity = 10
+min_quality = "base"

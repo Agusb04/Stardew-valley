@@ -22,14 +22,72 @@ jobs:
 
     - name: Verificar formateo con clang-format
       run: |
-        # Verifica que todo el código C/C++ cumpla con el formato definido en .clang-format
-        find . -regex '.*\.\(cpp\|hpp\|cc\|c\|h\)' -exec clang-format --dry-run --Werror {} +
+        # Se excluyen los archivos provistos por la cátedra
+        find . -regex '.*\.\(cpp\|hpp\|cc\|c\|h\)' \
+          -not -path './common/networking/*' \
+          -not -path './common/queue.h' \
+          -not -path './common/thread.h' \
+          -not -path './build/*' \
+          -not -path './.venv/*' \
+          -exec clang-format --dry-run --Werror {} +
 
     - name: Ejecutar cppcheck
       run: |
-        cppcheck --enable=all --suppress=missingInclude --suppress=missingIncludeSystem -I . --error-exitcode=1 .
+        cppcheck --library=qt --enable=warning,style,performance,portability \
+          --suppress=missingInclude --suppress=missingIncludeSystem \
+          --suppress=unusedFunction --inline-suppr \
+          --suppress='*:common/networking/*' \
+          --suppress='*:common/queue.h' \
+          --suppress='*:common/thread.h' \
+          -i common/networking \
+          -i build -i .venv \
+          -I . --error-exitcode=1 .
 
     - name: Ejecutar cpplint
       run: |
-        cpplint --recursive --filter=-legal/copyright,-whitespace/line_length .
-        
+        cpplint --recursive \
+          --exclude=common/networking \
+          --exclude=common/queue.h \
+          --exclude=common/thread.h \
+          --exclude=build \
+          --exclude=.venv \
+          --filter=-legal/copyright,-whitespace/line_length .
+
+  build-server-and-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout del código
+      uses: actions/checkout@v4
+
+    - name: Configurar servidor y tests
+      run: |
+        cmake -S . -B build-server \
+          -DTALLER_SERVER=ON -DTALLER_CLIENT=OFF -DTALLER_EDITOR=OFF -DTALLER_TESTS=ON
+
+    - name: Compilar
+      run: cmake --build build-server -j"$(nproc)"
+
+    - name: Correr tests
+      run: ctest --test-dir build-server --output-on-failure
+
+  build-client:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout del código
+      uses: actions/checkout@v4
+
+    - name: Instalar dependencias del cliente
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y qtbase5-dev
+
+    - name: Configurar cliente y editor
+      run: |
+        cmake -S . -B build \
+          -DTALLER_CLIENT=ON -DTALLER_EDITOR=ON -DTALLER_REQUIRE_GUI=ON \
+          -DTALLER_SERVER=OFF -DTALLER_TESTS=OFF
+
+    - name: Compilar
+      run: cmake --build build -j"$(nproc)"

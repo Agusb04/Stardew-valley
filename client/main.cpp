@@ -1,35 +1,60 @@
+#include <QApplication>
+#include <QGuiApplication>
+#include <QMessageBox>
+#include <QScreen>
+#include <QTimer>
 #include <exception>
 #include <iostream>
+#include <memory>
 
-#include <SDL2/SDL.h>
-#include <SDL2pp/SDL2pp.hh>
+#include "client/audio/AudioManager.h"
+#include "client/ui/controllers/ServerConnection.h"
+#include "common/config/config_loader.h"
+#include "settings/AudioPreferences.h"
+#include "settings/ClientSettings.h"
+#include "ui/screens/MainWindow.h"
+#include "ui/widgets/UiTheme.h"
 
-#include "common/foo.h"
+int main(int argc, char* argv[]) {
+    QApplication app(argc, argv);
+    QApplication::setFont(UiTheme::font());
 
-int main() try {
-    // Initialize SDL library
-    SDL2pp::SDL sdl(SDL_INIT_VIDEO);
+    GameConfig config;
+    try {
+        config = ConfigLoader::load("config/game.toml");
+    } catch (const std::exception& error) {
+        QMessageBox::critical(nullptr, "Stardew Valley",
+                              QString("No se pudo cargar config/game.toml: %1").arg(error.what()));
+        return 1;
+    }
 
-    // Create main window: 640x480 dimensions, resizable, "SDL2pp demo" title
-    SDL2pp::Window window("SDL2pp demo", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 640, 480,
-                          SDL_WINDOW_RESIZABLE);
+    AudioManager audioManager(config.audio);
+    AudioPreferences::restore(audioManager, config.audio);
 
-    // Create accelerated video renderer with default driver
-    SDL2pp::Renderer renderer(window, -1, SDL_RENDERER_ACCELERATED);
+    bool fullscreen = ClientSettings::fullscreen();
 
-    // Clear screen
-    renderer.Clear();
+    MainWindow window(audioManager);
+    // Los argumentos siguen funcionando: si vienen dados, conectan y entran directo al menú.
+    if (argc == 3) {
+        window.onConnectRequested(argv[1], argv[2]);
+    }
+    if (fullscreen) {
+        QScreen* screen = QGuiApplication::primaryScreen();
+        if (screen) {
+            window.setGeometry(screen->geometry());
+        }
+        window.setWindowState(Qt::WindowFullScreen);
+        window.show();
+    } else {
+        window.showMaximized();
+    }
+    window.raise();
+    window.activateWindow();
+    QTimer::singleShot(0, &window, [&window]() {
+        window.raise();
+        window.activateWindow();
+        window.setFocus();
+    });
 
-    // Show rendered frame
-    renderer.Present();
-
-    // 5 second delay
-    SDL_Delay(5000);
-
-    // Here all resources are automatically released and library deinitialized
-    return 0;
-} catch (const std::exception& e) {
-    // If case of error, print it and exit with error
-    std::cerr << e.what() << std::endl;
-    return 1;
+    return app.exec();
 }

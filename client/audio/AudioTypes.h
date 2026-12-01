@@ -1,0 +1,32 @@
+#ifndef CLIENT_AUDIO_AUDIOTYPES_H
+#define CLIENT_AUDIO_AUDIOTYPES_H
+
+enum class MusicTrack {
+    STARTUP,
+    TOWN,
+    DUNGEON,
+    GENERAL,
+    TOWN_INDIO,
+    GENERAL_INDIO,
+    STARTUP_INDIO,
+    DUNGEON_INDIO
+};
+
+enum class SoundEffect {
+    UI_CLICK,
+    SELECT_SLOT,
+    TOOL_USE,
+    WATERING_CAN,
+    PLANT_CROP,
+    HARVEST_CROP,
+    ATTACK,
+    COLLECT_ANIMAL_PRODUCT,
+    NPC_INTERACT,
+    CHEST_OPEN,
+    PLACE_DECORATION,
+    GIFT,
+    DONATE,
+    END_DAY
+};
+
+#endif  // CLIENT_AUDIO_AUDIOTYPES_H

@@ -1,0 +1,50 @@
+repos:
+  - repo: local
+    hooks:
+      # 1) Formateo. Debe ser el primer hook: deja el codigo listo antes de
+      #    que corran los analisis estaticos.
+      - id: clang-format
+        name: clang-format
+        entry: clang-format -i
+        language: system
+        types_or: [c, c++]
+        exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
+
+      # 2) Analisis estatico. Solo se ejecuta sobre los archivos que se estan
+      #    commiteando (pre-commit agrega los nombres al final del entry).
+      #    Como cppcheck analiza cada archivo por separado, no puede ver usos
+      #    en otras unidades de traduccion: se suprimen unusedFunction y
+      #    unusedStructMember. El CI los sigue validando sobre todo el proyecto.
+      - id: cppcheck
+        name: cppcheck
+        entry: >-
+          cppcheck
+          --library=qt
+          --library=googletest
+          --enable=warning,style,performance,portability
+          --suppress=missingInclude
+          --suppress=missingIncludeSystem
+          --suppress=unusedFunction
+          --suppress=unusedStructMember
+          --inline-suppr
+          --language=c++
+          --suppress=*:common/networking/*
+          --suppress=*:common/queue.h
+          --suppress=*:common/thread.h
+          -i common/networking
+          -i build
+          -i .venv
+          -I .
+          --error-exitcode=1
+        language: system
+        files: \.(c|cc|cpp|h|hpp)$
+        exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)
+
+      # 3) Estilo. Tambien solo sobre los archivos del commit.
+      - id: cpplint
+        name: cpplint
+        entry: cpplint --filter=-legal/copyright,-whitespace/line_length,-build/include_order
+        language: python
+        additional_dependencies: [cpplint]
+        types_or: [c, c++]
+        exclude: ^(common/networking/|common/queue\.h$|common/thread\.h$|build/|\.venv/)

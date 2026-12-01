@@ -1,0 +1,34 @@
+#ifndef LOBBY_SCREEN_H
+#define LOBBY_SCREEN_H
+
+#include <QString>
+#include <vector>
+
+#include "ui/screens/BaseScreen.h"
+
+class AudioManager;
+class SpriteLineEdit;
+class SpriteButton;
+
+class LobbyScreen: public BaseScreen {
+    Q_OBJECT
+
+public:
+    explicit LobbyScreen(AudioManager& audioManager, QWidget* parent = nullptr);
+    ~LobbyScreen() override = default;
+
+    void onEnter() override;
+
+signals:
+    void joinRequested(const QString& inviteCode, const QString& playerName);
+
+private slots:
+    void joinGame();
+
+private:
+    SpriteLineEdit* nameInput;
+    SpriteLineEdit* codeInput;
+    SpriteButton* joinButton;
+};
+
+#endif  // LOBBY_SCREEN_H

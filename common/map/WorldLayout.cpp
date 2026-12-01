@@ -1,0 +1,118 @@
+#include "common/map/WorldLayout.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <vector>
+
+#include "common/map/ZoneCatalog.h"
+
+namespace {
+struct PlacedZone {
+    const Zone* zone;
+    WorldRect rect;
+};
+
+std::vector<PlacedZone> placedZones(const WorldMap& map) {
+    std::vector<PlacedZone> placed;
+    for (const ZoneInfo& info: zoneCatalog()) {
+        if (info.kind != ZoneKind::OUTDOOR) {
+            continue;
+        }
+        const Zone* zone = map.findZone(info.type, 0);
+        const std::optional<WorldRect> rect = placedRect(map, info.type);
+        if (zone != nullptr && rect.has_value()) {
+            placed.push_back({zone, *rect});
+        }
+    }
+    return placed;
+}
+
+void countCells(const PlacedZone& a, const PlacedZone& b, bool vertical, int32_t start, int32_t end,
+                Seam& seam) {
+    for (int32_t position = start; position < end; ++position) {
+        bool walkableA = false;
+        bool walkableB = false;
+        if (vertical) {
+            const bool aIsLeft = a.rect.x + a.rect.width == b.rect.x;
+            walkableA =
+                    isWalkableCell(*a.zone, aIsLeft ? a.rect.width - 1 : 0, position - a.rect.y);
+            walkableB =
+                    isWalkableCell(*b.zone, aIsLeft ? 0 : b.rect.width - 1, position - b.rect.y);
+        } else {
+            const bool aIsAbove = a.rect.y + a.rect.height == b.rect.y;
+            walkableA =
+                    isWalkableCell(*a.zone, position - a.rect.x, aIsAbove ? a.rect.height - 1 : 0);
+            walkableB =
+                    isWalkableCell(*b.zone, position - b.rect.x, aIsAbove ? 0 : b.rect.height - 1);
+        }
+        if (walkableA && walkableB) {
+            ++seam.openings;
+        } else if (walkableA || walkableB) {
+            ++seam.mismatches;
+        }
+    }
+}
+}  // namespace
+
+bool isWalkableCell(const Zone& zone, int32_t x, int32_t y) {
+    const auto expected =
+            static_cast<std::size_t>(zone.width) * static_cast<std::size_t>(zone.height);
+    const bool layersOk =
+            zone.width > 0 && zone.height > 0 && zone.ground.cells.size() == expected &&
+            zone.collision.cells.size() == expected;
+    if (!layersOk || x < 0 || y < 0 || x >= zone.width || y >= zone.height) {
+        return false;
+    }
+    return zone.collision.cells[zone.index(x, y)] == 0;
+}
+
+std::optional<WorldRect> placedRect(const WorldMap& map, MapZone zone) {
+    const Placement* placement = map.findPlacement(zone);
+    const Zone* data = map.findZone(zone, 0);
+    if (placement == nullptr || data == nullptr) {
+        return std::nullopt;
+    }
+    return WorldRect{placement->x, placement->y, data->width, data->height};
+}
+
+std::vector<Seam> findSeams(const WorldMap& map) {
+    const std::vector<PlacedZone> placed = placedZones(map);
+    std::vector<Seam> seams;
+    for (std::size_t i = 0; i < placed.size(); ++i) {
+        for (std::size_t j = i + 1; j < placed.size(); ++j) {
+            const PlacedZone& a = placed[i];
+            const PlacedZone& b = placed[j];
+            Seam seam{a.zone->type, b.zone->type, 0, 0, 0, 0, 0, 0};
+
+            const bool sideBySide =
+                    a.rect.x + a.rect.width == b.rect.x || b.rect.x + b.rect.width == a.rect.x;
+            const int32_t rowStart = std::max(a.rect.y, b.rect.y);
+            const int32_t rowEnd = std::min(a.rect.y + a.rect.height, b.rect.y + b.rect.height);
+            if (sideBySide && rowStart < rowEnd) {
+                const int32_t boundary = a.rect.x + a.rect.width == b.rect.x ? b.rect.x : a.rect.x;
+                seam.fromX = boundary;
+                seam.toX = boundary;
+                seam.fromY = rowStart;
+                seam.toY = rowEnd;
+                countCells(a, b, true, rowStart, rowEnd, seam);
+                seams.push_back(seam);
+                continue;
+            }
+
+            const bool stacked =
+                    a.rect.y + a.rect.height == b.rect.y || b.rect.y + b.rect.height == a.rect.y;
+            const int32_t columnStart = std::max(a.rect.x, b.rect.x);
+            const int32_t columnEnd = std::min(a.rect.x + a.rect.width, b.rect.x + b.rect.width);
+            if (stacked && columnStart < columnEnd) {
+                const int32_t boundary = a.rect.y + a.rect.height == b.rect.y ? b.rect.y : a.rect.y;
+                seam.fromY = boundary;
+                seam.toY = boundary;
+                seam.fromX = columnStart;
+                seam.toX = columnEnd;
+                countCells(a, b, false, columnStart, columnEnd, seam);
+                seams.push_back(seam);
+            }
+        }
+    }
+    return seams;
+}

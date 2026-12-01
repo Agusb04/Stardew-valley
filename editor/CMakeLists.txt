@@ -1,7 +1,32 @@
 target_sources(taller_editor
     PRIVATE
-    # .cpp files
     main.cpp
+    controller/CommandStack.cpp
+    controller/Commands.cpp
+    controller/MapEditor.cpp
+    controller/NewWorld.cpp
+    controller/Tools.cpp
+    view/EditorToolBar.cpp
+    view/MainWindow.cpp
+    view/Panels.cpp
+    view/SpriteImages.cpp
+    view/TileAtlas.cpp
+    view/Tileset.cpp
+    view/WorldMapView.cpp
+    view/ZoneView.cpp
     PUBLIC
-    # .h files
+    controller/Command.h
+    controller/CommandStack.h
+    controller/Commands.h
+    controller/MapEditor.h
+    controller/NewWorld.h
+    controller/Tools.h
+    view/EditorToolBar.h
+    view/MainWindow.h
+    view/Panels.h
+    view/SpriteImages.h
+    view/TileAtlas.h
+    view/Tileset.h
+    view/WorldMapView.h
+    view/ZoneView.h
     )

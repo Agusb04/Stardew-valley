@@ -1,0 +1,40 @@
+#ifndef RECEIVER_H
+#define RECEIVER_H
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+
+#include "common/networking/socket.h"
+#include "common/protocolo/protocol.h"
+#include "common/queue.h"
+#include "common/thread.h"
+#include "server/commands/GameCommand.h"
+#include "server/commands/GameCommandFactory.h"
+#include "server/gameLoop.h"
+#include "server/network/SenderMessages/OutGoingMessages.h"
+#include "server/protocol/ServerProtocol.h"
+
+class Lobby;
+class LobbyCommandFactory;
+
+class Receiver: public Thread {
+private:
+    std::shared_ptr<OutgoingQueue> outgoingQueue;
+    const GameCommandFactory& gameFactory;
+    const LobbyCommandFactory& lobbyFactory;
+    Lobby& lobby;
+    uint16_t clientId;
+    ServerProtocol& protocol;
+    std::function<void()> onFinished;
+    std::weak_ptr<GameLoop> activeGameLoop;
+
+public:
+    Receiver(ServerProtocol& protocol, std::shared_ptr<OutgoingQueue> outgoingQueue,
+             const GameCommandFactory& gameFactory, const LobbyCommandFactory& lobbyFactory,
+             Lobby& lobby, uint16_t clientId, std::function<void()> onFinished);
+
+    void run() override;
+};
+
+#endif
