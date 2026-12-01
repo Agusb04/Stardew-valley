@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <chrono>
+#include <iostream>
 #include <iterator>
 #include <memory>
 #include <random>
@@ -66,23 +67,32 @@ bool GameLoop::pushCommand(std::unique_ptr<GameCommand> command) {
 }
 
 bool GameLoop::processPendingCommands() {
-    std::unique_ptr<GameCommand> command;
+    std::vector<std::unique_ptr<GameCommand>> batch;
+    bool queueOpen = true;
 
     try {
-        for (std::size_t processed = 0; processed < MAX_COMMANDS_PER_TICK; ++processed) {
-            if (!commandQueue.try_pop(command)) {
-                break;
-            }
+        std::unique_ptr<GameCommand> command;
+        while (batch.size() < MAX_COMMANDS_PER_TICK && commandQueue.try_pop(command)) {
             if (command) {
-                std::lock_guard<std::mutex> lock(loopMtx);
-                gameWorld.executeGameCommand(command->getClientId(), *command);
+                batch.push_back(std::move(command));
             }
         }
     } catch (const ClosedQueue&) {
-        return false;
+        queueOpen = false;
     }
 
-    return true;
+    if (!batch.empty()) {
+        std::lock_guard<std::mutex> lock(loopMtx);
+        for (const auto& command: batch) {
+            try {
+                gameWorld.executeGameCommand(command->getClientId(), *command);
+            } catch (const std::exception& error) {
+                std::cerr << "Error executing command: " << error.what() << std::endl;
+            }
+        }
+    }
+
+    return queueOpen;
 }
 
 void GameLoop::updateTick(float deltaTime) {
@@ -209,6 +219,7 @@ bool GameLoop::onPlayerDisconnected(uint16_t clientId) {
 }
 
 void GameLoop::disconnectAndStopIfEmpty(uint16_t clientId) {
+    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
     if (!onPlayerDisconnected(clientId)) {
         return;
     }
@@ -283,38 +294,41 @@ void GameLoop::stop() {
 }
 
 void GameLoop::stopAndJoin() {
-    {
-        std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
-        requestStop();
-    }
+    std::lock_guard<std::mutex> lifecycleLock(lifecycleMtx);
+    requestStop();
     join();
 }
 
 void GameLoop::run() {
     auto previousTick = std::chrono::steady_clock::now();
 
-    while (should_keep_running()) {
-        const auto tickStart = std::chrono::steady_clock::now();
-        const std::chrono::duration<float> elapsed = tickStart - previousTick;
-        previousTick = tickStart;
+    try {
+        while (should_keep_running()) {
+            const auto tickStart = std::chrono::steady_clock::now();
+            const std::chrono::duration<float> elapsed = tickStart - previousTick;
+            previousTick = tickStart;
 
-        if (!processPendingCommands()) {
-            break;
+            if (!processPendingCommands()) {
+                break;
+            }
+
+            updateTick(std::min(elapsed.count(), MAX_TICK_DELTA_SECONDS));
+            sendChatMessages();
+            sendGiftMessages();
+            sendSnapshots();
+            sendDayEndMessages();
+            sendNotifications();
+
+            if (getState() == GameState::FINISHED) {
+                requestStop();
+                break;
+            }
+
+            std::this_thread::sleep_until(tickStart + TICK_DURATION);
         }
-
-        updateTick(std::min(elapsed.count(), MAX_TICK_DELTA_SECONDS));
-        sendChatMessages();
-        sendGiftMessages();
-        sendSnapshots();
-        sendDayEndMessages();
-        sendNotifications();
-
-        if (getState() == GameState::FINISHED) {
-            requestStop();
-            break;
-        }
-
-        std::this_thread::sleep_until(tickStart + TICK_DURATION);
+    } catch (const std::exception& error) {
+        std::cerr << "GameLoop crashed: " << error.what() << std::endl;
+        requestStop();
     }
 }
 

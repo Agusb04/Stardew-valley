@@ -1,5 +1,6 @@
 #include "ClientConnection.h"
 
+#include <iostream>
 #include <utility>
 
 #include "server/lobby/Lobby.h"
@@ -32,12 +33,19 @@ void ClientConnection::stop() {
     receiver.stop();
     sender.stop();
 
-    lobby.disconnectPlayer(clientId);
-
-    outgoingQueue->close();  
     try {
-        protocol.shutdown(); 
+        outgoingQueue->close(); 
     } catch (const std::exception&) {
+    }
+    try {
+        protocol.shutdown();
+    } catch (const std::exception&) {
+    }
+    try {
+        lobby.disconnectPlayer(clientId);
+    } catch (const std::exception& error) {
+        std::cerr << "Error disconnecting client " << clientId << ": " << error.what()
+                  << std::endl;
     }
 }
 

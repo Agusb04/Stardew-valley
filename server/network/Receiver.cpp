@@ -30,18 +30,22 @@ void Receiver::run() {
             auto lobbyCommand = lobbyFactory.createCommand(clientId, lobbyOperation, protocol);
             if (lobbyCommand) {
                 LobbyCommandResponse response = lobbyCommand->execute(lobby);
-                if (response.success && response.gameId.has_value()) {
-                    const std::shared_ptr<GameLoop> loop = lobby.getGameLoop(*response.gameId);
+                const bool success = response.success;
+                const auto gameId = response.gameId;
+
+                outgoingQueue->push(std::make_unique<LobbyResponseMessage>(lobbyOperation,
+                                                                           std::move(response)));
+
+                if (success && gameId.has_value()) {
+                    const std::shared_ptr<GameLoop> loop = lobby.getGameLoop(*gameId);
                     if (loop) {
                         loop->addSender(clientId, outgoingQueue);
                         activeGameLoop = loop;
                     }
                 }
-                if (response.success && lobbyOperation == LobbyOperation::QUIT_GAME) {
+                if (success && lobbyOperation == LobbyOperation::QUIT_GAME) {
                     activeGameLoop.reset();
                 }
-                outgoingQueue->push(std::make_unique<LobbyResponseMessage>(lobbyOperation,
-                                                                           std::move(response)));
                 continue;
             }
 

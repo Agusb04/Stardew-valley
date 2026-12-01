@@ -19,9 +19,13 @@ void AcceptorThread::run() {
     try {
         while (should_keep_running()) {
             Socket peer = acceptor_socket.accept();
-            auto connection = create_client_connection(std::move(peer));
-            connection->start();
-            connections.push_back(std::move(connection));
+            try {
+                auto connection = create_client_connection(std::move(peer));
+                connection->start();
+                connections.push_back(std::move(connection));
+            } catch (const std::exception& e) {
+                std::cerr << "Could not start client connection: " << e.what() << std::endl;
+            }
             reap_dead_connections();
         }
     } catch (const std::exception& e) {
@@ -36,10 +40,6 @@ void AcceptorThread::stop() {
     Thread::stop();
     try {
         acceptor_socket.shutdown(SHUT_RDWR);
-    } catch (const std::exception&) {
-    }
-    try {
-        acceptor_socket.close();
     } catch (const std::exception&) {
     }
 }
