@@ -20,8 +20,8 @@ herramientas se usaron y qué se aprendió.
 
 ## 1. Equipo y distribución del trabajo
 
-El equipo son **cuatro integrantes**. El historial tiene **281 commits** entre el 13 de octubre y el
-28 de noviembre de 2026 (la tabla agrupa las distintas identidades de git de cada persona).
+El equipo son **cuatro integrantes**. El historial tiene **303 commits** entre el 13 de octubre y el
+1 de diciembre de 2026 (la tabla agrupa las distintas identidades de git de cada persona).
 
 | Integrante | Áreas donde más trabajó |
 |---|---|
@@ -51,10 +51,8 @@ Semanas calendario (lunes a domingo) y cantidad de commits de cada una:
 
 - **¿Qué parte quedó lista antes de lo previsto y cuál se atrasó?**
 - Completamos rapidamente todo lo que seria la logica en el servidor, lo que mas costo hacer despues es asociarlo con la UI del cliente.
--
 - **¿Cuánto del plan original se cumplió**?
 - Cumplimos con absolutamente todos los entregables solicitados.
--
 - **Funcionalidades extras que agregamos**:
 - Dormir cuando el jugador quiera hacerlo yendo hacia su cama.
 - Mini mapa accesible con la letra M
@@ -76,7 +74,7 @@ Las que se pueden ver en el repositorio:
 | Control de versiones | Git y GitHub (ramas por componente, *pull requests*) |
 | Diagramas | Mermaid (dentro de los `.md`) |
 |IDEs utilizadas |VS Code |
-|depuradores y herramientas de memoria|valgrid|
+|depuradores y herramientas de memoria|valgrind|
 |Asistentes de IA|Claude y ChatGPT para recorte y creacion de sprites ademas de usarlo como auditor del repositorio y en la creacion de mapas |
 
 ## 5. Documentación que usamos para aprender
@@ -107,10 +105,15 @@ Las que se pueden ver en el repositorio:
 
 ## 8. Estado final y errores conocidos
 
-Limitaciones que se conocen a partir del código (confirmar y completar):
+Limitaciones conocidas:
 
 - **El cliente lee el archivo del mundo desde el disco** para dibujarlo: tiene que tener el mismo
   `.toml` que el servidor.
+- **El cliente no predice el movimiento**: dibuja la posición que manda el servidor, así que depende de
+  la latencia.
+- **No hay migración** de formatos de mundo ni de partidas guardadas.
+- `Ctrl+C` (`SIGINT`/`SIGTERM`) corta el servidor **sin guardar**: hay que apagarlo con `q`.
+- Solo compila en **Linux** (sockets POSIX).
 
 ## 9. Si volviéramos a empezar
 

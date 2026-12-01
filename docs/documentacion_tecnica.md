@@ -74,7 +74,7 @@ Ideas de diseño que atraviesan todo el proyecto:
 ├── Makefile              atajos: compile-debug, run-tests, clean, install-hooks
 ├── config/game.toml      toda la configuración del juego
 ├── assets/               imágenes y sonidos (se copian a build/assets)
-├── scripts/              build.sh (compila y corre tests), run-server.sh
+├── scripts/              build.sh (compila y corre tests), run-server.sh, install.sh
 ├── common/               código compartido
 │   ├── networking/       Socket, Resolver (provistos por la cátedra)
 │   ├── thread.h, queue.h Thread y Queue<T> (provistos por la cátedra)
@@ -85,7 +85,8 @@ Ideas de diseño que atraviesan todo el proyecto:
 │   ├── notifications/    avisos (cultivo sin regar, etc.)
 │   ├── constants/        enums y constantes compartidas
 │   ├── config/           lectura y validación de game.toml
-│   └── map/              modelo, serializador y validador de mundos
+│   └── map/              modelo, serializador y validador de mundos (+ mundo_ejemplo.toml,
+│                         que CMake copia a build/maps/)
 ├── server/
 │   ├── main.cpp          arranque y apagado ordenado con `q`
 │   ├── network/          AcceptorThread, ClientConnection, Receiver, Sender
@@ -100,8 +101,9 @@ Ideas de diseño que atraviesan todo el proyecto:
 │   ├── network/          NetworkClient (2 hilos), ClientProtocol, ServerConnection
 │   ├── game/             ClientState, reglas de interacción
 │   ├── audio/            AudioManager y catálogo de recursos de audio
-│   ├── character/        dibujo del personaje por capas
-│   └── ui/screens/       pantallas Qt y el render con SDL2
+│   ├── render/           dibujo con SDL2 (mapa, entidades, jugadores) y personaje por capas
+│   ├── settings/         preferencias del cliente (audio)
+│   └── ui/               pantallas Qt, controladores y widgets
 ├── editor/
 │   ├── controller/       lógica del editor (sin Qt)
 │   └── view/             ventana y vistas Qt
@@ -323,6 +325,10 @@ Detalles importantes:
   `pushCommand` devuelve `false` y el `Receiver` corta esa conexión.
 - Los snapshots se mandan con **`try_push`**: si la cola de un cliente lento está llena, el mensaje se
   descarta en vez de bloquear al `GameLoop`. El siguiente snapshot lo reemplaza.
+- Los **avisos** (agua, cosecha, leche, huevos) se envían con `GameLoopOutbound::sendNotifications`. Los de
+  la granja le llegan a cada jugador **cuando está en la granja**: si se generan mientras está en otra
+  zona (por ejemplo al pasar de día), quedan pendientes y se entregan **una sola vez** cuando entra. Los
+  de la mazmorra y la sangre solo llegan a quien está en esa zona y nivel.
 - Cada cliente recibe **su propio snapshot** (`makeSnapshot(playerId)`): solo el snapshot del dueño
   incluye su inventario; los demás ven a ese jugador sin inventario.
 - Las posiciones viajan en **centi-celdas** (`uint16`, 1 celda = 100 unidades; `PositionScale`).
@@ -501,7 +507,7 @@ classDiagram
   **SDL2** sobre la ventana nativa de Qt: primero el mapa (`MapRenderer`), después —ordenados por la
   coordenada Y para que se tapen bien— jugadores, entidades, ítems y sprites (`EntityRenderer`,
   `PlayerRenderer`); por último las alertas, la oscuridad de la noche, el HUD y el fundido al cambiar
-  de zona. El personaje se dibuja por capas (`client/character/`).
+  de zona. El personaje se dibuja por capas (`client/render/character/`).
 - **Audio.** `AudioManager` usa SDL2_mixer; el catálogo de recursos y el dispositivo están separados
   (`AudioResourceCache`, `AudioDevice`).
 
@@ -539,8 +545,8 @@ enviar el comando de movimiento.
 
 ## 5. Editor y formato de los mapas
 
-El editor (`taller_editor`) y el modelo de mundo (`common/map/`) están explicados **archivo por
-archivo** en [`GUIA_MAPAS_Y_EDITOR.md`](../GUIA_MAPAS_Y_EDITOR.md). Acá va el resumen.
+El editor (`taller_editor`) y el modelo de mundo (`common/map/`) se resumen a continuación; el
+formato del archivo está en la [sección 7.2](#72-mundos-mapsmapidtoml).
 
 - **Modelo (`common/map/`, sin Qt ni SDL):** `WorldMap` = 13 zonas + una lista de 10 niveles de
   mazmorra + el `layout` (posición de cada zona exterior en el mapa mundi). Cada `Zone` tiene **dos
@@ -626,8 +632,7 @@ El primer byte de cada mensaje es una operación. Hay dos familias.
 | Op | Nombre | Campos que siguen |
 |---|---|---|
 | `0x01` | `JOIN_GAME` | `string` código de invitación, `string` nombre del jugador, `string` token de sesión (vacío si es nuevo), aspecto (7 × `U8`) |
-| `0x02` | `CREATE_GAME` | `string` nombre de la partida, `string` nombre del jugador, `U8` máx. jugadores, aspecto (7 × `U8`), `string` mapId |
-| `0x03` | `LIST_GAMES` | — |
+| `0x02` | `CREATE_GAME` | `string` nombre de la partida, `string` nombre del jugador, `U8` máx. jugadores, aspecto (7 × `U8`), `string` mapId, `U8` trucos habilitados (0/1) |
 | `0x04` | `CONVERT_TO_MULTIPLAYER` | `U8` máx. jugadores |
 | `0x05` | `QUIT_GAME` | — |
 | `0x06` | `LIST_SAVED_GAMES` | — |
@@ -649,6 +654,7 @@ accesorio.
 | `0x17` | `RESPAWN` | — |
 | `0x18` | `MOVE_DECORATION` | `U16` id, `U8` tipo de objeto, `U32` x, `U32` y |
 | `0x19` | `PICKUP_OBJECT` | `U16` id, `U8` tipo de objeto |
+| `0x1A` | `ROTATE_OBJECT` | `U16` id |
 | `0x20` | `USE_TOOL` | `U8` herramienta |
 | `0x21` | `PLANT_CROP` | `U8` cultivo |
 | `0x22` | `HARVEST_CROP` | — |
@@ -695,8 +701,7 @@ partida llena, `0x03` jugador no encontrado, `0x04` operación inválida, `0x05`
 |---|---|
 | `CREATE_GAME` | `U16` gameId, `string` código de invitación, `string` token de sesión, `U8` máx. jugadores, `U16` playerId |
 | `JOIN_GAME` | `U16` gameId, `string` token de sesión, `U16` playerId |
-| `LIST_GAMES` | `U16` cantidad; por partida: `U16` id, `string` nombre, `string` dueño, `U8` multijugador, `U8` máx., `U8` actuales, `string` mapId |
-| `LIST_SAVED_GAMES` | `U16` cantidad; por partida: `string` código, `string` nombre, `string` jugador, aspecto (7 × `U8`), `U8` multijugador, `U8` máx., `U16` día, `U8` completada, `U32` segundos transcurridos |
+| `LIST_SAVED_GAMES` | `U16` cantidad; por partida: `string` código, `string` nombre, `string` jugador, aspecto (7 × `U8`), `U8` multijugador, `U8` máx., `U16` día, `U8` completada, `U32` segundos transcurridos, `U8` trucos habilitados |
 | `CONVERT_TO_MULTIPLAYER`, `QUIT_GAME` | — |
 
 ### 6.4. Snapshot
@@ -705,7 +710,7 @@ partida llena, `0x03` jugador no encontrado, `0x04` operación inválida, `0x05`
 U32  tickId
 U16  dayNumber
 U8   hour, U8 minute
-U8   isDayEnding, U8 isGameWon
+U8   isDayEnding, U8 isGameWon, U8 cheatsEnabled
 string mapId
 -- Centro Comunitario
 U8   cantidad de bundles
@@ -780,8 +785,7 @@ movement_speed = 7.5          # celdas por segundo
 
 ### 7.2. Mundos: `maps/<mapId>.toml`
 
-Es el archivo que escribe el editor y leen el servidor y el cliente. Resumen (el detalle completo,
-con un ejemplo comentado, está en `GUIA_MAPAS_Y_EDITOR.md`, sección 3):
+Es el archivo que escribe el editor y leen el servidor y el cliente. Resumen del formato:
 
 ```toml
 name = 'Valle de Pelican'
@@ -816,7 +820,8 @@ y = 0
 - Cada capa es una **lista plana en orden de filas**: la celda `(x, y)` está en `y * width + x`.
 - Las claves de cada tabla salen en **orden alfabético** (así guarda `toml++`).
 - Un sprite guarda solo su `id` y su huella; el dibujo sale del `SpriteCatalog`.
-- Una versión de `format` distinta de `3` se rechaza (no hay migración).
+- El archivo no lleva número de versión: un archivo con datos inválidos (largos de capa que no
+  coinciden, zonas desconocidas…) se rechaza con un mensaje, pero no hay migración entre formatos.
 
 ### 7.3. Partidas guardadas: `saves/<CODIGO>.toml`
 

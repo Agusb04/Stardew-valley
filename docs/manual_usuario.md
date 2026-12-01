@@ -134,7 +134,7 @@ Junto a ellos CMake copia automáticamente lo que los programas necesitan para c
 
 > Si Qt no está instalado, CMake **no falla**: avisa con una advertencia y compila solo el servidor
 > y los tests. Si ves el aviso *"Qt no encontrado: se deshabilitan el cliente y el editor"* y querías
-> jugar, instalá `qtbase6-dev` y volvé a ejecutar `make compile-debug`.
+> jugar, instalá `qtbase5-dev` (o Qt 6) y volvé a ejecutar `make compile-debug`.
 
 ### 3.3. Compilar con el script (cliente/editor por un lado, servidor por otro)
 
@@ -294,7 +294,7 @@ También se puede indicar el servidor al abrir y saltear la pantalla de conexió
    ![Menú principal](img/03-menu.png)
 3. **Nueva partida.** Elegí el nombre de la partida, el nombre y el aspecto de tu personaje (piel,
    pelo, color de pelo, camisa, pantalón, sombrero y accesorio), la cantidad máxima de jugadores, si
-   va a ser multijugador y **en qué mundo** jugar.
+   va a ser multijugador, **en qué mundo** jugar y si los **trucos** (*cheats*) están habilitados.
    ![Crear partida](img/04-nueva-partida.png)
 4. Al crearla, el servidor te da un **código de invitación**: es lo que tus amigos usan para unirse.
 
@@ -317,12 +317,13 @@ barra de **inventario** de 9 casilleros (en la parte de abajo).
 | **C** | Usar el objeto de la mano hacia donde estás mirando |
 | **Click derecho** sobre una celda (o **X** con el mouse encima) | Interactuar: cosechar, plantar, recolectar, abrir un cofre, hablar con un comerciante, dormir en la cama, regalar, colocar una decoración |
 | **1 … 9** | Elegir el casillero del inventario |
+| **R** (con el mouse sobre un mueble) | Girar el mueble colocado |
 | **G** | Tirar al suelo lo que tenés en la mano (con **Shift**, de a una unidad) |
 | **E** o **Esc** | Abrir el menú |
 | **M** | Abrir el mapa del mundo |
 | **F** | Abrir el Centro Comunitario |
 | **T** o **Enter** | Abrir el chat |
-| **F1** | Abrir el panel de trucos (*cheats*) |
+| **F1** | Abrir el panel de trucos (*cheats*), si la partida se creó con trucos habilitados |
 
 ### Herramientas del inicio
 
@@ -405,7 +406,7 @@ están completos, se gana la partida.**
 
 ### Panel de trucos (F1)
 
-Para probar el juego rápido, **F1** abre un panel con atajos: recuperar vida o energía, sumar 1000 de
+Si al crear la partida dejaste tildado *Cheats habilitados*, **F1** abre un panel con atajos: recuperar vida o energía, sumar 1000 de
 oro, completar un bundle o todos, saltar de nivel en la mazmorra y cuidar todos los cultivos o los
 animales.
 
@@ -477,8 +478,8 @@ mundo, y solo puede tener letras, números, `-` y `_` (hasta 32 caracteres).
 > **Importante:** el servidor y el cliente leen el mismo archivo, así que el mundo tiene que estar
 > en la carpeta `maps/` de **ambos**.
 
-La explicación completa del formato y del editor está en
-[`GUIA_MAPAS_Y_EDITOR.md`](../GUIA_MAPAS_Y_EDITOR.md).
+El formato del archivo y la arquitectura del editor están en la
+[documentación técnica](documentacion_tecnica.md#5-editor-y-formato-de-los-mapas).
 
 ---
 
