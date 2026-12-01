@@ -15,7 +15,6 @@ Position toPosition(uint16_t x, uint16_t y) {
 
 }  // namespace
 
-void ClientProtocol::sendListGames() { sendByte(static_cast<uint8_t>(LobbyOperation::LIST_GAMES)); }
 void ClientProtocol::sendListSavedGames() {
     sendByte(static_cast<uint8_t>(LobbyOperation::LIST_SAVED_GAMES));
 }
@@ -150,22 +149,6 @@ LobbyResponseMsg ClientProtocol::receiveLobbyResponse() {
             msg.sessionToken = receiveLengthPrefixedString();
             msg.playerId = receiveU16();
             break;
-        case LobbyOperation::LIST_GAMES: {
-            const uint16_t count = receiveU16();
-            msg.games.reserve(count);
-            for (uint16_t i = 0; i < count; ++i) {
-                GameInfo info;
-                info.id = receiveU16();
-                info.gameName = receiveLengthPrefixedString();
-                info.ownerName = receiveLengthPrefixedString();
-                info.isMultiplayer = receiveByte() != 0;
-                info.maxPlayers = receiveByte();
-                info.currentPlayers = receiveByte();
-                info.mapId = receiveLengthPrefixedString();
-                msg.games.push_back(std::move(info));
-            }
-            break;
-        }
         case LobbyOperation::LIST_SAVED_GAMES: {
             const uint16_t count = receiveU16();
             msg.savedGames.reserve(count);

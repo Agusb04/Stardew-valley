@@ -155,9 +155,3 @@ const GroundItemDTO* ClientState::groundItemAt(uint16_t x, uint16_t y) const {
             });
     return it == snapshot_.items.end() ? nullptr : &(*it);
 }
-
-const EntityDTO* ClientState::entityById(uint16_t id) const {
-    const auto it = std::find_if(snapshot_.entities.begin(), snapshot_.entities.end(),
-                                 [id](const EntityDTO& entity) { return entity.id == id; });
-    return it == snapshot_.entities.end() ? nullptr : &(*it);
-}

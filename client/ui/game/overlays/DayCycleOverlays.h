@@ -13,7 +13,6 @@ class EndDayOverlay: public GamePopup {
 public:
     explicit EndDayOverlay(QWidget* parent = nullptr);
     void showDayEnd(uint16_t day);
-    void showVictory();
 
 signals:
     void accepted();

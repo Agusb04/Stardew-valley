@@ -11,8 +11,6 @@
 #include "render/sprites/DecorationSprite.h"
 #include "render/sprites/OreSprite.h"
 
-// Única tabla ItemId -> sprite sin escalar. La usan la hotbar/diálogos (como QPixmap) y el
-// renderer de objetos en el suelo (como QImage), así un mismo ítem se ve igual en ambos.
 namespace ItemSpriteCatalog {
 
 inline int oreRow(uint16_t itemId) {

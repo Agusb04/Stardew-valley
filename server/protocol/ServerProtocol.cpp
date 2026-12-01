@@ -6,19 +6,6 @@
 #include "common/snapshots/PositionScale.h"
 
 
-void ServerProtocol::sendGameList(const std::vector<GameInfo>& games) {
-    sendByte(static_cast<uint8_t>(GameResultCode::OK));
-    sendU16(static_cast<uint16_t>(games.size()));
-    for (const auto& game: games) {
-        sendU16(game.id);
-        sendString(game.gameName);
-        sendString(game.ownerName);
-        sendByte(game.isMultiplayer ? 1 : 0);
-        sendByte(game.maxPlayers);
-        sendByte(game.currentPlayers);
-        sendString(game.mapId);
-    }
-}
 void ServerProtocol::sendSavedGameList(const std::vector<SavedGameInfo>& games) {
     sendByte(static_cast<uint8_t>(GameResultCode::OK));
     sendU16(static_cast<uint16_t>(games.size()));
@@ -61,11 +48,6 @@ void ServerProtocol::sendGameJoined(uint16_t gameId, const std::string& sessionT
 }
 void ServerProtocol::sendOk() { sendByte(static_cast<uint8_t>(GameResultCode::OK)); }
 void ServerProtocol::sendError(GameResultCode code) { sendByte(static_cast<uint8_t>(code)); }
-std::string ServerProtocol::receiveStringPrefixed() {
-    uint16_t largo = receiveU16();
-    return receiveString(largo);
-}
-
 
 // METODOS SNAPSHOT
 void ServerProtocol::sendSnapshot(const Snapshot& snapshot) {

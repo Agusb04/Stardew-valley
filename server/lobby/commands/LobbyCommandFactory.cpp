@@ -11,7 +11,6 @@
 #include "convertToMultiplayer/ConvertToMultiplayerCommand.h"
 #include "createGame/CreateGameCommand.h"
 #include "joinGame/JoinGameCommand.h"
-#include "listGames/ListGamesCommand.h"
 #include "listSavedGames/ListSavedGamesCommand.h"
 #include "quitGame/QuitGameCommand.h"
 #include "server/network/NetworkLimits.h"
@@ -100,7 +99,6 @@ CharacterAppearance receiveAppearance(Protocol& protocol) {
 LobbyCommandFactory::LobbyCommandFactory() {
     commands[LobbyOperation::JOIN_GAME] = &LobbyCommandFactory::createJoinGameCommand;
     commands[LobbyOperation::CREATE_GAME] = &LobbyCommandFactory::createCreateGameCommand;
-    commands[LobbyOperation::LIST_GAMES] = &LobbyCommandFactory::createListGamesCommand;
     commands[LobbyOperation::LIST_SAVED_GAMES] = &LobbyCommandFactory::createListSavedGamesCommand;
     commands[LobbyOperation::CONVERT_TO_MULTIPLAYER] =
             &LobbyCommandFactory::createConvertToMultiplayerCommand;
@@ -129,10 +127,6 @@ std::unique_ptr<LobbyCommand> LobbyCommandFactory::createCreateGameCommand(uint1
                                                appearance, mapId, cheatsEnabled);
 }
 
-std::unique_ptr<LobbyCommand> LobbyCommandFactory::createListGamesCommand(uint16_t clientId,
-                                                                          Protocol&) {
-    return std::make_unique<ListGamesCommand>(clientId);
-}
 
 std::unique_ptr<LobbyCommand> LobbyCommandFactory::createListSavedGamesCommand(uint16_t clientId,
                                                                                Protocol&) {

@@ -10,8 +10,6 @@ enum class ItemType : uint8_t {
     SEED,
     CROP,
     MINERAL,
-    WOOD,
-    STONE,
     ANIMAL,
     ANIMAL_PRODUCT,
     DECORATION,

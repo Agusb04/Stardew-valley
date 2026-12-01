@@ -112,21 +112,6 @@ TEST(NetworkClientTest, CreatedGameResponseIsComplete) {
     EXPECT_TRUE(created.playerId.has_value());
 }
 
-TEST(NetworkClientTest, CreatedGameAppearsInTheList) {
-    test_support::TestServer server;
-    NetworkClient alice(LOCALHOST, server.listeningPort());
-    const auto created = createGameAs(alice, "alice");
-    ASSERT_TRUE(created.ok());
-
-    NetworkClient bob(LOCALHOST, server.listeningPort());
-    bob.listGames();
-    const auto listed = test_support::waitFor<LobbyResponseMsg>(bob);
-    ASSERT_TRUE(listed.has_value());
-    ASSERT_EQ(listed->games.size(), 1u);
-    EXPECT_EQ(listed->games[0].id, created.gameId);
-    EXPECT_EQ(listed->games[0].gameName, "granja");
-}
-
 TEST(NetworkClientTest, JoiningWithInviteCodeStreamsBothPlayers) {
     test_support::TestServer server;
     NetworkClient alice(LOCALHOST, server.listeningPort());
@@ -207,13 +192,6 @@ TEST(NetworkClientTest, ClientCannotExceedTheServerMaxPlayers) {
     ASSERT_TRUE(created.ok());
     // La respuesta le informa al cliente el tamaño efectivo, ya acotado.
     EXPECT_EQ(created.maxPlayers, server.configuredMaxPlayers());
-
-    NetworkClient bob(LOCALHOST, server.listeningPort());
-    bob.listGames();
-    const auto listed = test_support::waitFor<LobbyResponseMsg>(bob);
-    ASSERT_TRUE(listed.has_value());
-    ASSERT_EQ(listed->games.size(), 1u);
-    EXPECT_EQ(listed->games[0].maxPlayers, server.configuredMaxPlayers());
 }
 
 
@@ -259,8 +237,7 @@ TEST(NetworkClientTest, ReconnectingRequiresTheSessionToken) {
 
 
 TEST(NetworkClientTest, ReportsConnectionLossWhenServerDisappears) {
-    const std::string port = test_support::nextServerPort();
-    Socket listener(port.c_str());
+    auto [port, listener] = test_support::makeListener();
     NetworkClient client(LOCALHOST, port);
     {
         Socket accepted = listener.accept();
@@ -273,7 +250,8 @@ TEST(NetworkClientTest, ReportsConnectionLossWhenServerDisappears) {
 
 
 TEST(NetworkClientTest, ConnectionToClosedPortThrows) {
-    EXPECT_ANY_THROW(NetworkClient(LOCALHOST, "34571"));
+    const std::string closedPort = std::to_string(test_support::allocatePort());
+    EXPECT_ANY_THROW(NetworkClient(LOCALHOST, closedPort));
 }
 
 
@@ -353,12 +331,6 @@ TEST(NetworkClientTest, QuitAndConvertWorkOverTheWire) {
     EXPECT_EQ(converted->operation, LobbyOperation::CONVERT_TO_MULTIPLAYER);
     EXPECT_TRUE(converted->ok());
 
-    stranger.listGames();
-    const auto listed = test_support::waitFor<LobbyResponseMsg>(stranger);
-    ASSERT_TRUE(listed.has_value());
-    ASSERT_EQ(listed->games.size(), 1u);
-    EXPECT_TRUE(listed->games[0].isMultiplayer);
-
     // Alice se va de la partida y el stream sigue sincronizado: puede crear otra.
     alice.quitGame();
     const auto quit = test_support::waitFor<LobbyResponseMsg>(alice);
@@ -386,7 +358,7 @@ TEST(NetworkClientTest, ConvertedSinglePlayerCanBeJoinedAgainAfterQuit) {
     GameCommandFactory commandFactory;
     LobbyCommandFactory lobbyCommandFactory;
     uint16_t nextId = 1;
-    const std::string port = test_support::nextServerPort();
+    const std::string port = std::to_string(test_support::allocatePort());
     AcceptorThread acceptor(port, [&](Socket&& peer) {
         return std::make_unique<ClientConnection>(std::move(peer), commandFactory,
                                                   lobbyCommandFactory, lobby, nextId++);

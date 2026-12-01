@@ -47,7 +47,6 @@ enum class ItemId : uint16_t {
     FENCE = 515,
 
     // 516-543: muebles de la tienda de Robin. Los define common/map/FurnitureCatalog.
-    FURNITURE_FIRST = 516,
     FURNITURE_LAST = 543,
 };
 

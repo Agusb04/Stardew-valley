@@ -52,8 +52,6 @@ inline const char* imagePath(uint16_t itemId) {
     }
 }
 
-// Los muebles de Robin salen de las hojas de sprites del catálogo del editor. Girado, el mueble se
-// dibuja rotado 90 grados (solo los que se ven distinto al espejarlos).
 inline QImage furnitureImage(uint16_t itemId, bool rotated) {
     const FurnitureDef* furniture = findFurniture(itemId);
     const SpriteDefinition* sprite =

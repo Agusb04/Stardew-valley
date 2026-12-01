@@ -8,11 +8,7 @@
 #include "common/constants/model/EntityType.h"
 #include "common/constants/model/PointOfInterest.h"
 
-// Decisión pura del clic derecho sobre una celda. La UI arma la escena con lo que ve
-// (ClientState + mapa) y ejecuta la acción; acá no hay Qt ni efectos colaterales.
 struct InteractionScene {
-    uint16_t x = 0;
-    uint16_t y = 0;
     uint8_t direction = 0;        // dirección hacia la celda clickeada
     uint8_t animalDirection = 0;  // dirección hacia el sprite del animal
     bool groundItem = false;
@@ -27,6 +23,8 @@ struct InteractionScene {
     std::optional<uint8_t> entityType;
     bool entityClosed = false;
     uint16_t entityId = 0;
+    uint16_t x = 0;
+    uint16_t y = 0;
 };
 
 struct Interaction {
@@ -55,7 +53,6 @@ struct Interaction {
 
 namespace InteractionResolver {
 
-// Prioridad: ítem en suelo > jugador > animal > entidad > cama > NPC > plantar/decorar.
 inline Interaction resolve(const InteractionScene& scene) {
     Interaction action;
     action.x = scene.x;
@@ -67,7 +64,6 @@ inline Interaction resolve(const InteractionScene& scene) {
         action.kind = Interaction::Kind::Collect;
         return action;
     }
-    // Clickear a otro jugador consume la celda incluso sin item seleccionado.
     if (scene.otherPlayer) {
         if (scene.hasSelectedItem) {
             action.kind = Interaction::Kind::Gift;

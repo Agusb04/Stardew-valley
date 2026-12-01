@@ -43,7 +43,6 @@ public:
     NetworkClient(const NetworkClient&) = delete;
     NetworkClient& operator=(const NetworkClient&) = delete;
 
-    void listGames();
     void listSavedGames();
     void convertToMultiplayer(uint8_t maxPlayers);
     void quitGame();

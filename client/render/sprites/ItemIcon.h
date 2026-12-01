@@ -12,8 +12,7 @@
 
 namespace ItemIcon {
 
-// Sprite sin escalar de cada objeto. Es la única fuente usada por la hotbar, los diálogos y la
-// mano del jugador: escalar aquí y volver a escalar en el renderer degradaba los pixel-art.
+// Sprite sin escalar de cada objeto.
 inline QPixmap native(uint16_t itemId) {
     const QImage image = ItemSpriteCatalog::nativeImage(itemId);
     if (image.isNull()) {
@@ -22,9 +21,8 @@ inline QPixmap native(uint16_t itemId) {
     return QPixmap::fromImage(image);
 }
 
-// Ícono de 22x22 para hotbar y diálogos. Una sola escala desde el sprite original.
+
 inline QPixmap get(uint16_t itemId) {
-    // Los minerales usan su propio ícono de 20x20 (antes 22x22) para no comerse la celda.
     if (itemId >= static_cast<uint16_t>(ItemId::COAL) &&
         itemId <= static_cast<uint16_t>(ItemId::GOLD)) {
         return OreSprite::icon(ItemSpriteCatalog::oreRow(itemId));

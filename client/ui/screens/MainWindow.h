@@ -15,7 +15,6 @@
 #include "ui/screens/BaseScreen.h"
 #include "ui/screens/createGame/CharacterCreationScreen.h"
 
-class AudioManager;
 class ConnectScreen;
 class QStackedWidget;
 class LobbyScreen;
@@ -35,9 +34,6 @@ public slots:
 
 public:
     explicit MainWindow(AudioManager& audioManager, QWidget* parent = nullptr);
-
-    // Centra la ventana en el área disponible del monitor principal.
-    void centerOnScreen();
 
 signals:
     void connectionReady();
@@ -61,7 +57,6 @@ private:
     void registerScreen(ScreenType type, BaseScreen* screen);
     void enterGame(const QString& playerName, const QString& description, const QString& token,
                    std::optional<uint16_t> playerId);
-    // Comparte el teardown de las tres formas de salir de una partida.
     void endSession(bool clearInviteCode);
 
     std::unique_ptr<ServerConnection> connection;

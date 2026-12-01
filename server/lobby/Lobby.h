@@ -90,7 +90,6 @@ public:
     // queda libre para crear o unirse a otra.
     GameResultCode quitGame(uint16_t clientId);
 
-    std::vector<GameInfo> getListGames() const;
     std::vector<SavedGameInfo> getSavedGames() const;
 
     std::shared_ptr<GameLoop> getGameLoop(uint16_t gameId);

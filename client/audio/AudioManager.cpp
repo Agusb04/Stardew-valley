@@ -13,7 +13,6 @@
 #include "client/audio/AudioResourceCache.h"
 
 struct AudioManager::Impl {
-    // Reverse destruction order: resources are freed before the device closes.
     AudioDevice device;
     AudioResourceCache resources;
 };

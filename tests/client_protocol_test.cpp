@@ -127,35 +127,18 @@ TEST(ClientProtocolTest, JoinGameResponseHasNoInviteCode) {
     EXPECT_EQ(msg.playerId, 6);
 }
 
-TEST(ClientProtocolTest, ErrorAndGameListResponsesRoundTrip) {
+TEST(ClientProtocolTest, ErrorResponsesRoundTrip) {
     auto pair = test_support::WirePair::make();
     const LobbyCommandResponse full{false,        GameResultCode::GAME_FULL,
-                                    "lleno",      std::nullopt,
+                                    std::nullopt, std::nullopt,
                                     std::nullopt, std::nullopt,
                                     std::nullopt};
     LobbyResponseMessage(LobbyOperation::JOIN_GAME, full).send(pair.server);
-    LobbyResponseMessage(LobbyOperation::LIST_GAMES,
-                         LobbyCommandResponse{true, GameResultCode::OK, "OK", std::nullopt,
-                                              std::vector<GameInfo>{test_support::sampleGame()},
-                                              std::nullopt, std::nullopt})
-            .send(pair.server);
 
     const auto error = test_support::receiveAs<LobbyResponseMsg>(pair.client);
     EXPECT_EQ(error.operation, LobbyOperation::JOIN_GAME);
     EXPECT_EQ(error.code, GameResultCode::GAME_FULL);
     EXPECT_FALSE(error.playerId.has_value());
-
-    const auto listed = test_support::receiveAs<LobbyResponseMsg>(pair.client);
-    ASSERT_EQ(listed.games.size(), 1u);
-    const GameInfo& game = listed.games[0];
-    EXPECT_EQ(game.id, 7);
-    EXPECT_EQ(game.gameName, "granja");
-    EXPECT_EQ(game.ownerName, "alice");
-    EXPECT_TRUE(game.isMultiplayer);
-    EXPECT_EQ(game.maxPlayers, 4);
-    EXPECT_EQ(game.currentPlayers, 2);
-    EXPECT_EQ(game.mapId, "granja-1");
-    EXPECT_FALSE(listed.playerId.has_value());
 }
 
 TEST(ClientProtocolTest, SnapshotHeaderAndPlayersRoundTrip) {
@@ -241,11 +224,10 @@ TEST(ClientProtocolTest, LobbyRequestsAreParsedByServerFactory) {
     const LobbyCommandFactory factory;
     constexpr uint16_t CLIENT_ID = 1;
 
-    pair.client.sendListGames();
     pair.client.sendListSavedGames();
     pair.client.sendCreateGame("granja", "alice", 4);
     pair.client.sendJoinGame("ABC234", "bob", "token-bob");
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 3; ++i) {
         const auto operation = static_cast<LobbyOperation>(pair.server.receiveByte());
         EXPECT_NE(factory.createCommand(CLIENT_ID, operation, pair.server), nullptr);
     }
@@ -401,11 +383,9 @@ TEST(ClientProtocolTest, SavedGamesCarryCompletedFlagAndElapsedTime) {
     game.completed = true;
     game.elapsedSeconds = 12345;
 
-    const LobbyCommandResponse response{true,         GameResultCode::OK,
-                                        "OK",         std::nullopt,
-                                        std::nullopt, std::nullopt,
-                                        std::nullopt, std::nullopt,
-                                        std::nullopt, std::vector<SavedGameInfo>{game}};
+    const LobbyCommandResponse response{
+            true,         GameResultCode::OK, std::nullopt, std::nullopt,
+            std::nullopt, std::nullopt,       std::nullopt, std::vector<SavedGameInfo>{game}};
     LobbyResponseMessage(LobbyOperation::LIST_SAVED_GAMES, response).send(pair.server);
 
     const auto msg = test_support::receiveAs<LobbyResponseMsg>(pair.client);

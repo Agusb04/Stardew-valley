@@ -22,11 +22,6 @@ public:
         return nullptr;
     }
 
-    std::unique_ptr<TCommand> getCommand(uint16_t clientId, Protocol& protocol) const {
-        uint8_t op_byte = protocol.receiveByte();
-        return createCommand(clientId, static_cast<TOperation>(op_byte), protocol);
-    }
-
     virtual ~CommandFactoryBase() = default;
 };
 

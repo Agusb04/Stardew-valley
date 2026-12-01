@@ -60,7 +60,6 @@ target_sources(taller_common
     constants/model/QualityLevel.h
     constants/model/Tools.h
     constants/model/ChatMode.h
-    constants/ui/PixelFontMap.h
     GameOperation.h
     messages/ChatDTO.h
     messages/ChatInput.h

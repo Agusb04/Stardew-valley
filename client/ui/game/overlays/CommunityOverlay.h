@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "common/snapshots/CommunityCenterDTO.h"
-#include "common/snapshots/Snapshot.h"
+#include "common/snapshots/ItemDTO.h"
 #include "ui/game/overlays/GamePopup.h"
 
 class QComboBox;

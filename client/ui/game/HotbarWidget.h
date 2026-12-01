@@ -10,8 +10,6 @@
 #include "ui/widgets/WoodPanel.h"
 
 class ClientState;
-class QDragEnterEvent;
-class QDropEvent;
 class QEvent;
 class QLabel;
 

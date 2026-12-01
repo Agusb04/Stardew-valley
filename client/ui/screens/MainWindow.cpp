@@ -60,7 +60,6 @@ MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
     gameplayRouter = new GameplayCommandRouter(audioManager, inGameScreen, this);
 
     LobbyResponseHandler::Context lobbyContext;
-    lobbyContext.lobbyScreen = lobbyScreen;
     lobbyContext.resumeScreen = resumeScreen;
     lobbyContext.inGameScreen = inGameScreen;
     lobbyContext.audioManager = &audioManager;
@@ -99,8 +98,6 @@ MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
                                                              MusicTrack::STARTUP);
                     }
                 });
-        connect(lobbyScreen, &LobbyScreen::refreshRequested, connection.get(),
-                &ServerConnection::listGames);
         connect(resumeScreen, &ResumeGameScreen::refreshRequested, connection.get(),
                 &ServerConnection::listSavedGames);
         connect(resumeScreen, &ResumeGameScreen::resumeRequested, this,
@@ -141,19 +138,6 @@ void MainWindow::onConnectRequested(const QString& host, const QString& port) {
     audioManager.playUiClick();
     emit connectionReady();
     onChangeScreenRequested(ScreenType::MainMenu);
-}
-
-void MainWindow::centerOnScreen() {
-    QScreen* screen = QGuiApplication::primaryScreen();
-    if (screen == nullptr) {
-        return;
-    }
-
-    const QRect available = screen->availableGeometry();
-    const QSize target = size().boundedTo(available.size());
-    resize(target);
-    move(available.x() + (available.width() - target.width()) / 2,
-         available.y() + (available.height() - target.height()) / 2);
 }
 
 void MainWindow::registerScreen(ScreenType type, BaseScreen* screen) {

@@ -103,9 +103,6 @@ LobbyResponseHandler::LobbyResponseHandler(Context context, QObject* parent):
 
 void LobbyResponseHandler::handle(const LobbyResponseMsg& response) {
     switch (response.operation) {
-        case LobbyOperation::LIST_GAMES:
-            // La lista de partidas se quitó del lobby: el ingreso es por código.
-            return;
         case LobbyOperation::LIST_SAVED_GAMES:
             if (response.ok()) {
                 context_.resumeScreen->setGames(visibleGames(response.savedGames));

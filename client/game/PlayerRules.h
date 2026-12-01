@@ -5,8 +5,6 @@
 #include "common/constants/model/PlayerState.h"
 #include "common/snapshots/PlayerDTO.h"
 
-// El DTO prioriza estados transitorios (atacar, minar...) sobre el vital: para saber
-// si el jugador cayó hay que mirar también vida y energía.
 namespace PlayerRules {
 
 inline bool isUnconscious(const PlayerDTO& player) {

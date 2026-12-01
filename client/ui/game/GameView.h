@@ -18,7 +18,6 @@ class QPaintEvent;
 class QMouseEvent;
 class QWheelEvent;
 struct EntityDTO;
-class QPoint;
 class QDragEnterEvent;
 class QDropEvent;
 class ClientState;

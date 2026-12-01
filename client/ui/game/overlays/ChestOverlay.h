@@ -6,11 +6,9 @@
 #include <optional>
 #include <vector>
 
-#include "common/snapshots/Snapshot.h"
+#include "common/snapshots/ItemDTO.h"
 #include "ui/game/overlays/GamePopup.h"
 
-class QDragEnterEvent;
-class QDropEvent;
 class QLabel;
 
 // Cofre de la granja: grilla de 30 ranuras y selección de slot/cantidad para depositar o retirar.

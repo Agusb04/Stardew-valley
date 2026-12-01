@@ -70,10 +70,6 @@ void OverlayController::repositionTop() const {
     top->raise();
 }
 
-bool OverlayController::isTop(const QWidget* overlay) const {
-    return !open_.empty() && open_.back() == overlay;
-}
-
 void OverlayController::presentChat(const ChatDTO& chat) {
     chat_->append(chat);
     merchantShop_->handleChat(chat);

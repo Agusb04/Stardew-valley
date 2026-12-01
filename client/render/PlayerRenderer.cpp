@@ -33,7 +33,6 @@ SDL2pp::Texture* PlayerRenderer::spriteFor(const PlayerDTO& player, int frame, u
                                            int actionFrame, uint8_t actionState) {
     const CharacterAppearance& a = player.appearance;
 
-    // Empaquetado compacto: caben color de pelo, frame y objeto en 64 bits sin solapes.
     uint64_t key = a.skinIndex & 0x7;
     key |= static_cast<uint64_t>(a.hairIndex & 0x7F) << 3;
     key |= static_cast<uint64_t>(a.hairColorIndex & 0x7) << 10;
@@ -91,8 +90,6 @@ int PlayerRenderer::advanceFrame(const PlayerDTO& player, float frameDelta, bool
                                  bool running) {
     AnimationState& state = animations_[player.id];
 
-    // Reloj real del frame: si la animación usara un valor fijo de 16 ms, a menos de 62 fps las
-    // piernas se atrasarían respecto del suelo aunque la posición sea correcta.
     const float dt = frameDelta;
 
     const bool moved = player.x != state.x || player.y != state.y;
@@ -125,19 +122,19 @@ int PlayerRenderer::actionFrameFor(uint16_t playerId, uint8_t state, float frame
     switch (static_cast<PlayerState>(state)) {
         case PlayerState::ATTACKING:
             frames = 4;
-            frameSeconds = 0.0625F;  // strip de 10 frames recortado a 4 pasos
+            frameSeconds = 0.0625F;
             break;
         case PlayerState::MINING:
             frames = 10;
-            frameSeconds = 0.05F;  // strip MINING de 10 frames
+            frameSeconds = 0.05F;
             break;
         case PlayerState::DIGGING:
             frames = 13;
-            frameSeconds = 0.05F;  // strip DIG de 13 frames
+            frameSeconds = 0.05F;
             break;
         case PlayerState::WATERING:
             frames = 5;
-            frameSeconds = 0.08F;  // strip WATERING de 5 frames
+            frameSeconds = 0.08F;
             break;
         default:
             actionTimers_.erase(playerId);
@@ -168,7 +165,6 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
               [](const PlayerDTO* a, const PlayerDTO* b) { return a->y < b->y; });
 
     for (const PlayerDTO* p: ordered) {
-        // El DTO trae centi-celdas: se dibuja directo, sin interpolar ni suavizar.
         const float renderX = PositionScale::toCells(p->x);
         const float renderY = PositionScale::toCells(p->y);
         const int screenX = camera.toScreenX(renderX, viewport.x);

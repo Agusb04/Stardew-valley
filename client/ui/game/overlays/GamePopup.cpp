@@ -36,10 +36,6 @@ GamePopup::GamePopup(QWidget* parent): QWidget(parent) {
 
 void GamePopup::setPopupTitle(const QString& title) { titleLabel->setText(title); }
 
-void GamePopup::setPopupMessage(const QString& message) { messageLabel->setText(message); }
-
-void GamePopup::setBackgroundPixmap(const QPixmap& pixmap) { background = pixmap; }
-
 QPixmap GamePopup::parchmentPixmap() { return QPixmap(UIPaths::Hud::MAIL_PANEL); }
 
 QPixmap GamePopup::characterPixmap(const CharacterAppearance& appearance, int side) {

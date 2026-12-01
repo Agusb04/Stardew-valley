@@ -51,7 +51,6 @@ target_sources(taller_client
     render/PlayerRenderer.h
     render/RenderContext.cpp
     render/RenderContext.h
-    render/SDL2pp.h
     render/SceneRenderer.cpp
     render/SceneRenderer.h
     render/TextureCache.cpp
@@ -139,8 +138,6 @@ target_sources(taller_client
     ui/widgets/LobbyPopup.h
     ui/widgets/ParchmentPanel.cpp
     ui/widgets/ParchmentPanel.h
-    ui/widgets/PixelText.cpp
-    ui/widgets/PixelText.h
     ui/widgets/SpriteButton.cpp
     ui/widgets/SpriteButton.h
     ui/widgets/SpriteLineEdit.cpp

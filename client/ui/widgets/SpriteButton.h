@@ -25,8 +25,6 @@ private:
     QRect hover;
     QRect pressed;
     QRect disabled;
-    QString pixelText;
-    int textScale = 2;
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -36,9 +34,6 @@ protected:
 public:
     SpriteButton(const QString& image, const QRect& normal, const QRect& hover,
                  const QRect& pressed, const QRect& disabled, QWidget* parent = nullptr);
-    void setSpriteRects(const QRect& n, const QRect& h, const QRect& p, const QRect& d);
-    // Texto opcional dibujado con la tipografía bitmap; vacío deja el botón solo con el sprite.
-    void setPixelText(const QString& text, int scale = 2);
 };
 
 #endif

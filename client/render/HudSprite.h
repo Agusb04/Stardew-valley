@@ -7,8 +7,6 @@
 
 #include "SDL2pp/SDL2pp.hh"
 
-// Compone el reloj/oro y, por separado, las barras de vida y energía. Cada textura se regenera
-// solo cuando cambian sus propios datos, para que no parpadeen con los snapshots.
 class HudSprite {
 public:
     static constexpr int WIDTH = 284;

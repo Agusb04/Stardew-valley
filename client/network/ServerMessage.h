@@ -17,13 +17,12 @@
 
 // Respuesta a un pedido de lobby (crear, unirse o listar partidas).
 struct LobbyResponseMsg {
-    LobbyOperation operation{LobbyOperation::LIST_GAMES};
+    LobbyOperation operation{LobbyOperation::CREATE_GAME};
     GameResultCode code{GameResultCode::OK};
     std::optional<uint16_t> gameId;           // en CREATE_GAME y JOIN_GAME exitosos
     std::optional<std::string> inviteCode;    // solo en CREATE_GAME exitoso
     std::optional<std::string> sessionToken;  // en CREATE_GAME y JOIN_GAME exitosos
     std::optional<uint8_t> maxPlayers;        // tamaño efectivo de la partida (solo CREATE_GAME)
-    std::vector<GameInfo> games;              // solo en LIST_GAMES exitoso
     std::vector<SavedGameInfo> savedGames;    // solo en LIST_SAVED_GAMES exitoso
     std::optional<uint16_t> playerId;         // en CREATE_GAME y JOIN_GAME exitosos
     bool ok() const { return code == GameResultCode::OK; }

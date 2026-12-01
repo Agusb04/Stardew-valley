@@ -7,13 +7,13 @@ target_sources(taller_tests
     support/WirePair.h
     support/TestData.h
     support/TestServer.h
+    support/PortAllocator.h
     ../client/network/ClientProtocol.cpp
     ../client/network/NetworkClient.cpp
     ../server/lobby/commands/LobbyCommandFactory.cpp
     ../server/lobby/commands/convertToMultiplayer/ConvertToMultiplayerCommand.cpp
     ../server/lobby/commands/createGame/CreateGameCommand.cpp
     ../server/lobby/commands/joinGame/JoinGameCommand.cpp
-    ../server/lobby/commands/listGames/ListGamesCommand.cpp
     ../server/lobby/commands/listSavedGames/ListSavedGamesCommand.cpp
     ../server/lobby/commands/quitGame/QuitGameCommand.cpp
     ../server/network/acceptor_thread.cpp

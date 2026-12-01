@@ -32,10 +32,6 @@ public:
                                      response.playerId.value_or(0));
             return;
         }
-        if (operation == LobbyOperation::LIST_GAMES && response.games.has_value()) {
-            protocol.sendGameList(*response.games);
-            return;
-        }
         if (operation == LobbyOperation::LIST_SAVED_GAMES && response.savedGames.has_value()) {
             protocol.sendSavedGameList(*response.savedGames);
             return;

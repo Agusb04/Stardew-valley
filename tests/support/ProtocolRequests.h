@@ -73,16 +73,12 @@ inline void sendEveryGameRequest(ClientProtocol& client) {
 }
 
 inline std::vector<LobbyOperation> expectedLobbyOperations() {
-    return {LobbyOperation::LIST_GAMES,
-            LobbyOperation::LIST_SAVED_GAMES,
-            LobbyOperation::CREATE_GAME,
-            LobbyOperation::JOIN_GAME,
-            LobbyOperation::CONVERT_TO_MULTIPLAYER,
+    return {LobbyOperation::LIST_SAVED_GAMES, LobbyOperation::CREATE_GAME,
+            LobbyOperation::JOIN_GAME, LobbyOperation::CONVERT_TO_MULTIPLAYER,
             LobbyOperation::QUIT_GAME};
 }
 
 inline void sendEveryLobbyRequest(ClientProtocol& client) {
-    client.sendListGames();
     client.sendListSavedGames();
     client.sendCreateGame("granja", "alice", 4);
     client.sendJoinGame("ABC234", "bob", "token-bob");

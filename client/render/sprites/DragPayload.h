@@ -10,8 +10,6 @@
 #include <optional>
 
 // Protocolo interno del drag&drop entre la hotbar, el mapa y los cofres.
-// Los literales y el formato son los mismos de siempre: cambiarlos rompería los tres flujos
-// silenciosamente, porque Qt no valida el contenido de un QMimeData.
 namespace DragPayload {
 
 inline constexpr int HOTBAR_SLOTS = 9;
@@ -22,7 +20,6 @@ inline QString playerSlotMime() { return QStringLiteral("application/x-tp-slot")
 inline QString chestSlotMime() { return QStringLiteral("application/x-tp-chest-slot"); }
 inline QString decorationMime() { return QStringLiteral("application/x-tp-decoration"); }
 
-// Los ids de cofres y muebles se numeran por separado, así que el tipo viaja con el id.
 struct PlacedObject {
     uint16_t id{0};
     uint8_t type{0};  // EntityDTO::entityType

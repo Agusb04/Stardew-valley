@@ -13,8 +13,6 @@ class Renderer;
 class Texture;
 }  // namespace SDL2pp
 
-// Dueño RAII de los recursos SDL crudos: SDL, ventana nativa, renderer y textura de alerta.
-// No sabe nada del juego: sólo inicializa, redimensiona y libera.
 class RenderContext {
 public:
     bool initialize(WId nativeId, int width, int height, double dpr, QString* error);

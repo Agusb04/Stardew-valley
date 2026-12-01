@@ -56,7 +56,6 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
         return;
     }
 
-    // Fondo ambiental acorde a la zona para lo que queda fuera de la misma.
     SDL2pp::Color ambientColor(24, 24, 24, 255);
     switch (zone) {
         case MapZone::FARM:
@@ -66,7 +65,7 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
         case MapZone::ROBIN_LAND:
         case MapZone::CLINT_LAND:
         case MapZone::DUNGEON_LAND:
-            ambientColor = SDL2pp::Color(74, 138, 56, 255);  // Verde pasto natural
+            ambientColor = SDL2pp::Color(74, 138, 56, 255);
             break;
         case MapZone::CABIN:
         case MapZone::PIERRE_SHOP:
@@ -74,10 +73,10 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
         case MapZone::CLINT_SHOP:
         case MapZone::MARNIE_SHOP:
         case MapZone::COMMUNITY_CENTER:
-            ambientColor = SDL2pp::Color(44, 30, 22, 255);  // Madera oscura interior
+            ambientColor = SDL2pp::Color(44, 30, 22, 255);
             break;
         case MapZone::DUNGEON:
-            ambientColor = SDL2pp::Color(22, 18, 26, 255);  // Roca de mazmorra
+            ambientColor = SDL2pp::Color(22, 18, 26, 255);
             break;
         default:
             ambientColor = SDL2pp::Color(32, 32, 32, 255);
@@ -85,9 +84,6 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
     }
     renderer.SetDrawColor(ambientColor);
     renderer.Clear();
-
-    // La celda (cx, cy) se dibuja con su esquina de arriba a la izquierda en
-    // (cx - cameraX) * CELL_PX + viewport / 2, igual que Camera::toScreenX.
     const float halfW = static_cast<float>(viewport.x) / 2.0f / CELL_PX;
     const float halfH = static_cast<float>(viewport.y) / 2.0f / CELL_PX;
     const int firstX = std::max(0, static_cast<int>(std::floor(cameraX - halfW)));
@@ -97,9 +93,6 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
     const int lastY = std::min(static_cast<int>(current->height) - 1,
                                static_cast<int>(std::ceil(cameraY + halfH)));
 
-    // Un único origen para toda la grilla. Calcular la esquina de cada celda con floor por
-    // separado puede dejar dos celdas vecinas a 49 px en vez de 48, y el píxel que sobra muestra
-    // el color de fondo. Derivar todas las esquinas del mismo origen garantiza el espaciado exacto.
     const int originX = static_cast<int>(std::floor(-cameraX * CELL_PX)) + viewport.x / 2;
     const int originY = static_cast<int>(std::floor(-cameraY * CELL_PX)) + viewport.y / 2;
     const auto screenX = [originX](int cell) { return originX + cell * CELL_PX; };
@@ -122,10 +115,6 @@ void MapRenderer::render(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewpo
             }
         }
     }
-
-    // Sprites: a su tamaño real agrandado, pegados a la esquina de abajo a la izquierda de su
-    // huella. Los que se pueden rodear (árboles) los dibuja GameView junto a los jugadores, para
-    // ordenarlos por altura y que el jugador quede detrás de las hojas.
     for (const PlacedSprite& sprite: current->sprites) {
         if (!isSortedSprite(sprite)) {
             drawSprite(renderer, viewport, cameraX, cameraY, sprite);

@@ -7,7 +7,6 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-#include "common/constants/ui/UIConstants.h"
 #include "ui/widgets/SpriteButton.h"
 #include "ui/widgets/SpriteUtils.h"
 

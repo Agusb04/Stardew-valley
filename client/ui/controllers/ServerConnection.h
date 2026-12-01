@@ -23,7 +23,6 @@ public:
     ServerConnection(const std::string& host, const std::string& service,
                      QObject* parent = nullptr);
 
-    void listGames();
     void listSavedGames();
     void convertToMultiplayer(uint8_t maxPlayers);
     void quitGame();

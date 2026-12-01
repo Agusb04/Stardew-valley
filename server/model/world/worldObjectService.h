@@ -35,7 +35,6 @@ public:
     const std::vector<Chest>& getChests() const { return chests; }
     const std::vector<PlacedDecoration>& getDecorations() const { return decorations; }
 
-    // Colisión del suelo de los muebles (no de la parte alta del sprite).
     bool blocksMovement(const MapPosition& from, const MapPosition& to) const;
     bool canPlaceObject(uint16_t itemId, const Position& position, MapZone zone,
                         uint16_t ignoredId = 0, bool flipped = false) const;
@@ -50,7 +49,6 @@ public:
     bool removeChest(uint16_t chestId);
     bool removeDecoration(uint16_t decorationId);
 
-    // Persistencia: un itemId == CHEST identifica al cofre.
     void collectPlacedObjects(std::vector<PlacedObjectSave>& out) const;
     void restore(const std::vector<PlacedObjectSave>& objects);
 };

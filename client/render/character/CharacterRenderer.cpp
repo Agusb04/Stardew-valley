@@ -15,9 +15,7 @@ namespace {
 constexpr std::array<const char*, 8> HAIR_COLORS = {"#5b3a22", "#c79a3b", "#2a2222", "#9b3b22",
                                                     "#3b5ea8", "#3c8a4a", "#b0528a", "#b9b9b9"};
 
-// Movimiento de la mano derivado de los strips de acciones del editor (centro de masa por frame,
-// escalado al sprite de 16x32). Se aplica SOLO al brazo y al item: el cuerpo, la cabeza, el pelo
-// y la ropa siguen siendo los del jugador.
+
 constexpr std::array<int, 10> MINING_DX = {0, 0, 0, 0, 0, 2, 6, 4, 2, 0};
 constexpr std::array<int, 10> MINING_DY = {0, 0, 0, 0, 0, -3, 0, 0, 0, 0};
 constexpr std::array<int, 13> DIG_DX = {0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0};
@@ -25,8 +23,7 @@ constexpr std::array<int, 13> DIG_DY = {0, 0, 0, 0, 0, 0, 0, 0, -2, -2, 0, 0, 0}
 constexpr std::array<int, 4> ATTACK_ANGLES = {-70, -25, 25, 70};
 constexpr std::array<int, 5> WATER_ANGLES = {0, -12, -28, -42, -12};
 
-// Caja de la cabeza dentro de un tile de sombrero (que se dibuja en -2,-2). Se mide sobre el
-// sprite de frente: si casi toda la caja está cubierta, el sombrero es de los que tapan el pelo.
+
 constexpr int HAT_HEAD_LEFT = 6;
 constexpr int HAT_HEAD_RIGHT = 18;
 constexpr int HAT_HEAD_TOP = 4;
@@ -51,7 +48,7 @@ void actionOffset(uint8_t state, int frame, int& dx, int& dy) {
     }
 }
 
-// Recolora el peinado manteniendo el sombreado original (se escala la luminancia).
+// Recolora el peinado
 QPixmap tintHair(const QPixmap& hair, int colorIndex) {
     QImage image = hair.toImage().convertToFormat(QImage::Format_ARGB32);
     const QColor base(HAIR_COLORS[static_cast<std::size_t>(colorIndex) % HAIR_COLORS.size()]);
@@ -72,7 +69,7 @@ QPixmap tintHair(const QPixmap& hair, int colorIndex) {
 }
 
 // Recorte exacto al contenido no transparente: evita que el borde transparente del PNG desplace
-// el mango respecto de la mano cuando se escala.
+// el mango respecto de la mano
 QPixmap cropToContent(const QPixmap& source) {
     const QImage image = source.toImage().convertToFormat(QImage::Format_ARGB32);
     int left = image.width();
@@ -125,7 +122,7 @@ QPixmap CharacterRenderer::compose(const CharacterConfig& config, Direction dire
 
     drawBody(painter, direction, frame);
     drawPants(painter, config, direction, frame);
-    // De perfil el brazo va por encima de la remera; de frente/espalda la remera tapa el brazo.
+
     const bool side = direction == Direction::LEFT || direction == Direction::RIGHT;
     if (!side) {
         drawArms(painter, direction, frame, actionFrame, actionState);
@@ -158,7 +155,6 @@ void CharacterRenderer::drawBody(QPainter& painter, Direction direction, int fra
         painter.translate(FRAME_WIDTH, 0);
         painter.scale(-1, 1);
     }
-    // Mitad superior fija (cara estable) y mitad inferior con el frame de caminata.
     painter.drawPixmap(BODY_OFFSET_X, BODY_OFFSET_Y, bodySheet, 0, y, FRAME_WIDTH,
                        FRAME_HEIGHT / 2);
     const int legX = std::min(frame * FRAME_WIDTH, bodySheet.width() - FRAME_WIDTH);
@@ -403,8 +399,6 @@ void CharacterRenderer::drawArms(QPainter& painter, Direction direction, int fra
         y = BODY_BACK_OFFSET_Y;
     }
 
-    // Cada bloque de 16px del sheet trae los DOS brazos (x≈1-4 y x≈11-14 dentro del bloque).
-    // El código anterior usaba 104/120 (bloque corrido 8px) y por eso solo salía un brazo.
     const int srcX = 96 + (frame % 2) * 16;
 
     int dx = 0;
@@ -426,7 +420,6 @@ void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Directi
         return;
     }
 
-    // Sprite original recortado justo a su contenido, sin pasar antes por el ícono de 22x22.
     QPixmap held = cropToContent(ItemIcon::native(itemId));
     if (held.isNull()) {
         return;
@@ -438,8 +431,6 @@ void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Directi
                         itemId == static_cast<uint16_t>(ItemId::SWORD) ||
                         itemId == static_cast<uint16_t>(ItemId::WATERING_CAN);
     if (isTool) {
-        // Las herramientas originales miden 12-14 px: 13 px deja el mango legible sin que se
-        // salga del frame de 16 px del personaje.
         held = held.scaled(13, 13, Qt::KeepAspectRatio, Qt::FastTransformation);
     } else if (held.width() > 16 || held.height() > 16) {
         held = held.scaled(16, 16, Qt::KeepAspectRatio, Qt::FastTransformation);
@@ -478,7 +469,6 @@ void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Directi
         painter.scale(-1, 1);
     }
     painter.translate(dx, dy);
-    // Rotamos alrededor de la mano, no del centro del torso: el objeto parece sostenido.
     painter.translate(handX, handY);
     painter.rotate(static_cast<qreal>(dirAngle + angle));
     painter.drawPixmap(offsetX, offsetY, held);

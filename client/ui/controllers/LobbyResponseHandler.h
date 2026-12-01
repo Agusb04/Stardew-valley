@@ -13,12 +13,9 @@
 
 class AudioManager;
 class InGameScreen;
-class LobbyScreen;
 class ResumeGameScreen;
 class QWidget;
 
-// Interpreta las respuestas del lobby: actualiza listas, decide la entrada a la partida
-// y muestra los errores. MainWindow sigue siendo quien navega entre pantallas.
 class LobbyResponseHandler: public QObject {
     Q_OBJECT
 
@@ -27,7 +24,6 @@ public:
                                          std::optional<uint16_t>)>;
 
     struct Context {
-        LobbyScreen* lobbyScreen = nullptr;
         ResumeGameScreen* resumeScreen = nullptr;
         InGameScreen* inGameScreen = nullptr;
         AudioManager* audioManager = nullptr;

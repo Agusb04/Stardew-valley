@@ -23,7 +23,6 @@ public:
     void setCount(int count, int index);
     void setCurrentIndex(int index);
     int currentIndex() const { return index_; }
-    int count() const { return count_; }
 
     void setFormatter(Formatter formatter);
     void setArrowStyle(const QString& style);
@@ -39,7 +38,6 @@ signals:
 protected:
     void previous();
     void next();
-    QLabel* valueLabel() const { return valueLabel_; }
 
 private:
     void updateDisplay();

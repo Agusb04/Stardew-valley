@@ -5,9 +5,6 @@
 #include <cstdint>
 #include <variant>
 
-// Intents del jugador. InGameScreen los emite y GameplayCommandRouter los despacha con
-// std::visit: tres señales tipadas reemplazan a más de veinte señales sueltas.
-
 struct MoveCmd {
     uint8_t direction{0};
     bool running{false};

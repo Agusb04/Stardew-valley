@@ -9,8 +9,7 @@
 
 #include "common/constants/model/CharacterAppearance.h"
 
-// Base común de todos los popups del juego: mismo marco, mismos márgenes, mismos títulos y
-// misma forma de mostrar el personaje.
+// Base común de todos los popups del juego
 class GamePopup: public QWidget {
     Q_OBJECT
 
@@ -18,12 +17,8 @@ public:
     explicit GamePopup(QWidget* parent = nullptr);
 
     void setPopupTitle(const QString& title);
-    void setPopupMessage(const QString& message);
-    void setBackgroundPixmap(const QPixmap& pixmap);
 
-    // Panel marrón del primer recuadro de assets/Menu/mail.png.
     static QPixmap parchmentPixmap();
-    // Personaje compuesto con el mismo renderer que la pantalla de creación.
     static QPixmap characterPixmap(const CharacterAppearance& appearance, int side = 144);
     QWidget* createCharacterBox(const CharacterAppearance& appearance, int side = 144);
 

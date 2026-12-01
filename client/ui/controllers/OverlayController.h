@@ -14,9 +14,7 @@ struct GiftResultDTO;
 struct Notification;
 class QWidget;
 
-// Dueño de los popups de la partida y de la pila de los visibles. Centraliza
-// posicionamiento, apilado y cierre; InGameScreen conserva las decisiones de dominio
-// (qué abrir y qué señal enviar al cerrar).
+// Dueño de los popups de la partida y de la pila de los visibles.
 class OverlayController: public QObject {
     Q_OBJECT
 
@@ -35,17 +33,13 @@ public:
     SleepOverlay* sleep() const { return sleep_; }
     CheatPanel* cheatPanel() const { return cheatPanel_; }
 
-    // Oculta lo que haya abierto, ubica el nuevo popup y lo pone al frente.
     void open(QWidget* overlay);
     void hideAll();
     void closeTop();
-    // Lo llama resizeEvent: el popup superior vuelve al centro (el chat usa su esquina).
     void repositionTop() const;
 
     bool hasOpen() const { return !open_.empty(); }
-    bool isTop(const QWidget* overlay) const;
 
-    // Presentación de lo que manda el servidor: el estado de dominio sigue en InGameScreen.
     void presentChat(const ChatDTO& chat);
     void presentGiftOffer(const GiftOfferDTO& offer);
     void presentGiftResult(const GiftResultDTO& result);

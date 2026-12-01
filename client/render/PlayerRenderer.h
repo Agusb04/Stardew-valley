@@ -12,7 +12,6 @@
 #include "SDL2pp/SDL2pp.hh"
 #include "TextureCache.h"
 #include "common/snapshots/PlayerDTO.h"
-#include "common/snapshots/Snapshot.h"
 #include "render/Camera.h"
 #include "render/character/CharacterRenderer.h"
 

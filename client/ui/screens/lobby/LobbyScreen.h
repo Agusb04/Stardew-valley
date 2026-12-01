@@ -4,7 +4,6 @@
 #include <QString>
 #include <vector>
 
-#include "common/constants/lobby/GameInfo.h"
 #include "ui/screens/BaseScreen.h"
 
 class AudioManager;
@@ -21,7 +20,6 @@ public:
     void onEnter() override;
 
 signals:
-    void refreshRequested();
     void joinRequested(const QString& inviteCode, const QString& playerName);
 
 private slots:

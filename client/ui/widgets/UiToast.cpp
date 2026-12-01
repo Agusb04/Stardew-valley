@@ -9,7 +9,7 @@
 
 namespace {
 
-// Mensajes de cultivo/animal: arriba a la izquierda, hasta 5 apilados.
+// Mensajes de cultivo/animal
 constexpr int MESSAGE_X = 12;
 constexpr int MESSAGE_Y = 12;
 constexpr int MESSAGE_STEP = 34;
@@ -17,7 +17,7 @@ constexpr int MESSAGE_SLOTS = 5;
 constexpr int MESSAGE_WIDTH = 240;
 constexpr int MESSAGE_DURATION_MS = 3500;
 
-// Resultados de regalo: columna derecha, debajo del reloj.
+// Resultados de regalo
 constexpr int RESULT_RIGHT_MARGIN = 20;
 constexpr int RESULT_Y = 320;
 constexpr int RESULT_STEP = 76;
@@ -61,7 +61,6 @@ void UiToast::showResult(QWidget* parent, const QString& title, const QString& d
     toast->move(parent->width() - RESULT_WIDTH - RESULT_RIGHT_MARGIN,
                 RESULT_Y + (sequence % RESULT_SLOTS) * RESULT_STEP);
     toast->show();
-    // Se eleva explícitamente para que ningún widget del reloj lo tape.
     toast->raise();
     QTimer::singleShot(RESULT_DURATION_MS, toast, &QObject::deleteLater);
 }

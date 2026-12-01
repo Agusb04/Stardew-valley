@@ -3,12 +3,10 @@
 #pragma once
 
 #include <QCheckBox>
-#include <QComboBox>
 #include <QFont>
 #include <QLabel>
 #include <QPushButton>
 #include <QSlider>
-#include <QSpinBox>
 #include <QString>
 #include <QWidget>
 
@@ -23,7 +21,6 @@ inline constexpr const char* GOLD = "#C8922A";
 inline constexpr const char* PARCHMENT = "#ffe9c8";
 inline constexpr const char* LIGHT = "#fff2d0";
 inline constexpr const char* FIELD = "#FFF8E7";
-inline constexpr const char* ERROR = "#a11";
 inline constexpr const char* FONT_FAMILY = "DejaVu Serif";
 inline constexpr const char* COPPER = "#b87333";
 inline constexpr const char* COPPER_HOVER = "#d98236";
@@ -48,8 +45,6 @@ inline QString fontDeclaration(int size = 14, bool bold = false) {
             .arg(QString::fromLatin1(FONT_FAMILY));
 }
 
-inline QString titleStyle() { return QString("color: %1;").arg(TITLE); }
-
 inline QString labelStyle(int size, bool bold, const char* color = INK) {
     return QString("color: %1; %2").arg(color, fontDeclaration(size, bold));
 }
@@ -69,13 +64,6 @@ inline void applyLabel(QLabel* label, int size = 14, bool bold = false) {
 }
 
 inline void applySection(QLabel* label) { applyTitle(label, 18); }
-
-inline void applyError(QLabel* label, int size = 14) {
-    if (label == nullptr) {
-        return;
-    }
-    label->setStyleSheet(labelStyle(size, true, ERROR));
-}
 
 inline void applyField(QWidget* widget) {
     if (widget == nullptr) {
@@ -159,8 +147,6 @@ inline QString tableHeaderStyle() {
                    "border: 1px solid %3; padding: 8px; %4 }")
             .arg(FIELD, TITLE, BORDER, fontDeclaration(16, true));
 }
-
-inline QString dimStyle() { return QString("background: rgb(0, 0, 0);"); }
 
 // Avisos flotantes: mensajes verdes arriba a la izquierda y resultados de regalo a la derecha.
 inline QString messageToastStyle() {

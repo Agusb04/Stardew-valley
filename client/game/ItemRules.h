@@ -12,8 +12,6 @@
 #include "render/sprites/HotbarIcon.h"
 #include "render/sprites/ItemIcon.h"
 
-// Reglas sobre ítems que comparten la hotbar y la pantalla de juego: qué se puede usar,
-// plantar, colocar y cómo se dibuja el ícono con su cantidad.
 namespace ItemRules {
 
 inline std::optional<Tools> toolForItem(uint16_t itemId) {

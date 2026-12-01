@@ -13,8 +13,7 @@ class QPushButton;
 class QSpinBox;
 class QTableWidget;
 
-// Tienda genérica de un comerciante (Pierre, Clint, Marnie): lista el catálogo que devuelve el
-// servidor por chat privado y manda /comprar y /vender. El servidor valida todo.
+// Tienda genérica de un comerciante (Pierre, Clint, Marnie)
 class MerchantShopOverlay: public GamePopup {
     Q_OBJECT
 

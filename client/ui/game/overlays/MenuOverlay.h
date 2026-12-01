@@ -3,7 +3,6 @@
 
 #include <cstdint>
 
-#include "common/snapshots/Snapshot.h"
 #include "ui/game/overlays/GamePopup.h"
 
 class QCheckBox;

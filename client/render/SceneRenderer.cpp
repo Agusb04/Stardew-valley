@@ -61,7 +61,6 @@ void SceneRenderer::shutdown() {
 }
 
 std::optional<QString> SceneRenderer::loadMap(const std::string& mapId) {
-    // Se recuerda el id aunque falle, así no se reintenta (ni se repite el error) en cada snapshot.
     mapId_ = mapId;
     const QString path = findMapFile(mapId);
     if (path.isEmpty()) {
@@ -84,7 +83,6 @@ void SceneRenderer::reset() {
     zoneFade_ = 0.0F;
     hasLastZone_ = false;
     blood_.clear();
-    // Cada partida empieza con animaciones limpias, pero sin recargar las texturas.
     entityRenderer_.reset();
     playerRenderer_.reset();
     mapRenderer_.setWorld(nullptr);
@@ -92,8 +90,7 @@ void SceneRenderer::reset() {
 
 namespace {
 
-// Filtro oscuro de la noche sobre las zonas exteriores. El día va de las 6:00 a las 2:00: desde las
-// 18:00 anochece de a poco, de 20:00 a 24:00 es noche cerrada y de 24:00 a 6:00 sigue oscuro.
+// Filtro oscuro de la noche sobre las zonas exteriores.
 constexpr uint8_t NIGHT_MAX_ALPHA = 110;
 constexpr int DUSK_START_HOUR = 18;
 constexpr int NIGHT_START_HOUR = 20;
@@ -134,10 +131,6 @@ void SceneRenderer::updateCamera(const PlayerDTO* own, const Zone* currentZone,
     if (own == nullptr) {
         return;
     }
-    // El DTO trae centi-celdas: la posición es continua y no hace falta interpolar. La cámara sigue
-    // directo al jugador, así que no hay deslizamiento al soltar la tecla. Los sprites se anclan
-    // por los pies en el borde inferior de su celda (SpriteAnchor): la cámara va media celda más
-    // abajo que la posición lógica para que ese borde quede en el centro de la pantalla.
     const float cameraX = PositionScale::toCells(own->x);
     const float cameraY = PositionScale::toCells(own->y);
     if (currentZone != nullptr) {
@@ -152,8 +145,6 @@ std::vector<SceneRenderer::Drawable> SceneRenderer::collectDrawables(const Clien
                                                                      const PlayerDTO* own,
                                                                      MapZone drawZone,
                                                                      uint8_t drawLevel) const {
-    // Jugadores, entidades e ítems viajan en centi-celdas y los sprites del mapa están en celdas:
-    // se ordenan todos en celdas, si no el jugador siempre quedaría delante de los árboles.
     std::vector<Drawable> drawables;
     for (const auto& p: state.current().players) {
         if (own != nullptr && (p.zone != own->zone || p.dungeonLevel != own->dungeonLevel)) {
@@ -165,8 +156,6 @@ std::vector<SceneRenderer::Drawable> SceneRenderer::collectDrawables(const Clien
         if (own != nullptr && (e.zone != own->zone || e.dungeonLevel != own->dungeonLevel)) {
             continue;
         }
-        // Las trampas y los cofres se dibujan centrados en su celda: van en la capa del suelo para
-        // que nunca tapen los pies de un jugador que pase por encima.
         const auto type = static_cast<EntityType>(e.entityType);
         const bool floorObject = type == EntityType::DUNGEON_TRAP ||
                                  type == EntityType::DUNGEON_CHEST || type == EntityType::SOIL;
@@ -179,8 +168,6 @@ std::vector<SceneRenderer::Drawable> SceneRenderer::collectDrawables(const Clien
         }
         drawables.push_back({0, PositionScale::toCells(it.y), DrawableKind::GROUND_ITEM, &it});
     }
-    // Un árbol se ordena por la fila del tronco: el jugador que pasa por detrás (más arriba) queda
-    // tapado por las hojas, y el que pasa por delante se dibuja encima.
     const std::vector<const PlacedSprite*> sortedSprites =
             mapRenderer_.sortedSprites(drawZone, drawLevel);
     std::transform(sortedSprites.begin(), sortedSprites.end(), std::back_inserter(drawables),
@@ -233,14 +220,10 @@ void SceneRenderer::drawDrawables(SDL2pp::Renderer& renderer, const SDL2pp::Poin
                                   const ClientState& state, const PlayerDTO* own,
                                   const std::vector<Drawable>& drawables, bool localMoving,
                                   bool localRunning, float frameDelta) {
-    // Respetar el orden por Y: dibujar todos los jugadores y después todas las entidades hacía que
-    // una trampa (o cualquier entidad) tapara al jugador aunque estuviera detrás.
     for (const auto& d: drawables) {
         switch (d.kind) {
             case DrawableKind::PLAYER: {
                 const auto* player = static_cast<const PlayerDTO*>(d.ptr);
-                // El inventario solo viaja en el snapshot del jugador local. Si se lo pasáramos a
-                // todos, los demás jugadores aparecerían sosteniendo nuestro objeto.
                 uint16_t playerHeldItemId = 0;
                 if (own != nullptr && player->id == own->id) {
                     const ItemDTO* held = state.itemInSlot(player->selectedSlot);
@@ -286,7 +269,6 @@ void SceneRenderer::drawAlerts(SDL2pp::Renderer& renderer, const SDL2pp::Point& 
 
 void SceneRenderer::drawNightOverlay(SDL2pp::Renderer& renderer, const SDL2pp::Point& viewport,
                                      const ClientState& state) {
-    // De noche, las zonas exteriores se oscurecen. Va antes del HUD para que no se oscurezca.
     const uint8_t alpha = nightAlpha(state.current().hour, state.current().minute);
     if (alpha == 0) {
         return;
@@ -306,8 +288,6 @@ void SceneRenderer::drawHud(SDL2pp::Renderer& renderer, const SDL2pp::Point& vie
                       SDL2pp::Rect(viewport.x - HudSprite::WIDTH, 4, HudSprite::WIDTH,
                                    HudSprite::HEIGHT));
     }
-
-    // Barras separadas, apiladas y ancladas al borde inferior derecho de la pantalla.
     SDL2pp::Texture* bars = hud_.getBars(own.hp, own.maxHp, own.energy, own.maxEnergy);
     if (bars != nullptr) {
         renderer.Copy(*bars, SDL2pp::NullOpt,

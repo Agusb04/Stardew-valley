@@ -36,8 +36,6 @@ struct Footprint {
 };
 
 Footprint footprint(uint16_t itemId, const Position& position, bool flipped = false) {
-    // 16 px por celda. La estatua tiene 64 px opacos de ancho y el pozo 20.
-    // Los muebles altos sólo bloquean su base, para poder caminar por detrás.
     float halfWidth = 0.5F;
     float depth = 1.0F;
     switch (static_cast<ItemId>(itemId)) {
@@ -51,7 +49,6 @@ Footprint footprint(uint16_t itemId, const Position& position, bool flipped = fa
             break;
     }
     if (const FurnitureDef* furniture = findFurniture(itemId)) {
-        // Los muebles de Robin ocupan el ancho de su sprite; girados 90 grados la base cambia.
         const FurnitureBase base = furnitureBase(*furniture, flipped);
         halfWidth = static_cast<float>(base.width) / 2.0F;
         depth = static_cast<float>(base.depth);
@@ -60,8 +57,6 @@ Footprint footprint(uint16_t itemId, const Position& position, bool flipped = fa
             position.y + 0.5F};
 }
 
-// Intersección de un segmento con el rectángulo expandido por el radio del jugador.
-// También cubre desplazamientos largos sin atravesar el objeto de un solo paso.
 bool intersectsAxis(float start, float delta, float low, float high, float& enter, float& leave) {
     if (std::abs(delta) < 0.00001F) {
         return start > low && start < high;
@@ -94,14 +89,12 @@ bool blocksStep(const Footprint& area, MapZone zone, const MapPosition& from,
                           area.top - PLAYER_RADIUS, area.bottom + PLAYER_RADIUS, enter, leave);
 }
 
-// La base del objeto entra entera en la zona.
 bool fitsInZone(const Footprint& area, const Position& position, const Zone& zone) {
     return std::isfinite(position.x) && std::isfinite(position.y) && area.left >= 0.0F &&
            area.top >= 0.0F && area.right <= static_cast<float>(zone.width) &&
            area.bottom <= static_cast<float>(zone.height);
 }
 
-// Verificar todas las celdas que ocupa la base, no sólo la celda del ancla.
 bool coversOnlyWalkableCells(const Footprint& area, const GameMap& map, MapZone zone) {
     for (int32_t y = static_cast<int32_t>(std::floor(area.top));
          static_cast<float>(y) < area.bottom; ++y) {
@@ -146,7 +139,6 @@ bool coversAnyBed(const Footprint& area, MapZone zone, const std::vector<MapPosi
     });
 }
 
-// Reservar el marcador y los puntos de llegada de puertas/escaleras.
 bool coversDoorOrArrival(const Footprint& area, MapZone zone, const Zone& data,
                          const GameMap& map) {
     return std::any_of(data.markers.begin(), data.markers.end(), [&](const Marker& marker) {
@@ -288,7 +280,6 @@ bool WorldObjectService::rotateDecoration(uint16_t decorationId, MapZone zone) {
         return false;
     }
     const bool flipped = !it->flipped;
-    // Un mueble girado ocupa otra base: si ahora no entra, no se gira.
     if (findFurniture(it->itemId) != nullptr &&
         !canPlaceObject(it->itemId, it->position, zone, it->id, flipped)) {
         return false;

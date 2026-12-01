@@ -15,7 +15,6 @@ ServerConnection::ServerConnection(const std::string& host, const std::string& s
     pollTimer.start(POLL_INTERVAL_MS);
 }
 
-void ServerConnection::listGames() { client.listGames(); }
 void ServerConnection::listSavedGames() { client.listSavedGames(); }
 
 void ServerConnection::convertToMultiplayer(uint8_t maxPlayers) {

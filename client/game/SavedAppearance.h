@@ -6,8 +6,7 @@
 
 #include "common/constants/model/CharacterAppearance.h"
 
-// Reglas puras para decidir si la apariencia guardada por el cliente puede reemplazar la que
-// informa el servidor. No depende de Qt: la conversión desde QSettings vive en el handler.
+
 namespace SavedAppearance {
 
 inline bool isBlank(const CharacterAppearance& appearance) {
@@ -16,8 +15,6 @@ inline bool isBlank(const CharacterAppearance& appearance) {
            appearance.pantsIndex == 0 && appearance.hatIndex == 0 && appearance.accessoryIndex == 0;
 }
 
-// Una entrada vieja en ceros (escrita al retomar una partida) no debe tapar una apariencia real
-// que trae el servidor.
 inline bool shouldOverride(const CharacterAppearance& serverAppearance,
                            const std::optional<CharacterAppearance>& savedAppearance) {
     if (!savedAppearance.has_value()) {

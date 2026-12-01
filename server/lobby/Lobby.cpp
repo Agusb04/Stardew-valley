@@ -328,49 +328,6 @@ GameResultCode Lobby::quitGame(uint16_t clientId) {
     return leaveGame(clientId) ? GameResultCode::OK : GameResultCode::INVALID_OPERATION;
 }
 
-std::vector<GameInfo> Lobby::getListGames() const {
-    std::vector<GameInfo> list;
-    std::unordered_set<std::string> activeInviteCodes;
-
-    {
-        std::lock_guard<std::mutex> lock(lobbyMtx);
-        list.reserve(games.size());
-        activeInviteCodes.reserve(gamesByInviteCode.size());
-        // cppcheck-suppress useStlAlgorithm
-        std::transform(games.begin(), games.end(), std::back_inserter(list),
-                       [](const auto& entry) { return entry.second->toGameInfo(); });
-        for (const auto& entry: gamesByInviteCode) {
-            activeInviteCodes.insert(entry.first);
-        }
-    }
-
-    if (store == nullptr) {
-        return list;
-    }
-
-    // El acceso a disco se hace fuera del mutex del lobby. Las escrituras del SaveStore son
-    // atómicas, así que se observa el save anterior o el nuevo, nunca uno a medio escribir.
-    for (const SaveData& saved: store->list()) {
-        if (activeInviteCodes.count(saved.inviteCode) != 0) {
-            continue;
-        }
-
-        GameInfo info;
-        // Las partidas descargadas no tienen un GameLoop/ID de runtime. JOIN_GAME las identifica
-        // por inviteCode y les asigna un ID nuevo cuando se cargan.
-        info.id = 0;
-        info.gameName = saved.game.gameName;
-        info.ownerName = saved.game.ownerName;
-        info.isMultiplayer = saved.game.mode == static_cast<uint8_t>(GameMode::MULTIPLAYER);
-        info.maxPlayers = saved.game.maxPlayers;
-        info.currentPlayers = 0;
-        info.mapId = saved.game.mapId;
-        list.push_back(std::move(info));
-    }
-
-    return list;
-}
-
 std::vector<SavedGameInfo> Lobby::getSavedGames() const {
     if (store == nullptr) {
         return {};

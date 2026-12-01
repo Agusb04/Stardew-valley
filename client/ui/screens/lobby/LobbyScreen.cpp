@@ -63,10 +63,7 @@ LobbyScreen::LobbyScreen(AudioManager& audioManager, QWidget* parent):
     connect(codeInput, &QLineEdit::returnPressed, this, &LobbyScreen::joinGame);
 }
 
-void LobbyScreen::onEnter() {
-    emit refreshRequested();
-    nameInput->setFocus(Qt::OtherFocusReason);
-}
+void LobbyScreen::onEnter() { nameInput->setFocus(Qt::OtherFocusReason); }
 
 
 void LobbyScreen::joinGame() {

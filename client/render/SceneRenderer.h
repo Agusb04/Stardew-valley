@@ -24,15 +24,11 @@ class Texture;
 class Point;
 }  // namespace SDL2pp
 
-// Resultado de un frame: `error` es un mensaje para la UI y `fatal` indica que hay que frenar el
-// timer porque el renderer ya no es confiable.
 struct RenderOutcome {
     std::optional<QString> error;
     bool fatal = false;
 };
 
-// Dibuja el mundo del juego a partir de un snapshot. Sólo recibe lo que
-// necesita para renderizar un frame.
 class SceneRenderer {
 public:
     std::optional<QString> initialize(SDL2pp::Renderer& renderer);
@@ -49,7 +45,6 @@ public:
     const Camera& camera() const { return camera_; }
     std::shared_ptr<const WorldMap> world() const { return world_; }
 
-    // Sangre anunciada por el servidor: se dibuja en el suelo 6 segundos y desaparece.
     void addBlood(float x, float y, uint8_t zone, uint8_t level);
 
 private:

@@ -59,8 +59,7 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
             new SpriteButton(UIPaths::SETTINGS_BUTTON, settingsRects.normal, settingsRects.hover,
                              settingsRects.pressed, settingsRects.disabled, this);
 
-    // Los botones del LobbyButtons.png mantienen su
-    // proporción para no deformar las letras.
+    // Los botones del LobbyButtons.png mantienen su proporción para no deformar las letras.
     auto configureBtn = [&](SpriteButton* btn) { btn->setFixedSize(220, 152); };
 
     configureBtn(newGameButton);
@@ -87,8 +86,6 @@ MainMenuScreen::MainMenuScreen(AudioManager& audioManager, QWidget* parent):
 
     mainLayout->addStretch(2);
 
-    // El botón de Settings se ubica en resizeEvent como overlay abajo a la derecha, para que
-    // nunca quede fuera de pantalla
 
     connect(newGameButton, &QPushButton::clicked, this, &MainMenuScreen::newGame);
     connect(lobbyButton, &QPushButton::clicked, this, &MainMenuScreen::showLobby);

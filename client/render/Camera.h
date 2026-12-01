@@ -21,10 +21,6 @@ public:
         y = worldY;
     }
 
-    // Tope derecho/inferior de la cámara. El offset del viewport es una división entera y las
-    // posiciones de pantalla se redondean hacia abajo, así que con la cámara justo en el borde el
-    // último tile podía terminar 1 px antes del borde de la ventana y dejaba una línea del color de
-    // fondo. Un píxel hacia adentro lo cubre siempre.
     float maxX(int zoneSize, float halfVisible) const {
         return static_cast<float>(zoneSize) - halfVisible - 1.0f / static_cast<float>(tilePx);
     }

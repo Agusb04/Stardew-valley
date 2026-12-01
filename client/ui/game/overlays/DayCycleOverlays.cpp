@@ -18,12 +18,6 @@ void EndDayOverlay::showDayEnd(uint16_t day) {
     show();
 }
 
-void EndDayOverlay::showVictory() {
-    messageLabel->setText("¡Completaste el Centro Comunitario! ¡Ganaste!");
-    accept->setText("Cerrar");
-    show();
-}
-
 SleepOverlay::SleepOverlay(QWidget* parent): GamePopup(parent) {
     setWindowTitle("Durmiendo");
     setPopupTitle("Durmiendo...");

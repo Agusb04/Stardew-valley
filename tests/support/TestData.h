@@ -17,24 +17,10 @@
 
 namespace test_support {
 
-inline GameInfo sampleGame() {
-    GameInfo info;
-    info.id = 7;
-    info.gameName = "granja";
-    info.ownerName = "alice";
-    info.isMultiplayer = true;
-    info.maxPlayers = 4;
-    info.currentPlayers = 2;
-    info.mapId = "granja-1";
-    return info;
-}
-
 inline LobbyCommandResponse createdResponse() {
     return {true,
             GameResultCode::OK,
-            "OK",
             uint16_t{7},
-            std::nullopt,
             std::string("ABC234"),
             std::string("token-alice"),
             uint8_t{3},
@@ -42,8 +28,8 @@ inline LobbyCommandResponse createdResponse() {
 }
 
 inline LobbyCommandResponse joinedResponse() {
-    return {true,         GameResultCode::OK,       "OK",         uint16_t{7}, std::nullopt,
-            std::nullopt, std::string("token-bob"), std::nullopt, uint16_t{6}};
+    return {true,         GameResultCode::OK, uint16_t{7}, std::nullopt, std::string("token-bob"),
+            std::nullopt, uint16_t{6}};
 }
 
 // Snapshot compacto: cubre los campos que se comprueban en el test de cliente/protocolo.

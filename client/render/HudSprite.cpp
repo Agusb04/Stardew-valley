@@ -48,18 +48,13 @@ QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold)
     const int gameHour = hour < 6 ? hour + 24 : hour;
     const float elapsed = static_cast<float>(gameHour - 6) + minute / 60.0F;
     const float progress = std::clamp(elapsed / 20.0F, 0.0F, 1.0F);
-
-    // El dial original es un círculo de ~20 px de radio centrado en (19.7, 19.5). Escalado 4x
-    // el eje cae en (79, 78). El sprite de la aguja tiene 26 px de alto pero solo los primeros
-    // 19 px tienen contenido: recortamos ese relleno transparente para que la BASE visible
-    // quede exactamente sobre el eje en lugar de flotar 32 px arriba.
     const QPixmap needle =
             clock.copy(72, 0, 8, 19).scaled(32, 76, Qt::IgnoreAspectRatio, Qt::FastTransformation);
     const qreal angle = 180.0 + progress * 180.0;
     painter.save();
     painter.translate(79, 78);
     painter.rotate(angle);
-    painter.drawPixmap(-16, -75, needle);  // fila 18 del sprite (la base) sobre el eje
+    painter.drawPixmap(-16, -75, needle);
     painter.restore();
 
     const QRect textBox(116, 20, 164, 34);
@@ -95,7 +90,6 @@ QImage renderBarsImage(uint16_t hp, uint16_t maxHp, uint16_t energy, uint16_t ma
     const QColor wood = themed(UiTheme::BORDER);
     const QColor goldTone = themed(UiTheme::GOLD);
 
-    // No hay sprites de corazón/energía en assets: se dibujan con la misma paleta del tema.
     const auto drawHeart = [&painter, &wood](const QPoint& center, const QColor& fill) {
         QPainterPath path;
         path.moveTo(center.x(), center.y() + 4);
@@ -121,9 +115,6 @@ QImage renderBarsImage(uint16_t hp, uint16_t maxHp, uint16_t energy, uint16_t ma
         painter.setBrush(fill);
         painter.drawPath(path);
     };
-
-    // Dos barras "paradas", una al lado de la otra. El relleno sube desde abajo; el icono va
-    // arriba y el número abajo, para que no se pierda la lectura al estar en vertical.
     const auto bar = [&painter, &parchment, &wood, &goldTone, &drawHeart, &drawBolt](
                              int x, uint16_t value, uint16_t maximum, const QColor& dark,
                              const QColor& light, bool isEnergy) {
@@ -169,8 +160,6 @@ QImage renderBarsImage(uint16_t hp, uint16_t maxHp, uint16_t energy, uint16_t ma
         } else {
             drawHeart(iconCenter, light);
         }
-
-        // Solo el valor actual: el máximo ya está implícito en el tamaño de la barra.
         const QString valueText = QString::number(value);
         painter.setFont(UiTheme::font(9, true));
         painter.setPen(QColor(35, 20, 10));
