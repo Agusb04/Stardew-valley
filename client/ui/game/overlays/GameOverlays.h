@@ -7,7 +7,6 @@
 #include "ChestOverlay.h"
 #include "CommunityOverlay.h"
 #include "DayCycleOverlays.h"
-#include "DeathOverlay.h"
 #include "GiftOverlays.h"
 #include "MapOverlay.h"
 #include "MenuOverlay.h"

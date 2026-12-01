@@ -21,7 +21,6 @@ VictoryScreen::VictoryScreen(AudioManager& audioManager, QWidget* parent):
     mainLayout->setContentsMargins(40, 40, 40, 40);
     mainLayout->addStretch();
 
-    // Tarjeta de pergamino: el mismo marco que los popups del lobby, sobre el fondo panorama.
     auto* card = new ParchmentPanel(this);
     card->setFixedSize(760, 520);
     card->content()->setContentsMargins(50, 32, 50, 32);

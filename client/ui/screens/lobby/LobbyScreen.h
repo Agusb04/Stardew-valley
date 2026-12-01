@@ -20,9 +20,6 @@ public:
 
     void onEnter() override;
 
-    // Reemplaza el listado de partidas mostrado.
-    void setGames(const std::vector<GameInfo>& games);
-
 signals:
     void refreshRequested();
     void joinRequested(const QString& inviteCode, const QString& playerName);

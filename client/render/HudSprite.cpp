@@ -62,10 +62,10 @@ QImage renderHudImage(uint16_t day, uint8_t hour, uint8_t minute, uint32_t gold)
     painter.drawPixmap(-16, -75, needle);  // fila 18 del sprite (la base) sobre el eje
     painter.restore();
 
-    const QRect textBox(116, 6, 164, 34);
+    const QRect textBox(116, 20, 164, 34);
     painter.setFont(UiTheme::font(9, true));
     painter.setPen(QColor(70, 35, 10));
-    painter.drawText(textBox, Qt::AlignCenter, QString("Día %1 · Primavera").arg(day));
+    painter.drawText(textBox, Qt::AlignCenter, QString("Día %1").arg(day));
 
     painter.setFont(UiTheme::font(15, true));
     painter.drawText(QRect(116, 96, 164, 60), Qt::AlignCenter,

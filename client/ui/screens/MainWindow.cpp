@@ -251,8 +251,7 @@ void MainWindow::onResumeRequested(const QString& inviteCode, const QString& pla
     gameIsMultiplayer = multiplayer;
     gameIsOwner = ClientSettings::isOwner(inviteCode);
     joiningGame = false;
-    // Al retomar, la apariencia es la de la partida guardada: no hay que reutilizar la del
-    // último personaje creado ni dejar que el handler escriba ceros en QSettings.
+    // Al retomar, la apariencia es la de la partida guardada
     if (const auto appearance = resumeScreen->selectedAppearance()) {
         pendingAppearance_ = *appearance;
     }
@@ -354,8 +353,6 @@ void MainWindow::onGameWon() {
     if (!inGame) {
         return;
     }
-    // La partida terminó: el servidor ya detuvo el game loop. Hay que salir de la partida en el
-    // lobby para poder crear otra sin reiniciar el servidor.
     endSession(true);
     audioManager.stopMusic();
     audioManager.playMusic(MusicTrack::STARTUP);
@@ -365,13 +362,10 @@ void MainWindow::onGameWon() {
 }
 
 void MainWindow::onFullscreenToggled(bool fullscreen) {
-    // Se persiste acá también: el toggle del menú in-game pasa por este mismo slot.
     ClientSettings::setFullscreen(fullscreen);
     if (fullscreen) {
         showFullScreen();
     } else {
-        // Quitar el flag antes de maximizar: setWindowState(WindowMaximized) dejaba la ventana
-        // con la geometría de fullscreen y los hijos se repintaban mal al volver.
         setWindowState(windowState() & ~Qt::WindowFullScreen);
         showMaximized();
     }

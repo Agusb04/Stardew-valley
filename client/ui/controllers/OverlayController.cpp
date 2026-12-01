@@ -1,6 +1,7 @@
 #include "ui/controllers/OverlayController.h"
 
 #include <QPoint>
+#include <QString>
 #include <QWidget>
 #include <vector>
 
@@ -24,7 +25,6 @@ OverlayController::OverlayController(QWidget* host, ClientState& state, QObject*
     giftDialog_ = new GiftDialog(host);
     endDay_ = new EndDayOverlay(host);
     sleep_ = new SleepOverlay(host);
-    death_ = new DeathOverlay(host);
     cheatPanel_ = new CheatPanel(host);
 }
 
@@ -77,6 +77,11 @@ bool OverlayController::isTop(const QWidget* overlay) const {
 void OverlayController::presentChat(const ChatDTO& chat) {
     chat_->append(chat);
     merchantShop_->handleChat(chat);
+    // Los resultados de donaciones del centro comunitario se muestran también como toast,
+    // para que el jugador tenga feedback inmediato aunque el chat esté cerrado.
+    if (QString::fromStdString(chat.senderName) == QStringLiteral("Centro comunitario")) {
+        UiToast::showMessage(host_, QString::fromStdString(chat.text), toastSequence_++);
+    }
 }
 
 void OverlayController::presentGiftOffer(const GiftOfferDTO& offer) {
@@ -106,8 +111,14 @@ void OverlayController::showNotifications(const std::vector<Notification>& notif
             case NotificationType::EGGS_READY:
                 text = "Hay huevos listos para recoger";
                 break;
+            case NotificationType::CROPS_READY:
+                text = "Un cultivo está listo para cosechar";
+                break;
             case NotificationType::BLOOD:
                 break;  // se dibuja en el suelo, no va en un toast
+        }
+        if (text.isEmpty()) {
+            continue;
         }
         UiToast::showMessage(host_, text, toastSequence_++);
     }

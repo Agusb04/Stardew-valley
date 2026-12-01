@@ -117,8 +117,6 @@ target_sources(taller_client
     ui/game/overlays/CommunityOverlay.h
     ui/game/overlays/DayCycleOverlays.cpp
     ui/game/overlays/DayCycleOverlays.h
-    ui/game/overlays/DeathOverlay.cpp
-    ui/game/overlays/DeathOverlay.h
     ui/game/overlays/GameOverlays.h
     ui/game/overlays/GamePopup.cpp
     ui/game/overlays/GamePopup.h

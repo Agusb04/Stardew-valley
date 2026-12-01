@@ -367,7 +367,9 @@ void GameLoop::run() {
 }
 
 bool GameLoop::writeSaveLocked(const std::unique_lock<std::mutex>& lock) const {
+    // En Release NDEBUG compila el assert out, así que el parámetro se marca como usado.
     assert(lock.owns_lock() && "writeSaveLocked requiere loopMtx tomado");
+    (void)lock;
     if (saveStore == nullptr) {
         return false;
     }

@@ -74,7 +74,7 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
         BaseScreen(parent, &audioManager) {
     setBackgroundImage(UIPaths::PANORAMA_BG);
 
-    // 1. Campos de texto: el nombre del personaje y, al crear, el nombre de la partida.
+    // Campos de texto: el nombre del personaje y, al crear, el nombre de la partida.
     const TextFieldSprites sprites = textFieldSprites();
     nameInput = new SpriteLineEdit(sprites.face, sprites.full, sprites.full, sprites.full,
                                    sprites.error, this);
@@ -88,7 +88,7 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
     gameNameInput->setMaxLength(CreateGameScreenConstants::MAX_LENGTH_GAME_NAME);
     gameNameInput->setAlignment(Qt::AlignCenter);
 
-    // 2. Selectores de apariencia modulares
+    // Selectores de apariencia modulares
     hairSelector = new ValueSelectorWidget("Pelo:", VALID_HAIR_STYLES, 0, this);
     hairColorSelector = new ValueSelectorWidget("Color:", 8, 0, this);
     shirtSelector = new ValueSelectorWidget("Camisa:", TOTAL_SHIRTS, config.shirtIndex, this);
@@ -150,7 +150,7 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
 
     // Mundo de la partida: los .toml de maps/ con el mismo estilo ‹ nombre ›.
     mapSelector = new StyledCycle("Mundo:", availableMaps(), 0, this);
-    // 3. Marco exterior (sin tocar) y título con tipografía serif.
+
     auto* panel = new WoodPanel(this);
     panel->setFixedSize(1500, 860);
     auto* panelLayout = new QVBoxLayout(panel);
@@ -178,9 +178,9 @@ CharacterCreationScreen::CharacterCreationScreen(AudioManager& audioManager, QWi
     };
 
     // Columna izquierda: configuración.
-    nameInput->setFixedSize(480, 81);  // proporción del recorte interior + borde (731x123)
+    nameInput->setFixedSize(480, 81);
     gameNameInput->setFixedSize(480, 81);
-    leftColumn->addSpacing(20);  // margen superior dentro del pergamino
+    leftColumn->addSpacing(20);
     leftColumn->addWidget(nameInput, 0, Qt::AlignLeft);
 
     addSection("APARIENCIA");

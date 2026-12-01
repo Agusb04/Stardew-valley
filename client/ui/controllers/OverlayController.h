@@ -33,7 +33,6 @@ public:
     GiftDialog* giftDialog() const { return giftDialog_; }
     EndDayOverlay* endDay() const { return endDay_; }
     SleepOverlay* sleep() const { return sleep_; }
-    DeathOverlay* death() const { return death_; }
     CheatPanel* cheatPanel() const { return cheatPanel_; }
 
     // Oculta lo que haya abierto, ubica el nuevo popup y lo pone al frente.
@@ -69,7 +68,6 @@ private:
     GiftDialog* giftDialog_ = nullptr;
     EndDayOverlay* endDay_ = nullptr;
     SleepOverlay* sleep_ = nullptr;
-    DeathOverlay* death_ = nullptr;
     CheatPanel* cheatPanel_ = nullptr;
 };
 

@@ -84,7 +84,8 @@ void ChestOverlay::refreshGrid() {
                 chestItems_.begin(), chestItems_.end(),
                 [slot](const ItemDTO& item) { return item.slot == static_cast<uint8_t>(slot); });
         if (it != chestItems_.end()) {
-            label->setPixmap(HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count));
+            label->setPixmap(
+                    HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count, it->quality));
         }
     }
 }
@@ -97,7 +98,8 @@ void ChestOverlay::refreshPlayerGrid() {
                 playerItems_.begin(), playerItems_.end(),
                 [slot](const ItemDTO& item) { return item.slot == static_cast<uint8_t>(slot); });
         if (it != playerItems_.end()) {
-            label->setPixmap(HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count));
+            label->setPixmap(
+                    HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count, it->quality));
         }
     }
 }
@@ -192,7 +194,7 @@ bool ChestOverlay::eventFilter(QObject* watched, QEvent* event) {
         mime->setData(DragPayload::playerSlotMime(), QByteArray::number(slot));
     }
     drag->setMimeData(mime);
-    drag->setPixmap(HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count));
+    drag->setPixmap(HotbarIcon::withCount(ItemIcon::get(it->itemId), it->count, it->quality));
     drag->exec(Qt::CopyAction);
     return true;
 }

@@ -161,10 +161,17 @@ void Farm::advanceDay() {
     for (auto& entry: tiles) {
         FarmTile& tile = entry.second;
 
+        const bool wasReady =
+                tile.hasCrop() && tile.getCrop() != nullptr && tile.getCrop()->isReadyForHarvest();
         tile.advanceDay();
         if (tile.hasCrop() && tile.needsWater()) {
             pendingNotifications.push_back(
                     Notification{NotificationType::WATER_NEEDED, tile.getPosition(), 0});
+        }
+        if (!wasReady && tile.hasCrop() && tile.getCrop() != nullptr &&
+            tile.getCrop()->isReadyForHarvest()) {
+            pendingNotifications.push_back(
+                    Notification{NotificationType::CROPS_READY, tile.getPosition(), 0});
         }
     }
 

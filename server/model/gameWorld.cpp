@@ -429,7 +429,7 @@ void GameWorld::updateTick(float deltaTime) {
 
     // Verificar si se alcanzo el limite configurado del dia o si todos estan listos.
     // El avance se completa en el siguiente tick para que el cliente reciba el estado de cierre.
-    if (clock.isDayComplete() || progression.checkAllPlayersReady(mode == GameMode::MULTIPLAYER)) {
+    if (clock.isDayComplete() || progression.checkAllPlayersReady(true)) {
         state = GameState::DAY_ENDING;
     }
 

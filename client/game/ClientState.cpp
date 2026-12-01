@@ -27,9 +27,13 @@ void ClientState::setOwnPlayerId(std::optional<uint16_t> id) { ownPlayerId_ = id
 
 void ClientState::applyNotifications(const std::vector<Notification>& notifications) {
     alerts_ = notifications;
+    alertsExpiry_ = std::chrono::steady_clock::now() + std::chrono::seconds(4);
 }
 
-const std::vector<Notification>& ClientState::alerts() const { return alerts_; }
+const std::vector<Notification>& ClientState::alerts() const {
+    static const std::vector<Notification> none;
+    return std::chrono::steady_clock::now() < alertsExpiry_ ? alerts_ : none;
+}
 
 const Snapshot& ClientState::current() const { return snapshot_; }
 

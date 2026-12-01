@@ -12,6 +12,7 @@
 
 #include "client/game/ClientState.h"
 #include "client/game/GameIntents.h"
+#include "client/game/InteractionResolver.h"
 #include "common/constants/model/CharacterAppearance.h"
 #include "common/constants/model/Direction.h"
 #include "common/messages/ChatDTO.h"
@@ -67,6 +68,8 @@ private slots:
 private:
     void keyPressEvent(QKeyEvent* event) override;
     void keyReleaseEvent(QKeyEvent* event) override;
+    void handleGameplayKey(QKeyEvent* event);
+    void dispatchInteraction(const Interaction& action, uint16_t x, uint16_t y);
     void sendMovement();
     void useSelectedTool(Direction direction);
     void useSelectedToolAt(uint16_t x, uint16_t y);
@@ -77,6 +80,20 @@ private:
     void closeTopOverlay();
     void openChest(uint16_t chestId);
     void openMerchantShop(uint8_t poi);
+
+    // Cablea todas las señales de GameView/Hotbar/Overlays. Se llama al final del constructor,
+    // cuando todos los widgets ya existen.
+    void wireSignals();
+
+    // Partes de updateSnapshot, extraídas para que cada una tenga una sola responsabilidad.
+    void refreshChestIfOpen(const Snapshot& current, const PlayerDTO* player);
+    void refreshAppearanceIfChanged(const PlayerDTO* player);
+    void handleSleepState(const Snapshot& current, const PlayerDTO* player);
+
+    void handleZoneChange(const PlayerDTO* player);
+    void refreshCommunityIfOpen(const Snapshot& current, const PlayerDTO* player);
+    // Devuelve true si la partida terminó (para cortar el procesamiento del snapshot).
+    bool handleVictory(const Snapshot& current);
 
     QLabel* statusLabel = nullptr;
     GameView* gameView = nullptr;
@@ -107,7 +124,6 @@ private:
 
     // Popups: el controller es el dueño y administra la pila de visibles.
     OverlayController* overlays = nullptr;
-    QWidget* deathDim = nullptr;
 };
 
 #endif  // IN_GAME_SCREEN_H
