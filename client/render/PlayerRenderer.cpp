@@ -60,7 +60,7 @@ SDL2pp::Texture* PlayerRenderer::spriteFor(const PlayerDTO& player, int frame, u
 
         const QPixmap composed =
                 characterRenderer_.compose(config, static_cast<Direction>(player.direction), frame,
-                                           heldItemId, actionFrame, actionState);
+                                           heldItemId, actionFrame, actionState, true);
 
         return textureFromImage(*renderer_, composed.toImage());
     });
@@ -179,14 +179,19 @@ void PlayerRenderer::render(SDL2pp::Renderer& renderer, const Camera& camera,
 
         const int drawW = (CharacterRenderer::FRAME_WIDTH * camera.tilePx) / 16;
         const int drawH = (CharacterRenderer::FRAME_HEIGHT * camera.tilePx) / 16;
-        SDL2pp::Rect dst(screenX - drawW / 2, SpriteAnchor::feetY(screenY, camera.tilePx) - drawH,
-                         drawW, drawH);
+        const int marginX = (CharacterRenderer::MARGIN_X * camera.tilePx) / 16;
+        const int marginTop = (CharacterRenderer::MARGIN_TOP * camera.tilePx) / 16;
+        const int marginBottom = (CharacterRenderer::MARGIN_BOTTOM * camera.tilePx) / 16;
+        // El sprite lleva margen; el cuerpo queda en el mismo lugar que antes.
+        SDL2pp::Rect dst(screenX - drawW / 2 - marginX,
+                         SpriteAnchor::feetY(screenY, camera.tilePx) - drawH - marginTop,
+                         drawW + 2 * marginX, drawH + marginTop + marginBottom);
         renderer.Copy(*texture, SDL2pp::NullOpt, dst);
 
         SDL2pp::Texture* label = nameTexture(*p);
         if (label != nullptr) {
             renderer.Copy(*label, SDL2pp::NullOpt,
-                          SDL2pp::Rect(screenX - label->GetWidth() / 2, dst.y - 16,
+                          SDL2pp::Rect(screenX - label->GetWidth() / 2, dst.y + marginTop - 16,
                                        label->GetWidth(), label->GetHeight()));
         }
     }

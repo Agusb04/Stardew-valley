@@ -85,6 +85,9 @@ PlayerDTO makePlayerDTO(uint16_t id, const Player& player) {
     dto.maxEnergy = toU16(player.getMaxEnergy());
     dto.gold = player.getGoldenCoins();
     dto.selectedSlot = player.getSelectedSlot();
+    if (const auto held = player.getInventorySlot(dto.selectedSlot); held.has_value()) {
+        dto.heldItemId = held->item.id;
+    }
     dto.appearance = player.getAppearance();
     dto.zone = static_cast<uint8_t>(player.getMapPosition().zone);
     dto.dungeonLevel = player.getMapPosition().dungeonLevel;

@@ -20,6 +20,7 @@ struct PlayerDTO {
     uint16_t maxEnergy{0};
     uint32_t gold{0};
     uint8_t selectedSlot{0};         // Slot de la hotbar actualmente seleccionado (0 a 8)
+    uint16_t heldItemId{0};          // Ítem en la mano (0 = nada); visible para todos los clientes
     std::vector<ItemDTO> inventory;  // Se completa únicamente para el jugador dueño de este cliente
     CharacterAppearance appearance;
     uint8_t zone{0};          // Mapeado a MapZone.h

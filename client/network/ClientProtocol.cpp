@@ -265,6 +265,7 @@ PlayerDTO ClientProtocol::receivePlayerDTO() {
     player.maxEnergy = receiveU16();
     player.gold = receiveU32();
     player.selectedSlot = receiveByte();
+    player.heldItemId = receiveU16();
     const uint8_t itemCount = receiveByte();
     player.inventory.reserve(itemCount);
     for (uint8_t i = 0; i < itemCount; ++i) {
