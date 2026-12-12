@@ -63,6 +63,9 @@ private:
     AudioManager& audioManager;
     QStackedWidget* stackedWidget;
     QMap<ScreenType, BaseScreen*> screens;
+    // Página real agregada al QStackedWidget para cada pantalla. Las pantallas de menú van dentro
+    // de un QScrollArea para que su tamaño mínimo no impida achicar la ventana.
+    QMap<ScreenType, QWidget*> pageWidgets;
     ConnectScreen* connectScreen = nullptr;
     LobbyScreen* lobbyScreen = nullptr;
     ResumeGameScreen* resumeScreen = nullptr;

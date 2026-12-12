@@ -11,6 +11,7 @@
 #include "render/SceneRenderer.h"
 #include "render/sprites/DragPayload.h"
 #include "ui/game/GameWorldQueries.h"
+#include "ui/widgets/QtCompat.h"
 
 GameView::GameView(QWidget* parent):
         QWidget(parent),
@@ -93,7 +94,7 @@ std::optional<std::pair<uint16_t, uint16_t>> GameView::screenToTile(const QPoint
 }
 
 void GameView::mousePressEvent(QMouseEvent* event) {
-    const QPoint pos = event->position().toPoint();
+    const QPoint pos = mouseEventPosition(*event);
     if (event->button() == Qt::LeftButton) {
         dragOrigin_ = pos;
     }
@@ -104,7 +105,7 @@ void GameView::mousePressEvent(QMouseEvent* event) {
 }
 
 void GameView::mouseMoveEvent(QMouseEvent* event) {
-    const QPoint pos = event->position().toPoint();
+    const QPoint pos = mouseEventPosition(*event);
     hoveredTile_ = screenToTile(pos);
     if (hoveredTile_.has_value()) {
         emit tileHovered(hoveredTile_->first, hoveredTile_->second);
@@ -149,7 +150,7 @@ void GameView::dragEnterEvent(QDragEnterEvent* event) {
 }
 
 void GameView::dropEvent(QDropEvent* event) {
-    const auto tile = screenToTile(event->position().toPoint());
+    const auto tile = screenToTile(dropEventPosition(*event));
     if (tile.has_value()) {
         const auto placed = DragPayload::decodePlacedObject(event->mimeData());
         if (placed.has_value()) {

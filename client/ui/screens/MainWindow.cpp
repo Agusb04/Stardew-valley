@@ -1,7 +1,9 @@
 #include "ui/screens/MainWindow.h"
 
+#include <QFrame>
 #include <QGuiApplication>
 #include <QScreen>
+#include <QScrollArea>
 #include <QStackedWidget>
 #include <algorithm>
 #include <exception>
@@ -47,6 +49,9 @@ MainWindow::MainWindow(AudioManager& audioManager, QWidget* parent):
     stackedWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setCentralWidget(stackedWidget);
     stackedWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    // Tamaño mínimo razonable de ventana. Las pantallas de menú se muestran dentro de un
+    // QScrollArea, así que su contenido no puede forzar una ventana más grande que esto.
+    setMinimumSize(960, 540);
     // Sin frameless: showFullScreen() ya quita las decoraciones
     setWindowFlags(Qt::Window);
 
@@ -142,7 +147,24 @@ void MainWindow::onConnectRequested(const QString& host, const QString& port) {
 
 void MainWindow::registerScreen(ScreenType type, BaseScreen* screen) {
     screens[type] = screen;
-    stackedWidget->addWidget(screen);
+
+    QWidget* page = screen;
+    // El juego dibuja con SDL y escala solo. Las pantallas de menú tienen tamaños fijos grandes;
+    // si se agregan directo al stack, su minimumSize fuerza el tamaño mínimo de toda la ventana.
+    // Poniéndolas en un QScrollArea la ventana puede achicarse y aparece scroll cuando hace falta.
+    if (type != ScreenType::InGame) {
+        auto* scroll = new QScrollArea(this);
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        scroll->setStyleSheet("QScrollArea { background: #000000; border: none; }");
+        scroll->viewport()->setStyleSheet("background: #000000;");
+        scroll->setWidget(screen);
+        page = scroll;
+    }
+    pageWidgets[type] = page;
+    stackedWidget->addWidget(page);
 
     // Conectar las señales de BaseScreen con los slots del gestor
     connect(screen, &BaseScreen::requestScreenChange, this, &MainWindow::onChangeScreenRequested);
@@ -155,7 +177,13 @@ void MainWindow::onChangeScreenRequested(ScreenType nextScreen) {
     }
 
     // Si salimos de la pantalla de customización sin confirmar, resetear el modo join
-    BaseScreen* current = qobject_cast<BaseScreen*>(stackedWidget->currentWidget());
+    BaseScreen* current = nullptr;
+    QWidget* currentPage = stackedWidget->currentWidget();
+    if (auto* scroll = qobject_cast<QScrollArea*>(currentPage)) {
+        current = qobject_cast<BaseScreen*>(scroll->widget());
+    } else {
+        current = qobject_cast<BaseScreen*>(currentPage);
+    }
     if (current == screens[ScreenType::CreateGame] && nextScreen != ScreenType::CreateGame) {
         joiningGame = false;
     }
@@ -181,7 +209,7 @@ void MainWindow::onChangeScreenRequested(ScreenType nextScreen) {
 
     // Cambiar la vista visible en el QStackedWidget
     BaseScreen* target = screens[nextScreen];
-    stackedWidget->setCurrentWidget(target);
+    stackedWidget->setCurrentWidget(pageWidgets.value(nextScreen, target));
 
     // Hook al entrar a la nueva pantalla (p. ej. recargar datos de la sala)
     target->onEnter();

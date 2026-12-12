@@ -10,6 +10,7 @@
 #include "render/sprites/HotbarIcon.h"
 #include "render/sprites/ItemIcon.h"
 #include "ui/widgets/SpriteButton.h"
+#include "ui/widgets/QtCompat.h"
 #include "ui/widgets/UiTheme.h"
 
 ChestOverlay::ChestOverlay(QWidget* parent): GamePopup(parent) {
@@ -113,7 +114,7 @@ void ChestOverlay::dragEnterEvent(QDragEnterEvent* event) {
 }
 
 void ChestOverlay::dropEvent(QDropEvent* event) {
-    handleDrop(event, qobject_cast<QLabel*>(childAt(event->position().toPoint())));
+    handleDrop(event, qobject_cast<QLabel*>(childAt(dropEventPosition(*event))));
 }
 
 void ChestOverlay::handleDrop(QDropEvent* event, QLabel* target) {

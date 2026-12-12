@@ -29,7 +29,9 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
     layout->addLayout(header);
 
     gamesList = new QListWidget(this);
-    gamesList->setMinimumSize(940, 520);
+    // Tamaño mínimo moderado: el QScrollArea de MainWindow se encarga de ventanas muy chicas,
+    // pero no queremos que en un 1080p aparezca una barra de scroll vertical sin necesidad.
+    gamesList->setMinimumSize(940, 440);
     gamesList->setStyleSheet(
             QStringLiteral("QListWidget { background: transparent; border: none; "
                            "color: %1; %2 } "
@@ -60,7 +62,7 @@ ResumeGameScreen::ResumeGameScreen(QWidget* parent): BaseScreen(parent) {
 
     auto* panel = new WoodPanel(this);
     auto* panelLayout = new QVBoxLayout(panel);
-    panelLayout->setContentsMargins(130, 130, 130, 130);
+    panelLayout->setContentsMargins(100, 100, 100, 100);
     panelLayout->addLayout(listRow);
     layout->addWidget(panel, 1, Qt::AlignCenter);
 
