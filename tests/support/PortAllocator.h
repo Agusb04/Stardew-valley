@@ -41,7 +41,12 @@ inline std::uint16_t allocatePort() {
     if (::ftruncate(fd, 0) == 0) {
         ::lseek(fd, 0, SEEK_SET);
         const std::string value = std::to_string(next);
-        ::write(fd, value.c_str(), value.size());
+        const ssize_t written = ::write(fd, value.c_str(), value.size());
+        if (written != static_cast<ssize_t>(value.size())) {
+            ::flock(fd, LOCK_UN);
+            ::close(fd);
+            throw std::runtime_error("No se pudo persistir el contador de puertos de test");
+        }
     }
 
     ::flock(fd, LOCK_UN);

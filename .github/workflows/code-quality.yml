@@ -63,7 +63,8 @@ jobs:
     - name: Configurar servidor y tests
       run: |
         cmake -S . -B build-server \
-          -DTALLER_SERVER=ON -DTALLER_CLIENT=OFF -DTALLER_EDITOR=OFF -DTALLER_TESTS=ON
+          -DTALLER_SERVER=ON -DTALLER_CLIENT=OFF -DTALLER_EDITOR=OFF -DTALLER_TESTS=ON \
+          -DTALLER_MAKE_WARNINGS_AS_ERRORS=ON
 
     - name: Compilar
       run: cmake --build build-server -j"$(nproc)"
@@ -87,7 +88,8 @@ jobs:
       run: |
         cmake -S . -B build \
           -DTALLER_CLIENT=ON -DTALLER_EDITOR=ON -DTALLER_REQUIRE_GUI=ON \
-          -DTALLER_SERVER=OFF -DTALLER_TESTS=OFF
+          -DTALLER_SERVER=OFF -DTALLER_TESTS=OFF \
+          -DTALLER_MAKE_WARNINGS_AS_ERRORS=ON
 
     - name: Compilar
       run: cmake --build build -j"$(nproc)"

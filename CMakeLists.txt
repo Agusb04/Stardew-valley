@@ -21,7 +21,10 @@ option(TALLER_TESTS "Enable / disable tests." ON)
 option(TALLER_CLIENT "Enable / disable client program." ON)
 option(TALLER_SERVER "Enable / disable server program." ON)
 option(TALLER_EDITOR "Enable / disable editor program." ON)
-option(TALLER_MAKE_WARNINGS_AS_ERRORS "Enable / disable warnings as errors." ON)
+# Por defecto los warnings no cortan la compilación: los headers de Qt6 (y otros third-party)
+# pueden emitir warnings con -Werror en Release y romper un build que debería funcionar. El modo
+# estricto sigue disponible con -DTALLER_MAKE_WARNINGS_AS_ERRORS=ON (lo usa el CI).
+option(TALLER_MAKE_WARNINGS_AS_ERRORS "Enable / disable warnings as errors." OFF)
 option(TALLER_REQUIRE_GUI "Fail if Qt is missing instead of disabling the client and the editor." OFF)
 
 message(STATUS "CXX Compiler: ${CMAKE_CXX_COMPILER_ID}")

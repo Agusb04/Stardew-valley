@@ -15,10 +15,10 @@ El proyecto tiene tres programas:
 ## Inicio rápido (Ubuntu 24.04 o equivalente)
 
 ```bash
-# 1. Dependencias
+# 1. Dependencias (o usá directamente scripts/install.sh, que las instala solo)
 sudo apt-get update
-sudo apt-get install -y build-essential cmake git qtbase5-dev \
-    libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
+sudo apt-get install -y build-essential cmake git qt6-base-dev
+# En sistemas con Qt5 en lugar de Qt6: qtbase5-dev
 
 # 2. Compilar (la primera vez descarga librerías: hace falta internet)
 make compile-debug
@@ -63,7 +63,7 @@ docs/     documentación
 | `make run-tests` | Compila y corre las pruebas. |
 | `./scripts/build.sh` | Compila cliente/editor (`build/`) y servidor/tests (`build-server/`) y corre los tests. |
 | `./scripts/run-server.sh [puerto]` | Levanta el servidor desde `build-server/` (puerto 1234 por defecto). |
-| `./scripts/instalador.sh` | Instala las dependencias y todo lo necesario| 
+| `./scripts/install.sh` | Instala las dependencias del sistema, compila en Release y deja todo en `~/.local` (no corre tests). |
 | `make install-hooks` | Activa el hook de pre-commit (formato y análisis estático). |
 | `make clean` | Borra `build/`. |
 

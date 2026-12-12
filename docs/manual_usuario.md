@@ -160,7 +160,7 @@ Se pueden prender y apagar partes del proyecto al configurar:
 | `-DTALLER_CLIENT=ON/OFF` | ON | compila el cliente |
 | `-DTALLER_EDITOR=ON/OFF` | ON | compila el editor |
 | `-DTALLER_TESTS=ON/OFF` | ON | compila los tests |
-| `-DTALLER_MAKE_WARNINGS_AS_ERRORS=ON/OFF` | ON | los *warnings* del compilador cuentan como error |
+| `-DTALLER_MAKE_WARNINGS_AS_ERRORS=ON/OFF` | OFF | los *warnings* del compilador cuentan como error (el CI lo prende para el servidor y los tests) |
 
 Ejemplo: compilar solo el servidor, sin tests:
 
