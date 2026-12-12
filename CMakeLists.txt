@@ -17,6 +17,12 @@ project(taller_tp
     LANGUAGES CXX
 )
 
+# CMake 4 eliminó la compatibilidad con dependencias que declaran
+# cmake_minimum_required < 3.5. El FreeType vendorizado por SDL2_ttf (y otras
+# dependencias de FetchContent) todavía lo hacen, así que les permitimos seguir
+# configurándose con versiones nuevas de CMake.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "Minimum policy version for legacy third-party deps")
+
 option(TALLER_TESTS "Enable / disable tests." ON)
 option(TALLER_CLIENT "Enable / disable client program." ON)
 option(TALLER_SERVER "Enable / disable server program." ON)
