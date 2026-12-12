@@ -24,6 +24,11 @@
 
 namespace {
 constexpr auto TICK_DURATION = std::chrono::milliseconds(5);
+// El estado del mundo se empaqueta y serializa entero por cada jugador en cada snapshot, así que
+// enviarlos al ritmo de la simulación (200 Hz) satura la CPU sin que el cliente lo aproveche. Con
+// 25 ms (40 Hz) el movimiento sigue viéndose fluido —coincide con el envío de comandos del
+// cliente— y el costo por segundo baja 8 veces.
+constexpr auto SNAPSHOT_INTERVAL = std::chrono::milliseconds(25);
 constexpr float MAX_TICK_DELTA_SECONDS = 0.25f;
 constexpr std::size_t MAX_COMMANDS_PER_TICK = 256;
 constexpr std::size_t SESSION_TOKEN_BYTES = 16;
@@ -301,6 +306,7 @@ void GameLoop::stopAndJoin() {
 
 void GameLoop::run() {
     auto previousTick = std::chrono::steady_clock::now();
+    auto nextSnapshot = previousTick;
 
     try {
         while (should_keep_running()) {
@@ -315,11 +321,17 @@ void GameLoop::run() {
             updateTick(std::min(elapsed.count(), MAX_TICK_DELTA_SECONDS));
             sendChatMessages();
             sendGiftMessages();
-            sendSnapshots();
+            const bool finished = getState() == GameState::FINISHED;
+            // El snapshot de victoria no puede perderse por el throttling: sin él el cliente no
+            // se entera de que la partida terminó.
+            if (finished || tickStart >= nextSnapshot) {
+                sendSnapshots();
+                nextSnapshot = tickStart + SNAPSHOT_INTERVAL;
+            }
             sendDayEndMessages();
             sendNotifications();
 
-            if (getState() == GameState::FINISHED) {
+            if (finished) {
                 requestStop();
                 break;
             }
