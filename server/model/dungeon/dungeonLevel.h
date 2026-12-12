@@ -26,24 +26,24 @@ public:
 
 // Proyectil temporal de una calavera: viaja en línea recta, dentro de su nivel.
 struct SkullProjectile {
-    uint16_t id;
-    EnemyType type;
+    uint16_t id{};
+    EnemyType type{};
     Position position;
     Position direction;
-    float remainingDistance;
-    float damage;
+    float remainingDistance = 0.0F;
+    float damage = 0.0F;
 };
 
 struct DungeonTreasure {
-    uint16_t id;
+    uint16_t id{};
     Position position;
-    uint32_t gold;
+    uint32_t gold = 0;
 };
 
 struct DungeonTrap {
-    uint16_t id;
+    uint16_t id{};
     Position position;  // Celda de piso afectada, no la pared emisora.
-    DungeonTrapType type;
+    DungeonTrapType type{};
     float phase{0.0F};
     std::unordered_set<uint16_t> hitPlayers;
 
@@ -75,7 +75,8 @@ private:
 
     std::optional<Position> takeFreeCell();
     std::vector<Position> takeFreeCellsNear(const Position& center, std::size_t count);
-    std::vector<Position> cellsNear(const Position& center, std::size_t count) const;
+    static std::vector<Position> cellsNear(const std::vector<Position>& source,
+                                           const Position& center, std::size_t count);
 
     MineralType getMineralType();
     void generateNodes();
@@ -132,8 +133,8 @@ public:
     }
     RockNode* findUnminedRockAt(const Position& tilePosition);
     void addRock(uint16_t id, MineralType mineral, Position position,
-                 const MaterialConfig& config) {
-        rocks.emplace_back(id, mineral, position, config);
+                 const MaterialConfig& material) {
+        rocks.emplace_back(id, mineral, position, material);
     }
     void clearRocks() { rocks.clear(); }
     void clearEnemies() {

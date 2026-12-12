@@ -56,7 +56,7 @@ private:
     bool marketRewardActive{false};
     uint32_t marketRewardDay{0};
 
-    bool isNearCommunityCenter(const Player& player) const;
+    static bool isNearCommunityCenter(const Player& player);
     void notifyPlayer(uint16_t playerId, const std::string& message);
     void notifyAll(const std::string& message);
     std::string status() const;

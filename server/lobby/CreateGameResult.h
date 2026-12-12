@@ -7,7 +7,7 @@
 #include "common/constants/lobby/GameResultCode.h"
 
 struct CreateGameResult {
-    GameResultCode code;
+    GameResultCode code{};
     uint16_t gameId{0};
     std::string inviteCode;
     std::string sessionToken;

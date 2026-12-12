@@ -61,7 +61,7 @@ const CommunityCenter& CommunityCenterService::getCommunityCenter() const {
     return communityCenter;
 }
 
-bool CommunityCenterService::isNearCommunityCenter(const Player& player) const {
+bool CommunityCenterService::isNearCommunityCenter(const Player& player) {
     return player.getMapPosition().zone == MapZone::COMMUNITY_CENTER;
 }
 

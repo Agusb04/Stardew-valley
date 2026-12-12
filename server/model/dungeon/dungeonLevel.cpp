@@ -61,8 +61,9 @@ std::vector<Position> DungeonLevel::takeFreeCellsNear(const Position& center, st
     return taken;
 }
 
-std::vector<Position> DungeonLevel::cellsNear(const Position& center, std::size_t count) const {
-    std::vector<Position> cells = spawnCells;
+std::vector<Position> DungeonLevel::cellsNear(const std::vector<Position>& source,
+                                              const Position& center, std::size_t count) {
+    std::vector<Position> cells = source;
     const auto distance2 = [&center](const Position& cell) {
         const float dx = cell.x - center.x;
         const float dy = cell.y - center.y;
@@ -324,7 +325,7 @@ void DungeonLevel::spawnOrcHorde(const Position& center) {
     const uint16_t hordeId = hordeIds->next();
 
     // La horda sale de la roca: aparece en las celdas caminables mas cercanas a ella.
-    const auto nearbyCells = cellsNear(center, static_cast<std::size_t>(groupSize));
+    const auto nearbyCells = cellsNear(spawnCells, center, static_cast<std::size_t>(groupSize));
     std::transform(nearbyCells.begin(), nearbyCells.end(), std::back_inserter(enemies),
                    [&](const Position& position) {
                        return enemyFactory.createEnemy(nextId++, EnemyType::ORC, position, 0,

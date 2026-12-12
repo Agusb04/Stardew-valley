@@ -61,7 +61,7 @@ bool PlacedObjectService::place(uint16_t playerId, uint8_t slot, const Position&
 
 bool PlacedObjectService::move(uint16_t playerId, uint16_t objectId, uint8_t objectType,
                                const Position& position) {
-    Player* player = players.getPlayer(playerId);
+    const Player* player = players.getPlayer(playerId);
     if (player == nullptr || player->getIsUnconscious()) {
         return false;
     }

@@ -27,7 +27,7 @@ private:
 public:
     AnimalTradeService(const GameConfig& config, Farm& farm);
 
-    void setMarketModifiers(float buy, float sell);
+    void setMarketModifiers(float buyModifier, float sellModifier);
 
     // nullopt si el producto no es un animal; si lo es, consume el comando.
     std::optional<NpcInteractionResult> handle(Player& player, MerchantCommandType type,

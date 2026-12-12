@@ -72,16 +72,16 @@ void EditorToolBar::choosePlaceSprite() {
     }
 }
 
-QAction* EditorToolBar::addToolButton(const QString& name, const QString& help, bool dragPaints,
-                                      ToolFactory factory, SpriteToolMode mode) {
+QAction* EditorToolBar::addToolButton(const QString& name, const QString& help, bool dragPaintsTool,
+                                      ToolFactory factory, SpriteToolMode toolMode) {
     QAction* action = addAction(name);
     action->setCheckable(true);
     action->setToolTip(help);
     group->addAction(action);
-    connect(action, &QAction::triggered, this, [this, name, dragPaints, factory, mode]() {
+    connect(action, &QAction::triggered, this, [this, name, dragPaintsTool, factory, toolMode]() {
         currentTool = factory;
-        currentToolDrags = dragPaints;
-        currentMode = mode;
+        currentToolDrags = dragPaintsTool;
+        currentMode = toolMode;
         if (hooks.toolChosen) {
             hooks.toolChosen(name);
         }

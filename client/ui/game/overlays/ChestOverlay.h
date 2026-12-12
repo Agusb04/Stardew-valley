@@ -18,7 +18,7 @@ class ChestOverlay: public GamePopup {
 public:
     explicit ChestOverlay(QWidget* parent = nullptr);
     uint16_t chestId() const { return chestId_; }
-    void begin(uint16_t chestId, const std::vector<ItemDTO>& chestItems,
+    void begin(uint16_t chestIdValue, const std::vector<ItemDTO>& chestItems,
                const std::vector<ItemDTO>& playerItems);
     void refresh(const std::vector<ItemDTO>& chestItems, const std::vector<ItemDTO>& playerItems);
 

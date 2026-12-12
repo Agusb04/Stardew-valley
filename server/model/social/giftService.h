@@ -12,17 +12,17 @@
 #include "server/model/entities/player.h"
 
 struct PendingGiftOffer {
-    uint16_t targetId;
+    uint16_t targetId{};
     GiftOfferDTO offer;
 };
 
 struct PendingGiftResult {
-    uint16_t targetId;
+    uint16_t targetId{};
     GiftResultDTO result;
 };
 
 struct OrphanedGiftItem {
-    uint16_t playerId;
+    uint16_t playerId{};
     ItemStack stack;
 };
 
@@ -57,9 +57,9 @@ public:
 
 private:
     struct PendingGift {
-        uint32_t id;
-        uint16_t senderId;
-        uint16_t recipientId;
+        uint32_t id{};
+        uint16_t senderId{};
+        uint16_t recipientId{};
         ItemStack stack;
     };
 

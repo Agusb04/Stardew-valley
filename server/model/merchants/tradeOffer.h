@@ -7,7 +7,7 @@
 
 struct TradeOffer {
     std::string productKey;
-    ItemId itemId;
+    ItemId itemId{};
     bool availableForPurchase{false};
     bool acceptedForSale{false};
 };

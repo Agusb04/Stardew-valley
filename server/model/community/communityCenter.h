@@ -18,14 +18,14 @@
 #include "server/contracts/persistence/SaveData.h"
 
 struct BundleRequirement {
-    ItemId itemId;
+    ItemId itemId{};
     uint8_t required{0};
     uint8_t donated{0};
     QualityLevel minimumQuality{QualityLevel::BASE};
 };
 
 struct BundleState {
-    BundleId id;
+    BundleId id{};
     bool completed{false};
     std::vector<BundleRequirement> requirements;
     uint32_t progress{0};

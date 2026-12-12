@@ -72,7 +72,7 @@ private:
     std::unordered_map<uint16_t, PointOfInterest> activeChats;
     uint32_t currentDay{1};
 
-    bool isInRange(const Player& player, const GameMap& map, PointOfInterest poi) const;
+    static bool isInRange(const Player& player, const GameMap& map, PointOfInterest poi);
 };
 
 #endif  // NPC_INTERACTION_SERVICE_H

@@ -32,19 +32,19 @@ std::string spriteCategoryName(SpriteCategory category);
 struct SpriteDefinition {
     std::string id;
     std::string name;
-    SpriteCategory category;
+    SpriteCategory category{};
 
     std::string sheet;
-    int sourceX;
-    int sourceY;
-    int sourceWidth;
-    int sourceHeight;
+    int sourceX = 0;
+    int sourceY = 0;
+    int sourceWidth = 0;
+    int sourceHeight = 0;
 
     int repeatX = 1;
     int repeatY = 1;
 
-    int widthCells;
-    int heightCells;
+    int widthCells = 0;
+    int heightCells = 0;
 
     int doorCellX = -1;
     int doorCellY = -1;

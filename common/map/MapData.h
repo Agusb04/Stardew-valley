@@ -14,14 +14,14 @@ enum class MarkerType : uint8_t { CABIN, BED, NPC, DOOR, STAIRS };
 enum class NpcType : uint8_t { MARNIE, CLINT, PIERRE, ROBIN };
 
 struct Destination {
-    MapZone zone;
+    MapZone zone{};
     uint8_t level = 0;
 };
 
 struct Marker {
-    MarkerType type;
-    int32_t x;
-    int32_t y;
+    MarkerType type{};
+    int32_t x = 0;
+    int32_t y = 0;
     std::optional<Destination> destination;
     std::optional<NpcType> npc;
 };
@@ -30,10 +30,10 @@ inline int32_t arrivalX(const Marker& marker) { return marker.x; }
 
 struct PlacedSprite {
     std::string sprite;
-    int32_t x;
-    int32_t y;
-    int32_t width;
-    int32_t height;
+    int32_t x = 0;
+    int32_t y = 0;
+    int32_t width = 0;
+    int32_t height = 0;
 };
 
 struct Layer {
@@ -42,9 +42,9 @@ struct Layer {
 
 struct Zone {
     std::string name;
-    MapZone type;
-    int32_t width;
-    int32_t height;
+    MapZone type{};
+    int32_t width = 0;
+    int32_t height = 0;
     Layer ground;
     Layer collision;
     std::vector<Marker> markers;

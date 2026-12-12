@@ -62,10 +62,14 @@ NetworkClient::NetworkClient(const std::string& host, const std::string& service
 }
 
 NetworkClient::~NetworkClient() {
-    shutdownConnection();
-    sender->join();
-    receiver->join();
-    protocol.close();
+    try {
+        shutdownConnection();
+        sender->join();
+        receiver->join();
+        protocol.close();
+    } catch (const std::exception&) {
+        // En el destructor no hay a quién reportar el error: se ignora.
+    }
 }
 
 void NetworkClient::shutdownConnection() {

@@ -7,7 +7,7 @@
 // Ítem tirado en el suelo (por ejemplo, cuando el inventario está lleno).
 // La posición incluye zona y nivel de mazmorra para no mezclar objetos de mapas distintos.
 struct GroundItem {
-    ItemStack stack;
+    ItemStack stack{};
     MapPosition position;
 };
 

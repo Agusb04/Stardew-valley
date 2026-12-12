@@ -263,7 +263,7 @@ QImage EntityRenderer::entityImage(EntityType type, uint16_t subType, uint8_t st
     }
     return QImage();
 }
-QImage EntityRenderer::groundImage(const GroundItemDTO& item) const {
+QImage EntityRenderer::groundImage(const GroundItemDTO& item) {
     const QImage image = ItemSpriteCatalog::nativeImage(item.item.itemId);
     if (image.isNull()) {
         return loadImage(DecorationSprite::imagePath(item.item.itemId));

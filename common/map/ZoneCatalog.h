@@ -11,13 +11,13 @@
 enum class ZoneKind : uint8_t { OUTDOOR, INTERIOR };
 
 struct ZoneInfo {
-    MapZone type;
-    const char* tomlKey;
-    const char* enumName;
-    const char* label;
-    ZoneKind kind;
-    int32_t defaultWidth;
-    int32_t defaultHeight;
+    MapZone type{};
+    const char* tomlKey = nullptr;
+    const char* enumName = nullptr;
+    const char* label = nullptr;
+    ZoneKind kind{};
+    int32_t defaultWidth = 0;
+    int32_t defaultHeight = 0;
     std::optional<NpcType> shopOwner;
 
     std::optional<MapZone> building;

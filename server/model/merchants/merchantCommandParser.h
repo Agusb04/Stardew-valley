@@ -12,7 +12,7 @@ enum class MerchantCommandType : uint8_t {
 };
 
 struct ParsedMerchantCommand {
-    MerchantCommandType type;
+    MerchantCommandType type{};
     std::string product;
     uint32_t quantity{0};
 };

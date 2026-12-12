@@ -32,8 +32,8 @@ public:
 
 private:
     struct ZoneTab {
-        ZoneId id;
-        ZoneView* view;
+        ZoneId id{};
+        ZoneView* view = nullptr;
     };
 
     void createMenus();

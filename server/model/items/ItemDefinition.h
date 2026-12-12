@@ -6,9 +6,9 @@
 #include "common/constants/model/ItemType.h"
 
 struct ItemDefinition {
-    ItemId id;
+    ItemId id{};
     std::string name;            // Nombre legible (ej: "Semilla de Frutilla")
-    ItemType type;               // Categoria (SEED, CROP, MINERAL, etc.)
+    ItemType type{};             // Categoria (SEED, CROP, MINERAL, etc.)
     std::string priceConfigKey;  // Clave en GameConfig::prices (ej: "strawberry")
-    bool isTradable;             // true si participa del comercio (buy y/o sell)
+    bool isTradable{false};      // true si participa del comercio (buy y/o sell)
 };

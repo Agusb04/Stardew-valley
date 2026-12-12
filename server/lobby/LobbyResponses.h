@@ -10,8 +10,8 @@
 #include "common/constants/lobby/GameResultCode.h"
 
 struct LobbyCommandResponse {
-    bool success;
-    GameResultCode code;
+    bool success{false};
+    GameResultCode code{};
     std::optional<uint16_t> gameId;
     std::optional<std::string> inviteCode;
     std::optional<std::string> sessionToken;

@@ -25,7 +25,7 @@ public:
 private:
     QImage entityImage(EntityType type, uint16_t subType, uint8_t state, int frame);
     const std::vector<QImage>& enemyFrames(uint8_t subType, uint8_t state);
-    QImage groundImage(const GroundItemDTO& item) const;
+    static QImage groundImage(const GroundItemDTO& item);
     SDL2pp::Texture* texture(uint64_t key, const std::function<QImage()>& makeImage);
 
     std::unordered_map<uint32_t, std::vector<QImage>> enemyFrames_;

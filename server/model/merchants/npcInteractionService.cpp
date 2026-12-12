@@ -46,7 +46,7 @@ const Merchant* NpcInteractionService::findMerchant(PointOfInterest poi) const {
 }
 
 bool NpcInteractionService::isInRange(const Player& player, const GameMap& map,
-                                      PointOfInterest poi) const {
+                                      PointOfInterest poi) {
     return GameMap::isInInteractionRange(player.getMapPosition(), map.getPoiPosition(poi),
                                          INTERACTION_RADIUS);
 }

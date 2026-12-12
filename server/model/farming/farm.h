@@ -19,9 +19,9 @@
 // Producto de un animal (huevos o leche): suelto en el suelo o recién recolectado.
 // El paso a Item (id, nombre, tipo) lo hace quien lo recibe.
 struct AnimalProduct {
-    AnimalType producer;
+    AnimalType producer{};
     Position position;
-    uint32_t quantity;
+    uint32_t quantity = 0;
 };
 
 class Farm {

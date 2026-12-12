@@ -10,6 +10,7 @@
 #include <QStringList>
 #include <QVariant>
 #include <algorithm>
+#include <iterator>
 #include <vector>
 
 #include "common/constants/model/BundleId.h"
@@ -230,14 +231,15 @@ void CommunityOverlay::refreshSelection() {
                                     .arg(state->required)
                                     .arg(state->completed ? " — Completo" : ""));
         QStringList lines;
-        for (const BundleRequirementDTO& req: state->requirements) {
-            lines.append(QString("%1 %2 — %3/%4 · Calidad mínima: %5")
-                                 .arg(req.donated >= req.required ? "[Listo]" : "[Pendiente]",
-                                      itemName(req.itemId))
-                                 .arg(req.donated)
-                                 .arg(req.required)
-                                 .arg(qualityName(req.minimumQuality)));
-        }
+        std::transform(state->requirements.begin(), state->requirements.end(),
+                       std::back_inserter(lines), [](const BundleRequirementDTO& req) {
+                           return QString("%1 %2 — %3/%4 · Calidad mínima: %5")
+                                   .arg(req.donated >= req.required ? "[Listo]" : "[Pendiente]",
+                                        itemName(req.itemId))
+                                   .arg(req.donated)
+                                   .arg(req.required)
+                                   .arg(qualityName(req.minimumQuality));
+                       });
         if (id == BundleId::COMBAT) {
             lines.append("Se completa jugando en la mazmorra:");
             lines.append("• Eliminar esqueletos en niveles consecutivos.");

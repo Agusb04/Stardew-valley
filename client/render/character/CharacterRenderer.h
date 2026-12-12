@@ -42,8 +42,8 @@ private:
     void drawAccessory(QPainter& painter, const CharacterConfig& config, Direction direction) const;
     void drawArms(QPainter& painter, Direction direction, int frame, int actionFrame,
                   uint8_t actionState) const;
-    void drawHeldItem(QPainter& painter, uint16_t itemId, Direction direction, int frame,
-                      int actionFrame, uint8_t actionState) const;
+    static void drawHeldItem(QPainter& painter, uint16_t itemId, Direction direction, int frame,
+                             int actionFrame, uint8_t actionState);
 };
 
 #endif  // CHARACTER_RENDERER_H

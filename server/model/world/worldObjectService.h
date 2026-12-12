@@ -12,8 +12,8 @@ class PlayerService;
 struct MapPosition;
 
 struct PlacedDecoration {
-    uint16_t id;
-    uint16_t itemId;
+    uint16_t id{};
+    uint16_t itemId{};
     Position position;
     MapZone zone{MapZone::FARM};
     bool flipped{false};  // girado (silla espejada, valla vertical, mueble a 90 grados)

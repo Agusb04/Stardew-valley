@@ -7,9 +7,9 @@ struct TileSheet {
     std::string id;
     std::string name;
     std::string file;
-    int columns;
-    int rows;
-    int firstTile;
+    int columns = 0;
+    int rows = 0;
+    int firstTile = 0;
 
     int tileCount() const { return columns * rows; }
 };

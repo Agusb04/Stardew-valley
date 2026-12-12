@@ -1,5 +1,6 @@
 #include "client/audio/AudioCatalog.h"
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <string>
@@ -45,10 +46,11 @@ std::string musicPath(MusicTrack track) {
             break;
     }
 
-    for (const char* path: candidates) {
-        if (path != nullptr && std::filesystem::exists(path)) {
-            return path;
-        }
+    const auto found = std::find_if(candidates.begin(), candidates.end(), [](const char* path) {
+        return path != nullptr && std::filesystem::exists(path);
+    });
+    if (found != candidates.end()) {
+        return *found;
     }
     return {};
 }

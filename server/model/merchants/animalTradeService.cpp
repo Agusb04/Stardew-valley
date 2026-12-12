@@ -31,8 +31,8 @@ std::size_t countAnimals(const Farm& farm, AnimalType type) {
 AnimalTradeService::AnimalTradeService(const GameConfig& config, Farm& farm):
         config(config), prices(config), farm(farm) {}
 
-void AnimalTradeService::setMarketModifiers(float buy, float sell) {
-    prices.setModifiers(buy, sell);
+void AnimalTradeService::setMarketModifiers(float buyModifier, float sellModifier) {
+    prices.setModifiers(buyModifier, sellModifier);
 }
 
 std::optional<NpcInteractionResult> AnimalTradeService::handle(Player& player,

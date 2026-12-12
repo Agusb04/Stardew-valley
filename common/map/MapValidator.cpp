@@ -19,7 +19,7 @@ namespace {
 using Errors = std::vector<std::string>;
 
 struct NamedZone {
-    const Zone* zone;
+    const Zone* zone = nullptr;
     std::string label;
 };
 

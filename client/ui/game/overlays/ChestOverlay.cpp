@@ -55,9 +55,9 @@ ChestOverlay::ChestOverlay(QWidget* parent): GamePopup(parent) {
     resize(360, 340);
 }
 
-void ChestOverlay::begin(uint16_t chestId, const std::vector<ItemDTO>& chestItems,
+void ChestOverlay::begin(uint16_t chestIdValue, const std::vector<ItemDTO>& chestItems,
                          const std::vector<ItemDTO>& playerItems) {
-    chestId_ = chestId;
+    chestId_ = chestIdValue;
     refresh(chestItems, playerItems);
 }
 

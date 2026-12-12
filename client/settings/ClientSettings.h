@@ -85,8 +85,8 @@ public:
         return instance().value(QLatin1String("appearance/") + code).toStringList();
     }
 
-    static void setAppearance(const QString& code, const QStringList& appearance) {
-        instance().setValue(QLatin1String("appearance/") + code, appearance);
+    static void setAppearance(const QString& code, const QStringList& appearanceList) {
+        instance().setValue(QLatin1String("appearance/") + code, appearanceList);
     }
 
 private:

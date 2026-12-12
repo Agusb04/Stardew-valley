@@ -19,7 +19,7 @@ public:
     static constexpr std::size_t MAX_MESSAGE_LENGTH = 200;
 
     struct ParsedMessage {
-        bool isPrivate;
+        bool isPrivate{false};
         std::string target;
         std::string body;
     };

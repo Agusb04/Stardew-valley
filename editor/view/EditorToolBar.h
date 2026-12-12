@@ -35,8 +35,8 @@ public:
     void choosePlaceSprite();
 
 private:
-    QAction* addToolButton(const QString& name, const QString& help, bool dragPaints,
-                           ToolFactory factory, SpriteToolMode mode = SpriteToolMode::NONE);
+    QAction* addToolButton(const QString& name, const QString& help, bool dragPaintsTool,
+                           ToolFactory factory, SpriteToolMode toolMode = SpriteToolMode::NONE);
     std::shared_ptr<const ToolHandler> makePlaceSpriteTool();
     std::optional<Destination> askDestination(const SpriteDefinition& sprite);
 

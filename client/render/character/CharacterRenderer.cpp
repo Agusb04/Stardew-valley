@@ -415,7 +415,7 @@ void CharacterRenderer::drawArms(QPainter& painter, Direction direction, int fra
 }
 
 void CharacterRenderer::drawHeldItem(QPainter& painter, uint16_t itemId, Direction direction,
-                                     int frame, int actionFrame, uint8_t actionState) const {
+                                     int frame, int actionFrame, uint8_t actionState) {
     if (itemId == 0 || direction == Direction::UP) {
         return;
     }
