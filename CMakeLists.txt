@@ -122,6 +122,16 @@ if(TALLER_CLIENT)
     set(SDL_TESTS OFF CACHE BOOL "" FORCE)
     set(SDL2PP_STATIC ON CACHE BOOL "" FORCE)
 
+    # SDL2_mixer 2.8 falla al configurar si falta libopusfile-dev. El juego usa
+    # mp3/ogg/wav, que se decodifican con minimp3/stb_vorbis vendorizados, así que
+    # desactivamos los codecs opcionales que exigen librerías del sistema y
+    # vendorizamos FreeType en SDL2_ttf. Así el build no depende de paquetes extra.
+    set(SDL2MIXER_OPUS OFF CACHE BOOL "" FORCE)
+    set(SDL2MIXER_MOD OFF CACHE BOOL "" FORCE)
+    set(SDL2MIXER_MIDI OFF CACHE BOOL "" FORCE)
+    set(SDL2MIXER_WAVPACK OFF CACHE BOOL "" FORCE)
+    set(SDL2TTF_VENDORED ON CACHE BOOL "" FORCE)
+
     FetchContent_Declare(
         SDL2
         GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
