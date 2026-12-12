@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <iterator>
 #include <memory>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "server/model/gameWorld.h"
 #include "server/network/SenderMessages/ChatMessage.h"
@@ -41,8 +44,7 @@ void GameLoopOutbound::sendDayEndMessages() {
             }
             try {
                 it->second->try_push(makeMessage());
-            } catch (const ClosedQueue&) {
-            }
+            } catch (const ClosedQueue&) {}
         }
     };
 
@@ -64,8 +66,7 @@ void GameLoopOutbound::sendSnapshots() {
                 try {
                     it->second->try_push(std::make_unique<SnapshotMessage>(
                             world_.makeSnapshot(playerId, false)));
-                } catch (const ClosedQueue&) {
-                }
+                } catch (const ClosedQueue&) {}
             }
         }
     }
@@ -81,8 +82,9 @@ bool sameAlert(const Notification& a, const Notification& b) {
 }
 
 void addUnique(std::vector<Notification>& list, const Notification& n) {
-    const bool exists = std::any_of(list.begin(), list.end(),
-                                    [&n](const Notification& other) { return sameAlert(other, n); });
+    const bool exists = std::any_of(list.begin(), list.end(), [&n](const Notification& other) {
+        return sameAlert(other, n);
+    });
     if (!exists) {
         list.push_back(n);
     }
@@ -132,8 +134,7 @@ void GameLoopOutbound::sendNotifications() {
             if (it != senders_.end() && it->second) {
                 try {
                     it->second->try_push(std::make_unique<NotificationMessage>(relevant));
-                } catch (const ClosedQueue&) {
-                }
+                } catch (const ClosedQueue&) {}
             }
         });
     }
@@ -150,8 +151,7 @@ void GameLoopOutbound::sendChatMessages() {
         }
         try {
             it->second->try_push(std::make_unique<ChatMessage>(chat));
-        } catch (const ClosedQueue&) {
-        }
+        } catch (const ClosedQueue&) {}
     };
 
     for (const auto& pending: chats) {
@@ -181,8 +181,7 @@ void GameLoopOutbound::sendGiftMessages() {
         }
         try {
             it->second->try_push(std::move(message));
-        } catch (const ClosedQueue&) {
-        }
+        } catch (const ClosedQueue&) {}
     };
 
     for (const auto& pending: world_.takePendingGiftOffers()) {

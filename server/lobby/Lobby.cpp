@@ -22,7 +22,6 @@ Lobby::Lobby(const GameConfig& config, bool autoStartGameLoops, LobbyLimits limi
         limits(limits),
         store(store),
         mapCatalog(config.maps, config.game.max_players) {
-   
     this->limits.maxGames =
             std::min<std::size_t>(this->limits.maxGames, std::numeric_limits<uint16_t>::max() - 1);
 }
@@ -37,7 +36,6 @@ std::string Lobby::normalizeInviteCode(std::string code) {
 
 // Debe llamarse con lobbyMtx tomado.
 std::string Lobby::generateInviteCode() {
-   
     std::random_device entropy;
     std::uniform_int_distribution<std::size_t> pick(0, InviteCodeFormat::ALPHABET.size() - 1);
     std::string code;
@@ -46,7 +44,6 @@ std::string Lobby::generateInviteCode() {
         for (std::size_t i = 0; i < InviteCodeFormat::LENGTH; ++i) {
             code.push_back(InviteCodeFormat::ALPHABET[pick(entropy)]);
         }
-
     } while (gamesByInviteCode.count(code) != 0 || (store != nullptr && store->exists(code)));
     return code;
 }
@@ -79,7 +76,7 @@ void Lobby::saveAll() {
         }
     }
     for (const auto& loop: toSave) {
-        loop->saveNow(); 
+        loop->saveNow();
     }
 }
 

@@ -164,12 +164,12 @@ void GiftService::remapPlayerId(uint16_t oldId, uint16_t newId) {
             gift.recipientId = newId;
         }
     }
-    for (auto& offer: pendingOffers) {
-        if (offer.targetId == oldId) {
-            offer.targetId = newId;
+    for (auto& pendingOffer: pendingOffers) {
+        if (pendingOffer.targetId == oldId) {
+            pendingOffer.targetId = newId;
         }
-        if (offer.offer.senderId == oldId) {
-            offer.offer.senderId = newId;
+        if (pendingOffer.offer.senderId == oldId) {
+            pendingOffer.offer.senderId = newId;
         }
     }
     for (auto& result: pendingResults) {

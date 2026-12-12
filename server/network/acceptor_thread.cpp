@@ -40,8 +40,7 @@ void AcceptorThread::stop() {
     Thread::stop();
     try {
         acceptor_socket.shutdown(SHUT_RDWR);
-    } catch (const std::exception&) {
-    }
+    } catch (const std::exception&) {}
 }
 
 void AcceptorThread::reap_dead_connections() {

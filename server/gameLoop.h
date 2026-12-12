@@ -38,7 +38,7 @@ private:
     std::atomic<bool> saveRequested_{false};
     GameWorld gameWorld;
     Queue<std::unique_ptr<GameCommand>> commandQueue;
-    std::unordered_map<std::string, std::string> sessionTokens;  
+    std::unordered_map<std::string, std::string> sessionTokens;
     std::unordered_map<uint16_t, std::shared_ptr<OutgoingQueue>> senders;
     GameState lastDayEndState{GameState::ACTIVE};
     GameLoopOutbound outbound;
@@ -88,11 +88,11 @@ public:
 
     bool executeGameCommand(uint16_t clientId, GameCommand& command);
 
-    
+
     void enablePersistence(ISaveStore* store, std::string inviteCode);
-    
+
     bool saveNow();
-    
+
     void restoreFromSave(const SaveData& save);
 
     GameInfo toGameInfo() const;

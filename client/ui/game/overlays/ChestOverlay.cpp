@@ -9,8 +9,8 @@
 #include "render/sprites/DragPayload.h"
 #include "render/sprites/HotbarIcon.h"
 #include "render/sprites/ItemIcon.h"
-#include "ui/widgets/SpriteButton.h"
 #include "ui/widgets/QtCompat.h"
+#include "ui/widgets/SpriteButton.h"
 #include "ui/widgets/UiTheme.h"
 
 ChestOverlay::ChestOverlay(QWidget* parent): GamePopup(parent) {

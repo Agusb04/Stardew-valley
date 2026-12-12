@@ -69,9 +69,9 @@ void Receiver::run() {
                           << " (not in a game?)." << std::endl;
             }
         } catch (const ClosedQueue&) {
-            break;  
+            break;
         } catch (const ConnectionClosedError&) {
-            break; 
+            break;
         } catch (const std::exception& e) {
             std::cerr << "Error receiving command: " << e.what() << std::endl;
             break;

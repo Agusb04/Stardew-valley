@@ -7,7 +7,6 @@
 #include <vector>
 
 
-
 inline constexpr uint32_t SAVE_FORMAT_VERSION = 2;
 
 struct ItemSave {

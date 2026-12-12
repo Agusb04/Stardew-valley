@@ -11,8 +11,7 @@ Sender::Sender(ServerProtocol& protocol, std::shared_ptr<OutgoingQueue> outgoing
         onFinished(std::move(onFinished)) {}
 
 void Sender::sendMessage() {
-    std::unique_ptr<OutGoingMessage> message =
-            outgoingQueue->pop();  
+    std::unique_ptr<OutGoingMessage> message = outgoingQueue->pop();
     message->send(protocol);
 }
 
@@ -21,9 +20,9 @@ void Sender::run() {
         try {
             sendMessage();
         } catch (const ClosedQueue&) {
-            break;  
+            break;
         } catch (const ConnectionClosedError&) {
-            break; 
+            break;
         } catch (const std::exception& e) {
             std::cerr << "Error sending message: " << e.what() << std::endl;
             break;

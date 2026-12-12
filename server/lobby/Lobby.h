@@ -38,8 +38,8 @@ private:
     const GameConfig& config;
     bool autoStartGameLoops;
     LobbyLimits limits;
-    ISaveStore* store;           // nullptr = sin persistencia; no es dueño
-    WorldMapCatalog mapCatalog;  
+    ISaveStore* store;  // nullptr = sin persistencia; no es dueño
+    WorldMapCatalog mapCatalog;
 
 public:
     explicit Lobby(const GameConfig& config, bool autoStartGameLoops = false,

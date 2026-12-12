@@ -313,9 +313,8 @@ BundleEvent PlayerActionService::registerEnemyDefeat(const Enemy& enemy, uint8_t
             return communityCenter.registerOrcKill(static_cast<const Orc&>(enemy).getHordeId());
         case EnemyType::VAMPIRE_MALE:
         case EnemyType::VAMPIRE_FEMALE: {
-            return communityCenter.registerVampireKill(dungeonLevel, enemy.getId(),
-                                                       enemy.getPartnerId().value_or(0),
-                                                       enemy.getType());
+            return communityCenter.registerVampireKill(
+                    dungeonLevel, enemy.getId(), enemy.getPartnerId().value_or(0), enemy.getType());
         }
         default:
             return BundleEvent{};

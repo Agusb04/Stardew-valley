@@ -34,18 +34,15 @@ void ClientConnection::stop() {
     sender.stop();
 
     try {
-        outgoingQueue->close(); 
-    } catch (const std::exception&) {
-    }
+        outgoingQueue->close();
+    } catch (const std::exception&) {}
     try {
         protocol.shutdown();
-    } catch (const std::exception&) {
-    }
+    } catch (const std::exception&) {}
     try {
         lobby.disconnectPlayer(clientId);
     } catch (const std::exception& error) {
-        std::cerr << "Error disconnecting client " << clientId << ": " << error.what()
-                  << std::endl;
+        std::cerr << "Error disconnecting client " << clientId << ": " << error.what() << std::endl;
     }
 }
 

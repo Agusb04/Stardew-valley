@@ -57,9 +57,9 @@ void countCells(const PlacedZone& a, const PlacedZone& b, bool vertical, int32_t
 bool isWalkableCell(const Zone& zone, int32_t x, int32_t y) {
     const auto expected =
             static_cast<std::size_t>(zone.width) * static_cast<std::size_t>(zone.height);
-    const bool layersOk =
-            zone.width > 0 && zone.height > 0 && zone.ground.cells.size() == expected &&
-            zone.collision.cells.size() == expected;
+    const bool layersOk = zone.width > 0 && zone.height > 0 &&
+                          zone.ground.cells.size() == expected &&
+                          zone.collision.cells.size() == expected;
     if (!layersOk || x < 0 || y < 0 || x >= zone.width || y >= zone.height) {
         return false;
     }

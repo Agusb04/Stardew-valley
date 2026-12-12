@@ -373,9 +373,8 @@ void DungeonLevel::updateVampireFrenzy() {
             continue;
         }
 
-        const auto partner = std::find_if(enemies.begin(), enemies.end(), [&](const auto& c) {
-            return c->getId() == *partnerId;
-        });
+        const auto partner = std::find_if(enemies.begin(), enemies.end(),
+                                          [&](const auto& c) { return c->getId() == *partnerId; });
         if (partner != enemies.end()) {
             enemy->setPartnerDead((*partner)->getIsDead());
         }
